@@ -218,8 +218,8 @@ function setText(control: FileDialogControl, text: string | number) {
 .file-dialog-controls__check {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
   font-size: 0.8125rem;
+  gap: 0.375rem;
 }
 
 .file-dialog-controls__separator {

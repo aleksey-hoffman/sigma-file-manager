@@ -475,9 +475,9 @@ onUnmounted(() => {
   height: 2rem;
   align-items: center;
   justify-content: center;
-  margin-inline-start: auto;
   border-radius: var(--radius-sm);
   color: hsl(var(--muted-foreground));
+  margin-inline-start: auto;
 }
 
 .file-dialog__close:hover {
@@ -499,8 +499,8 @@ onUnmounted(() => {
 
 .file-dialog__footer {
   display: flex;
-  flex-shrink: 0;
   flex-direction: column;
+  flex-shrink: 0;
   padding: 0.75rem 1rem;
   border-top: 1px solid hsl(var(--border));
   gap: 0.75rem;
@@ -540,7 +540,7 @@ onUnmounted(() => {
 }
 
 .file-dialog__windows-dialog {
-  gap: 0.375rem;
   color: hsl(var(--muted-foreground));
+  gap: 0.375rem;
 }
 </style>

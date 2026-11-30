@@ -30,8 +30,8 @@ const userSettingsStore = useUserSettingsStore();
   position: fixed;
   display: flex;
   overflow: hidden;
-  inset: 0;
   background-color: hsl(var(--background-3));
   font-family: var(--default-font-family);
+  inset: 0;
 }
 </style>
