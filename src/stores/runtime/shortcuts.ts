@@ -1676,7 +1676,7 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
 
     switch (scope) {
       case 'navigator':
-        return routeName === 'navigator';
+        return routeName === 'navigator' || routeName === 'file-dialog';
       case 'settings':
         return routeName === 'settings';
 

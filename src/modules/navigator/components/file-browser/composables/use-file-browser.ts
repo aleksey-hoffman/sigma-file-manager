@@ -79,6 +79,8 @@ export interface UseFileBrowserOptions {
   isActivePane?: () => boolean;
   entryDescription?: (entry: DirEntry) => string | undefined;
   scrollStateKey?: () => string | undefined;
+  entryFilter?: () => ((entry: DirEntry) => boolean) | undefined;
+  interceptFileOpen?: boolean;
 }
 
 interface DataSource {
@@ -174,7 +176,10 @@ function setupNavigationDataSource(
   });
 
   return {
-    entries: computed(() => filteredEntries.value),
+    entries: computed(() => {
+      const entryFilter = options.entryFilter?.();
+      return entryFilter ? filteredEntries.value.filter(entryFilter) : filteredEntries.value;
+    }),
     grouping,
     currentPath: computed(() => navigation.currentPath.value),
     isDirectoryEmpty: computed(() => filteredIsDirectoryEmpty.value),
@@ -299,23 +304,28 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
 
   let openPropertiesForSelection: (entries: DirEntry[]) => void = () => {};
 
+  async function openEntry(entry: DirEntry) {
+    if (isExternalMode) {
+      options.onOpenEntry(entry);
+      return;
+    }
+
+    if (entry.is_dir) {
+      await dataSource.navigateToEntry(entry);
+    }
+    else if (options.interceptFileOpen) {
+      options.onOpenEntry(entry);
+    }
+    else {
+      await dataSource.openFile(entry.path);
+    }
+  }
+
   const selection = useFileBrowserSelection(
     visualEntries,
     dataSource.currentPath,
     selectedItems => options.onSelectedEntriesChange(selectedItems),
-    async (entry) => {
-      if (isExternalMode) {
-        options.onOpenEntry(entry);
-        return;
-      }
-
-      if (entry.is_dir) {
-        await dataSource.navigateToEntry(entry);
-      }
-      else {
-        await dataSource.openFile(entry.path);
-      }
-    },
+    openEntry,
     (entries) => {
       openPropertiesForSelection(entries);
     },
@@ -478,16 +488,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     getEntryElement: virtualLayout.getEntryElement,
     getGridNavigationEntry: virtualLayout.getGridNavigationEntry,
     goBack: dataSource.goBack,
-    openEntry: isExternalMode
-      ? (entry) => { options.onOpenEntry(entry); }
-      : async (entry) => {
-        if (entry.is_dir) {
-          await dataSource.navigateToEntry(entry);
-        }
-        else {
-          await dataSource.openFile(entry.path);
-        }
-      },
+    openEntry,
     entriesContainerRef,
   });
 

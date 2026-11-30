@@ -44,6 +44,20 @@
     "toggleWindowSize": "切换窗口大小",
     "closeWindow": "关闭窗口"
   },
+  "fileDialog": {
+    "open": "打开",
+    "saveAs": "另存为",
+    "selectFolder": "选择文件夹",
+    "fileName": "文件名",
+    "folder": "文件夹",
+    "windowsDialog": "Windows 对话框",
+    "useWindowsDialogOnce": "本次使用 Windows 对话框",
+    "fileNotFound": "{name} 不存在",
+    "folderNotFound": "文件夹 {name} 不存在",
+    "enterFileName": "请输入文件名",
+    "replaceTitle": "替换 {name}？",
+    "replaceDescription": "{folder} 中已存在同名文件。"
+  },
   "quickView": {
     "unsupportedFileType": "此文件类型不支持快速查看",
     "noFileSelected": "未选择文件",
@@ -523,6 +537,15 @@
         "title": "将 Sigma File Manager 设为默认文件管理器",
         "description": "此选项会修改系统注册表，并且可能会对您的设备产生意外的副作用。请自行承担风险后继续。",
         "unavailableInMicrosoftStore": "Microsoft Store 版本不可用"
+      },
+      "fileDialog": {
+        "title": "使用 Sigma File Manager 作为打开和保存对话框",
+        "description": "其他应用的打开、保存和选择文件夹对话框将在 Sigma File Manager 中打开。以管理员身份运行的应用和 32 位应用仍使用 Windows 对话框。此选项会修改系统注册表。",
+        "unavailableOnArm": "在 ARM 版 Windows 上不可用",
+        "unavailable": "此版本不可用",
+        "conflict": "已有其他程序替换了这些对话框：{path}",
+        "launchAtStartupHint": "登录系统时在后台启动应用，对话框即可立即打开。",
+        "launchAtStartupAction": "启用（推荐）"
       }
     },
     "unavailableInPortableVersion": "便携版不可用"

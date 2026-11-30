@@ -44,6 +44,20 @@
     "toggleWindowSize": "تغییر اندازه پنجره",
     "closeWindow": "بستن پنجره"
   },
+  "fileDialog": {
+    "open": "باز کردن",
+    "saveAs": "ذخیره به عنوان",
+    "selectFolder": "انتخاب پوشه",
+    "fileName": "نام فایل",
+    "folder": "پوشه",
+    "windowsDialog": "پنجره Windows",
+    "useWindowsDialogOnce": "این بار از پنجره Windows استفاده شود",
+    "fileNotFound": "{name} وجود ندارد",
+    "folderNotFound": "پوشه {name} وجود ندارد",
+    "enterFileName": "نام فایل را وارد کنید",
+    "replaceTitle": "{name} جایگزین شود؟",
+    "replaceDescription": "فایلی با این نام از قبل در {folder} وجود دارد."
+  },
   "quickView": {
     "unsupportedFileType": "این نوع فایل برای نمایش سریع پشتیبانی نمی‌شود",
     "noFileSelected": "فایلی انتخاب نشده است",
@@ -518,6 +532,15 @@
         "title": "Sigma File Manager را به عنوان مدیر فایل پیش فرض تنظیم کنید",
         "description": "این گزینه رجیستری سیستم را تغییر می دهد و ممکن است عوارض جانبی غیرمنتظره ای روی دستگاه شما داشته باشد. با مسئولیت خود ادامه دهید.",
         "unavailableInMicrosoftStore": "در نسخه Microsoft Store در دسترس نیست"
+      },
+      "fileDialog": {
+        "title": "استفاده از Sigma File Manager برای پنجره‌های باز کردن و ذخیره",
+        "description": "پنجره‌های باز کردن، ذخیره و انتخاب پوشه در برنامه‌های دیگر در Sigma File Manager باز می‌شوند. برنامه‌هایی که با دسترسی مدیر اجرا می‌شوند و برنامه‌های ۳۲ بیتی همچنان از پنجره Windows استفاده می‌کنند. این گزینه رجیستری سیستم را تغییر می‌دهد.",
+        "unavailableOnArm": "در نسخه‌های ARM ویندوز در دسترس نیست",
+        "unavailable": "در این نسخه در دسترس نیست",
+        "conflict": "برنامه دیگری از قبل جایگزین این پنجره‌ها شده است: {path}",
+        "launchAtStartupHint": "برنامه را هنگام ورود به سیستم در پس‌زمینه اجرا کنید تا پنجره‌ها فوراً باز شوند.",
+        "launchAtStartupAction": "فعال‌سازی (پیشنهادی)"
       }
     },
     "unavailableInPortableVersion": "در نسخه قابل حمل در دسترس نیست"

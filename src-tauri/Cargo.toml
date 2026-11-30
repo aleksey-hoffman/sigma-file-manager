@@ -9,7 +9,7 @@ edition = "2021"
 rust-version = "1.92"
 
 [workspace]
-members = [".", "default-file-manager-common", "default-file-manager-launcher"]
+members = [".", "default-file-manager-common", "default-file-manager-launcher", "file-dialog-common", "file-dialog-dll"]
 resolver = "2"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
@@ -101,6 +101,7 @@ gtk = { version = "0.18", optional = true }
 
 [target.'cfg(windows)'.dependencies]
 sfm-default-file-manager-common = { path = "default-file-manager-common" }
+sfm-file-dialog-common = { path = "file-dialog-common" }
 winreg = "0.56"
 roxmltree = "0.21"
 webview-com-bindings-core = { package = "windows-core", version = "0.62.2" }
@@ -126,6 +127,11 @@ windows = { version = "0.58", features = [
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_System_Console",
     "Win32_System_Threading",
+    "Win32_System_Pipes",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_SystemInformation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
 ] }
 windows-sys = { version = "0.59", features = [
     "Win32_UI_Shell",

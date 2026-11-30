@@ -44,6 +44,20 @@
     "toggleWindowSize": "Preklopi velikost okna",
     "closeWindow": "Zapri okno"
   },
+  "fileDialog": {
+    "open": "Odpri",
+    "saveAs": "Shrani kot",
+    "selectFolder": "Izberi mapo",
+    "fileName": "Ime datoteke",
+    "folder": "Mapa",
+    "windowsDialog": "Okno Windows",
+    "useWindowsDialogOnce": "Tokrat uporabi okno Windows",
+    "fileNotFound": "{name} ne obstaja",
+    "folderNotFound": "Mapa {name} ne obstaja",
+    "enterFileName": "Vnesite ime datoteke",
+    "replaceTitle": "Zamenjam {name}?",
+    "replaceDescription": "V {folder} že obstaja datoteka s tem imenom."
+  },
   "quickView": {
     "unsupportedFileType": "Ta tip datoteke ni podprt za hitro ogled",
     "noFileSelected": "Ni izbrane datoteke",
@@ -552,6 +566,15 @@
         "title": "Nastavi Sigma File Manager kot privzeti upravljalnik datotek",
         "description": "Ta možnost spremeni sistemski register in lahko povzroči nepričakovane stranske učinke na vaši napravi. Nadaljujte na lastno odgovornost.",
         "unavailableInMicrosoftStore": "Ni na voljo v različici iz trgovine Microsoft Store"
+      },
+      "fileDialog": {
+        "title": "Uporabi Sigma File Manager za okna za odpiranje in shranjevanje",
+        "description": "Okna za odpiranje, shranjevanje in izbiro mape v drugih aplikacijah se odprejo v Sigma File Manager. Aplikacije, ki tečejo kot skrbnik, in 32-bitne aplikacije ohranijo okno Windows. Ta možnost spremeni sistemski register.",
+        "unavailableOnArm": "Ni na voljo v različicah Windows za ARM",
+        "unavailable": "V tej različici ni na voljo",
+        "conflict": "Ta okna že nadomešča drug program: {path}",
+        "launchAtStartupHint": "Zaženite aplikacijo v ozadju ob prijavi, da se okna odprejo takoj.",
+        "launchAtStartupAction": "Omogoči (priporočeno)"
       }
     },
     "unavailableInPortableVersion": "Ni na voljo v prenosni različici"

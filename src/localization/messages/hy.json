@@ -44,6 +44,20 @@
     "toggleWindowSize": "Փոխել չափսը",
     "closeWindow": "Փակել"
   },
+  "fileDialog": {
+    "open": "Բացել",
+    "saveAs": "Պահպանել որպես",
+    "selectFolder": "Ընտրել թղթապանակ",
+    "fileName": "Ֆայլի անուն",
+    "folder": "Թղթապանակ",
+    "windowsDialog": "Windows-ի պատուհան",
+    "useWindowsDialogOnce": "Այս անգամ օգտագործել Windows-ի պատուհանը",
+    "fileNotFound": "{name}-ը գոյություն չունի",
+    "folderNotFound": "{name} թղթապանակը գոյություն չունի",
+    "enterFileName": "Մուտքագրեք ֆայլի անունը",
+    "replaceTitle": "Փոխարինե՞լ {name}-ը",
+    "replaceDescription": "{folder}-ում արդեն կա այս անունով ֆայլ։"
+  },
   "quickView": {
     "unsupportedFileType": "Այս ֆայլի տեսակը չի աջակցվում արագ դիտման համար",
     "noFileSelected": "Ֆայլ ընտրված չէ",
@@ -552,6 +566,15 @@
         "title": "Դնել Sigma File Manager որպես լռելյայն ֆայլային մենեջեր",
         "description": "Այս տարբերակը փոխում է համակարգի կարգավորումները և կարող է անսպասելի ազդեցություններ ունենալ սարքի վրա։ Շարունակեք Ձեր ռիսկով։",
         "unavailableInMicrosoftStore": "Հասանելի չէ Microsoft Store-ից ներբեռնված վերսիայում"
+      },
+      "fileDialog": {
+        "title": "Օգտագործել Sigma File Manager-ը բացելու և պահպանելու պատուհանների համար",
+        "description": "Այլ հավելվածների բացելու, պահպանելու և թղթապանակ ընտրելու պատուհանները կբացվեն Sigma File Manager-ում։ Ադմինիստրատորի անունից աշխատող և 32-բիթանոց հավելվածները կշարունակեն օգտագործել Windows-ի պատուհանը։ Այս կարգավորումը փոխում է համակարգի ռեեստրը։",
+        "unavailableOnArm": "Հասանելի չէ Windows-ի ARM տարբերակներում",
+        "unavailable": "Հասանելի չէ այս տարբերակում",
+        "conflict": "Մեկ այլ ծրագիր արդեն փոխարինում է այս պատուհանները՝ {path}",
+        "launchAtStartupHint": "Գործարկեք հավելվածը ֆոնային ռեժիմում մուտք գործելիս, որպեսզի պատուհանները բացվեն անմիջապես։",
+        "launchAtStartupAction": "Միացնել (խորհուրդ է տրվում)"
       }
     },
     "unavailableInPortableVersion": "Հասանելի չէ դյուրակիր վերսիայում"

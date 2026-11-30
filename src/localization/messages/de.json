@@ -44,6 +44,20 @@
     "toggleWindowSize": "Fenstergröße umschalten",
     "closeWindow": "Fenster schließen"
   },
+  "fileDialog": {
+    "open": "Öffnen",
+    "saveAs": "Speichern unter",
+    "selectFolder": "Ordner auswählen",
+    "fileName": "Dateiname",
+    "folder": "Ordner",
+    "windowsDialog": "Windows-Dialog",
+    "useWindowsDialogOnce": "Dieses Mal den Windows-Dialog verwenden",
+    "fileNotFound": "{name} existiert nicht",
+    "folderNotFound": "Der Ordner {name} existiert nicht",
+    "enterFileName": "Geben Sie einen Dateinamen ein",
+    "replaceTitle": "{name} ersetzen?",
+    "replaceDescription": "In {folder} gibt es bereits eine Datei mit diesem Namen."
+  },
   "quickView": {
     "unsupportedFileType": "Dieser Dateityp wird für die Schnellansicht nicht unterstützt",
     "noFileSelected": "Keine Datei ausgewählt",
@@ -523,6 +537,15 @@
         "title": "Sigma File Manager als Standard-Dateimanager festlegen",
         "description": "Diese Option ändert die Systemregistrierung und kann unerwartete Nebenwirkungen auf Ihrem Gerät haben. Fahren Sie auf eigenes Risiko fort.",
         "unavailableInMicrosoftStore": "In der Microsoft Store-Version nicht verfügbar"
+      },
+      "fileDialog": {
+        "title": "Sigma File Manager für Öffnen- und Speichern-Dialoge verwenden",
+        "description": "Die Dialoge zum Öffnen, Speichern und Auswählen von Ordnern anderer Apps öffnen sich in Sigma File Manager. Apps, die als Administrator laufen, und 32-Bit-Apps behalten den Windows-Dialog. Diese Option ändert die Systemregistrierung.",
+        "unavailableOnArm": "Nicht verfügbar unter ARM-Versionen von Windows",
+        "unavailable": "In dieser Version nicht verfügbar",
+        "conflict": "Ein anderes Programm ersetzt diese Dialoge bereits: {path}",
+        "launchAtStartupHint": "Starten Sie die App beim Anmelden im Hintergrund, damit sich Dialoge sofort öffnen.",
+        "launchAtStartupAction": "Aktivieren (empfohlen)"
       }
     },
     "unavailableInPortableVersion": "In der portablen Version nicht verfügbar"

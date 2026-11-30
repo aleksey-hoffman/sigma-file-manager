@@ -38,6 +38,8 @@ export interface SettingsTab {
   labelKey: string;
 }
 
+const WINDOWS_ONLY_SECTION_KEYS = new Set(['defaultFileManager', 'fileDialog']);
+
 const settingsTabs: SettingsTab[] = [
   {
     name: 'general',
@@ -171,7 +173,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const isInitialized = ref(false);
 
   const sections = computed(() => allSections.value.filter(
-    section => section.key !== 'defaultFileManager' || platformStore.isWindows,
+    section => !WINDOWS_ONLY_SECTION_KEYS.has(section.key) || platformStore.isWindows,
   ));
   const tabs = computed(() =>
     settingsTabs
@@ -223,6 +225,7 @@ export const useSettingsStore = defineStore('settings', () => {
       { default: TabAppearanceSection },
       { default: ExtensionsListSection },
       { default: DefaultFileManagerSection },
+      { default: FileDialogSection },
     ] = await Promise.all([
       import('@/modules/settings/ui/categories/general/language.vue'),
       import('@/modules/settings/ui/categories/general/date-time.vue'),
@@ -258,6 +261,7 @@ export const useSettingsStore = defineStore('settings', () => {
       import('@/modules/settings/ui/categories/tabs/tab-appearance.vue'),
       import('@/modules/settings/ui/categories/extensions/extensions-list.vue'),
       import('@/modules/settings/ui/categories/experimental/default-file-manager.vue'),
+      import('@/modules/settings/ui/categories/experimental/file-dialog.vue'),
     ]);
 
     allSections.value = [
@@ -501,6 +505,13 @@ export const useSettingsStore = defineStore('settings', () => {
         titleKey: 'settings.experimental.defaultFileManager.title',
         tags: 'settingsTags.experimental',
         component: markRaw(DefaultFileManagerSection),
+        category: 'experimental',
+      },
+      {
+        key: 'fileDialog',
+        titleKey: 'settings.experimental.fileDialog.title',
+        tags: 'settingsTags.experimental',
+        component: markRaw(FileDialogSection),
         category: 'experimental',
       },
     ];

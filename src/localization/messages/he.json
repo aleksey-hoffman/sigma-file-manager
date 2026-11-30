@@ -44,6 +44,20 @@
     "toggleWindowSize": "שנה את גודל החלון",
     "closeWindow": "סגור חלון"
   },
+  "fileDialog": {
+    "open": "פתיחה",
+    "saveAs": "שמירה בשם",
+    "selectFolder": "בחירת תיקייה",
+    "fileName": "שם הקובץ",
+    "folder": "תיקייה",
+    "windowsDialog": "חלון של Windows",
+    "useWindowsDialogOnce": "הפעם להשתמש בחלון של Windows",
+    "fileNotFound": "{name} לא קיים",
+    "folderNotFound": "התיקייה {name} לא קיימת",
+    "enterFileName": "יש להזין שם קובץ",
+    "replaceTitle": "להחליף את {name}?",
+    "replaceDescription": "כבר קיים קובץ בשם הזה ב-{folder}."
+  },
   "quickView": {
     "unsupportedFileType": "סוג קובץ זה אינו נתמך בתצוגה מהירה",
     "noFileSelected": "לא נבחר קובץ",
@@ -552,6 +566,15 @@
         "title": "הגדר את Sigma File Manager כמנהל הקבצים שמוגדר כברירת מחדל",
         "description": "אפשרות זו משנה את רישום המערכת ועלולה לגרום לתופעות לוואי בלתי צפויות במכשירך. המשך על אחריותך.",
         "unavailableInMicrosoftStore": "לא זמין בגרסת Microsoft Store"
+      },
+      "fileDialog": {
+        "title": "שימוש ב-Sigma File Manager לחלונות פתיחה ושמירה",
+        "description": "חלונות הפתיחה, השמירה ובחירת התיקייה של אפליקציות אחרות ייפתחו ב-Sigma File Manager. אפליקציות שרצות כמנהל ואפליקציות 32 סיביות ימשיכו להשתמש בחלון של Windows. אפשרות זו משנה את רישום המערכת.",
+        "unavailableOnArm": "לא זמין בגרסאות ARM של Windows",
+        "unavailable": "לא זמין בגרסה זו",
+        "conflict": "תוכנה אחרת כבר מחליפה את החלונות האלה: {path}",
+        "launchAtStartupHint": "הפעילו את האפליקציה ברקע בכניסה למערכת כדי שהחלונות ייפתחו מיד.",
+        "launchAtStartupAction": "הפעלה (מומלץ)"
       }
     },
     "unavailableInPortableVersion": "לא זמין בגרסה הניידת"

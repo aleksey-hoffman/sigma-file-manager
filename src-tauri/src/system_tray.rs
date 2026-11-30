@@ -8,6 +8,8 @@ use tauri::{
     AppHandle, Manager, Runtime,
 };
 
+use crate::main_window;
+
 fn build_tray_menu<R: Runtime>(
     app: &AppHandle<R>,
     shortcut_hint: Option<&str>,
@@ -44,7 +46,7 @@ fn build_tray_menu<R: Runtime>(
     )
 }
 
-pub fn setup_system_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
+pub fn setup_system_tray(app: &AppHandle) -> tauri::Result<()> {
     let app_version = app.package_info().version.to_string();
     let app_name = app.package_info().name.to_string();
     let tooltip_text = format!("{} – v{}", app_name, app_version);
@@ -64,7 +66,7 @@ pub fn setup_system_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
     Ok(())
 }
 
-pub fn on_system_tray_event<R: Runtime>(app: &AppHandle<R>, event: TrayIconEvent) {
+pub fn on_system_tray_event(app: &AppHandle, event: TrayIconEvent) {
     match event {
         TrayIconEvent::Click {
             button: tauri::tray::MouseButton::Left,
@@ -90,7 +92,7 @@ pub fn on_system_tray_event<R: Runtime>(app: &AppHandle<R>, event: TrayIconEvent
     }
 }
 
-pub fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, event: tauri::menu::MenuEvent) {
+pub fn handle_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent) {
     match event.id.as_ref() {
         "show_main_window" => show_main_window(app),
         "reload_main_window" => reload_main_window(app),
@@ -99,32 +101,27 @@ pub fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, event: tauri::menu::Men
     }
 }
 
-pub fn show_main_window<R: Runtime>(app: &AppHandle<R>) {
-    if let Some(window) = app.get_webview_window("main") {
+pub fn show_main_window(app: &AppHandle) {
+    main_window::with_main_window(app, |window| {
         let _ = window.show();
         let _ = window.set_focus();
-    }
+    });
 }
 
-pub fn focus_main_window<R: Runtime>(app: &AppHandle<R>) {
-    if let Some(window) = app.get_webview_window("main") {
-        let is_focused = window.is_focused().unwrap_or(false);
-        let is_minimized = window.is_minimized().unwrap_or(false);
-
-        if is_minimized {
+pub fn focus_main_window(app: &AppHandle) {
+    main_window::with_main_window(app, |window| {
+        if window.is_minimized().unwrap_or(false) {
             let _ = window.unminimize();
-            show_main_window(app);
+        } else if window.is_focused().unwrap_or(false) {
             return;
         }
-
-        if !is_focused {
-            show_main_window(app);
-        }
-    }
+        let _ = window.show();
+        let _ = window.set_focus();
+    });
 }
 
 pub fn reload_main_window<R: Runtime>(app: &AppHandle<R>) {
-    if let Some(window) = app.get_webview_window("main") {
+    if let Some(window) = app.get_webview_window(main_window::LABEL) {
         if let Err(error) = window.reload() {
             eprintln!("Failed to reload window: {:?}", error);
         }

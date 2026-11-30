@@ -44,6 +44,20 @@
     "toggleWindowSize": "Alternar tamaño de ventana",
     "closeWindow": "Cerrar ventana"
   },
+  "fileDialog": {
+    "open": "Abrir",
+    "saveAs": "Guardar como",
+    "selectFolder": "Seleccionar carpeta",
+    "fileName": "Nombre de archivo",
+    "folder": "Carpeta",
+    "windowsDialog": "Diálogo de Windows",
+    "useWindowsDialogOnce": "Usar el diálogo de Windows esta vez",
+    "fileNotFound": "{name} no existe",
+    "folderNotFound": "La carpeta {name} no existe",
+    "enterFileName": "Escribe un nombre de archivo",
+    "replaceTitle": "¿Reemplazar {name}?",
+    "replaceDescription": "Ya existe un archivo con este nombre en {folder}."
+  },
   "quickView": {
     "unsupportedFileType": "Este tipo de archivo no es compatible con la vista rápida",
     "noFileSelected": "Ningún archivo seleccionado",
@@ -523,6 +537,15 @@
         "title": "Establecer Sigma File Manager como gestor de archivos predeterminado",
         "description": "Esta opción modifica el registro del sistema y puede tener efectos secundarios inesperados en su dispositivo. Continúe bajo su propia responsabilidad.",
         "unavailableInMicrosoftStore": "No disponible en la versión de Microsoft Store"
+      },
+      "fileDialog": {
+        "title": "Usar Sigma File Manager para los diálogos de abrir y guardar",
+        "description": "Los diálogos de abrir, guardar y seleccionar carpeta de otras aplicaciones se abren en Sigma File Manager. Las aplicaciones que se ejecutan como administrador y las de 32 bits mantienen el diálogo de Windows. Esta opción modifica el registro del sistema.",
+        "unavailableOnArm": "No disponible en las versiones ARM de Windows",
+        "unavailable": "No disponible en esta versión",
+        "conflict": "Otro programa ya reemplaza estos diálogos: {path}",
+        "launchAtStartupHint": "Inicia la aplicación en segundo plano al iniciar sesión para que los diálogos se abran al instante.",
+        "launchAtStartupAction": "Activar (recomendado)"
       }
     },
     "unavailableInPortableVersion": "No disponible en la versión portable"

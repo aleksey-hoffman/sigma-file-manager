@@ -359,4 +359,19 @@ describe('useDirectoryTree', () => {
     });
     expect(tree.getChildren('/Home')?.map(entry => entry.path)).toContain('/Home/user');
   });
+
+  it('expands a user folder in its group without expanding it in the drive tree', async () => {
+    const tree = createTree();
+    await flushPromises();
+
+    tree.setExpanded('/home', true, 'user-directories');
+    await flushPromises();
+
+    expect(tree.isExpanded('/home', 'user-directories')).toBe(true);
+    expect(tree.isExpanded('/home')).toBe(false);
+    expect(getChildNames(tree, '/home')).toEqual(['user']);
+
+    tree.toggleExpanded('/home', 'user-directories');
+    expect(tree.isExpanded('/home', 'user-directories')).toBe(false);
+  });
 });

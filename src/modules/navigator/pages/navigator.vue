@@ -72,6 +72,11 @@ import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolv
 import { useIsSmallScreen } from '@/composables/use-responsive-query';
 import { useFileDropOperation } from '@/composables/use-file-drop-operation';
 import { provideNavigatorImageThumbnails } from '@/modules/navigator/composables/use-navigator-image-thumbnails';
+import {
+  hasBlockingDismissalLayersForNavigatorShortcuts,
+  hasBlockingRekaDismissableLayersForNavigatorShortcuts,
+  isExtendSelectionShortcutEvent,
+} from '@/modules/navigator/utils/navigator-shortcut-guards';
 import { arePathsEquivalent, getParentPath } from '@/utils/file-operation-paths';
 import {
   createLinkedPaneSyncQueueState,
@@ -1164,34 +1169,6 @@ function switchToAdjacentPane(direction: 'left' | 'right'): boolean {
   return target.kind === 'navigation-panel'
     ? switchToNavigationPanel()
     : switchToPane(target.paneIndex);
-}
-
-function hasBlockingDismissalLayersForNavigatorShortcuts(): boolean {
-  for (const layer of dismissalLayerStore.layers.values()) {
-    if (layer.type !== 'filter') {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-function hasBlockingRekaDismissableLayersForNavigatorShortcuts(): boolean {
-  const nodes = document.querySelectorAll('[data-dismissable-layer]');
-
-  for (const node of nodes) {
-    if (!node.closest('[data-file-browser-toolbar-filter-popover]')) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-function isExtendSelectionShortcutEvent(
-  event?: KeyboardEvent | MouseEvent,
-): boolean {
-  return event instanceof KeyboardEvent && event.shiftKey;
 }
 
 function callActivePaneMethod(method: keyof Pick<
