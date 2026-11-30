@@ -55,6 +55,7 @@
     "fileNotFound": "{name} לא קיים",
     "folderNotFound": "התיקייה {name} לא קיימת",
     "enterFileName": "יש להזין שם קובץ",
+    "invalidFileName": "{name} אינו שם קובץ חוקי",
     "replaceTitle": "להחליף את {name}?",
     "replaceDescription": "כבר קיים קובץ בשם הזה ב-{folder}."
   },

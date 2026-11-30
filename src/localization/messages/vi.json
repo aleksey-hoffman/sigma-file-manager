@@ -55,6 +55,7 @@
     "fileNotFound": "{name} không tồn tại",
     "folderNotFound": "Thư mục {name} không tồn tại",
     "enterFileName": "Nhập tên tệp",
+    "invalidFileName": "{name} không phải là tên tệp hợp lệ",
     "replaceTitle": "Thay thế {name}?",
     "replaceDescription": "Trong {folder} đã có tệp cùng tên."
   },

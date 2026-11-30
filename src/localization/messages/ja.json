@@ -55,6 +55,7 @@
     "fileNotFound": "{name} は存在しません",
     "folderNotFound": "フォルダー {name} は存在しません",
     "enterFileName": "ファイル名を入力してください",
+    "invalidFileName": "{name} は有効なファイル名ではありません",
     "replaceTitle": "{name} を置き換えますか?",
     "replaceDescription": "{folder} には同じ名前のファイルが既にあります。"
   },

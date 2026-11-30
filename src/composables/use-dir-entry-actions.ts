@@ -35,6 +35,7 @@ import { usePlatformStore } from '@/stores/runtime/platform';
 import { openNativeProperties } from '@/utils/open-native-properties';
 import { disconnectDriveForEntry } from '@/utils/disconnect-drive';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
+import { isValidFileName } from '@/utils/is-valid-file-name';
 
 export function useDirEntryActions() {
   const { t } = useI18n();
@@ -335,17 +336,7 @@ export function useDirEntryActions() {
   ): Promise<boolean> {
     const trimmedName = name.trim();
 
-    if (!trimmedName) {
-      return false;
-    }
-
-    const invalidChars = /[<>:"/\\|?*\x00-\x1f]/;
-
-    if (invalidChars.test(trimmedName)) {
-      return false;
-    }
-
-    if (trimmedName === '.' || trimmedName === '..') {
+    if (!isValidFileName(trimmedName)) {
       return false;
     }
 

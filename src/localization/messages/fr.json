@@ -55,6 +55,7 @@
     "fileNotFound": "{name} n'existe pas",
     "folderNotFound": "Le dossier {name} n'existe pas",
     "enterFileName": "Saisissez un nom de fichier",
+    "invalidFileName": "{name} n'est pas un nom de fichier valide",
     "replaceTitle": "Remplacer {name} ?",
     "replaceDescription": "Un fichier portant ce nom existe déjà dans {folder}."
   },

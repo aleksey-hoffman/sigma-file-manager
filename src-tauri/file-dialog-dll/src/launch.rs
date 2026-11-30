@@ -9,11 +9,14 @@ use std::ffi::c_void;
 use std::path::Path;
 
 use sfm_file_dialog_common::LAUNCH_FLAG;
-use windows::core::{HSTRING, PWSTR};
+use windows::core::{w, HSTRING, PWSTR};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Security::{
     GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, IsTokenRestricted,
     TokenIntegrityLevel, TokenIsAppContainer, TOKEN_DUPLICATE, TOKEN_MANDATORY_LABEL, TOKEN_QUERY,
+};
+use windows::Win32::Storage::FileSystem::{
+    GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW, VS_FIXEDFILEINFO,
 };
 use windows::Win32::System::Environment::{CreateEnvironmentBlock, DestroyEnvironmentBlock};
 use windows::Win32::System::SystemServices::SECURITY_MANDATORY_MEDIUM_RID;
@@ -98,10 +101,72 @@ impl Drop for EnvironmentBlock {
     }
 }
 
-/// Starts `executable` with the file dialog flag, detached from the app. Refuses when the
-/// app's token would make Sigma File Manager a crippled single instance (low integrity,
-/// restricted, AppContainer), or when the app's job doesn't let it break away.
+fn parse_version(text: &str) -> Option<[u32; 3]> {
+    let release = text.split(['-', '+']).next()?;
+    let mut parts = release.split('.').map(|part| part.parse::<u32>().ok());
+    Some([parts.next()??, parts.next()??, parts.next()??])
+}
+
+/// Major, minor and patch from the exe's version resource. None for an exe without one, such
+/// as the Microsoft Store app execution alias.
+fn executable_version(executable: &Path) -> Option<[u32; 3]> {
+    let path = HSTRING::from(executable);
+    unsafe {
+        let size = GetFileVersionInfoSizeW(&path, None);
+        if size == 0 {
+            return None;
+        }
+        let mut block = vec![0u8; size as usize];
+        GetFileVersionInfoW(&path, None, size, block.as_mut_ptr() as *mut c_void).ok()?;
+        let mut info = std::ptr::null_mut();
+        let mut length = 0u32;
+        let found = VerQueryValueW(
+            block.as_ptr() as *const c_void,
+            w!("\\"),
+            &mut info,
+            &mut length,
+        );
+        if !found.as_bool() || info.is_null() || (length as usize) < size_of::<VS_FIXEDFILEINFO>() {
+            return None;
+        }
+        let info = std::ptr::read_unaligned(info as *const VS_FIXEDFILEINFO);
+        Some([
+            info.dwFileVersionMS >> 16,
+            info.dwFileVersionMS & 0xffff,
+            info.dwFileVersionLS >> 16,
+        ])
+    }
+}
+
+/// An older Sigma File Manager left installed over the one that deployed this DLL doesn't know
+/// the file dialog flag: it would open its main window and every dialog would wait for a pipe
+/// that never comes.
+fn ensure_not_older(executable: &Path) -> Result<(), String> {
+    let (Some(installed), Some(deployed)) = (
+        executable_version(executable),
+        parse_version(env!("CARGO_PKG_VERSION")),
+    ) else {
+        return Ok(());
+    };
+    if installed < deployed {
+        return Err(format!(
+            "{} is version {}.{}.{}, older than this DLL ({})",
+            executable.display(),
+            installed[0],
+            installed[1],
+            installed[2],
+            env!("CARGO_PKG_VERSION")
+        ));
+    }
+    Ok(())
+}
+
+/// Starts `executable` with the file dialog flag, detached from the app. Refuses when the exe
+/// is older than this DLL, when the app's token would make Sigma File Manager a crippled single
+/// instance (low integrity, restricted, AppContainer), or when the app's job doesn't let it
+/// break away.
 pub fn start(executable: &Path) -> Result<(), String> {
+    ensure_not_older(executable)?;
     let token = Token::of_this_process()?;
     match token.integrity_level() {
         Some(level) if level >= SECURITY_MANDATORY_MEDIUM_RID as u32 => {}
@@ -157,4 +222,35 @@ pub fn start(executable: &Path) -> Result<(), String> {
         let _ = CloseHandle(process_info.hProcess);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_the_version_of_a_windows_exe() {
+        let notepad = crate::host::system_directory()
+            .expect("system directory")
+            .join("notepad.exe");
+        let version = executable_version(&notepad).expect("notepad has a version resource");
+        assert!(version[2] >= 10240, "{version:?}");
+        assert!(ensure_not_older(&notepad).is_ok());
+    }
+
+    #[test]
+    fn launches_an_exe_without_a_version_resource() {
+        let file = std::env::temp_dir().join("sfm-dialog-no-version-resource.exe");
+        std::fs::write(&file, b"not an exe").expect("write the file");
+        assert_eq!(executable_version(&file), None);
+        assert!(ensure_not_older(&file).is_ok());
+        let _ = std::fs::remove_file(&file);
+    }
+
+    #[test]
+    fn reads_release_and_prerelease_versions() {
+        assert_eq!(parse_version("2.3.0"), Some([2, 3, 0]));
+        assert_eq!(parse_version("2.4.0-beta.1"), Some([2, 4, 0]));
+        assert_eq!(parse_version("2.4"), None);
+    }
 }

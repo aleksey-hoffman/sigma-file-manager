@@ -6,7 +6,6 @@ import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction, ContextMenuItemConfig, EntryType, SelectionType } from '@/modules/navigator/components/file-browser/types';
 import { isActionBlockedByEntryPolicy } from '@/utils/entry-action-policy';
 import { canDisconnectDriveEntry } from '@/utils/drive-disconnect-policy';
-import router from '@/router';
 
 const CONTEXT_MENU_ITEMS: ContextMenuItemConfig[] = [
   {
@@ -111,6 +110,7 @@ export function isContextMenuActionVisible(
   options?: {
     platform?: string | null;
     disableDestructiveActions?: boolean;
+    canOpenTabs?: boolean;
   },
 ): boolean {
   if (entries.length === 0) {
@@ -121,8 +121,7 @@ export function isContextMenuActionVisible(
     return isContextMenuActionVisible('delete', entries, options);
   }
 
-  // The file dialog picker has no tabs: a new tab would land in the main window's workspace.
-  if (action === 'open-in-new-tab' && router.currentRoute.value.name === 'file-dialog') {
+  if (action === 'open-in-new-tab' && options?.canOpenTabs === false) {
     return false;
   }
 

@@ -96,4 +96,10 @@ describe('typed names', () => {
     expect(resolveTypedPath('C:/Users/a/Documents', 'D:\\Exports\\report.pdf')).toBe('D:/Exports/report.pdf');
     expect(resolveTypedPath('C:/', 'report.pdf')).toBe('C:/report.pdf');
   });
+
+  it('keeps a path from the root on the drive of the open folder', () => {
+    expect(resolveTypedPath('D:/Work/Drafts', '\\Exports\\report.pdf')).toBe('D:/Exports/report.pdf');
+    expect(resolveTypedPath('D:/Work/Drafts', '/report.pdf')).toBe('D:/report.pdf');
+    expect(resolveTypedPath('D:/Work/Drafts', '\\\\server\\share\\report.pdf')).toBe('//server/share/report.pdf');
+  });
 });

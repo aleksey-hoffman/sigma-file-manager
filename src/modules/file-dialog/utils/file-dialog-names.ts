@@ -117,9 +117,17 @@ export function isAbsoluteTypedPath(typedPath: string): boolean {
   return /^[A-Za-z]:\//.test(normalizedPath) || normalizedPath.startsWith('//') || normalizedPath.startsWith('/');
 }
 
-/** A typed name is relative to the folder that is open, unless it is a full path. */
+/**
+ * A typed name is relative to the folder that is open, unless it is a full path. A path from the
+ * root ("\Exports") stays on the drive of that folder, as in Windows' own dialog.
+ */
 export function resolveTypedPath(directoryPath: string, typedName: string): string {
   const normalizedName = normalizePath(typedName.trim());
+  const directoryDrive = /^[A-Za-z]:(?=\/|$)/.exec(normalizePath(directoryPath))?.[0];
+
+  if (directoryDrive && normalizedName.startsWith('/') && !normalizedName.startsWith('//')) {
+    return `${directoryDrive}${normalizedName}`;
+  }
 
   if (isAbsoluteTypedPath(normalizedName)) {
     return normalizedName;

@@ -55,6 +55,7 @@
     "fileNotFound": "{name} मौजूद नहीं है",
     "folderNotFound": "फ़ोल्डर {name} मौजूद नहीं है",
     "enterFileName": "फ़ाइल का नाम दर्ज करें",
+    "invalidFileName": "{name} मान्य फ़ाइल नाम नहीं है",
     "replaceTitle": "{name} को बदलें?",
     "replaceDescription": "{folder} में इस नाम की फ़ाइल पहले से मौजूद है।"
   },

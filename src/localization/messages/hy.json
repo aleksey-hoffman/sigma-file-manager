@@ -55,6 +55,7 @@
     "fileNotFound": "{name}-ը գոյություն չունի",
     "folderNotFound": "{name} թղթապանակը գոյություն չունի",
     "enterFileName": "Մուտքագրեք ֆայլի անունը",
+    "invalidFileName": "Ֆայլի անունն անվավեր է՝ {name}",
     "replaceTitle": "Փոխարինե՞լ {name}-ը",
     "replaceDescription": "{folder}-ում արդեն կա այս անունով ֆայլ։"
   },

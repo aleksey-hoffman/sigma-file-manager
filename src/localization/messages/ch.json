@@ -55,6 +55,7 @@
     "fileNotFound": "{name} 不存在",
     "folderNotFound": "文件夹 {name} 不存在",
     "enterFileName": "请输入文件名",
+    "invalidFileName": "{name} 不是有效的文件名",
     "replaceTitle": "替换 {name}？",
     "replaceDescription": "{folder} 中已存在同名文件。"
   },

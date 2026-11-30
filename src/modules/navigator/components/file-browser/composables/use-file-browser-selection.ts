@@ -6,6 +6,7 @@ import {
   ref, markRaw, nextTick, watch, type Ref,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import { invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
@@ -52,6 +53,7 @@ import {
 } from '../utils/file-browser-range-selection';
 import { disconnectDriveForEntry } from '@/utils/disconnect-drive';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
+import { isValidFileName } from '@/utils/is-valid-file-name';
 
 export const FILE_BROWSER_REVEAL_STALE_FOCUS_GUARD_MS = 500;
 
@@ -65,6 +67,7 @@ export function useFileBrowserSelection(
   grouping: () => NavigatorGrouping,
 ) {
   const { t } = useI18n();
+  const route = useRoute();
   const platformStore = usePlatformStore();
   const workspacesStore = useWorkspacesStore();
   const userStatsStore = useUserStatsStore();
@@ -373,6 +376,7 @@ export function useFileBrowserSelection(
   function canPerformAction(action: ContextMenuAction, entries: DirEntry[]): boolean {
     return isContextMenuActionVisible(action, entries, {
       platform: platformStore.currentPlatform,
+      canOpenTabs: route.name !== 'file-dialog',
     });
   }
 
@@ -881,17 +885,7 @@ export function useFileBrowserSelection(
   ): Promise<boolean> {
     const trimmedName = name.trim();
 
-    if (!trimmedName) {
-      return false;
-    }
-
-    const invalidChars = /[<>:"/\\|?*\x00-\x1f]/;
-
-    if (invalidChars.test(trimmedName)) {
-      return false;
-    }
-
-    if (trimmedName === '.' || trimmedName === '..') {
+    if (!isValidFileName(trimmedName)) {
       return false;
     }
 

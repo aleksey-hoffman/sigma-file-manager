@@ -55,6 +55,7 @@
     "fileNotFound": "{name} ne obstaja",
     "folderNotFound": "Mapa {name} ne obstaja",
     "enterFileName": "Vnesite ime datoteke",
+    "invalidFileName": "{name} ni veljavno ime datoteke",
     "replaceTitle": "Zamenjam {name}?",
     "replaceDescription": "V {folder} že obstaja datoteka s tem imenom."
   },

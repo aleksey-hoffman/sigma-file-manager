@@ -9,6 +9,7 @@ import { toast } from '@/components/ui/toaster';
 import type { DirEntry } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
 import normalizePath, { getParentDirectory, getParentPath, getPathLeafName } from '@/utils/normalize-path';
+import { isValidFileName } from '@/utils/is-valid-file-name';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import { answerFileDialog } from '../api';
 import type {
@@ -250,6 +251,17 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
     await answer(sessionId, 'picked', [folderPath]);
   }
 
+  function rejectInvalidName(path: string): boolean {
+    const name = getPathLeafName(path);
+
+    if (isValidFileName(name)) {
+      return false;
+    }
+
+    toast.error(t('fileDialog.invalidFileName', { name }));
+    return true;
+  }
+
   async function confirmOpen(sessionId: number) {
     const names = parseTypedNames(nameText.value);
 
@@ -277,6 +289,10 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
 
     if (paths.length === 1 && await isDirectory(paths[0])) {
       await openFolder(paths[0]);
+      return;
+    }
+
+    if (paths.some(rejectInvalidName)) {
       return;
     }
 
@@ -320,6 +336,10 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
       strictFileTypes: request.value?.strictFileTypes ?? false,
     });
     const targetPath = resolveTypedPath(parentPath, fileName);
+
+    if (rejectInvalidName(targetPath)) {
+      return;
+    }
 
     if (!await isDirectory(parentPath)) {
       toast.error(t('fileDialog.folderNotFound', { name: getPathLeafName(parentPath) || parentPath }));

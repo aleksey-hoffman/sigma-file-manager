@@ -55,6 +55,7 @@
     "fileNotFound": "{name} mevcut değil",
     "folderNotFound": "{name} klasörü mevcut değil",
     "enterFileName": "Bir dosya adı girin",
+    "invalidFileName": "{name} geçerli bir dosya adı değil",
     "replaceTitle": "{name} değiştirilsin mi?",
     "replaceDescription": "{folder} içinde bu adda bir dosya zaten var."
   },

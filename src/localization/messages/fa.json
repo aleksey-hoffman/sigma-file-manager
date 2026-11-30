@@ -55,6 +55,7 @@
     "fileNotFound": "{name} وجود ندارد",
     "folderNotFound": "پوشه {name} وجود ندارد",
     "enterFileName": "نام فایل را وارد کنید",
+    "invalidFileName": "{name} نام فایل معتبری نیست",
     "replaceTitle": "{name} جایگزین شود؟",
     "replaceDescription": "فایلی با این نام از قبل در {folder} وجود دارد."
   },

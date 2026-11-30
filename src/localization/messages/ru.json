@@ -55,6 +55,7 @@
     "fileNotFound": "{name} не существует",
     "folderNotFound": "Папка {name} не существует",
     "enterFileName": "Введите имя файла",
+    "invalidFileName": "Недопустимое имя файла: {name}",
     "replaceTitle": "Заменить {name}?",
     "replaceDescription": "Файл с таким именем уже есть в {folder}."
   },
