@@ -7,7 +7,6 @@ import {
   getDashboardTagSections,
   getOrphanedTaggedItems,
   getTaggedSections,
-  isOrphanedTagId,
   ORPHANED_TAG_ID,
   resolveSelectedTagId,
 } from '@/utils/tagged-sections';
@@ -143,12 +142,5 @@ describe('resolveSelectedTagId', () => {
 
   it('returns null when there are no tags with items', () => {
     expect(resolveSelectedTagId([], 'work')).toBe(null);
-  });
-});
-
-describe('isOrphanedTagId', () => {
-  it('matches the orphaned sentinel', () => {
-    expect(isOrphanedTagId(ORPHANED_TAG_ID)).toBe(true);
-    expect(isOrphanedTagId('work')).toBe(false);
   });
 });

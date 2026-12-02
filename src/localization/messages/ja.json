@@ -44,6 +44,21 @@
     "toggleWindowSize": "ウィンドウサイズの切り替え",
     "closeWindow": "ウィンドウを閉じる"
   },
+  "fileDialog": {
+    "open": "開く",
+    "saveAs": "名前を付けて保存",
+    "selectFolder": "フォルダーの選択",
+    "fileName": "ファイル名",
+    "folder": "フォルダー",
+    "windowsDialog": "Windows のダイアログ",
+    "useWindowsDialogOnce": "今回は Windows のダイアログを使う",
+    "fileNotFound": "{name} は存在しません",
+    "folderNotFound": "フォルダー {name} は存在しません",
+    "enterFileName": "ファイル名を入力してください",
+    "invalidFileName": "{name} は有効なファイル名ではありません",
+    "replaceTitle": "{name} を置き換えますか?",
+    "replaceDescription": "{folder} には同じ名前のファイルが既にあります。"
+  },
   "quickView": {
     "unsupportedFileType": "このファイル形式はクイックビューでサポートされていません",
     "noFileSelected": "ファイルが選択されていません",
@@ -78,6 +93,7 @@
   "tabs": {
     "newTab": "新しいタブ",
     "duplicateTab": "タブを複製",
+    "separateTabs": "タブを分ける",
     "closeOtherTabs": "他のタブを閉じる",
     "closeDuplicateTabs": "すべての重複を閉じる",
     "closeAllTabs": "すべてのタブを閉じる",
@@ -201,10 +217,10 @@
     "openedCount": "{n}回開いた | {n}回開いた | {n}回開いた | {n}回開いた",
     "actions": {
       "openContainingFolder": "保存先フォルダーを開く",
-      "clearAll": "このリストからすべて削除",
+      "clearAll": "このリストからすべて外す",
       "clearAllConfirmTitle": "このリストからすべて削除しますか？",
       "clearAllConfirmDescription": "この操作は元に戻せません。",
-      "confirmRemove": "削除",
+      "confirmRemove": "外す",
       "removeAllTags": "すべてのタグを外す",
       "removeAllTagsConfirmTitle": "すべての項目からタグを外しますか？",
       "removeAllTagsConfirmDescription": "すべての項目のタグが外れます。タグ名は残ります。",
@@ -258,6 +274,21 @@
         "enableBoxSelectionDescription": "空白部分をドラッグして、選択ボックスで複数の項目を選択します。Ctrl または Shift を押しながらで追加、Alt を押しながらで反転します。",
         "increaseFileViewGaps": "ファイルビューの間隔を広げる",
         "increaseFileViewGapsDescription": "リスト表示の左右余白を追加し、グリッド表示の間隔を広げて選択しやすくします。"
+      },
+      "defaultTerminal": {
+        "title": "既定のターミナル",
+        "description": "「ターミナルで開く」で起動するターミナルを選びます。",
+        "systemDefault": "システムの既定",
+        "custom": "カスタム",
+        "command": "コマンド",
+        "commandPlaceholder": "パスまたはコマンド (例: kitty)",
+        "arguments": "引数",
+        "argumentsPlaceholder": "--working-directory {placeholder}",
+        "argumentsHint": "フォルダのパスには {placeholder} を使います。パスはシェルを通さず引数として渡されます。省略すると、そのフォルダでターミナルが起動します。",
+        "notInstalled": "このターミナルはインストールされていません。使えるようになるまで、システムの既定を開きます。",
+        "commandNotFound": "このコマンドは見つかりませんでした。",
+        "commandInvalid": "ターミナルのコマンドが正しくありません。",
+        "argumentsInvalid": "引数に閉じられていない引用符があります。"
       },
       "startupPage": {
         "title": "起動ページ",
@@ -385,7 +416,20 @@
       "muteVideoPreviewByDefault": "動画プレビューをデフォルトでミュート",
       "muteVideoPreviewByDefaultDescription": "情報パネルのプレビューで動画を自動的にミュートし、フォルダー閲覧中の予期しない音声を防ぎます。",
       "autoplayVideoPreview": "動画プレビューを自動再生",
-      "autoplayVideoPreviewDescription": "動画ファイルを選択したとき、情報パネルのプレビューで再生を開始します。"
+      "autoplayVideoPreviewDescription": "動画ファイルを選択したとき、情報パネルのプレビューで再生を開始します。",
+      "autoPreviewFileTypes": "自動プレビュー",
+      "autoPreviewFileTypesDescription": "選択するとすぐにプレビューを読み込むファイル形式です。チェックしていない形式には「プレビューを読み込む」ボタンが表示されます。",
+      "previewFileTypes": {
+        "image": "画像",
+        "video": "動画",
+        "audio": "音声",
+        "pdf": "PDF",
+        "text": "テキスト"
+      },
+      "autoPreviewMaxSize": "大きなファイルの上限",
+      "autoPreviewMaxSizeDescription": "これより大きな PDF と原寸表示の画像はすぐに読み込まず「プレビューを読み込む」ボタンを表示するため、名前の変更や移動のための選択が速いままです。",
+      "autoPreviewSizeOption": "{size} MB",
+      "autoPreviewNoLimit": "上限なし"
     },
     "addressBar": {
       "addressBarActions": "アドレスバーアクション",
@@ -494,6 +538,15 @@
         "title": "Sigma File Manager を既定のファイルマネージャーとして設定",
         "description": "このオプションはシステム レジストリを変更するため、デバイスで予期しない副作用が発生する可能性があります。自己責任で続行してください。",
         "unavailableInMicrosoftStore": "Microsoft Store 版では利用できません"
+      },
+      "fileDialog": {
+        "title": "開く・保存ダイアログに Sigma File Manager を使う",
+        "description": "ほかのアプリの「開く」「保存」「フォルダーの選択」ダイアログが Sigma File Manager で開きます。管理者として実行中のアプリと 32 ビットアプリは Windows のダイアログのままです。このオプションはシステムのレジストリを変更します。",
+        "unavailableOnArm": "ARM 版 Windows では利用できません",
+        "unavailable": "このバージョンでは利用できません",
+        "conflict": "別のプログラムがすでにこれらのダイアログを置き換えています: {path}",
+        "launchAtStartupHint": "サインイン時にアプリをバックグラウンドで起動すると、ダイアログがすぐに開きます。",
+        "launchAtStartupAction": "有効にする（推奨）"
       }
     },
     "unavailableInPortableVersion": "ポータブル版では利用できません"
@@ -544,6 +597,7 @@
     "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
     "performance": "performance, memory, quick view, print, window, launch, preload",
     "fileView": "ファイルビュー, ボックス選択, ドラッグ選択, リスト, グリッド, 間隔, 余白",
+    "defaultTerminal": "ターミナル, コンソール, シェル, コマンド, 既定, ターミナルで開く",
     "tabsWorkspaces": "タブ, ワークスペース, 閉じる, 最後のタブ, デフォルトタブ",
     "defaultDirectory": "ホーム, locations, このPC, コンピュータ, ドライブ, デフォルトフォルダー, デフォルトディレクトリ, 新しいタブ, カスタムパス",
     "startupPage": "起動ページ, 起動, スタート, 起動時に開く, ホーム, ダッシュボード, ナビゲーター, 最後のページ, 復元, ページ"
@@ -623,6 +677,8 @@
     "focusUnfocusSettingsSearch": "設定検索のフォーカス/フォーカス解除",
     "showHideGlobalSearch": "グローバル検索の表示/非表示",
     "toggleSplitView": "分割表示の切り替え",
+    "toggleNavigationPanel": "ナビゲーションパネルの表示/非表示",
+    "toggleInfoPanel": "情報パネルの表示/非表示",
     "createNewDirectoryInTheCurrentDirectory": "現在のディレクトリに新しいディレクトリを作成",
     "createNewFileInCurrentDirectory": "現在のディレクトリに新しいファイルを作成",
     "renameSelectedItems": "選択したアイテムの名前を変更",
@@ -717,7 +773,13 @@
     "addedToFavorites": "お気に入りに 0 個のアイテムを追加しました | お気に入りに 1 個のアイテムを追加しました | 気に入りに {n} 個のアイテムをお追加しました | お気に入りに {n} 個のアイテムを追加しました",
     "createdNLinks": "0 個のリンクを作成しました | 1 個のリンクを作成しました | {n} 個のリンクを作成しました | {n} 個のリンクを作成しました",
     "createdNOfNLinks": "{total} 件中 {created} 件のリンクを作成しました",
-    "linkCreationPartialFailureDescription": "{count} 件のリンクに失敗しました。最初のエラー: {error}"
+    "linkCreationPartialFailureDescription": "{count} 件のリンクに失敗しました。最初のエラー: {error}",
+    "storageRestoredFromBackup": "保存データをバックアップから復元しました",
+    "storageRestoredFromBackupDescription": "一部の保存データが破損していたため、前回のアプリ起動時に作成されたバックアップから復元しました。最近の変更が失われている可能性があります。",
+    "storageResetToDefaults": "保存データをリセットしました",
+    "storageResetToDefaultsDescription": "一部の保存データが破損しており、利用できるバックアップがなかったため、既定値にリセットしました。",
+    "undo": "元に戻す",
+    "undoFailed": "元に戻せませんでした"
   },
   "contextMenus": {
     "dirItem": {
@@ -726,7 +788,7 @@
   },
   "version": "バージョン",
   "active": "アクティブ",
-  "close": "近い",
+  "close": "閉じる",
   "type": "タイプ",
   "image": "画像",
   "video": "ビデオ",
@@ -773,7 +835,7 @@
   "edit": "編集",
   "enabled": "有効",
   "disabled": "無効",
-  "enable": "有効",
+  "enable": "有効にする",
   "search": "探す",
   "results": "結果",
   "tab": "タブ",
@@ -847,7 +909,19 @@
     "openInTerminal": "ターミナルで開く",
     "noTerminalsFound": "ターミナルが見つかりません",
     "holdModifierForAdmin": "{modifier}キーを押しながら管理者として開く",
-    "defaultLabel": "デフォルト"
+    "defaultLabel": "デフォルト",
+    "errorTitle": "ターミナルを開けませんでした",
+    "openFailed": "ターミナルを開けませんでした",
+    "noTerminalAvailable": "使えるターミナルがありません",
+    "customCommandMissing": "カスタムターミナルのコマンドを入力してください",
+    "customCommandInvalid": "カスタムターミナルのコマンドが正しくありません",
+    "customArgumentsInvalid": "カスタムターミナルの引数に閉じられていない引用符があります",
+    "customCommandNotFound": "カスタムターミナルのコマンドが見つかりません",
+    "selectedTerminalMissing": "選択したターミナルはインストールされていません",
+    "adminCancelled": "管理者の承認がキャンセルされました。",
+    "adminUnavailable": "このターミナルを管理者として開くことはできません。",
+    "directoryNotFound": "フォルダが見つかりません: {path}",
+    "openedSystemDefault": "代わりにシステムの既定のターミナルを開きました。"
   },
   "conflict": "コンフリクト",
   "conflictDialog": {
@@ -861,6 +935,7 @@
     "applyToAll": "すべてに適用",
     "continue": "続行",
     "typeMismatch": "このパスでフォルダとファイルの種類が一致しません",
+    "replaceBlockedContainsSource": "置き換えできません: 元の項目を含んでいます",
     "actionForItem": "この競合の操作",
     "replaceOverview": "{total} 件中 {replaced} 件がコピー先で置き換えられます",
     "checkingConflicts": "競合を確認しています…",
@@ -911,6 +986,10 @@
     "videos": "動画",
     "video": "動画",
     "pdfPreviewFrameTitle": "PDFプレビュー",
+    "infoPanelLoadPreview": "プレビューを読み込む",
+    "infoPanelPreviewDisabled": "このファイル形式の自動プレビューはオフです",
+    "infoPanelPreviewTooLarge": "大きなファイル ({size})。プレビューは自動では読み込まれません",
+    "infoPanelPreviewQuickViewHint": "または {shortcut} を押してクイックビューで開きます",
     "otherFiles": "その他のファイル",
     "itemCount": "{count} 項目",
     "itemCountShort": "{count} 項目",
@@ -929,8 +1008,8 @@
     "directoryIsEmpty": "このディレクトリは空です",
     "directoryIsEmptyDescription": "このディレクトリにはファイルやフォルダがありません",
     "directoryAccessErrorTitle": "このフォルダを開けません",
-    "removeFromSelection": "選択から削除",
-    "removeFromClipboard": "クリップボードから削除",
+    "removeFromSelection": "選択から外す",
+    "removeFromClipboard": "クリップボードから外す",
     "preparedForCopying": "コピー準備完了",
     "preparedForMoving": "移動準備完了",
     "itemsPrepared": "0 項目 | 1 項目 | {count} 項目 | {count} 項目",
@@ -971,7 +1050,7 @@
       "share": "LAN で共有",
       "openInNewTab": "新しいタブで開く",
       "addToFavorites": "お気に入りに追加",
-      "removeFromFavorites": "お気に入りから削除",
+      "removeFromFavorites": "お気に入りから外す",
       "createLink": "リンクを作成"
     },
     "linkTypes": {
@@ -1313,5 +1392,10 @@
     "replaceShareDialogTitle": "現在の共有を置き換えますか？",
     "replaceShareDialogDescription": "すでにネットワーク上でファイルが共有されています。現在の共有を停止し、新しいものに置き換えます。",
     "replaceShareDialogConfirm": "置き換え"
+  },
+  "dirSizeHints": {
+    "partial": "一部のみ集計",
+    "unreadable": "読み取れません",
+    "skipped": "一部の項目を読み取れません"
   }
 }

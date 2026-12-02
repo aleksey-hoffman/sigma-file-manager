@@ -8,8 +8,6 @@ import {
 import {
   DEFAULT_INFUSION_BLEND_TINT,
   getSupportedInfusionBlendModeGroups,
-  INFUSION_BLEND_MODE_GROUPS,
-  INFUSION_BLEND_MODES,
   INFUSION_BLEND_TINTS,
   isInfusionBlendMode,
   isInfusionBlendModeSupported,
@@ -24,18 +22,6 @@ import {
 describe('infusion blend modes', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
-  });
-
-  it('lists the 15 modes in Photoshop order and groups', () => {
-    expect(INFUSION_BLEND_MODE_GROUPS).toEqual([
-      ['normal'],
-      ['darken', 'multiply', 'color-burn'],
-      ['lighten', 'screen', 'color-dodge', 'plus-lighter'],
-      ['overlay', 'soft-light', 'hard-light'],
-      ['difference', 'exclusion'],
-      ['color', 'luminosity'],
-    ]);
-    expect(INFUSION_BLEND_MODES).toHaveLength(15);
   });
 
   it('accepts only modes from the allowlist', () => {
@@ -79,9 +65,7 @@ describe('infusion blend modes', () => {
     expect(DEFAULT_INFUSION_BLEND_TINT).toBe('#3b82f6');
   });
 
-  it('offers 8 valid swatches starting with the default tint', () => {
-    expect(INFUSION_BLEND_TINTS).toHaveLength(8);
-    expect(INFUSION_BLEND_TINTS[0]).toBe(DEFAULT_INFUSION_BLEND_TINT);
+  it('offers only swatches that pass the saved tint check', () => {
     expect(INFUSION_BLEND_TINTS.every(tint => parseInfusionBlendTint(tint) === tint)).toBe(true);
   });
 

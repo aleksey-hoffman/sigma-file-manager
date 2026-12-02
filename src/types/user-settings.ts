@@ -124,6 +124,8 @@ export type ShortcutId
     | 'toggleAddressBar'
     | 'openEntry'
     | 'toggleSplitView'
+    | 'toggleNavigationPanel'
+    | 'toggleInfoPanel'
     | 'createNewFile'
     | 'createNewDirectory'
     | 'copyCurrentDirectoryPath'
@@ -180,6 +182,15 @@ export type ChangelogSettings = {
   lastSeenVersion: string;
 };
 
+export type DefaultTerminalMode = 'system' | 'detected' | 'custom';
+
+export type DefaultTerminalSettings = {
+  mode: DefaultTerminalMode;
+  terminalId: string;
+  customCommand: string;
+  customArgs: string;
+};
+
 export type PerformanceSettings = {
   prelaunchQuickViewWindow: boolean;
   prelaunchPrintViewWindow: boolean;
@@ -232,6 +243,7 @@ export type UserSettings = {
   performance: PerformanceSettings;
   appUpdates: AppUpdatesSettings;
   changelog: ChangelogSettings;
+  terminal: DefaultTerminalSettings;
 };
 
 export type UserSettingsGlobalSearch = {
@@ -419,7 +431,13 @@ export type UserSettingsNavigatorInfoPanel = {
   showFullSizeImagePreview: boolean;
   muteVideoPreviewByDefault: boolean;
   autoplayVideoPreview: boolean;
+  autoPreviewFileTypes: InfoPanelAutoPreviewFileTypes;
+  autoPreviewMaxSizeMb: number;
 };
+
+export type InfoPanelPreviewFileType = 'image' | 'video' | 'audio' | 'pdf' | 'text';
+
+export type InfoPanelAutoPreviewFileTypes = Record<InfoPanelPreviewFileType, boolean>;
 
 export type NavigatorLayout = {
   type: {

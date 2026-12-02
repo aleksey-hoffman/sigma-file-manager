@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { isValidFileName } from '@/utils/is-valid-file-name';
 
 const props = defineProps<{
   type: 'directory' | 'file';
@@ -41,17 +42,7 @@ const dialogTitle = computed(() => {
 
 const trimmedName = computed(() => name.value.trim());
 
-const isValid = computed(() => {
-  if (!trimmedName.value) return false;
-
-  const invalidChars = /[<>:"/\\|?*\x00-\x1f]/;
-
-  if (invalidChars.test(trimmedName.value)) return false;
-
-  if (trimmedName.value === '.' || trimmedName.value === '..') return false;
-
-  return true;
-});
+const isValid = computed(() => isValidFileName(trimmedName.value));
 
 watch(name, () => {
   if (isSubmitting.value) {

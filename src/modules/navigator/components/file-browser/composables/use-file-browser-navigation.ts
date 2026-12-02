@@ -12,20 +12,23 @@ import {
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { homeDir } from '@tauri-apps/api/path';
-import { openPathDefault } from '@/utils/open-path-default';
+import { openPathsDefault } from '@/utils/open-path-default';
 import type { DirEntry, DirContents, ReadDirOptions } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
-import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useNavigatorIconsStore } from '@/stores/runtime/navigator-icons';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
 import { useItemCountsStore } from '@/stores/runtime/item-counts';
-import { useStatusCenterStore } from '@/stores/runtime/status-center';
 import { usePlatformStore } from '@/stores/runtime/platform';
-import { DIR_SIZE_CONSTANTS } from '@/constants';
+import {
+  arePathsEquivalent,
+  createMovedPathResolver,
+  remapDirEntry,
+  replacePathPrefix,
+} from '@/utils/file-operation-paths';
 import normalizePath, { getPathDisplayName } from '@/utils/normalize-path';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import {
@@ -95,12 +98,6 @@ function buildDirContentsFromEntries(path: string, entries: DirEntry[]): DirCont
   };
 }
 
-function replacePathPrefix(path: string, oldPrefix: string, newPrefix: string): string | null {
-  if (path === oldPrefix) return newPrefix;
-  if (path.startsWith(oldPrefix + '/')) return newPrefix + path.slice(oldPrefix.length);
-  return null;
-}
-
 export function useFileBrowserNavigation(
   tab: () => Tab | undefined,
   onNavigationComplete?: (dirEntry: DirEntry | null) => void,
@@ -110,12 +107,12 @@ export function useFileBrowserNavigation(
   const userStatsStore = useUserStatsStore();
   const userSettingsStore = useUserSettingsStore();
   const userPathsStore = useUserPathsStore();
-  const dirSizesStore = useDirSizesStore();
   const navigatorIconsStore = useNavigatorIconsStore();
   const linkMetadataStore = useLinkMetadataStore();
   const itemCountsStore = useItemCountsStore();
-  const statusCenterStore = useStatusCenterStore();
   const platformStore = usePlatformStore();
+  let preserveSelectionForPath: string | null = null;
+  let consumedChildRenameToken: string | null = null;
 
   function getParentOfPath(path: string): string | null {
     return getNavigableParentPath(path, platformStore.currentPlatform);
@@ -140,12 +137,6 @@ export function useFileBrowserNavigation(
     catch {
       return false;
     }
-  }
-
-  function isCopyOrMoveInProgress(): boolean {
-    return statusCenterStore.activeOperations.some(
-      operation => operation.type === 'copy' || operation.type === 'move',
-    );
   }
 
   const currentPath = ref('');
@@ -462,15 +453,6 @@ export function useFileBrowserNavigation(
     nextTick(() => {
       onNavigationComplete?.(currentDirEntry.value);
     });
-
-    const dirPaths = result.entries
-      .filter(entry => entry.is_dir)
-      .slice(0, DIR_SIZE_CONSTANTS.BATCH_LIMIT)
-      .map(entry => entry.path);
-
-    if (dirPaths.length > 0 && !isCopyOrMoveInProgress() && !isVirtualDirectoryPath(result.path)) {
-      dirSizesStore.requestSizesBatch(dirPaths);
-    }
   }
 
   function scheduleDirectoryIconPrefetch(entries: DirEntry[]): void {
@@ -487,9 +469,38 @@ export function useFileBrowserNavigation(
     }, 0);
   }
 
+  function omitTemporaryRenameEntries(result: DirContents): DirContents {
+    const entries = result.entries.filter(entry => !entry.name.startsWith('.sfm-rename-'));
+
+    if (entries.length === result.entries.length) {
+      return result;
+    }
+
+    let dirCount = 0;
+    let fileCount = 0;
+
+    for (const entry of entries) {
+      if (entry.is_dir) {
+        dirCount += 1;
+      }
+      else {
+        fileCount += 1;
+      }
+    }
+
+    return {
+      ...result,
+      entries,
+      total_count: entries.length,
+      dir_count: dirCount,
+      file_count: fileCount,
+    };
+  }
+
   async function silentRefresh(): Promise<void> {
     const requestGeneration = ++silentRefreshGeneration;
     const startingReadGeneration = readGeneration;
+    const startingRenameEpoch = workspacesStore.pathRenameEpoch;
     const refreshPath = currentPath.value;
     const refreshTabId = tab()?.id;
 
@@ -514,30 +525,23 @@ export function useFileBrowserNavigation(
         || startingReadGeneration !== readGeneration
         || currentPath.value !== refreshPath
         || currentTab?.id !== refreshTabId
+        || workspacesStore.pathRenameEpoch !== startingRenameEpoch
         || (currentTab && normalizePath(currentTab.path) !== normalizePath(refreshPath))
       ) {
         return;
       }
 
-      invalidateDirectoryLinkMetadata(result);
-      invalidateDirectoryItemCounts(result);
-      primeDirectoryMetadataCaches(result, readOptions);
-      dirContents.value = result;
+      const visibleResult = omitTemporaryRenameEntries(result);
+      invalidateDirectoryLinkMetadata(visibleResult);
+      invalidateDirectoryItemCounts(visibleResult);
+      primeDirectoryMetadataCaches(visibleResult, readOptions);
+      dirContents.value = visibleResult;
 
       if (currentTab) {
-        currentTab.dirEntries = result.entries;
+        currentTab.dirEntries = visibleResult.entries;
       }
 
-      scheduleDirectoryIconPrefetch(result.entries);
-
-      const dirPaths = result.entries
-        .filter(entry => entry.is_dir)
-        .slice(0, DIR_SIZE_CONSTANTS.BATCH_LIMIT)
-        .map(entry => entry.path);
-
-      if (dirPaths.length > 0 && !isCopyOrMoveInProgress() && !isVirtualDirectoryPath(result.path)) {
-        dirSizesStore.requestSizesBatch(dirPaths);
-      }
+      scheduleDirectoryIconPrefetch(visibleResult.entries);
     }
     catch {
       const currentTab = tab();
@@ -548,6 +552,7 @@ export function useFileBrowserNavigation(
         || startingReadGeneration !== readGeneration
         || currentPath.value !== refreshPath
         || currentTab?.id !== refreshTabId
+        || workspacesStore.pathRenameEpoch !== startingRenameEpoch
         || (currentTab && normalizePath(currentTab.path) !== normalizePath(refreshPath))
       ) {
         return;
@@ -627,7 +632,9 @@ export function useFileBrowserNavigation(
   ) {
     const requestGeneration = ++readGeneration;
     const normalizedPath = normalizePath(path);
-    const isNewDirectory = normalizedPath !== currentPath.value;
+    const preserveSelection = preserveSelectionForPath !== null
+      && normalizePath(preserveSelectionForPath) === normalizedPath;
+    const isNewDirectory = normalizedPath !== currentPath.value && !preserveSelection;
     const cachedContents = !forceLoading
       ? getCachedDirContentsForPath(normalizedPath)
       : null;
@@ -645,7 +652,9 @@ export function useFileBrowserNavigation(
 
     error.value = null;
 
-    onSelectionClear?.();
+    if (!preserveSelection) {
+      onSelectionClear?.();
+    }
 
     const stopWatcherPromise = (watchedPath && watchedPath !== normalizedPath)
       ? (() => {
@@ -795,16 +804,31 @@ export function useFileBrowserNavigation(
     }
   }
 
-  async function openFile(path: string) {
-    const navigableItemTarget = await resolveNavigableItemTarget(path, true);
+  async function openFiles(paths: string[]) {
+    const navigableItemTargets = await Promise.all(
+      paths.map(path => resolveNavigableItemTarget(path, true)),
+    );
+    const filePaths = navigableItemTargets
+      .filter(navigableItemTarget => navigableItemTarget.opensAsFile)
+      .map(navigableItemTarget => navigableItemTarget.targetPath);
 
-    if (!navigableItemTarget.opensAsFile) {
-      await navigateToPath(navigableItemTarget.targetPath);
+    if (filePaths.length === 0) {
+      if (navigableItemTargets[0]) {
+        await navigateToPath(navigableItemTargets[0].targetPath);
+      }
+
       return;
     }
 
-    await openPathDefault(navigableItemTarget.targetPath);
-    userStatsStore.recordItemOpen(navigableItemTarget.targetPath, true);
+    await openPathsDefault(filePaths);
+
+    for (const filePath of filePaths) {
+      userStatsStore.recordItemOpen(filePath, true);
+    }
+  }
+
+  async function openFile(path: string) {
+    await openFiles([path]);
   }
 
   async function init() {
@@ -825,16 +849,54 @@ export function useFileBrowserNavigation(
     }
   }
 
+  function applyRenamedPathToVisibleEntries(oldPath: string, newPath: string) {
+    if (!dirContents.value) {
+      return;
+    }
+
+    const updatedDirectoryPath = replacePathPrefix(dirContents.value.path, oldPath, newPath);
+
+    dirContents.value = {
+      ...dirContents.value,
+      path: updatedDirectoryPath ?? dirContents.value.path,
+      entries: dirContents.value.entries.map(entry => remapDirEntry(entry, oldPath, newPath)),
+    };
+  }
+
   watch(() => workspacesStore.lastRenamedPath, async (renamed) => {
     if (!renamed || !currentPath.value) return;
 
-    const updatedPath = replacePathPrefix(currentPath.value, renamed.oldPath, renamed.newPath);
+    const pathBeforeRename = currentPath.value;
+    applyRenamedPathToVisibleEntries(renamed.oldPath, renamed.newPath);
+    history.value = history.value.map(historyPath => (
+      replacePathPrefix(historyPath, renamed.oldPath, renamed.newPath) ?? historyPath
+    ));
+
+    const updatedPath = replacePathPrefix(pathBeforeRename, renamed.oldPath, renamed.newPath);
+
+    if (!updatedPath || normalizePath(updatedPath) === normalizePath(pathBeforeRename)) {
+      return;
+    }
+
+    preserveSelectionForPath = updatedPath;
+
+    try {
+      await readDir(updatedPath, false);
+    }
+    finally {
+      preserveSelectionForPath = null;
+    }
+  });
+
+  watch(() => workspacesStore.lastMovedPaths, async (movedPaths) => {
+    if (!movedPaths || !currentPath.value) return;
+
+    const resolveMovedPath = createMovedPathResolver(movedPaths);
+    history.value = history.value.map(historyPath => resolveMovedPath(historyPath) ?? historyPath);
+
+    const updatedPath = resolveMovedPath(currentPath.value);
 
     if (updatedPath) {
-      history.value = history.value.map((historyPath) => {
-        return replacePathPrefix(historyPath, renamed.oldPath, renamed.newPath) ?? historyPath;
-      });
-
       await readDir(updatedPath, false);
     }
   });
@@ -854,8 +916,32 @@ export function useFileBrowserNavigation(
   watch(() => workspacesStore.lastModifiedDirectoryPaths, async (modifiedPaths) => {
     if (!modifiedPaths || !currentPath.value) return;
 
-    if (modifiedPaths.includes(currentPath.value)) {
-      await readDir(currentPath.value, false, false, true);
+    if (modifiedPaths.some(path => arePathsEquivalent(path, currentPath.value))) {
+      const renamed = workspacesStore.lastRenamedPath;
+      const renamedParent = renamed === null ? null : getParentOfPath(renamed.newPath);
+      const renameToken = renamed === null
+        ? null
+        : `${renamed.oldPath}\0${renamed.newPath}`;
+      // The refresh after a child rename would otherwise clear the selection that
+      // was just remapped onto the new name. Preserve it for that one refresh.
+      const preserveChildRename = renamed !== null
+        && renamedParent !== null
+        && renameToken !== consumedChildRenameToken
+        && arePathsEquivalent(renamedParent, currentPath.value);
+
+      if (preserveChildRename) {
+        consumedChildRenameToken = renameToken;
+        preserveSelectionForPath = currentPath.value;
+      }
+
+      try {
+        await readDir(currentPath.value, false, false, true);
+      }
+      finally {
+        if (preserveChildRename) {
+          preserveSelectionForPath = null;
+        }
+      }
     }
   });
 
@@ -899,6 +985,7 @@ export function useFileBrowserNavigation(
     refresh,
     handlePathSubmit,
     openFile,
+    openFiles,
     init,
   };
 }

@@ -44,6 +44,21 @@
     "toggleWindowSize": "Переключить размер окна",
     "closeWindow": "Закрыть окно"
   },
+  "fileDialog": {
+    "open": "Открыть",
+    "saveAs": "Сохранить как",
+    "selectFolder": "Выбрать папку",
+    "fileName": "Имя файла",
+    "folder": "Папка",
+    "windowsDialog": "Окно Windows",
+    "useWindowsDialogOnce": "Открыть окно Windows в этот раз",
+    "fileNotFound": "{name} не существует",
+    "folderNotFound": "Папка {name} не существует",
+    "enterFileName": "Введите имя файла",
+    "invalidFileName": "Недопустимое имя файла: {name}",
+    "replaceTitle": "Заменить {name}?",
+    "replaceDescription": "Файл с таким именем уже есть в {folder}."
+  },
   "quickView": {
     "unsupportedFileType": "Этот тип файла не поддерживается для быстрого просмотра",
     "noFileSelected": "Файл не выбран",
@@ -78,6 +93,7 @@
   "tabs": {
     "newTab": "Новая вкладка",
     "duplicateTab": "Дублировать вкладку",
+    "separateTabs": "Разделить вкладки",
     "closeOtherTabs": "Закрыть другие вкладки",
     "closeDuplicateTabs": "Закрыть все дубликаты",
     "closeAllTabs": "Закрыть все вкладки",
@@ -230,10 +246,10 @@
     "openedCount": "Открыто {n} раз | Открыто {n} раз | Открыто {n} раз | Открыто {n} раз",
     "actions": {
       "openContainingFolder": "Открыть расположение",
-      "clearAll": "Удалить всё из этого списка",
+      "clearAll": "Убрать все из этого списка",
       "clearAllConfirmTitle": "Удалить всё из этого списка?",
       "clearAllConfirmDescription": "Это действие нельзя отменить.",
-      "confirmRemove": "Удалить",
+      "confirmRemove": "Убрать",
       "removeAllTags": "Снять все метки",
       "removeAllTagsConfirmTitle": "Снять все метки с элементов?",
       "removeAllTagsConfirmDescription": "Все элементы будут без меток. Названия меток сохранятся.",
@@ -292,6 +308,21 @@
         "enableBoxSelectionDescription": "Перетаскивайте по пустому месту, чтобы выделить несколько элементов рамкой. Удерживайте Ctrl или Shift, чтобы добавить к выделению; Alt — чтобы инвертировать.",
         "increaseFileViewGaps": "Увеличить промежутки в виде файлов",
         "increaseFileViewGapsDescription": "Добавляет боковые отступы в списке и увеличивает промежутки в сетке для более удобного выделения."
+      },
+      "defaultTerminal": {
+        "title": "Терминал по умолчанию",
+        "description": "Какой терминал открывать командой «Открыть в терминале».",
+        "systemDefault": "Системный по умолчанию",
+        "custom": "Свой",
+        "command": "Команда",
+        "commandPlaceholder": "Путь или команда, например kitty",
+        "arguments": "Аргументы",
+        "argumentsPlaceholder": "--working-directory {placeholder}",
+        "argumentsHint": "Используйте {placeholder} для пути к папке. Путь передается аргументом, а не через оболочку. Если подстановки нет, терминал запускается в этой папке.",
+        "notInstalled": "Этот терминал не установлен. Пока его нет, будет использоваться системный по умолчанию.",
+        "commandNotFound": "Команда не найдена.",
+        "commandInvalid": "Команда терминала указана неверно.",
+        "argumentsInvalid": "В аргументах не закрыта кавычка."
       }
     },
     "actions": {
@@ -363,7 +394,7 @@
       "selectedFont": "Выбранный шрифт",
       "defaultFont": "шрифт по умолчанию",
       "reFetchSystemFonts": "Повторно загрузить системные шрифты",
-      "resetFontToDefault": "Сбросить шрифт по умолчанию"
+      "resetFontToDefault": "Вернуть шрифт по умолчанию"
     },
     "dateTime": {
       "dateTime": "Дата/время",
@@ -414,7 +445,20 @@
       "muteVideoPreviewByDefault": "Отключать звук предпросмотра видео по умолчанию",
       "muteVideoPreviewByDefaultDescription": "Автоматически отключает звук видео в предпросмотре информационной панели, чтобы избежать неожиданного аудио при просмотре папок.",
       "autoplayVideoPreview": "Автоматически воспроизводить предпросмотр видео",
-      "autoplayVideoPreviewDescription": "Начинает воспроизведение в предпросмотре информационной панели при выборе видеофайла."
+      "autoplayVideoPreviewDescription": "Начинает воспроизведение в предпросмотре информационной панели при выборе видеофайла.",
+      "autoPreviewFileTypes": "Автоматическое превью",
+      "autoPreviewFileTypesDescription": "Типы файлов, превью которых загружается сразу при выделении. Для остальных типов показывается кнопка \"Загрузить превью\".",
+      "previewFileTypes": {
+        "image": "Изображения",
+        "video": "Видео",
+        "audio": "Аудио",
+        "pdf": "PDF",
+        "text": "Текст"
+      },
+      "autoPreviewMaxSize": "Лимит для больших файлов",
+      "autoPreviewMaxSizeDescription": "Для PDF и изображений в полном размере больше этого лимита показывается кнопка \"Загрузить превью\" вместо загрузки, чтобы выделение файла для переименования или перемещения оставалось быстрым.",
+      "autoPreviewSizeOption": "{size} МБ",
+      "autoPreviewNoLimit": "Без лимита"
     },
     "addressBar": {
       "addressBarActions": "Действия адресной строки",
@@ -523,6 +567,15 @@
         "title": "Сделать Sigma File Manager файловым менеджером по умолчанию",
         "description": "Эта опция изменяет системный реестр и может вызвать неожиданные побочные эффекты на вашем устройстве. Продолжайте на свой страх и риск.",
         "unavailableInMicrosoftStore": "Недоступно в версии из Microsoft Store"
+      },
+      "fileDialog": {
+        "title": "Использовать Sigma File Manager для окон открытия и сохранения",
+        "description": "Окна открытия, сохранения и выбора папки в других приложениях открываются в Sigma File Manager. Приложения, запущенные от имени администратора, и 32-битные приложения используют окно Windows. Эта опция изменяет системный реестр.",
+        "unavailableOnArm": "Недоступно в ARM-версиях Windows",
+        "unavailable": "Недоступно в этой версии",
+        "conflict": "Эти окна уже заменяет другая программа: {path}",
+        "launchAtStartupHint": "Запускайте приложение в фоне при входе в систему, чтобы диалоги открывались мгновенно.",
+        "launchAtStartupAction": "Включить (рекомендуется)"
       }
     },
     "unavailableInPortableVersion": "Недоступно в портативной версии"
@@ -575,7 +628,8 @@
     "extensions": "extensions, plugins, addons, configuration, settings",
     "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
     "performance": "performance, memory, quick view, print, window, launch, preload",
-    "fileView": "вид файлов, рамка, выделение, перетаскивание, список, сетка, промежутки, отступы"
+    "fileView": "вид файлов, рамка, выделение, перетаскивание, список, сетка, промежутки, отступы",
+    "defaultTerminal": "терминал, консоль, оболочка, команда, по умолчанию, открыть в терминале"
   },
   "drag": {
     "holdShiftToChangeMode": "Удерживайте [Shift], чтобы изменить режим",
@@ -652,6 +706,8 @@
     "focusUnfocusSettingsSearch": "Фокусировать/расфокусировать поиск настроек",
     "showHideGlobalSearch": "Показать/скрыть глобальный поиск",
     "toggleSplitView": "Включить / выключить разделённый вид",
+    "toggleNavigationPanel": "Показать / скрыть панель навигации",
+    "toggleInfoPanel": "Показать / скрыть информационную панель",
     "createNewDirectoryInTheCurrentDirectory": "Создать новую папку в текущей папке",
     "createNewFileInCurrentDirectory": "Создать новый файл в текущей папке",
     "renameSelectedItems": "Переименовать выбранные элементы",
@@ -746,7 +802,13 @@
     "printViewFileIsNotSupported": "Печать: файл не поддерживается",
     "createdNLinks": "Создано 0 ссылок | Создана 1 ссылка | Создано {n} ссылки | Создано {n} ссылок",
     "createdNOfNLinks": "Создано ссылок: {created} из {total}",
-    "linkCreationPartialFailureDescription": "Не удалось создать ссылок: {count}. Первая ошибка: {error}"
+    "linkCreationPartialFailureDescription": "Не удалось создать ссылок: {count}. Первая ошибка: {error}",
+    "storageRestoredFromBackup": "Сохраненные данные восстановлены из резервной копии",
+    "storageRestoredFromBackupDescription": "Часть сохраненных данных была повреждена. Они восстановлены из резервной копии, созданной при последнем запуске приложения, поэтому последние изменения могут отсутствовать.",
+    "storageResetToDefaults": "Сохраненные данные сброшены",
+    "storageResetToDefaultsDescription": "Часть сохраненных данных была повреждена, а резервной копии не было, поэтому они сброшены к значениям по умолчанию.",
+    "undo": "Отменить",
+    "undoFailed": "Не удалось отменить"
   },
   "contextMenus": {
     "dirItem": {
@@ -755,14 +817,14 @@
   },
   "version": "Версия",
   "active": "Активный",
-  "close": "Закрывать",
+  "close": "Закрыть",
   "type": "Тип",
   "image": "Изображение",
   "video": "Видео",
   "drive": "Диск",
   "drives": "Диски",
   "locations": "Места",
-  "reset": "Сброс настроек",
+  "reset": "Сбросить",
   "resetAll": "Сбросить все",
   "loading": "Загрузка",
   "loadingDots": "Загружается...",
@@ -877,7 +939,19 @@
     "openInTerminal": "Открыть в терминале",
     "noTerminalsFound": "Терминалы не найдены",
     "holdModifierForAdmin": "Удерживайте {modifier} для открытия от имени администратора",
-    "defaultLabel": "По умолчанию"
+    "defaultLabel": "По умолчанию",
+    "errorTitle": "Не удалось открыть терминал",
+    "openFailed": "Не удалось открыть терминал",
+    "noTerminalAvailable": "Нет доступного терминала",
+    "customCommandMissing": "Укажите команду для своего терминала",
+    "customCommandInvalid": "Команда своего терминала указана неверно",
+    "customArgumentsInvalid": "В аргументах своего терминала не закрыта кавычка",
+    "customCommandNotFound": "Команда своего терминала не найдена",
+    "selectedTerminalMissing": "Выбранный терминал не установлен",
+    "adminCancelled": "Подтверждение администратора отменено.",
+    "adminUnavailable": "Нельзя открыть этот терминал от имени администратора.",
+    "directoryNotFound": "Папка не найдена: {path}",
+    "openedSystemDefault": "Вместо него открыт системный терминал по умолчанию."
   },
   "conflict": "Конфликт",
   "conflictDialog": {
@@ -891,6 +965,7 @@
     "applyToAll": "Применить ко всем",
     "continue": "Продолжить",
     "typeMismatch": "Папка и файл различаются по этому пути",
+    "replaceBlockedContainsSource": "Нельзя заменить: содержит исходный элемент",
     "actionForItem": "Действие для этого конфликта",
     "replaceOverview": "{replaced} из {total} элементов будут заменены в месте назначения",
     "checkingConflicts": "Проверка конфликтов…",
@@ -941,6 +1016,10 @@
     "videos": "Видео",
     "video": "Видео",
     "pdfPreviewFrameTitle": "Предпросмотр PDF",
+    "infoPanelLoadPreview": "Загрузить превью",
+    "infoPanelPreviewDisabled": "Автоматическое превью для этого типа файлов выключено",
+    "infoPanelPreviewTooLarge": "Большой файл ({size}). Превью не загружается автоматически",
+    "infoPanelPreviewQuickViewHint": "Или нажмите {shortcut}, чтобы открыть в быстром просмотре",
     "otherFiles": "Другие файлы",
     "itemCount": "{count} элементов",
     "itemCountShort": "{count} эл.",
@@ -964,7 +1043,7 @@
     "preparedForCopying": "Подготовлено для копирования",
     "preparedForMoving": "Подготовлено для перемещения",
     "itemsPrepared": "0 элементов | 1 элемент | {count} элемента | {count} элементов",
-    "discardClipboard": "Отменить",
+    "discardClipboard": "Убрать",
     "copiedInAnotherApp": "Скопировано в другом приложении",
     "cutInAnotherApp": "Вырезано в другом приложении",
     "copiedInApp": "Скопировано в {app}",
@@ -1001,7 +1080,7 @@
       "share": "Поделиться по сети",
       "openInNewTab": "Открыть в новой вкладке",
       "addToFavorites": "Добавить в избранное",
-      "removeFromFavorites": "Удалить из избранного",
+      "removeFromFavorites": "Убрать из избранного",
       "createLink": "Создать ссылку"
     },
     "linkTypes": {
@@ -1313,5 +1392,10 @@
     "replaceShareDialogTitle": "Заменить текущий доступ?",
     "replaceShareDialogDescription": "Файлы уже доступны по сети. Текущий доступ будет остановлен и заменён новым.",
     "replaceShareDialogConfirm": "Заменить"
+  },
+  "dirSizeHints": {
+    "partial": "Подсчитано частично",
+    "unreadable": "Не удается прочитать",
+    "skipped": "Часть элементов не прочитана"
   }
 }

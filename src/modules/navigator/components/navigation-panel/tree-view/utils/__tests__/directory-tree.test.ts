@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import { LOCATIONS_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 import {
+  buildNavigationTreeRows,
   flattenDirectoryTree,
   getDirectoryTreeAncestorPaths,
   toDirectoryTreeEntries,
@@ -180,5 +181,86 @@ describe('flattenDirectoryTree', () => {
     const keys = rows.map(row => row.key);
 
     expect(new Set(keys).size).toBe(keys.length);
+  });
+});
+
+describe('buildNavigationTreeRows', () => {
+  const downloads = createEntry('/home/user/Downloads', 'Downloads');
+  const childrenByPath = new Map<string, DirEntry[]>([
+    ['/', [createEntry('/home', 'home')]],
+    ['/home/user/Downloads', [createEntry('/home/user/Downloads/books', 'books')]],
+  ]);
+
+  function build(options: {
+    userDirectories?: {
+      entry: DirEntry;
+      label?: string;
+    }[];
+    isGroupOpen?: boolean;
+    expanded?: string[];
+  }) {
+    return buildNavigationTreeRows({
+      userDirectories: options.userDirectories ?? [{
+        entry: downloads,
+        label: 'Downloads',
+      }],
+      isUserDirectoriesGroupOpen: options.isGroupOpen ?? true,
+      locationEntries: [createEntry('/', '/')],
+      isExpanded: (path, scope) => (options.expanded ?? []).includes(`${scope}:${path}`),
+      getChildren: path => childrenByPath.get(path),
+    });
+  }
+
+  function describeRows(rows: ReturnType<typeof build>) {
+    return rows.map(row => [
+      row.kind,
+      row.depth,
+      row.parentIndex,
+      row.kind === 'entry' ? `${row.scope}:${row.entry.path}` : null,
+    ]);
+  }
+
+  it('lists the user folders under their group above the drives', () => {
+    const rows = build({});
+
+    expect(describeRows(rows)).toEqual([
+      ['group', 0, -1, null],
+      ['entry', 1, 0, 'user-directories:/home/user/Downloads'],
+      ['entry', 0, -1, 'locations:/'],
+    ]);
+    expect(rows[0].kind === 'group' && rows[0].subtreeEndIndex).toBe(2);
+    expect(rows[1].kind === 'entry' && rows[1].label).toBe('Downloads');
+    expect(rows[1].kind === 'entry' && rows[1].isRoot).toBe(true);
+  });
+
+  it('keeps only the group header while the group is closed', () => {
+    const rows = build({ isGroupOpen: false });
+
+    expect(describeRows(rows)).toEqual([
+      ['group', 0, -1, null],
+      ['entry', 0, -1, 'locations:/'],
+    ]);
+    expect(rows[0].kind === 'group' && rows[0].isExpanded).toBe(false);
+  });
+
+  it('leaves the group out when there are no user folders', () => {
+    expect(describeRows(build({ userDirectories: [] }))).toEqual([
+      ['entry', 0, -1, 'locations:/'],
+    ]);
+  });
+
+  it('expands a user folder in its group without expanding the same folder elsewhere', () => {
+    const rows = build({
+      expanded: ['user-directories:/home/user/Downloads', 'locations:/'],
+    });
+
+    expect(describeRows(rows)).toEqual([
+      ['group', 0, -1, null],
+      ['entry', 1, 0, 'user-directories:/home/user/Downloads'],
+      ['entry', 2, 1, 'user-directories:/home/user/Downloads/books'],
+      ['entry', 0, -1, 'locations:/'],
+      ['entry', 1, 3, 'locations:/home'],
+    ]);
+    expect(rows[2].kind === 'entry' && rows[2].isRoot).toBe(false);
   });
 });

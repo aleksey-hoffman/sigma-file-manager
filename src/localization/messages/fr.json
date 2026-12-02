@@ -44,6 +44,21 @@
     "toggleWindowSize": "Basculer la taille de la fenêtre",
     "closeWindow": "Fermer la fenêtre"
   },
+  "fileDialog": {
+    "open": "Ouvrir",
+    "saveAs": "Enregistrer sous",
+    "selectFolder": "Sélectionner un dossier",
+    "fileName": "Nom du fichier",
+    "folder": "Dossier",
+    "windowsDialog": "Boîte de dialogue Windows",
+    "useWindowsDialogOnce": "Utiliser la boîte de dialogue Windows cette fois",
+    "fileNotFound": "{name} n'existe pas",
+    "folderNotFound": "Le dossier {name} n'existe pas",
+    "enterFileName": "Saisissez un nom de fichier",
+    "invalidFileName": "{name} n'est pas un nom de fichier valide",
+    "replaceTitle": "Remplacer {name} ?",
+    "replaceDescription": "Un fichier portant ce nom existe déjà dans {folder}."
+  },
   "quickView": {
     "unsupportedFileType": "Ce type de fichier n'est pas pris en charge pour l'aperçu rapide",
     "noFileSelected": "Aucun fichier sélectionné",
@@ -78,6 +93,7 @@
   "tabs": {
     "newTab": "Nouvel onglet",
     "duplicateTab": "Dupliquer l'onglet",
+    "separateTabs": "Séparer les onglets",
     "closeOtherTabs": "Fermer les autres onglets",
     "closeDuplicateTabs": "Fermer tous les doublons",
     "closeAllTabs": "Fermer tous les onglets",
@@ -110,7 +126,7 @@
     "driveScanInProgress": "Indexation du lecteur en cours",
     "searchDataIncomplete": "Les données de recherche sont incomplètes",
     "clearSearchField": "Effacer le champ de recherche",
-    "scanDepth": "Profondeur de numérisation",
+    "scanDepth": "Profondeur d'analyse",
     "searchResults": "Résultats de recherche",
     "selectDrives": "Sélectionner les lecteurs à indexer",
     "showDirectories": "Afficher les répertoires",
@@ -201,10 +217,10 @@
     "openedCount": "Ouvert {n} fois | Ouvert {n} fois | Ouvert {n} fois | Ouvert {n} fois",
     "actions": {
       "openContainingFolder": "Ouvrir le dossier parent",
-      "clearAll": "Tout supprimer de cette liste",
+      "clearAll": "Tout retirer de cette liste",
       "clearAllConfirmTitle": "Tout supprimer de cette liste ?",
       "clearAllConfirmDescription": "Cette action est irréversible.",
-      "confirmRemove": "Supprimer",
+      "confirmRemove": "Retirer",
       "removeAllTags": "Retirer toutes les étiquettes",
       "removeAllTagsConfirmTitle": "Retirer toutes les étiquettes des éléments ?",
       "removeAllTagsConfirmDescription": "Tous les éléments seront sans étiquette. Les noms d'étiquettes seront conservés.",
@@ -263,6 +279,21 @@
         "enableBoxSelectionDescription": "Faites glisser sur un espace vide pour sélectionner plusieurs éléments avec un cadre de sélection. Maintenez Ctrl ou Maj pour ajouter à la sélection ; Alt pour inverser.",
         "increaseFileViewGaps": "Augmenter les espacements de la vue fichiers",
         "increaseFileViewGapsDescription": "Ajoute un remplissage latéral en liste et augmente les espacements en grille pour faciliter le ciblage."
+      },
+      "defaultTerminal": {
+        "title": "Terminal par défaut",
+        "description": "Choisissez le terminal ouvert par Ouvrir dans un terminal.",
+        "systemDefault": "Terminal du système",
+        "custom": "Personnalisé",
+        "command": "Commande",
+        "commandPlaceholder": "Chemin ou commande, par exemple kitty",
+        "arguments": "Arguments",
+        "argumentsPlaceholder": "--working-directory {placeholder}",
+        "argumentsHint": "Utilisez {placeholder} pour le chemin du dossier. Le chemin est passé comme argument, sans shell. Sans ce marqueur, le terminal démarre dans ce dossier.",
+        "notInstalled": "Ce terminal n'est pas installé. Ouvrir dans un terminal utilisera le terminal du système tant qu'il est absent.",
+        "commandNotFound": "Cette commande est introuvable.",
+        "commandInvalid": "La commande du terminal n'est pas valide.",
+        "argumentsInvalid": "Les arguments ont un guillemet non fermé."
       }
     },
     "actions": {
@@ -385,7 +416,20 @@
       "muteVideoPreviewByDefault": "Couper le son de l'aperçu vidéo par défaut",
       "muteVideoPreviewByDefaultDescription": "Coupe automatiquement le son des vidéos dans l'aperçu du panneau d'informations pour éviter un audio inattendu lors de la navigation dans les dossiers.",
       "autoplayVideoPreview": "Lire automatiquement les aperçus vidéo",
-      "autoplayVideoPreviewDescription": "Démarre la lecture dans l'aperçu du panneau d'informations lorsque vous sélectionnez un fichier vidéo."
+      "autoplayVideoPreviewDescription": "Démarre la lecture dans l'aperçu du panneau d'informations lorsque vous sélectionnez un fichier vidéo.",
+      "autoPreviewFileTypes": "Aperçu automatique",
+      "autoPreviewFileTypesDescription": "Types de fichiers dont l'aperçu se charge dès la sélection. Les types non cochés affichent un bouton \"Charger l'aperçu\".",
+      "previewFileTypes": {
+        "image": "Images",
+        "video": "Vidéos",
+        "audio": "Audio",
+        "pdf": "PDF",
+        "text": "Texte"
+      },
+      "autoPreviewMaxSize": "Limite pour les fichiers volumineux",
+      "autoPreviewMaxSizeDescription": "Les PDF et les images en taille réelle plus volumineux affichent un bouton \"Charger l'aperçu\" au lieu de se charger, pour que la sélection afin de renommer ou déplacer reste rapide.",
+      "autoPreviewSizeOption": "{size} Mo",
+      "autoPreviewNoLimit": "Aucune limite"
     },
     "addressBar": {
       "addressBarActions": "Actions de la barre d'adresse",
@@ -467,7 +511,7 @@
       "resultLimitDescription": "Nombre maximum de résultats les mieux correspondants à afficher.",
       "searchData": "Indexation de recherche",
       "searchIndexingDescription": "L'indexation permet à l'application de trouver rapidement vos fichiers et dossiers.",
-      "scanDepth": "Profondeur de numérisation",
+      "scanDepth": "Profondeur d'analyse",
       "higherDepthScansWillIncrease": "Des analyses plus approfondies augmenteront à la fois le temps d'analyse et de recherche, mais vous permettront de trouver des fichiers situés dans des répertoires plus profondément imbriqués.",
       "ignoredPaths": "Chemins ignorés",
       "enterPathToAddToIgnored": "Entrez un chemin à ajouter à la liste ignorée et appuyez sur",
@@ -494,6 +538,15 @@
         "title": "Définir Sigma File Manager comme gestionnaire de fichiers par défaut",
         "description": "Cette option modifie le registre système et peut avoir des effets secondaires inattendus sur votre appareil. Continuez à vos propres risques.",
         "unavailableInMicrosoftStore": "Indisponible dans la version Microsoft Store"
+      },
+      "fileDialog": {
+        "title": "Utiliser Sigma File Manager pour les boîtes de dialogue Ouvrir et Enregistrer",
+        "description": "Les boîtes de dialogue Ouvrir, Enregistrer et Sélectionner un dossier des autres applications s'ouvrent dans Sigma File Manager. Les applications lancées en tant qu'administrateur et les applications 32 bits gardent la boîte de dialogue Windows. Cette option modifie le registre du système.",
+        "unavailableOnArm": "Non disponible sur les versions ARM de Windows",
+        "unavailable": "Non disponible dans cette version",
+        "conflict": "Un autre programme remplace déjà ces boîtes de dialogue : {path}",
+        "launchAtStartupHint": "Lancez l'application en arrière-plan à l'ouverture de session pour que les boîtes de dialogue s'ouvrent instantanément.",
+        "launchAtStartupAction": "Activer (recommandé)"
       }
     },
     "unavailableInPortableVersion": "Indisponible dans la version portable"
@@ -546,7 +599,8 @@
     "extensions": "extensions, plugins, addons, configuration, settings",
     "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
     "performance": "performance, memory, quick view, print, window, launch, preload",
-    "fileView": "vue fichiers, cadre, sélection, glisser, liste, grille, espacements, remplissage"
+    "fileView": "vue fichiers, cadre, sélection, glisser, liste, grille, espacements, remplissage",
+    "defaultTerminal": "terminal, console, shell, commande, défaut, ouvrir dans un terminal"
   },
   "drag": {
     "holdShiftToChangeMode": "Maintenez [Shift] pour changer de mode",
@@ -623,11 +677,13 @@
     "focusUnfocusSettingsSearch": "Focus / Unfocus recherche des paramètres",
     "showHideGlobalSearch": "Afficher / masquer la recherche globale",
     "toggleSplitView": "Activer / désactiver la vue partagée",
+    "toggleNavigationPanel": "Afficher / masquer le panneau de navigation",
+    "toggleInfoPanel": "Afficher / masquer le panneau d'informations",
     "createNewDirectoryInTheCurrentDirectory": "Créer un nouveau répertoire dans le répertoire courant",
     "createNewFileInCurrentDirectory": "Créer un nouveau fichier dans le répertoire courant",
     "renameSelectedItems": "Renommer les éléments sélectionnés",
     "reloadCurrentDirectory": "Recharger le répertoire courant",
-    "goUpDirectory": "Monter le répertoire",
+    "goUpDirectory": "Remonter au dossier parent",
     "selectAllItemsInCurrentDirectory": "Sélectionner tous les éléments du répertoire courant",
     "setSelectedItemsForCopying": "Définir les éléments sélectionnés pour la copie (remplace la liste actuelle)",
     "setSelectedItemsForMoving": "Définir les éléments sélectionnés pour le déplacement",
@@ -686,7 +742,7 @@
     }
   },
   "notifications": {
-    "hideNotification": "Masquer les notifications",
+    "hideNotification": "Masquer la notification",
     "downloadingUpdate": "Téléchargement de la mise à jour",
     "conflictCheckFailed": "Impossible de vérifier les conflits de fichiers. Collage annulé par sécurité.",
     "copyingItems": "Copier des éléments",
@@ -717,7 +773,13 @@
     "addedToFavorites": "Added 0 items to favorites | Added 1 item to favorites | Added {n} items to favorites | Added {n} items to favorites",
     "createdNLinks": "0 liens créés | 1 lien créé | {n} liens créés | {n} liens créés",
     "createdNOfNLinks": "{created} liens créés sur {total}",
-    "linkCreationPartialFailureDescription": "{count} liens ont échoué. Première erreur : {error}"
+    "linkCreationPartialFailureDescription": "{count} liens ont échoué. Première erreur : {error}",
+    "storageRestoredFromBackup": "Données enregistrées restaurées depuis une sauvegarde",
+    "storageRestoredFromBackupDescription": "Certaines données enregistrées étaient endommagées. Elles ont été restaurées depuis la sauvegarde du dernier démarrage de l'app, les modifications récentes peuvent donc manquer.",
+    "storageResetToDefaults": "Les données enregistrées ont été réinitialisées",
+    "storageResetToDefaultsDescription": "Certaines données enregistrées étaient endommagées et aucune sauvegarde n'était disponible, elles ont donc été réinitialisées aux valeurs par défaut.",
+    "undo": "Annuler l'opération",
+    "undoFailed": "Impossible d'annuler l'opération"
   },
   "contextMenus": {
     "dirItem": {
@@ -748,7 +810,7 @@
   "hidden": "Masqué",
   "menu": "Menu",
   "contextMenu": "Menu contextuel",
-  "copy": "Copie",
+  "copy": "Copier",
   "toCopy": "Copier",
   "move": "Déplacer",
   "seeAllReleases": "Voir toutes les sorties",
@@ -773,7 +835,7 @@
   "edit": "Éditer",
   "enabled": "Activée",
   "disabled": "Désactivé",
-  "enable": "Permettre",
+  "enable": "Activer",
   "search": "Rechercher",
   "results": "Résultats",
   "tab": "Languette",
@@ -794,7 +856,7 @@
   "images": "Images",
   "videos": "Vidéos",
   "other": "Autre",
-  "openFile": "Fichier ouvert",
+  "openFile": "Ouvrir le fichier",
   "done": "Terminé",
   "inProgress": "En cours",
   "item": "0 éléments | 1 élément | {n} éléments | {n} éléments",
@@ -811,7 +873,7 @@
   "error": "Erreur",
   "cancel": "Annuler",
   "click": "Clic",
-  "save": "Sauver",
+  "save": "Enregistrer",
   "browse": "Parcourir",
   "create": "Créer",
   "new": "Nouveau",
@@ -847,7 +909,19 @@
     "openInTerminal": "Ouvrir dans le terminal",
     "noTerminalsFound": "Aucun terminal trouvé",
     "holdModifierForAdmin": "Maintenez {modifier} pour ouvrir en tant qu'administrateur",
-    "defaultLabel": "Par défaut"
+    "defaultLabel": "Par défaut",
+    "errorTitle": "Impossible d'ouvrir le terminal",
+    "openFailed": "Impossible d'ouvrir le terminal",
+    "noTerminalAvailable": "Aucun terminal disponible",
+    "customCommandMissing": "Indiquez une commande pour le terminal personnalisé",
+    "customCommandInvalid": "La commande du terminal personnalisé n'est pas valide",
+    "customArgumentsInvalid": "Les arguments du terminal personnalisé ont un guillemet non fermé",
+    "customCommandNotFound": "La commande du terminal personnalisé est introuvable",
+    "selectedTerminalMissing": "Le terminal sélectionné n'est pas installé",
+    "adminCancelled": "L'approbation de l'administrateur a été annulée.",
+    "adminUnavailable": "Impossible d'ouvrir ce terminal en tant qu'administrateur.",
+    "directoryNotFound": "Répertoire introuvable : {path}",
+    "openedSystemDefault": "Le terminal du système a été ouvert à la place."
   },
   "conflict": "Conflit",
   "conflictDialog": {
@@ -861,6 +935,7 @@
     "applyToAll": "Appliquer à tous",
     "continue": "Continuer",
     "typeMismatch": "Le dossier et le fichier diffèrent à ce chemin",
+    "replaceBlockedContainsSource": "Remplacement impossible : contient l'élément source",
     "actionForItem": "Action pour ce conflit",
     "replaceOverview": "{replaced} sur {total} éléments seront remplacés dans la destination",
     "checkingConflicts": "Vérification des conflits…",
@@ -881,7 +956,7 @@
   "fileBrowser": {
     "goBack": "Retour",
     "goForward": "Avancer",
-    "goUp": "Monter",
+    "goUp": "Remonter",
     "goHome": "Accueil",
     "refresh": "Actualiser",
     "quickSearch": "Recherche rapide",
@@ -913,6 +988,10 @@
     "videos": "Vidéos",
     "video": "Vidéo",
     "pdfPreviewFrameTitle": "Aperçu PDF",
+    "infoPanelLoadPreview": "Charger l'aperçu",
+    "infoPanelPreviewDisabled": "L'aperçu automatique est désactivé pour ce type de fichier",
+    "infoPanelPreviewTooLarge": "Fichier volumineux ({size}). L'aperçu n'est pas chargé automatiquement",
+    "infoPanelPreviewQuickViewHint": "Ou appuyez sur {shortcut} pour l'ouvrir dans l'aperçu rapide",
     "otherFiles": "Autres fichiers",
     "itemCount": "{count} éléments",
     "itemCountShort": "{count} él.",
@@ -931,8 +1010,8 @@
     "directoryIsEmpty": "Ce répertoire est vide",
     "directoryIsEmptyDescription": "Il n'y a aucun fichier ou dossier dans ce répertoire",
     "directoryAccessErrorTitle": "Impossible d'ouvrir ce dossier",
-    "removeFromSelection": "Supprimer de la sélection",
-    "removeFromClipboard": "Supprimer du presse-papiers",
+    "removeFromSelection": "Retirer de la sélection",
+    "removeFromClipboard": "Retirer du presse-papiers",
     "preparedForCopying": "Préparé pour la copie",
     "preparedForMoving": "Préparé pour le déplacement",
     "itemsPrepared": "0 éléments | 1 élément | {count} éléments | {count} éléments",
@@ -1313,5 +1392,10 @@
     "replaceShareDialogTitle": "Remplacer le partage en cours ?",
     "replaceShareDialogDescription": "Des fichiers sont déjà partagés sur le réseau. Le partage actuel sera arrêté et remplacé par le nouveau.",
     "replaceShareDialogConfirm": "Remplacer"
+  },
+  "dirSizeHints": {
+    "partial": "Comptage partiel",
+    "unreadable": "Illisible",
+    "skipped": "Certains éléments sont illisibles"
   }
 }

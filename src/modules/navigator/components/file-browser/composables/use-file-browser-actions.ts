@@ -12,6 +12,7 @@ import { isContextMenuActionVisible } from '@/modules/navigator/components/file-
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { markRaw } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 
 type ContextMenuState = {
   targetEntry: DirEntry | null;
@@ -36,11 +37,13 @@ export function useFileBrowserActions(options: {
   isDragging?: Ref<boolean>;
 }) {
   const { t } = useI18n();
+  const route = useRoute();
   const platformStore = usePlatformStore();
 
   function canPerformAction(action: ContextMenuAction, entries: DirEntry[]): boolean {
     return isContextMenuActionVisible(action, entries, {
       platform: platformStore.currentPlatform,
+      canOpenTabs: route.name !== 'file-dialog',
     });
   }
 

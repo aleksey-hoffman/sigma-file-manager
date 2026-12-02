@@ -44,6 +44,21 @@
     "toggleWindowSize": "Pencere boyutunu değiştir",
     "closeWindow": "Pencereyi kapat"
   },
+  "fileDialog": {
+    "open": "Aç",
+    "saveAs": "Farklı kaydet",
+    "selectFolder": "Klasör seç",
+    "fileName": "Dosya adı",
+    "folder": "Klasör",
+    "windowsDialog": "Windows penceresi",
+    "useWindowsDialogOnce": "Bu sefer Windows penceresini kullan",
+    "fileNotFound": "{name} mevcut değil",
+    "folderNotFound": "{name} klasörü mevcut değil",
+    "enterFileName": "Bir dosya adı girin",
+    "invalidFileName": "{name} geçerli bir dosya adı değil",
+    "replaceTitle": "{name} değiştirilsin mi?",
+    "replaceDescription": "{folder} içinde bu adda bir dosya zaten var."
+  },
   "quickView": {
     "unsupportedFileType": "Bu dosya türü hızlı görüntüleme için desteklenmiyor",
     "noFileSelected": "Dosya seçilmedi",
@@ -78,6 +93,7 @@
   "tabs": {
     "newTab": "Yeni sekme",
     "duplicateTab": "Sekmeyi çoğalt",
+    "separateTabs": "Sekmeleri ayır",
     "closeOtherTabs": "Diğer sekmeleri kapat",
     "closeDuplicateTabs": "Tüm yinelenenleri kapat",
     "closeAllTabs": "Tüm sekmeleri kapat",
@@ -164,7 +180,7 @@
   },
   "navigator": {
     "newDirectoryFile": "Yeni dizin / dosya",
-    "newDirectory": "Yeni direktör",
+    "newDirectory": "Yeni klasör",
     "newFile": "Yeni dosya",
     "navigationPanel": "Gezinme paneli",
     "navigationPanelTree": "Ağaç",
@@ -258,6 +274,21 @@
         "enableBoxSelectionDescription": "Boş alanda sürükleyerek bir seçim kutusuyla birden fazla öğe seçin. Seçime eklemek için Ctrl veya Shift'i basılı tutun; tersine çevirmek için Alt.",
         "increaseFileViewGaps": "Dosya görünümü boşluklarını artır",
         "increaseFileViewGapsDescription": "Liste düzeninde yan dolgu ekler ve ızgara düzenindeki boşlukları artırarak hedeflemeyi kolaylaştırır."
+      },
+      "defaultTerminal": {
+        "title": "Varsayılan terminal",
+        "description": "Terminalde aç için hangi terminalin açılacağını seçin.",
+        "systemDefault": "Sistem varsayılanı",
+        "custom": "Özel",
+        "command": "Komut",
+        "commandPlaceholder": "Yol veya komut, örneğin kitty",
+        "arguments": "Argümanlar",
+        "argumentsPlaceholder": "--working-directory {placeholder}",
+        "argumentsHint": "Klasör yolu için {placeholder} kullanın. Yol bir kabuk üzerinden değil, argüman olarak iletilir. Bırakırsanız terminal o klasörde başlar.",
+        "notInstalled": "Bu terminal yüklü değil. Kullanılabilir olana kadar Terminalde aç sistem varsayılanını kullanır.",
+        "commandNotFound": "Bu komut bulunamadı.",
+        "commandInvalid": "Terminal komutu geçersiz.",
+        "argumentsInvalid": "Argümanlarda kapanmamış bir tırnak var."
       },
       "startupPage": {
         "title": "Başlangıç sayfası",
@@ -385,7 +416,20 @@
       "muteVideoPreviewByDefault": "Video önizlemesini varsayılan olarak sessize al",
       "muteVideoPreviewByDefaultDescription": "Klasörlerde gezinirken beklenmedik sesleri önlemek için bilgi paneli önizlemesindeki videoları otomatik olarak sessize alır.",
       "autoplayVideoPreview": "Video önizlemelerini otomatik oynat",
-      "autoplayVideoPreviewDescription": "Bir video dosyası seçtiğinizde bilgi paneli önizlemesinde oynatmayı başlatır."
+      "autoplayVideoPreviewDescription": "Bir video dosyası seçtiğinizde bilgi paneli önizlemesinde oynatmayı başlatır.",
+      "autoPreviewFileTypes": "Otomatik önizleme",
+      "autoPreviewFileTypesDescription": "Seçildiğinde önizlemesi hemen yüklenen dosya türleri. İşaretlenmemiş türler \"Önizlemeyi yükle\" düğmesini gösterir.",
+      "previewFileTypes": {
+        "image": "Görseller",
+        "video": "Videolar",
+        "audio": "Ses",
+        "pdf": "PDF",
+        "text": "Metin"
+      },
+      "autoPreviewMaxSize": "Büyük dosya sınırı",
+      "autoPreviewMaxSizeDescription": "Daha büyük PDF'ler ve tam boyutlu görseller yüklenmek yerine \"Önizlemeyi yükle\" düğmesini gösterir, böylece yeniden adlandırmak veya taşımak için seçmek hızlı kalır.",
+      "autoPreviewSizeOption": "{size} MB",
+      "autoPreviewNoLimit": "Sınır yok"
     },
     "addressBar": {
       "addressBarActions": "Adres çubuğu işlemleri",
@@ -494,6 +538,15 @@
         "title": "Sigma File Manager'i varsayılan dosya yöneticisi olarak ayarla",
         "description": "Bu seçenek sistem kaydını değiştirir ve cihazınızda beklenmedik yan etkilere neden olabilir. Riski kabul ederek devam edin.",
         "unavailableInMicrosoftStore": "Microsoft Store sürümünde kullanılamaz"
+      },
+      "fileDialog": {
+        "title": "Açma ve kaydetme pencereleri için Sigma File Manager'ı kullan",
+        "description": "Diğer uygulamaların açma, kaydetme ve klasör seçme pencereleri Sigma File Manager'da açılır. Yönetici olarak çalışan uygulamalar ve 32 bit uygulamalar Windows penceresini kullanmaya devam eder. Bu seçenek sistem kayıt defterini değiştirir.",
+        "unavailableOnArm": "Windows'un ARM sürümlerinde kullanılamaz",
+        "unavailable": "Bu sürümde kullanılamaz",
+        "conflict": "Bu pencereleri zaten başka bir program değiştiriyor: {path}",
+        "launchAtStartupHint": "Pencerelerin anında açılması için uygulamayı oturum açılınca arka planda başlatın.",
+        "launchAtStartupAction": "Etkinleştir (önerilen)"
       }
     },
     "unavailableInPortableVersion": "Taşınabilir sürümde kullanılamaz"
@@ -544,6 +597,7 @@
     "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
     "performance": "performance, memory, quick view, print, window, launch, preload",
     "fileView": "dosya görünümü, kutu seçimi, sürükleme seçimi, liste, ızgara, boşluklar, dolgu",
+    "defaultTerminal": "terminal, konsol, kabuk, komut, varsayılan, terminalde aç",
     "tabsWorkspaces": "sekmeler, çalışma alanları, kapat, son sekme, varsayılan sekme",
     "defaultDirectory": "ana sayfa, locations, bu bilgisayar, sürücüler, varsayılan klasör, varsayılan dizin, yeni sekme, özel yol",
     "startupPage": "başlangıç sayfası, başlangıç, başlangıçta aç, ana sayfa, pano, gezgin, son sayfa, geri yükle, sayfa"
@@ -623,6 +677,8 @@
     "focusUnfocusSettingsSearch": "Ayar aramasını odakla / odaktan çıkar",
     "showHideGlobalSearch": "Global aramayı göster / gizle",
     "toggleSplitView": "Bölünmüş görünümü aç / kapat",
+    "toggleNavigationPanel": "Gezinme panelini göster / gizle",
+    "toggleInfoPanel": "Bilgi panelini göster / gizle",
     "createNewDirectoryInTheCurrentDirectory": "Geçerli dizinde yeni dizin oluştur",
     "createNewFileInCurrentDirectory": "Geçerli dizinde yeni dosya oluştur",
     "renameSelectedItems": "Seçili öğeleri yeniden adlandır",
@@ -717,7 +773,13 @@
     "addedToFavorites": "Added 0 items to favorites | Added 1 item to favorites | Added {n} items to favorites | Added {n} items to favorites",
     "createdNLinks": "0 bağlantı oluşturuldu | 1 bağlantı oluşturuldu | {n} bağlantı oluşturuldu | {n} bağlantı oluşturuldu",
     "createdNOfNLinks": "{total} bağlantıdan {created} tanesi oluşturuldu",
-    "linkCreationPartialFailureDescription": "{count} bağlantı başarısız oldu. İlk hata: {error}"
+    "linkCreationPartialFailureDescription": "{count} bağlantı başarısız oldu. İlk hata: {error}",
+    "storageRestoredFromBackup": "Kaydedilen veriler yedekten geri yüklendi",
+    "storageRestoredFromBackupDescription": "Kaydedilen verilerin bir kısmı bozulmuştu. Uygulamanın son başlatılışında oluşturulan yedekten geri yüklendi, bu yüzden son değişiklikler eksik olabilir.",
+    "storageResetToDefaults": "Kaydedilen veriler sıfırlandı",
+    "storageResetToDefaultsDescription": "Kaydedilen verilerin bir kısmı bozulmuştu ve kullanılabilir bir yedek yoktu, bu yüzden varsayılan değerlere sıfırlandı.",
+    "undo": "Geri al",
+    "undoFailed": "Geri alınamadı"
   },
   "contextMenus": {
     "dirItem": {
@@ -750,7 +812,7 @@
   "contextMenu": "Bağlam menüsü",
   "copy": "Kopyala",
   "toCopy": "Kopyalamak",
-  "move": "Hareket",
+  "move": "Taşı",
   "seeAllReleases": "Tüm yayınları gör",
   "openExtensions": "Uzantıları aç",
   "openSettings": "Ayarları aç",
@@ -769,11 +831,11 @@
   "action": "Eylem",
   "actions": "Hareketler",
   "options": "Seçenekler",
-  "add": "Eklemek",
-  "edit": "Düzenlemek",
+  "add": "Ekle",
+  "edit": "Düzenle",
   "enabled": "Etkinleştirilmiş",
   "disabled": "Engelli",
-  "enable": "Olanak vermek",
+  "enable": "Etkinleştir",
   "search": "Arama",
   "results": "Sonuçlar",
   "tab": "Sekme",
@@ -794,7 +856,7 @@
   "images": "Görüntüler",
   "videos": "Videolar",
   "other": "Diğer",
-  "openFile": "Açık dosya",
+  "openFile": "Dosyayı aç",
   "done": "Tamam",
   "inProgress": "Devam etmekte",
   "item": "0 ürün | 1 ürün | {n} ürün | {n} ürün",
@@ -811,12 +873,12 @@
   "error": "Hata",
   "cancel": "İptal",
   "click": "Tıklama",
-  "save": "Kayıt etmek",
+  "save": "Kaydet",
   "browse": "Gözat",
   "create": "Oluştur",
   "new": "Yeni",
   "name": "İsim",
-  "download": "İndirmek",
+  "download": "İndir",
   "url": "URL",
   "stream": "aktarım",
   "left": "Ayrıldı",
@@ -847,7 +909,19 @@
     "openInTerminal": "Terminalde aç",
     "noTerminalsFound": "Terminal bulunamadı",
     "holdModifierForAdmin": "Yönetici olarak açmak için {modifier} tuşunu basılı tutun",
-    "defaultLabel": "Varsayılan"
+    "defaultLabel": "Varsayılan",
+    "errorTitle": "Terminal açılamadı",
+    "openFailed": "Terminal açılamadı",
+    "noTerminalAvailable": "Kullanılabilir terminal yok",
+    "customCommandMissing": "Özel terminal için bir komut girin",
+    "customCommandInvalid": "Özel terminal komutu geçersiz",
+    "customArgumentsInvalid": "Özel terminal argümanlarında kapanmamış bir tırnak var",
+    "customCommandNotFound": "Özel terminal komutu bulunamadı",
+    "selectedTerminalMissing": "Seçilen terminal yüklü değil",
+    "adminCancelled": "Yönetici onayı iptal edildi.",
+    "adminUnavailable": "Bu terminal yönetici olarak açılamıyor.",
+    "directoryNotFound": "Dizin bulunamadı: {path}",
+    "openedSystemDefault": "Bunun yerine sistem varsayılan terminali açıldı."
   },
   "conflict": "Çatışma",
   "conflictDialog": {
@@ -861,6 +935,7 @@
     "applyToAll": "Tümüne uygula",
     "continue": "Devam",
     "typeMismatch": "Bu yolda klasör ve dosya eşleşmiyor",
+    "replaceBlockedContainsSource": "Değiştirilemez: kaynak öğeyi içeriyor",
     "actionForItem": "Bu çakışma için eylem",
     "replaceOverview": "{total} öğeden {replaced} tanesi hedefte değiştirilecek",
     "checkingConflicts": "Çakışmalar denetleniyor…",
@@ -911,6 +986,10 @@
     "videos": "Videolar",
     "video": "Video",
     "pdfPreviewFrameTitle": "PDF önizlemesi",
+    "infoPanelLoadPreview": "Önizlemeyi yükle",
+    "infoPanelPreviewDisabled": "Bu dosya türü için otomatik önizleme kapalı",
+    "infoPanelPreviewTooLarge": "Büyük dosya ({size}). Önizleme otomatik olarak yüklenmez",
+    "infoPanelPreviewQuickViewHint": "Veya Hızlı Görünüm'de açmak için {shortcut} tuşuna basın",
     "otherFiles": "Diğer dosyalar",
     "itemCount": "{count} öğe",
     "itemCountShort": "{count} öğe",
@@ -934,7 +1013,7 @@
     "preparedForCopying": "Kopyalamaya hazır",
     "preparedForMoving": "Taşımaya hazır",
     "itemsPrepared": "0 öğe | 1 öğe | {count} öğe | {count} öğe",
-    "discardClipboard": "İptal",
+    "discardClipboard": "Temizle",
     "copiedInAnotherApp": "Başka bir uygulamada kopyalandı",
     "cutInAnotherApp": "Başka bir uygulamada kesildi",
     "copiedInApp": "{app} içinde kopyalandı",
@@ -1313,5 +1392,10 @@
     "replaceShareDialogTitle": "Mevcut paylaşım değiştirilsin mi?",
     "replaceShareDialogDescription": "Ağ üzerinden zaten dosyalar paylaşılıyor. Mevcut paylaşım durdurulup yenisiyle değiştirilecek.",
     "replaceShareDialogConfirm": "Değiştir"
+  },
+  "dirSizeHints": {
+    "partial": "Kısmi sayım",
+    "unreadable": "Okunamıyor",
+    "skipped": "Bazı öğeler okunamıyor"
   }
 }

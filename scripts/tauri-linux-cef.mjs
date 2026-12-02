@@ -6,6 +6,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cefMirrorUrl, handleCefMirrorRequest } from './cef-download-mirror.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -157,6 +158,10 @@ function startVendorServer(port) {
       return;
     }
 
+    if (handleCefMirrorRequest(pathname, response)) {
+      return;
+    }
+
     if (!pathname.startsWith(VENDOR_URL_PREFIX)) {
       response.writeHead(404).end();
       return;
@@ -202,7 +207,7 @@ async function listenVendorServer() {
       }
     }
   }
-  throw new Error(`No free port in ${FIRST_VENDOR_PORT}-${LAST_VENDOR_PORT} for the vendored bundler files.`);
+  throw new Error(`No free port in ${FIRST_VENDOR_PORT}-${LAST_VENDOR_PORT} for the vendored bundler files and the CEF mirror.`);
 }
 
 writeCefConfig();
@@ -287,6 +292,7 @@ const childEnv = {
   ANYLINUX_LIB_SOURCE: vendorUrl(port, 'lib/anylinux.c'),
   GTK_CLASS_FIX_SOURCE: vendorUrl(port, 'lib/gtk-class-fix.c'),
   APPIMAGETOOL_LINK: `https://github.com/pkgforge-dev/appimagetool/releases/download/${APPIMAGETOOL_VERSION}/appimagetool-${arch}-linux`,
+  CEF_DOWNLOAD_URL: process.env.CEF_DOWNLOAD_URL ?? cefMirrorUrl(port),
 };
 
 const cliScript = require.resolve('@tauri-apps/cli-cef/tauri.js');

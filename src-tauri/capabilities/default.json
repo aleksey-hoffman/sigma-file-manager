@@ -5,7 +5,9 @@
   "windows": [
     "main",
     "quick-view",
-    "print-view"
+    "print-view",
+    "file-dialog",
+    "file-dialog-*"
   ],
   "permissions": [
     "core:default",

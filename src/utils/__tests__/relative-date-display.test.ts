@@ -4,10 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { DateTime } from '@/types/user-settings';
-import {
-  formatRelativeDateDisplay,
-  isRelativeDateDisplayEnabled,
-} from '@/utils/relative-date-display';
+import { formatRelativeDateDisplay } from '@/utils/relative-date-display';
 
 function createDateTimeOptions(overrides: Partial<DateTime> = {}): DateTime {
   return {
@@ -50,17 +47,6 @@ function translate(key: string, values?: unknown): string {
 
   return key;
 }
-
-describe('isRelativeDateDisplayEnabled', () => {
-  it('returns true when both the setting and local display flag are enabled', () => {
-    expect(isRelativeDateDisplayEnabled(true, true)).toBe(true);
-  });
-
-  it('returns false when either the setting or local display flag is disabled', () => {
-    expect(isRelativeDateDisplayEnabled(false, true)).toBe(false);
-    expect(isRelativeDateDisplayEnabled(true, false)).toBe(false);
-  });
-});
 
 describe('formatRelativeDateDisplay', () => {
   it('formats recent timestamps as relative labels', () => {

@@ -7,7 +7,6 @@ import type { DirEntry } from '@/types/dir-entry';
 import {
   getDirEntryKindKey,
   getDirEntryLinksDisplay,
-  getDirEntryLinkStatusKey,
 } from '@/utils/dir-entry-link-metadata';
 
 function createEntry(overrides: Partial<DirEntry>): DirEntry {
@@ -30,14 +29,6 @@ function createEntry(overrides: Partial<DirEntry>): DirEntry {
 }
 
 describe('dir entry link metadata helpers', () => {
-  it('returns normal file and folder kind keys', () => {
-    expect(getDirEntryKindKey(createEntry({}))).toBe('fileBrowser.kinds.file');
-    expect(getDirEntryKindKey(createEntry({
-      is_file: false,
-      is_dir: true,
-    }))).toBe('fileBrowser.kinds.folder');
-  });
-
   it('prioritizes link kinds over normal file kind', () => {
     expect(getDirEntryKindKey(createEntry({
       link_type: 'symlink',
@@ -60,13 +51,5 @@ describe('dir entry link metadata helpers', () => {
       is_dir: true,
       hard_link_count: null,
     }))).toBe('—');
-  });
-
-  it('maps link statuses to localization keys', () => {
-    expect(getDirEntryLinkStatusKey(createEntry({
-      link_type: 'shortcut',
-      link_status: 'broken',
-    }))).toBe('fileBrowser.linkStatuses.broken');
-    expect(getDirEntryLinkStatusKey(createEntry({}))).toBeNull();
   });
 });

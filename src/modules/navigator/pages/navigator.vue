@@ -63,6 +63,7 @@ import {
   provideExternalClipboardContext,
   type ExternalClipboardPasteTarget,
 } from '@/modules/navigator/components/clipboard-toolbar';
+import { isFileBrowserFilterTypingInProgress } from '@/modules/navigator/components/file-browser/composables/use-file-browser-filter';
 import { GlobalSearchView } from '@/modules/global-search';
 import type { DirEntry } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
@@ -71,6 +72,11 @@ import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolv
 import { useIsSmallScreen } from '@/composables/use-responsive-query';
 import { useFileDropOperation } from '@/composables/use-file-drop-operation';
 import { provideNavigatorImageThumbnails } from '@/modules/navigator/composables/use-navigator-image-thumbnails';
+import {
+  hasBlockingDismissalLayersForNavigatorShortcuts,
+  hasBlockingRekaDismissableLayersForNavigatorShortcuts,
+  isExtendSelectionShortcutEvent,
+} from '@/modules/navigator/utils/navigator-shortcut-guards';
 import { arePathsEquivalent, getParentPath } from '@/utils/file-operation-paths';
 import {
   createLinkedPaneSyncQueueState,
@@ -78,6 +84,7 @@ import {
   getLinkedPaneNavigationTarget,
   queueLinkedPaneNavigation,
 } from '@/modules/navigator/utils/linked-split-sync';
+import { getNavigatorPaneSwitchTarget } from '@/modules/navigator/utils/navigator-pane-switch';
 import { getPathDisplayName } from '@/utils/normalize-path';
 
 type FileBrowserInstance = InstanceType<typeof FileBrowser> & {
@@ -94,7 +101,8 @@ type FileBrowserInstance = InstanceType<typeof FileBrowser> & {
   refresh?: () => void | Promise<void>;
   requestFocusEntryAfterRefresh?: (parentDirectoryPath: string, entryPath: string) => void;
   startRename?: (entry: DirEntry) => void;
-  selectFirstEntry?: () => Promise<void>;
+  getFocusedEntryRect?: () => DOMRect | null;
+  selectEntryNearestTo?: (sourceRect: DOMRect | null) => Promise<void>;
   navigateUp?: (extendSelection?: boolean) => void;
   navigateDown?: (extendSelection?: boolean) => void;
   navigateLeft?: (extendSelection?: boolean) => void;
@@ -218,6 +226,7 @@ const {
 } = useInfoPanelLayout();
 
 const navigationPanelLayout = useNavigationPanelLayout();
+const navigationPanelFrameRef = ref<InstanceType<typeof NavigationPanelFrame> | null>(null);
 provide(navigationPanelLayoutKey, navigationPanelLayout);
 const isSmallScreen = useIsSmallScreen();
 const {
@@ -979,7 +988,19 @@ function hasSelectedItems(): boolean {
   return getActivePaneSelectedEntries().length > 0;
 }
 
-async function handleQuickViewShortcut() {
+async function handleQuickViewShortcut(event?: KeyboardEvent | MouseEvent) {
+  if (isNavigationPanelFocused()) {
+    return false;
+  }
+
+  if (
+    event instanceof KeyboardEvent
+    && event.key === ' '
+    && isFileBrowserFilterTypingInProgress()
+  ) {
+    return false;
+  }
+
   const pane = getActivePaneRef();
   const activePaneSelection = getActivePaneSelectedEntries();
 
@@ -1022,10 +1043,7 @@ async function openTerminalWithOptions(asAdmin: boolean) {
     return;
   }
 
-  const defaultTerminal = terminalsStore.terminals[0];
-  if (!defaultTerminal) return;
-
-  await terminalsStore.openTerminal(actionContext.actionDirectoryPath, defaultTerminal.id, asAdmin);
+  await terminalsStore.openConfiguredTerminal(actionContext.actionDirectoryPath, asAdmin);
 }
 
 async function handleOpenNewTabShortcut() {
@@ -1086,57 +1104,71 @@ async function handleOpenTerminalAdminShortcut() {
   await openTerminalWithOptions(true);
 }
 
-function switchToPane(paneIndex: number): boolean {
-  if (!isSplitView.value) return false;
+function isNavigationPanelFocused(): boolean {
+  return navigationPanelFrameRef.value?.containsFocus() ?? false;
+}
 
-  const tabGroup = workspacesStore.currentTabGroup;
+function blurNavigationPanel() {
+  if (isNavigationPanelFocused() && document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
+}
 
-  if (!tabGroup || !tabGroup[paneIndex]) return false;
-
-  const targetTab = tabGroup[paneIndex];
-  activateTabPane(targetTab.id);
-
-  paneRefsMap.value.forEach((pane, tabId) => {
-    if (tabId !== targetTab.id) {
-      pane.clearSelection();
-    }
-  });
-
-  const targetPane = paneRefsMap.value.get(targetTab.id);
-
-  if (targetPane?.selectFirstEntry) {
-    targetPane.selectFirstEntry();
+function getFocusedItemRect(): DOMRect | null {
+  if (isNavigationPanelFocused()) {
+    return document.activeElement?.getBoundingClientRect() ?? null;
   }
 
+  return getNavigatorPaneRef()?.getFocusedEntryRect?.() ?? null;
+}
+
+function switchToPane(paneIndex: number): boolean {
+  const targetTab = workspacesStore.currentTabGroup?.[paneIndex];
+  const targetPane = targetTab ? paneRefsMap.value.get(targetTab.id) : singlePaneRef.value;
+
+  if (!targetPane) return false;
+
+  const sourceRect = getFocusedItemRect();
+  blurNavigationPanel();
+
+  if (targetTab && isSplitView.value) {
+    activateTabPane(targetTab.id);
+
+    paneRefsMap.value.forEach((pane, tabId) => {
+      if (tabId !== targetTab.id) {
+        pane.clearSelection();
+      }
+    });
+  }
+
+  targetPane.selectEntryNearestTo?.(sourceRect);
   return true;
 }
 
-function hasBlockingDismissalLayersForNavigatorShortcuts(): boolean {
-  for (const layer of dismissalLayerStore.layers.values()) {
-    if (layer.type !== 'filter') {
-      return true;
-    }
-  }
-
-  return false;
+function switchToNavigationPanel(): boolean {
+  clearAllSelections();
+  navigationPanelFrameRef.value?.focus();
+  return true;
 }
 
-function hasBlockingRekaDismissableLayersForNavigatorShortcuts(): boolean {
-  const nodes = document.querySelectorAll('[data-dismissable-layer]');
+function switchToAdjacentPane(direction: 'left' | 'right'): boolean {
+  const activePane = getNavigatorPaneRef();
+  const activePaneIndex = workspacesStore.currentTabGroup?.findIndex(
+    tab => paneRefsMap.value.get(tab.id) === activePane,
+  ) ?? 0;
+  const target = getNavigatorPaneSwitchTarget({
+    direction,
+    paneCount: workspacesStore.currentTabGroup?.length ?? 1,
+    activePaneIndex: Math.max(activePaneIndex, 0),
+    isNavigationPanelOpen: navigationPanelLayout.navigationPanelSlideVisible.value,
+    isNavigationPanelFocused: isNavigationPanelFocused(),
+  });
 
-  for (const node of nodes) {
-    if (!node.closest('[data-file-browser-toolbar-filter-popover]')) {
-      return true;
-    }
-  }
+  if (!target) return false;
 
-  return false;
-}
-
-function isExtendSelectionShortcutEvent(
-  event?: KeyboardEvent | MouseEvent,
-): boolean {
-  return event instanceof KeyboardEvent && event.shiftKey;
+  return target.kind === 'navigation-panel'
+    ? switchToNavigationPanel()
+    : switchToPane(target.paneIndex);
 }
 
 function callActivePaneMethod(method: keyof Pick<
@@ -1161,6 +1193,8 @@ function callActivePaneNavigate(
   method: 'navigateUp' | 'navigateDown' | 'navigateLeft' | 'navigateRight',
   event?: KeyboardEvent | MouseEvent,
 ): boolean {
+  if (isNavigationPanelFocused()) return false;
+
   if (hasBlockingDismissalLayersForNavigatorShortcuts()) return false;
 
   if (hasBlockingRekaDismissableLayersForNavigatorShortcuts()) return false;
@@ -1173,6 +1207,12 @@ function callActivePaneNavigate(
   }
 
   return false;
+}
+
+function handleOpenSelectedShortcut(): boolean {
+  if (isNavigationPanelFocused()) return false;
+
+  return callActivePaneMethod('openSelected');
 }
 
 function handleNavigateHistoryBackShortcut(): boolean {
@@ -1243,16 +1283,18 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('navigateDown', event => callActivePaneNavigate('navigateDown', event));
   shortcutsStore.registerHandler('navigateLeft', event => callActivePaneNavigate('navigateLeft', event));
   shortcutsStore.registerHandler('navigateRight', event => callActivePaneNavigate('navigateRight', event));
-  shortcutsStore.registerHandler('openSelected', () => callActivePaneMethod('openSelected'), { checkItemSelected: hasSelectedItems });
+  shortcutsStore.registerHandler('openSelected', handleOpenSelectedShortcut, { checkItemSelected: hasSelectedItems });
   shortcutsStore.registerHandler('navigateHistoryBack', handleNavigateHistoryBackShortcut);
   shortcutsStore.registerHandler('navigateHistoryForward', handleNavigateHistoryForwardShortcut);
   shortcutsStore.registerHandler('goUpDirectory', handleGoUpDirectoryShortcut);
-  shortcutsStore.registerHandler('switchToLeftPane', () => switchToPane(0));
-  shortcutsStore.registerHandler('switchToRightPane', () => switchToPane(1));
+  shortcutsStore.registerHandler('switchToLeftPane', () => switchToAdjacentPane('left'));
+  shortcutsStore.registerHandler('switchToRightPane', () => switchToAdjacentPane('right'));
   shortcutsStore.registerHandler('toggleSplitView', () => {
     if (globalSearchStore.isOpen) return false;
     handleToggleSplitView();
   });
+  shortcutsStore.registerHandler('toggleNavigationPanel', navigationPanelLayout.toggleNavigationPanel);
+  shortcutsStore.registerHandler('toggleInfoPanel', handleToggleInfoPanel);
 }
 
 onMounted(async () => {
@@ -1308,6 +1350,7 @@ onUnmounted(() => {
         :style="infoPanelTransitionStyle"
       >
         <NavigationPanelFrame
+          ref="navigationPanelFrameRef"
           :active-path="navigationPanelPath"
           @navigate="handleNavigationPanelNavigate"
         />
@@ -1472,6 +1515,7 @@ onUnmounted(() => {
         class="navigator-page__panes-wrapper"
       >
         <NavigationPanelFrame
+          ref="navigationPanelFrameRef"
           compact
           :active-path="navigationPanelPath"
           @navigate="handleNavigationPanelNavigate"

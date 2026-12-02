@@ -72,7 +72,7 @@ export function driveInfoToDirEntry(drive: DriveInfo): DirEntry {
   };
 }
 
-function createVirtualDirectoryEntry(path: string, name: string, itemCount: number | null = null): DirEntry {
+export function createDirectoryEntry(path: string, name: string, itemCount: number | null = null): DirEntry {
   return {
     name,
     path,
@@ -91,11 +91,11 @@ function createVirtualDirectoryEntry(path: string, name: string, itemCount: numb
 }
 
 export function createLocationsDirEntry(): DirEntry {
-  return createVirtualDirectoryEntry(LOCATIONS_VIRTUAL_PATH, '');
+  return createDirectoryEntry(LOCATIONS_VIRTUAL_PATH, '');
 }
 
 export function createWslHostDirEntry(distributionCount: number | null = null): DirEntry {
-  return createVirtualDirectoryEntry(
+  return createDirectoryEntry(
     WSL_HOST_VIRTUAL_PATH,
     getPathDisplayName(WSL_HOST_VIRTUAL_PATH),
     distributionCount,

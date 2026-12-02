@@ -23,7 +23,7 @@ export function useFileBrowserKeyboardNavigation(options: {
   getEntryElement?: (path: string) => HTMLElement | null;
   getGridNavigationEntry?: (path: string, direction: 'up' | 'down') => DirEntry | null;
   goBack: () => void;
-  openEntry: (entry: DirEntry) => void;
+  openEntries: (entries: DirEntry[]) => void;
   entriesContainerRef: Ref<HTMLElement | null>;
 }) {
   function getAllEntryElements(): HTMLElement[] {
@@ -240,11 +240,12 @@ export function useFileBrowserKeyboardNavigation(options: {
     const selected = options.selectedEntries.value;
 
     if (selected.length > 0) {
-      options.openEntry(selected[0]);
+      options.openEntries([...selected]);
     }
   }
 
   return {
+    getFocusedEntry,
     navigateUp,
     navigateDown,
     navigateLeft,

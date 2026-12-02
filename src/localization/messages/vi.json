@@ -44,6 +44,21 @@
     "toggleWindowSize": "Chuyển đổi kích thước cửa sổ",
     "closeWindow": "Đóng cửa sổ"
   },
+  "fileDialog": {
+    "open": "Mở",
+    "saveAs": "Lưu thành",
+    "selectFolder": "Chọn thư mục",
+    "fileName": "Tên tệp",
+    "folder": "Thư mục",
+    "windowsDialog": "Hộp thoại Windows",
+    "useWindowsDialogOnce": "Dùng hộp thoại Windows lần này",
+    "fileNotFound": "{name} không tồn tại",
+    "folderNotFound": "Thư mục {name} không tồn tại",
+    "enterFileName": "Nhập tên tệp",
+    "invalidFileName": "{name} không phải là tên tệp hợp lệ",
+    "replaceTitle": "Thay thế {name}?",
+    "replaceDescription": "Trong {folder} đã có tệp cùng tên."
+  },
   "quickView": {
     "unsupportedFileType": "Loại tệp này không được hỗ trợ trong Xem nhanh",
     "noFileSelected": "Chưa chọn tệp",
@@ -78,6 +93,7 @@
   "tabs": {
     "newTab": "Thẻ mới",
     "duplicateTab": "Nhân bản thẻ",
+    "separateTabs": "Tách thẻ",
     "closeOtherTabs": "Đóng các thẻ khác",
     "closeDuplicateTabs": "Đóng tất cả bản trùng",
     "closeAllTabs": "Đóng tất cả thẻ",
@@ -109,7 +125,7 @@
     "globalSearch": "Tìm kiếm toàn cầu",
     "driveScanInProgress": "Đang lập chỉ mục ổ đĩa",
     "searchDataIncomplete": "Dữ liệu tìm kiếm không đầy đủ",
-    "clearSearchField": "Xóa trường tìm kiếm",
+    "clearSearchField": "Xóa nội dung tìm kiếm",
     "scanDepth": "Độ sâu quét",
     "searchResults": "Kết quả tìm kiếm",
     "selectDrives": "Chọn ổ đĩa để lập chỉ mục",
@@ -201,10 +217,10 @@
     "openedCount": "Đã mở {n} lần | Đã mở {n} lần | Đã mở {n} lần | Đã mở {n} lần",
     "actions": {
       "openContainingFolder": "Mở thư mục chứa",
-      "clearAll": "Xóa tất cả khỏi danh sách này",
+      "clearAll": "Gỡ tất cả khỏi danh sách này",
       "clearAllConfirmTitle": "Xóa tất cả khỏi danh sách này?",
       "clearAllConfirmDescription": "Không thể hoàn tác thao tác này.",
-      "confirmRemove": "Xóa",
+      "confirmRemove": "Gỡ",
       "removeAllTags": "Gỡ tất cả thẻ",
       "removeAllTagsConfirmTitle": "Gỡ tất cả thẻ khỏi các mục?",
       "removeAllTagsConfirmDescription": "Mọi mục sẽ bị bỏ thẻ. Tên thẻ vẫn được giữ lại.",
@@ -258,6 +274,21 @@
         "enableBoxSelectionDescription": "Kéo trên vùng trống để chọn nhiều mục bằng khung chọn. Giữ Ctrl hoặc Shift để thêm vào vùng chọn; giữ Alt để đảo ngược.",
         "increaseFileViewGaps": "Tăng khoảng cách trong chế độ xem tệp",
         "increaseFileViewGapsDescription": "Thêm khoảng đệm hai bên trong chế độ danh sách và tăng khoảng cách trong chế độ lưới để dễ chọn hơn."
+      },
+      "defaultTerminal": {
+        "title": "Terminal mặc định",
+        "description": "Chọn terminal được mở bằng Mở trong terminal.",
+        "systemDefault": "Mặc định của hệ thống",
+        "custom": "Tùy chỉnh",
+        "command": "Lệnh",
+        "commandPlaceholder": "Đường dẫn hoặc lệnh, ví dụ kitty",
+        "arguments": "Tham số",
+        "argumentsPlaceholder": "--working-directory {placeholder}",
+        "argumentsHint": "Dùng {placeholder} cho đường dẫn thư mục. Đường dẫn được truyền như một tham số, không qua shell. Nếu bỏ qua, terminal sẽ mở trong thư mục đó.",
+        "notInstalled": "Terminal này chưa được cài. Mở trong terminal sẽ dùng mặc định của hệ thống cho đến khi nó có sẵn.",
+        "commandNotFound": "Không tìm thấy lệnh này.",
+        "commandInvalid": "Lệnh terminal không hợp lệ.",
+        "argumentsInvalid": "Tham số có dấu nháy chưa đóng."
       },
       "startupPage": {
         "title": "Trang khởi động",
@@ -385,7 +416,20 @@
       "muteVideoPreviewByDefault": "Tắt tiếng xem trước video theo mặc định",
       "muteVideoPreviewByDefaultDescription": "Tự động tắt tiếng video trong khu vực xem trước bảng thông tin để tránh phát âm thanh bất ngờ khi duyệt thư mục.",
       "autoplayVideoPreview": "Tự động phát xem trước video",
-      "autoplayVideoPreviewDescription": "Bắt đầu phát trong khu vực xem trước bảng thông tin khi bạn chọn tệp video."
+      "autoplayVideoPreviewDescription": "Bắt đầu phát trong khu vực xem trước bảng thông tin khi bạn chọn tệp video.",
+      "autoPreviewFileTypes": "Xem trước tự động",
+      "autoPreviewFileTypesDescription": "Các loại tệp được tải bản xem trước ngay khi chọn. Các loại không được đánh dấu sẽ hiển thị nút \"Tải bản xem trước\".",
+      "previewFileTypes": {
+        "image": "Hình ảnh",
+        "video": "Video",
+        "audio": "Âm thanh",
+        "pdf": "PDF",
+        "text": "Văn bản"
+      },
+      "autoPreviewMaxSize": "Giới hạn tệp lớn",
+      "autoPreviewMaxSizeDescription": "Các tệp PDF và hình ảnh kích thước đầy đủ lớn hơn sẽ hiển thị nút \"Tải bản xem trước\" thay vì tải ngay, để việc chọn tệp để đổi tên hoặc di chuyển vẫn nhanh.",
+      "autoPreviewSizeOption": "{size} MB",
+      "autoPreviewNoLimit": "Không giới hạn"
     },
     "addressBar": {
       "addressBarActions": "Hành động trên thanh địa chỉ",
@@ -494,6 +538,15 @@
         "title": "Đặt Sigma File Manager làm trình quản lý tệp mặc định",
         "description": "Tùy chọn này sửa đổi sổ đăng ký hệ thống và có thể gây ra tác dụng phụ ngoài ý muốn trên thiết bị của bạn. Hãy tiếp tục với rủi ro của riêng bạn.",
         "unavailableInMicrosoftStore": "Không khả dụng trong phiên bản Microsoft Store"
+      },
+      "fileDialog": {
+        "title": "Dùng Sigma File Manager cho hộp thoại Mở và Lưu",
+        "description": "Hộp thoại Mở, Lưu và Chọn thư mục của các ứng dụng khác sẽ mở trong Sigma File Manager. Ứng dụng chạy với quyền quản trị và ứng dụng 32-bit vẫn dùng hộp thoại Windows. Tùy chọn này thay đổi sổ đăng ký hệ thống.",
+        "unavailableOnArm": "Không khả dụng trên Windows bản ARM",
+        "unavailable": "Không khả dụng trong phiên bản này",
+        "conflict": "Một chương trình khác đã thay thế các hộp thoại này: {path}",
+        "launchAtStartupHint": "Khởi động ứng dụng ở chế độ nền khi đăng nhập để hộp thoại mở ngay lập tức.",
+        "launchAtStartupAction": "Bật (khuyến nghị)"
       }
     },
     "unavailableInPortableVersion": "Không khả dụng trong phiên bản portable"
@@ -544,6 +597,7 @@
     "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
     "performance": "performance, memory, quick view, print, window, launch, preload",
     "fileView": "chế độ xem tệp, khung kéo, chọn hộp, kéo chọn, danh sách, lưới, khoảng cách, đệm",
+    "defaultTerminal": "terminal, console, shell, lệnh, mặc định, mở trong terminal",
     "tabsWorkspaces": "tab, không gian làm việc, đóng, tab cuối, tab mặc định",
     "defaultDirectory": "home, locations, máy tính, ổ đĩa, thư mục mặc định, tab mới, đường dẫn tùy chỉnh",
     "startupPage": "trang khởi động, khởi động, mở khi khởi động, trang chủ, bảng điều khiển, navigator, trang gần nhất, khôi phục, trang"
@@ -623,6 +677,8 @@
     "focusUnfocusSettingsSearch": "Lấy nét / không lấy nét tìm kiếm cài đặt",
     "showHideGlobalSearch": "Hiển thị / ẩn tìm kiếm toàn cầu",
     "toggleSplitView": "Bật / tắt chế độ chia màn hình",
+    "toggleNavigationPanel": "Hiển thị / ẩn bảng điều hướng",
+    "toggleInfoPanel": "Hiển thị / ẩn bảng thông tin",
     "createNewDirectoryInTheCurrentDirectory": "Tạo thư mục mới trong thư mục hiện tại",
     "createNewFileInCurrentDirectory": "Tạo tệp mới trong thư mục hiện tại",
     "renameSelectedItems": "Đổi tên các mục đã chọn",
@@ -717,7 +773,13 @@
     "addedToFavorites": "Đã thêm 0 mục vào mục yêu thích | Đã thêm 1 mục vào mục yêu thích | Đã thêm {n} mục vào mục yêu thích | Đã thêm {n} mục vào mục yêu thích",
     "createdNLinks": "Đã tạo 0 liên kết | Đã tạo 1 liên kết | Đã tạo {n} liên kết | Đã tạo {n} liên kết",
     "createdNOfNLinks": "Đã tạo {created} trên {total} liên kết",
-    "linkCreationPartialFailureDescription": "{count} liên kết thất bại. Lỗi đầu tiên: {error}"
+    "linkCreationPartialFailureDescription": "{count} liên kết thất bại. Lỗi đầu tiên: {error}",
+    "storageRestoredFromBackup": "Đã khôi phục dữ liệu đã lưu từ bản sao lưu",
+    "storageRestoredFromBackupDescription": "Một số dữ liệu đã lưu bị hỏng. Dữ liệu đã được khôi phục từ bản sao lưu tạo ở lần khởi động ứng dụng gần nhất, nên các thay đổi gần đây có thể bị thiếu.",
+    "storageResetToDefaults": "Đã đặt lại dữ liệu đã lưu",
+    "storageResetToDefaultsDescription": "Một số dữ liệu đã lưu bị hỏng và không có bản sao lưu nào, nên dữ liệu đã được đặt lại về mặc định.",
+    "undo": "Hoàn tác",
+    "undoFailed": "Không thể hoàn tác"
   },
   "contextMenus": {
     "dirItem": {
@@ -733,8 +795,8 @@
   "drive": "Ổ đĩa",
   "drives": "Ổ đĩa",
   "locations": "Địa điểm",
-  "reset": "Cài lại",
-  "resetAll": "Cài lại tất cả",
+  "reset": "Đặt lại",
+  "resetAll": "Đặt lại tất cả",
   "loading": "Đang tải",
   "loadingDots": "Đang tải...",
   "warning": "Cảnh báo",
@@ -769,11 +831,11 @@
   "action": "Hoạt động",
   "actions": "Hành động",
   "options": "Tùy chọn",
-  "add": "Thêm vào",
+  "add": "Thêm",
   "edit": "Chỉnh sửa",
   "enabled": "Đã bật",
   "disabled": "Đã tắt",
-  "enable": "Cho phép",
+  "enable": "Bật",
   "search": "Tìm kiếm",
   "results": "Kết quả",
   "tab": "Chuyển hướng",
@@ -806,7 +868,7 @@
   "path": "Đường dẫn",
   "created": "Tạo",
   "modified": "Nội dung đã sửa đổi",
-  "yes": "Đúng",
+  "yes": "Có",
   "password": "Mật khẩu",
   "error": "Lỗi",
   "cancel": "Hủy bỏ",
@@ -847,7 +909,19 @@
     "openInTerminal": "Mở trong terminal",
     "noTerminalsFound": "Không tìm thấy terminal nào",
     "holdModifierForAdmin": "Giữ {modifier} để mở với quyền quản trị",
-    "defaultLabel": "Mặc định"
+    "defaultLabel": "Mặc định",
+    "errorTitle": "Không mở được terminal",
+    "openFailed": "Không mở được terminal",
+    "noTerminalAvailable": "Không có terminal nào",
+    "customCommandMissing": "Nhập lệnh cho terminal tùy chỉnh",
+    "customCommandInvalid": "Lệnh của terminal tùy chỉnh không hợp lệ",
+    "customArgumentsInvalid": "Tham số của terminal tùy chỉnh có dấu nháy chưa đóng",
+    "customCommandNotFound": "Không tìm thấy lệnh của terminal tùy chỉnh",
+    "selectedTerminalMissing": "Terminal đã chọn chưa được cài",
+    "adminCancelled": "Đã hủy phê duyệt quản trị viên.",
+    "adminUnavailable": "Không thể mở terminal này với quyền quản trị.",
+    "directoryNotFound": "Không tìm thấy thư mục: {path}",
+    "openedSystemDefault": "Đã mở terminal mặc định của hệ thống."
   },
   "conflict": "Xung đột",
   "conflictDialog": {
@@ -861,6 +935,7 @@
     "applyToAll": "Áp dụng cho tất cả",
     "continue": "Tiếp tục",
     "typeMismatch": "Thư mục và tệp khác nhau tại đường dẫn này",
+    "replaceBlockedContainsSource": "Không thể thay thế: chứa mục nguồn",
     "actionForItem": "Thao tác cho xung đột này",
     "replaceOverview": "{replaced} trong {total} mục sẽ được thay thế tại đích",
     "checkingConflicts": "Đang kiểm tra xung đột…",
@@ -911,6 +986,10 @@
     "videos": "Video",
     "video": "Video",
     "pdfPreviewFrameTitle": "Xem trước PDF",
+    "infoPanelLoadPreview": "Tải bản xem trước",
+    "infoPanelPreviewDisabled": "Xem trước tự động đã tắt cho loại tệp này",
+    "infoPanelPreviewTooLarge": "Tệp lớn ({size}). Bản xem trước không tự động tải",
+    "infoPanelPreviewQuickViewHint": "Hoặc nhấn {shortcut} để mở trong Xem nhanh",
     "otherFiles": "Tập tin khác",
     "itemCount": "{count} mục",
     "itemCountShort": "{count} mục",
@@ -929,12 +1008,12 @@
     "directoryIsEmpty": "Thư mục này trống",
     "directoryIsEmptyDescription": "Không có tệp hoặc thư mục nào trong thư mục này",
     "directoryAccessErrorTitle": "Không thể mở thư mục này",
-    "removeFromSelection": "Xóa khỏi lựa chọn",
-    "removeFromClipboard": "Xóa khỏi clipboard",
+    "removeFromSelection": "Bỏ khỏi lựa chọn",
+    "removeFromClipboard": "Bỏ khỏi clipboard",
     "preparedForCopying": "Đã chuẩn bị để sao chép",
     "preparedForMoving": "Đã chuẩn bị để di chuyển",
     "itemsPrepared": "0 mục | 1 mục | {count} mục | {count} mục",
-    "discardClipboard": "Hủy bỏ",
+    "discardClipboard": "Bỏ",
     "copiedInAnotherApp": "Đã sao chép trong ứng dụng khác",
     "cutInAnotherApp": "Đã cắt trong ứng dụng khác",
     "copiedInApp": "Đã sao chép trong {app}",
@@ -971,7 +1050,7 @@
       "share": "Chia sẻ qua mạng LAN",
       "openInNewTab": "Mở trong thẻ mới",
       "addToFavorites": "Thêm vào yêu thích",
-      "removeFromFavorites": "Xóa khỏi yêu thích",
+      "removeFromFavorites": "Bỏ khỏi yêu thích",
       "createLink": "Tạo liên kết"
     },
     "linkTypes": {
@@ -1262,7 +1341,7 @@
   },
   "statusCenter": {
     "title": "Trung tâm trạng thái",
-    "clearCompleted": "Xóa mục đã hoàn thành",
+    "clearCompleted": "Dọn các tác vụ đã hoàn thành",
     "noOperations": "Không có thao tác",
     "activeOperations": "Thao tác đang chạy",
     "completedOperations": "Thao tác đã hoàn thành",
@@ -1313,5 +1392,10 @@
     "replaceShareDialogTitle": "Thay thế chia sẻ hiện tại?",
     "replaceShareDialogDescription": "Các tập tin đang được chia sẻ qua mạng. Chia sẻ hiện tại sẽ bị dừng và thay thế bằng chia sẻ mới.",
     "replaceShareDialogConfirm": "Thay thế"
+  },
+  "dirSizeHints": {
+    "partial": "Đếm một phần",
+    "unreadable": "Không thể đọc",
+    "skipped": "Một số mục không thể đọc"
   }
 }
