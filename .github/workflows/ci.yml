@@ -1,6 +1,13 @@
 name: CI
 
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - README.md
+      - CONTRIBUTING.md
+      - PRIVACY_POLICY.md
+      - SECURITY.md
   pull_request:
     types: [opened, synchronize, reopened]
   workflow_dispatch:
@@ -9,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'push' && github.sha || github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -64,6 +71,7 @@ jobs:
           shared-key: ci-linux
           workspaces: src-tauri
           cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Cargo test (lib)
         run: cargo test --manifest-path src-tauri/Cargo.toml --locked --lib
@@ -89,6 +97,7 @@ jobs:
           shared-key: ci-linux-cef
           workspaces: src-tauri
           cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Cargo check (cef lib)
         shell: bash
@@ -118,6 +127,7 @@ jobs:
           shared-key: ci-linux-chromium-appimage
           workspaces: src-tauri
           cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Resolve npm cache directory
         id: npm-cache-dir
@@ -185,6 +195,7 @@ jobs:
           shared-key: ci-macos
           workspaces: src-tauri
           cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Cargo test (lib)
         run: cargo test --manifest-path src-tauri/Cargo.toml --locked --lib
@@ -211,6 +222,7 @@ jobs:
           shared-key: ci-macos-dmg
           workspaces: src-tauri
           cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install npm dependencies
         run: npm ci
@@ -242,6 +254,7 @@ jobs:
           shared-key: ci-windows
           workspaces: src-tauri
           cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Cargo check release lib
         run: cargo check --manifest-path src-tauri/Cargo.toml --locked --release --lib
@@ -268,6 +281,7 @@ jobs:
           shared-key: ci-windows-e2e
           workspaces: src-tauri
           cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Resolve npm cache directory
         id: npm-cache-dir
