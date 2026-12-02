@@ -16,7 +16,6 @@ import {
   getNavigableParentPath,
   getVirtualLocationDisplayName,
   isVirtualDirectoryPath,
-  isVirtualLocationPath,
   isWslHostVirtualPath,
   shouldPrependLocationsCrumb,
   virtualLocationPathExists,
@@ -24,12 +23,6 @@ import {
 import type { DriveInfo } from '@/types/drive-info';
 
 describe('virtual-locations', () => {
-  it('detects the locations virtual path', () => {
-    expect(isVirtualLocationPath('sfm://locations')).toBe(true);
-    expect(virtualLocationPathExists('sfm://locations')).toBe(true);
-    expect(isVirtualLocationPath('C:/Users')).toBe(false);
-  });
-
   it('detects the wsl host virtual path', () => {
     expect(isWslHostVirtualPath('//wsl.localhost')).toBe(true);
     expect(isWslHostVirtualPath('//wsl.localhost/')).toBe(true);

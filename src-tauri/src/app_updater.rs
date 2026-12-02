@@ -27,7 +27,7 @@ const LINUX_RELEASE_ASSET_PREFIX: &str = "sigma-file-manager-";
 #[cfg(any(target_os = "linux", unix, test))]
 const LINUX_WEBKIT_APPIMAGE_ASSET_SUFFIX: &str = "-linux.appimage";
 #[cfg(any(target_os = "linux", unix, test))]
-const LINUX_CHROMIUM_APPIMAGE_ASSET_SUFFIX: &str = "-linux-chromium-x86_64.appimage";
+const LINUX_CHROMIUM_APPIMAGE_ASSET_SUFFIX: &str = "-linux.chromium-x86_64.appimage";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -440,10 +440,23 @@ where
     Ok(downloaded)
 }
 
+const MAX_RELEASE_REDIRECTS: usize = 10;
+
+fn should_follow_release_redirect(url: &str, previous_hops: usize) -> bool {
+    previous_hops < MAX_RELEASE_REDIRECTS && validate_github_release_download_url(url).is_ok()
+}
+
 fn build_http_client(timeout_secs: u64) -> Result<reqwest::Client, reqwest::Error> {
     reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(CONNECT_TIMEOUT_SECS))
         .timeout(Duration::from_secs(timeout_secs))
+        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            if should_follow_release_redirect(attempt.url().as_str(), attempt.previous().len()) {
+                attempt.follow()
+            } else {
+                attempt.error("Redirect target is not an allowed GitHub release URL")
+            }
+        }))
         .build()
 }
 
@@ -684,6 +697,26 @@ mod tests {
     use std::io::Write;
 
     #[test]
+    fn release_redirects_follow_github_hosts_only() {
+        assert!(should_follow_release_redirect(
+            "https://release-assets.githubusercontent.com/github-production-release-asset/1/setup.exe",
+            1
+        ));
+        assert!(!should_follow_release_redirect(
+            "https://example.com/setup.exe",
+            1
+        ));
+        assert!(!should_follow_release_redirect(
+            "http://objects.githubusercontent.com/setup.exe",
+            1
+        ));
+        assert!(!should_follow_release_redirect(
+            "https://objects.githubusercontent.com/setup.exe",
+            MAX_RELEASE_REDIRECTS
+        ));
+    }
+
+    #[test]
     fn semver_filter_rejects_non_app_tags() {
         assert!(!is_semver_app_release_tag("api-v1.3.0"));
         assert!(is_semver_app_release_tag("v2.0.0-beta.2"));
@@ -868,7 +901,7 @@ mod tests {
             url: "https://example.com/v2.3.0".to_string(),
             assets: vec![
                 serde_json::json!({
-                    "name": "Sigma-File-Manager-2.3.0-linux-chromium-x86_64.AppImage",
+                    "name": "Sigma-File-Manager-2.3.0-linux.chromium-x86_64.AppImage",
                     "browser_download_url": "https://example.com/chromium.AppImage"
                 }),
                 serde_json::json!({
@@ -902,8 +935,40 @@ mod tests {
         assert_eq!(upgrade.1, "https://example.com/chromium.AppImage");
         assert_eq!(
             upgrade.2,
-            "Sigma-File-Manager-2.3.0-linux-chromium-x86_64.AppImage"
+            "Sigma-File-Manager-2.3.0-linux.chromium-x86_64.AppImage"
         );
+    }
+
+    // Updaters up to 2.2.0 take the first asset ending in ".appimage", and the GitHub
+    // API lists release assets sorted by name. The Chromium asset name must sort after
+    // the WebKit one, or those copies get switched to the Chromium build.
+    #[test]
+    fn webkit_appimage_sorts_before_chromium_appimage_for_older_updaters() {
+        let version = "Sigma-File-Manager-2.3.0";
+        let mut asset_names = vec![
+            format!("{version}-linux-binary"),
+            format!("{version}-linux.deb"),
+            format!("{version}-linux.flatpak"),
+            format!("{version}{LINUX_CHROMIUM_APPIMAGE_ASSET_SUFFIX}"),
+            format!("{version}{LINUX_WEBKIT_APPIMAGE_ASSET_SUFFIX}"),
+        ];
+
+        for case_insensitive in [false, true] {
+            if case_insensitive {
+                asset_names.sort_by_key(|name| name.to_ascii_lowercase());
+            } else {
+                asset_names.sort();
+            }
+
+            let first_appimage = asset_names
+                .iter()
+                .find(|name| name.to_ascii_lowercase().ends_with(".appimage"))
+                .expect("expected an AppImage asset");
+            assert!(is_linux_runtime_appimage_download_name(
+                first_appimage,
+                false
+            ));
+        }
     }
 
     #[test]
@@ -914,7 +979,7 @@ mod tests {
                 url: "https://example.com/v2.3.0-beta.1".to_string(),
                 assets: vec![
                     serde_json::json!({
-                        "name": "notes-linux-chromium-x86_64.AppImage",
+                        "name": "notes-linux.chromium-x86_64.AppImage",
                         "browser_download_url": "https://example.com/notes.AppImage"
                     }),
                     serde_json::json!({
@@ -922,7 +987,7 @@ mod tests {
                         "browser_download_url": "https://example.com/cef.AppImage"
                     }),
                     serde_json::json!({
-                        "name": "Sigma-File-Manager-2.3.0-beta.1-linux-chromium-x86_64.AppImage",
+                        "name": "Sigma-File-Manager-2.3.0-beta.1-linux.chromium-x86_64.AppImage",
                         "browser_download_url": "https://example.com/beta-chromium.AppImage"
                     }),
                 ],
@@ -934,7 +999,7 @@ mod tests {
         assert_eq!(upgrade.1, "https://example.com/beta-chromium.AppImage");
         assert_eq!(
             upgrade.2,
-            "Sigma-File-Manager-2.3.0-beta.1-linux-chromium-x86_64.AppImage"
+            "Sigma-File-Manager-2.3.0-beta.1-linux.chromium-x86_64.AppImage"
         );
 
         let webkit = pick_best_installable_upgrade(
@@ -976,7 +1041,7 @@ mod tests {
                 tag: "v2.3.0".to_string(),
                 url: "https://example.com/v2.3.0".to_string(),
                 assets: vec![serde_json::json!({
-                    "name": "Sigma-File-Manager-2.3.0-linux-chromium-x86_64.AppImage",
+                    "name": "Sigma-File-Manager-2.3.0-linux.chromium-x86_64.AppImage",
                     "browser_download_url": "https://example.com/chromium.AppImage"
                 })],
             }],
@@ -1056,7 +1121,7 @@ mod tests {
             false
         ));
         assert!(!is_linux_runtime_appimage_download_name(
-            "Sigma-File-Manager-2.3.0-linux-chromium-x86_64.AppImage",
+            "Sigma-File-Manager-2.3.0-linux.chromium-x86_64.AppImage",
             false
         ));
         assert!(!is_linux_runtime_appimage_download_name(
@@ -1064,11 +1129,11 @@ mod tests {
             false
         ));
         assert!(is_linux_runtime_appimage_download_name(
-            "Sigma-File-Manager-2.3.0-linux-chromium-x86_64.AppImage",
+            "Sigma-File-Manager-2.3.0-linux.chromium-x86_64.AppImage",
             true
         ));
         assert!(is_linux_runtime_appimage_download_name(
-            "Sigma-File-Manager-2.3.0-beta.1-linux-chromium-x86_64.AppImage",
+            "Sigma-File-Manager-2.3.0-beta.1-linux.chromium-x86_64.AppImage",
             true
         ));
         assert!(!is_linux_runtime_appimage_download_name(
@@ -1076,7 +1141,7 @@ mod tests {
             true
         ));
         assert!(!is_linux_runtime_appimage_download_name(
-            "notes-linux-chromium-x86_64.AppImage",
+            "notes-linux.chromium-x86_64.AppImage",
             true
         ));
 
@@ -1094,7 +1159,7 @@ mod tests {
         #[cfg(all(target_os = "linux", feature = "cef"))]
         assert!(
             validate_download_file_name(
-                "Sigma-File-Manager-2.3.0-linux-chromium-x86_64.AppImage",
+                "Sigma-File-Manager-2.3.0-linux.chromium-x86_64.AppImage",
                 true
             )
             .is_ok()

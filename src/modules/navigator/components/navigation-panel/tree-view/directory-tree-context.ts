@@ -4,13 +4,15 @@
 
 import { inject, type InjectionKey, type Ref } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
-import type { DirectoryTreeEntryRow } from './utils/directory-tree';
+import type { DirectoryTreeEntryRow, DirectoryTreeGroupRow } from './utils/directory-tree';
 
 export type DirectoryTreeContext = {
   activePath: Ref<string>;
   activate: (row: DirectoryTreeEntryRow) => void;
+  toggle: (row: DirectoryTreeEntryRow) => void;
+  toggleGroup: (row: DirectoryTreeGroupRow) => void;
   handleRowMouseDown: (entry: DirEntry, event: MouseEvent) => void;
-  handleFocusedRowRemoved: () => void;
+  handleFocusedRowRemoved: (key: string) => void;
 };
 
 export const DIRECTORY_TREE_KEY: InjectionKey<DirectoryTreeContext> = Symbol('directory-tree');

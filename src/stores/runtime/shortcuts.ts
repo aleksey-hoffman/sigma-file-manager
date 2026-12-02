@@ -241,6 +241,34 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     isReadOnly: false,
   },
   {
+    id: 'toggleNavigationPanel',
+    labelKey: 'shortcuts.toggleNavigationPanel',
+    defaultKeys: {
+      alt: true,
+      key: 'q',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'toggleInfoPanel',
+    labelKey: 'shortcuts.toggleInfoPanel',
+    defaultKeys: {
+      alt: true,
+      key: 'e',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
     id: 'createNewFile',
     labelKey: 'shortcuts.createNewFileInCurrentDirectory',
     defaultKeys: {
@@ -1648,7 +1676,7 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
 
     switch (scope) {
       case 'navigator':
-        return routeName === 'navigator';
+        return routeName === 'navigator' || routeName === 'file-dialog';
       case 'settings':
         return routeName === 'settings';
 

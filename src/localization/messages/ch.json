@@ -44,6 +44,21 @@
     "toggleWindowSize": "切换窗口大小",
     "closeWindow": "关闭窗口"
   },
+  "fileDialog": {
+    "open": "打开",
+    "saveAs": "另存为",
+    "selectFolder": "选择文件夹",
+    "fileName": "文件名",
+    "folder": "文件夹",
+    "windowsDialog": "Windows 对话框",
+    "useWindowsDialogOnce": "本次使用 Windows 对话框",
+    "fileNotFound": "{name} 不存在",
+    "folderNotFound": "文件夹 {name} 不存在",
+    "enterFileName": "请输入文件名",
+    "invalidFileName": "{name} 不是有效的文件名",
+    "replaceTitle": "替换 {name}？",
+    "replaceDescription": "{folder} 中已存在同名文件。"
+  },
   "quickView": {
     "unsupportedFileType": "此文件类型不支持快速查看",
     "noFileSelected": "未选择文件",
@@ -78,6 +93,7 @@
   "tabs": {
     "newTab": "新标签页",
     "duplicateTab": "复制标签页",
+    "separateTabs": "拆分标签页",
     "closeOtherTabs": "关闭其他标签",
     "closeDuplicateTabs": "关闭所有重复标签",
     "closeAllTabs": "关闭所有标签",
@@ -201,10 +217,10 @@
     "openedCount": "已打开{n}次 | 已打开{n}次 | 已打开{n}次 | 已打开{n}次",
     "actions": {
       "openContainingFolder": "打开所在文件夹",
-      "clearAll": "从此列表中删除全部",
+      "clearAll": "从此列表中移除全部",
       "clearAllConfirmTitle": "从此列表中删除全部？",
       "clearAllConfirmDescription": "此操作无法撤销。",
-      "confirmRemove": "删除",
+      "confirmRemove": "移除",
       "removeAllTags": "移除所有标签",
       "removeAllTagsConfirmTitle": "移除所有项目的标签？",
       "removeAllTagsConfirmDescription": "所有项目都将取消标签。标签名称会保留。",
@@ -258,6 +274,21 @@
         "enableBoxSelectionDescription": "在空白区域拖动即可用选择框选中多个项目。按住 Ctrl 或 Shift 可添加到选择；按住 Alt 可反选。",
         "increaseFileViewGaps": "增大文件视图间距",
         "increaseFileViewGapsDescription": "增加列表布局的左右内边距以及网格布局的间距，便于选择。"
+      },
+      "defaultTerminal": {
+        "title": "默认终端",
+        "description": "选择“在终端中打开”时启动的终端。",
+        "systemDefault": "系统默认",
+        "custom": "自定义",
+        "command": "命令",
+        "commandPlaceholder": "路径或命令，例如 kitty",
+        "arguments": "参数",
+        "argumentsPlaceholder": "--working-directory {placeholder}",
+        "argumentsHint": "用 {placeholder} 表示文件夹路径。路径作为参数传递，不会经过 shell。如果省略，终端会在该文件夹中启动。",
+        "notInstalled": "未安装此终端。在它可用之前，“在终端中打开”会使用系统默认终端。",
+        "commandNotFound": "未找到此命令。",
+        "commandInvalid": "终端命令无效。",
+        "argumentsInvalid": "参数中有未闭合的引号。"
       },
       "startupPage": {
         "title": "启动页",
@@ -385,7 +416,20 @@
       "muteVideoPreviewByDefault": "默认静音视频预览",
       "muteVideoPreviewByDefaultDescription": "自动将信息面板预览中的视频静音，避免浏览文件夹时出现意外声音。",
       "autoplayVideoPreview": "自动播放视频预览",
-      "autoplayVideoPreviewDescription": "选中视频文件时，在信息面板预览中自动开始播放。"
+      "autoplayVideoPreviewDescription": "选中视频文件时，在信息面板预览中自动开始播放。",
+      "autoPreviewFileTypes": "自动预览",
+      "autoPreviewFileTypesDescription": "选中这些类型的文件时会立即加载预览。未勾选的类型会显示\"加载预览\"按钮。",
+      "previewFileTypes": {
+        "image": "图片",
+        "video": "视频",
+        "audio": "音频",
+        "pdf": "PDF",
+        "text": "文本"
+      },
+      "autoPreviewMaxSize": "大文件限制",
+      "autoPreviewMaxSizeDescription": "超过此大小的 PDF 和以原始尺寸显示的图片会显示\"加载预览\"按钮，而不是直接加载，这样选中文件进行重命名或移动时依然流畅。",
+      "autoPreviewSizeOption": "{size} MB",
+      "autoPreviewNoLimit": "无限制"
     },
     "addressBar": {
       "addressBarActions": "地址栏操作",
@@ -494,6 +538,15 @@
         "title": "将 Sigma File Manager 设为默认文件管理器",
         "description": "此选项会修改系统注册表，并且可能会对您的设备产生意外的副作用。请自行承担风险后继续。",
         "unavailableInMicrosoftStore": "Microsoft Store 版本不可用"
+      },
+      "fileDialog": {
+        "title": "使用 Sigma File Manager 作为打开和保存对话框",
+        "description": "其他应用的打开、保存和选择文件夹对话框将在 Sigma File Manager 中打开。以管理员身份运行的应用和 32 位应用仍使用 Windows 对话框。此选项会修改系统注册表。",
+        "unavailableOnArm": "在 ARM 版 Windows 上不可用",
+        "unavailable": "此版本不可用",
+        "conflict": "已有其他程序替换了这些对话框：{path}",
+        "launchAtStartupHint": "登录系统时在后台启动应用，对话框即可立即打开。",
+        "launchAtStartupAction": "启用（推荐）"
       }
     },
     "unavailableInPortableVersion": "便携版不可用"
@@ -544,6 +597,7 @@
     "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, full-size, quick view, video, mute, autoplay",
     "performance": "performance, memory, quick view, print, window, launch, preload",
     "fileView": "文件视图, 框选, 拖动选择, 列表, 网格, 间距, 内边距",
+    "defaultTerminal": "终端, 控制台, shell, 命令, 默认, 在终端中打开",
     "tabsWorkspaces": "标签, 工作区, 关闭, 最后一个标签, 默认标签",
     "defaultDirectory": "主页, locations, 此电脑, 计算机, 驱动器, 默认文件夹, 默认目录, 新标签, 自定义路径",
     "startupPage": "启动页, 启动, 启动时打开, 主页, 仪表板, 导航器, 上次打开的页面, 恢复, 页面"
@@ -623,6 +677,8 @@
     "focusUnfocusSettingsSearch": "聚焦/取消聚焦设置搜索",
     "showHideGlobalSearch": "显示/隐藏全局搜索",
     "toggleSplitView": "切换分屏视图",
+    "toggleNavigationPanel": "显示/隐藏导航面板",
+    "toggleInfoPanel": "显示/隐藏信息面板",
     "createNewDirectoryInTheCurrentDirectory": "在当前目录下新建目录",
     "createNewFileInCurrentDirectory": "在当前目录创建新文件",
     "renameSelectedItems": "重命名所选项目",
@@ -638,7 +694,7 @@
     "deleteSelectedItemsFromDrive": "从驱动器中删除",
     "moveCurrentDirectoryToTrash": "将当前目录移至垃圾箱",
     "deleteCurrentDirectoryFromDrive": "从驱动器中删除当前目录",
-    "toggleCommandPalette": "Open / close command palette"
+    "toggleCommandPalette": "打开/关闭命令面板"
   },
   "dialogs": {
     "userDirectoryEditorDialog": {
@@ -708,7 +764,7 @@
     "viewRelease": "查看发行版",
     "downloadInstallerFailed": "无法下载安装程序",
     "updateAvailable": "有可用更新",
-    "updateDownloaded": "更新下载",
+    "updateDownloaded": "更新已下载",
     "installerSavedAs": "已保存为：{name}",
     "portableUpdateSavedNextToApp": "已保存到应用文件夹。请关闭应用并用新版本替换，数据文件夹会保留。",
     "quickViewFileIsNotSupported": "快速查看：文件不支持",
@@ -717,7 +773,13 @@
     "addedToFavorites": "Added 0 items to favorites | Added 1 item to favorites | Added {n} items to favorites | Added {n} items to favorites",
     "createdNLinks": "已创建 0 个链接 | 已创建 1 个链接 | 已创建 {n} 个链接 | 已创建 {n} 个链接",
     "createdNOfNLinks": "已创建 {total} 个链接中的 {created} 个",
-    "linkCreationPartialFailureDescription": "{count} 个链接失败。第一个错误：{error}"
+    "linkCreationPartialFailureDescription": "{count} 个链接失败。第一个错误：{error}",
+    "storageRestoredFromBackup": "已从备份恢复保存的数据",
+    "storageRestoredFromBackupDescription": "部分保存的数据已损坏，已从上次启动时创建的备份中恢复，最近的更改可能会丢失。",
+    "storageResetToDefaults": "保存的数据已重置",
+    "storageResetToDefaultsDescription": "部分保存的数据已损坏且没有可用的备份，因此已重置为默认值。",
+    "undo": "撤销",
+    "undoFailed": "无法撤销"
   },
   "contextMenus": {
     "dirItem": {
@@ -847,7 +909,19 @@
     "openInTerminal": "在终端中打开",
     "noTerminalsFound": "未找到终端",
     "holdModifierForAdmin": "按住 {modifier} 以管理员身份打开",
-    "defaultLabel": "默认"
+    "defaultLabel": "默认",
+    "errorTitle": "无法打开终端",
+    "openFailed": "无法打开终端",
+    "noTerminalAvailable": "没有可用的终端",
+    "customCommandMissing": "请输入自定义终端的命令",
+    "customCommandInvalid": "自定义终端的命令无效",
+    "customArgumentsInvalid": "自定义终端的参数中有未闭合的引号",
+    "customCommandNotFound": "未找到自定义终端的命令",
+    "selectedTerminalMissing": "所选终端未安装",
+    "adminCancelled": "已取消管理员批准。",
+    "adminUnavailable": "无法以管理员身份打开此终端。",
+    "directoryNotFound": "找不到目录: {path}",
+    "openedSystemDefault": "已改为打开系统默认终端。"
   },
   "conflict": "冲突",
   "conflictDialog": {
@@ -861,6 +935,7 @@
     "applyToAll": "全部应用",
     "continue": "继续",
     "typeMismatch": "此路径上文件夹与文件类型不一致",
+    "replaceBlockedContainsSource": "无法替换：其中包含源项目",
     "actionForItem": "此冲突的操作",
     "replaceOverview": "{total} 项中的 {replaced} 项将在目标位置被替换",
     "checkingConflicts": "正在检查冲突…",
@@ -911,6 +986,10 @@
     "videos": "视频",
     "video": "视频",
     "pdfPreviewFrameTitle": "PDF 预览",
+    "infoPanelLoadPreview": "加载预览",
+    "infoPanelPreviewDisabled": "此文件类型的自动预览已关闭",
+    "infoPanelPreviewTooLarge": "大文件 ({size})，不会自动加载预览",
+    "infoPanelPreviewQuickViewHint": "或按 {shortcut} 在快速查看中打开",
     "otherFiles": "其他文件",
     "itemCount": "{count} 个项目",
     "itemCountShort": "{count}项",
@@ -1313,5 +1392,10 @@
     "replaceShareDialogTitle": "替换当前共享？",
     "replaceShareDialogDescription": "文件已在网络上共享。当前共享将被停止并替换为新的共享。",
     "replaceShareDialogConfirm": "替换"
+  },
+  "dirSizeHints": {
+    "partial": "部分统计",
+    "unreadable": "无法读取",
+    "skipped": "部分项目无法读取"
   }
 }

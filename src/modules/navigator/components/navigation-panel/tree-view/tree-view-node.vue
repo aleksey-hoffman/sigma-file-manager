@@ -29,7 +29,7 @@ const { showProhibitedDragCursor } = useProhibitedDragCursor();
 const entry = computed(() => props.row.entry);
 
 const displayName = computed(() => {
-  return entry.value.name || getPathDisplayName(entry.value.path, t) || entry.value.path;
+  return props.row.label || entry.value.name || getPathDisplayName(entry.value.path, t) || entry.value.path;
 });
 
 const isActive = computed(() => {
@@ -40,7 +40,7 @@ const isActive = computed(() => {
 });
 
 const isVirtualDirectory = computed(() => isVirtualDirectoryPath(entry.value.path));
-const isDragProhibited = computed(() => props.row.depth === 0 || isVirtualDirectory.value);
+const isDragProhibited = computed(() => props.row.isRoot || isVirtualDirectory.value);
 
 const { iconSrc, fallbackIconComponent, iconRevealClass } = useNavigatorItemIcon({
   path: () => entry.value.path,
@@ -56,12 +56,23 @@ function activateRow() {
 }
 
 function handleRowKeyDown(event: KeyboardEvent) {
-  if (event.key !== 'Enter' && event.key !== ' ') {
+  if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) {
     return;
   }
 
+  switch (event.key) {
+    case 'Enter':
+      activateRow();
+      break;
+    case ' ':
+      directoryTree.toggle(props.row);
+      break;
+    default:
+      return;
+  }
+
   event.preventDefault();
-  activateRow();
+  event.stopPropagation();
 }
 
 function handleRowMouseDown(event: MouseEvent) {
@@ -79,7 +90,7 @@ function handleRowMouseDown(event: MouseEvent) {
 
 onBeforeUnmount(() => {
   if (rowRef.value && rowRef.value === document.activeElement) {
-    directoryTree.handleFocusedRowRemoved();
+    directoryTree.handleFocusedRowRemoved(props.row.key);
   }
 });
 </script>

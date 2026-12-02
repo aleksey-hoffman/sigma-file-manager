@@ -21,10 +21,26 @@ export type DirectoryTreeOrder
       tagContext: FileBrowserEntrySortTagContext;
     };
 
+/** User folders expand on their own, so opening Downloads in its group leaves the drive tree as it is. */
+export type DirectoryTreeScope = 'locations' | 'user-directories';
+
 export type DirectoryTreeEntryRow = {
   kind: 'entry';
   key: string;
   entry: DirEntry;
+  scope: DirectoryTreeScope;
+  /** A drive or a user folder: the top of a subtree, never dragged anywhere. */
+  isRoot: boolean;
+  label?: string;
+  depth: number;
+  parentIndex: number;
+  isExpanded: boolean;
+  subtreeEndIndex: number;
+};
+
+export type DirectoryTreeGroupRow = {
+  kind: 'group';
+  key: string;
   depth: number;
   parentIndex: number;
   isExpanded: boolean;
@@ -38,7 +54,19 @@ export type DirectoryTreeEmptyRow = {
   parentIndex: number;
 };
 
-export type DirectoryTreeRow = DirectoryTreeEntryRow | DirectoryTreeEmptyRow;
+export type DirectoryTreeRow = DirectoryTreeEntryRow | DirectoryTreeEmptyRow | DirectoryTreeGroupRow;
+
+export type DirectoryTreeRoot = {
+  entry: DirEntry;
+  label?: string;
+};
+
+type DirectoryTreeExpansion = {
+  isExpanded: (path: string, scope: DirectoryTreeScope) => boolean;
+  getChildren: (path: string) => readonly DirEntry[] | undefined;
+};
+
+export const USER_DIRECTORIES_GROUP_KEY = 'user-directories';
 
 const directoryNameCollator = new Intl.Collator(undefined, {
   numeric: true,
@@ -96,28 +124,42 @@ export function toDirectoryTreeEntries(
 ): DirEntry[] {
   const directories = entries
     .filter(entry => entry.is_dir)
+    .filter(entry => !entry.name.startsWith('.sfm-rename-'))
     .filter(entry => !isAlwaysHiddenWindowsSystemEntry(entry.path, entry.name))
     .filter(entry => showHiddenFiles || !isHiddenDirectoryEntry(entry));
 
   return sortDirectoryTreeEntries(directories, order);
 }
 
-export function flattenDirectoryTree(
-  rootEntries: readonly DirEntry[],
-  isExpanded: (path: string) => boolean,
-  getChildren: (path: string) => readonly DirEntry[] | undefined,
-): DirectoryTreeRow[] {
-  const rows: DirectoryTreeRow[] = [];
-
-  function appendEntries(entries: readonly DirEntry[], depth: number, parentIndex: number, parentKey: string) {
-    for (const entry of entries) {
+function appendDirectoryTreeRows(
+  rows: DirectoryTreeRow[],
+  roots: readonly DirectoryTreeRoot[],
+  placement: {
+    depth: number;
+    parentIndex: number;
+    parentKey: string;
+    scope: DirectoryTreeScope;
+  },
+  expansion: DirectoryTreeExpansion,
+) {
+  function appendEntries(
+    entries: readonly DirectoryTreeRoot[],
+    depth: number,
+    parentIndex: number,
+    parentKey: string,
+    isRoot: boolean,
+  ) {
+    for (const { entry, label } of entries) {
       const index = rows.length;
       const key = `${parentKey}\n${entry.path}`;
-      const expanded = isExpanded(entry.path);
+      const expanded = expansion.isExpanded(entry.path, placement.scope);
       const row: DirectoryTreeEntryRow = {
         kind: 'entry',
         key,
         entry,
+        scope: placement.scope,
+        isRoot,
+        label,
         depth,
         parentIndex,
         isExpanded: expanded,
@@ -125,7 +167,7 @@ export function flattenDirectoryTree(
       };
       rows.push(row);
 
-      const children = expanded ? getChildren(entry.path) : undefined;
+      const children = expanded ? expansion.getChildren(entry.path) : undefined;
 
       if (!children) {
         continue;
@@ -140,13 +182,85 @@ export function flattenDirectoryTree(
         });
       }
       else {
-        appendEntries(children, depth + 1, index, key);
+        appendEntries(children.map(child => ({ entry: child })), depth + 1, index, key, false);
       }
 
       row.subtreeEndIndex = rows.length;
     }
   }
 
-  appendEntries(rootEntries, 0, -1, '');
+  appendEntries(roots, placement.depth, placement.parentIndex, placement.parentKey, true);
+}
+
+export function flattenDirectoryTree(
+  rootEntries: readonly DirEntry[],
+  isExpanded: (path: string) => boolean,
+  getChildren: (path: string) => readonly DirEntry[] | undefined,
+): DirectoryTreeRow[] {
+  const rows: DirectoryTreeRow[] = [];
+  appendDirectoryTreeRows(
+    rows,
+    rootEntries.map(entry => ({ entry })),
+    {
+      depth: 0,
+      parentIndex: -1,
+      parentKey: '',
+      scope: 'locations',
+    },
+    {
+      isExpanded: path => isExpanded(path),
+      getChildren,
+    },
+  );
+  return rows;
+}
+
+/** The user folders group (when there are user folders) above the drives. */
+export function buildNavigationTreeRows(options: {
+  userDirectories: readonly DirectoryTreeRoot[];
+  isUserDirectoriesGroupOpen: boolean;
+  locationEntries: readonly DirEntry[];
+} & DirectoryTreeExpansion): DirectoryTreeRow[] {
+  const rows: DirectoryTreeRow[] = [];
+
+  if (options.userDirectories.length > 0) {
+    const groupRow: DirectoryTreeGroupRow = {
+      kind: 'group',
+      key: USER_DIRECTORIES_GROUP_KEY,
+      depth: 0,
+      parentIndex: -1,
+      isExpanded: options.isUserDirectoriesGroupOpen,
+      subtreeEndIndex: 1,
+    };
+    rows.push(groupRow);
+
+    if (options.isUserDirectoriesGroupOpen) {
+      appendDirectoryTreeRows(
+        rows,
+        options.userDirectories,
+        {
+          depth: 1,
+          parentIndex: 0,
+          parentKey: USER_DIRECTORIES_GROUP_KEY,
+          scope: 'user-directories',
+        },
+        options,
+      );
+    }
+
+    groupRow.subtreeEndIndex = rows.length;
+  }
+
+  appendDirectoryTreeRows(
+    rows,
+    options.locationEntries.map(entry => ({ entry })),
+    {
+      depth: 0,
+      parentIndex: -1,
+      parentKey: '',
+      scope: 'locations',
+    },
+    options,
+  );
   return rows;
 }

@@ -19,11 +19,15 @@ import {
   ScrollAreaViewport,
 } from 'reka-ui';
 import TreeViewNode from './tree-view-node.vue';
+import TreeViewGroup from './tree-view-group.vue';
 import { DIRECTORY_TREE_KEY } from './directory-tree-context';
 import { useDirectoryTree } from './composables/use-directory-tree';
 import {
-  flattenDirectoryTree,
+  buildNavigationTreeRows,
   type DirectoryTreeEntryRow,
+  type DirectoryTreeGroupRow,
+  type DirectoryTreeRoot,
+  type DirectoryTreeRow,
 } from './utils/directory-tree';
 import {
   getTreeViewStickyRowLimit,
@@ -31,16 +35,20 @@ import {
   TREE_VIEW_LAYOUT,
 } from './utils/tree-view-sticky';
 import { ScrollBar } from '@/components/ui/scroll-area';
+import { useRestoredChoice } from '@/composables/use-restored-active-tab';
+import { useUserDirectories } from '@/modules/home/composables';
 import { useVerticalVirtualList } from '@/composables/use-vertical-virtual-list';
 import { useFileBrowserDrag } from '@/modules/navigator/components/file-browser/composables/use-file-browser-drag';
 import { useFileBrowserInternalDropHandler } from '@/modules/navigator/components/file-browser/composables/use-file-browser-internal-drop';
 import type { DirEntry } from '@/types/dir-entry';
 import { arePathsEquivalent } from '@/utils/file-operation-paths';
-import { getParentPath } from '@/utils/normalize-path';
+import { getParentPath, getPathLeafName } from '@/utils/normalize-path';
+import { createDirectoryEntry } from '@/utils/virtual-locations';
 import { LOCATIONS_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 
 const TREE_INDENT_WIDTH_PX = 20;
 const TREE_GUIDE_OFFSET_PX = 11;
+const USER_DIRECTORIES_GROUP_STATES = ['open', 'closed'] as const;
 
 const props = defineProps<{
   activePath: string;
@@ -73,8 +81,24 @@ const {
   areUpdatesPaused: () => props.updatesPaused,
 });
 
+const { userDirectories } = useUserDirectories();
+const userDirectoriesGroupState = useRestoredChoice(
+  'navigator-navigation-panel-user-directories',
+  USER_DIRECTORIES_GROUP_STATES,
+  'open',
+);
+const userDirectoryRoots = computed<DirectoryTreeRoot[]>(() => userDirectories.value.map(directory => ({
+  entry: createDirectoryEntry(directory.path, getPathLeafName(directory.path)),
+  label: directory.customTitle || (directory.titleKey ? t(directory.titleKey) : undefined),
+})));
 const rootChildren = computed(() => getChildren(LOCATIONS_VIRTUAL_PATH));
-const treeRows = computed(() => flattenDirectoryTree(rootChildren.value ?? [], isExpanded, getChildren));
+const treeRows = computed(() => buildNavigationTreeRows({
+  userDirectories: userDirectoryRoots.value,
+  isUserDirectoriesGroupOpen: userDirectoriesGroupState.value === 'open',
+  locationEntries: rootChildren.value ?? [],
+  isExpanded,
+  getChildren,
+}));
 const treeVirtualList = useVerticalVirtualList({
   items: treeRows,
   getItemSize: () => TREE_VIEW_LAYOUT.ROW_HEIGHT_PX,
@@ -97,12 +121,12 @@ const stickyRows = computed(() => getTreeViewStickyRows({
   limit: stickyRowLimit.value,
 }).flatMap((stickyRow) => {
   const row = treeRows.value[stickyRow.index];
-  return row.kind === 'entry'
-    ? [{
+  return row.kind === 'empty'
+    ? []
+    : [{
         ...stickyRow,
         row,
-      }]
-    : [];
+      }];
 }));
 const stickyRowIndexes = computed(() => new Set(stickyRows.value.map(stickyRow => stickyRow.index)));
 const treeLayoutStyle = computed(() => ({
@@ -157,11 +181,28 @@ function activate(row: DirectoryTreeEntryRow) {
     return;
   }
 
-  toggleExpanded(row.entry.path);
+  toggle(row);
   emit('navigate', row.entry.path);
-  keepRowInView(row.key).catch((caughtError: unknown) => {
+}
+
+function requestRowInView(key: string) {
+  keepRowInView(key).catch((caughtError: unknown) => {
     console.error('Failed to keep directory tree row in view:', caughtError);
   });
+}
+
+function toggle(row: DirectoryTreeEntryRow) {
+  toggleExpanded(row.entry.path, row.scope);
+  requestRowInView(row.key);
+}
+
+function setGroupOpen(isOpen: boolean) {
+  userDirectoriesGroupState.value = isOpen ? 'open' : 'closed';
+}
+
+function toggleGroup(row: DirectoryTreeGroupRow) {
+  setGroupOpen(!row.isExpanded);
+  requestRowInView(row.key);
 }
 
 function clearSuppressedNavigateClick() {
@@ -187,10 +228,10 @@ onBeforeUnmount(() => {
 provide(DIRECTORY_TREE_KEY, {
   activePath,
   activate,
+  toggle,
+  toggleGroup,
   handleRowMouseDown,
-  handleFocusedRowRemoved: () => {
-    hasFocusWithin.value = false;
-  },
+  handleFocusedRowRemoved,
 });
 
 function setTreeScrollTop(scrollTopPx: number) {
@@ -231,8 +272,12 @@ function getRowElement(index: number): HTMLElement | null {
   return treeContentRef.value?.querySelector<HTMLElement>(`[role="treeitem"][data-tree-row-index="${index}"]`) ?? null;
 }
 
+function isFocusableRow(row: DirectoryTreeRow | undefined): boolean {
+  return !!row && row.kind !== 'empty';
+}
+
 async function focusRow(index: number) {
-  if (treeRows.value[index]?.kind !== 'entry') {
+  if (!isFocusableRow(treeRows.value[index])) {
     return;
   }
 
@@ -241,9 +286,22 @@ async function focusRow(index: number) {
   getRowElement(index)?.focus();
 }
 
-function findEntryRowIndex(startIndex: number, step: 1 | -1): number {
+// A row that becomes sticky, or stops being sticky, is rendered by another element, which drops its focus.
+function handleFocusedRowRemoved(key: string) {
+  hasFocusWithin.value = false;
+
+  nextTick(() => {
+    if (document.activeElement === document.body) {
+      getRowElement(getRowIndexByKey(key))?.focus({ preventScroll: true });
+    }
+  }).catch((caughtError: unknown) => {
+    console.error('Failed to restore directory tree focus:', caughtError);
+  });
+}
+
+function findFocusableRowIndex(startIndex: number, step: 1 | -1): number {
   for (let index = startIndex; index >= 0 && index < treeRows.value.length; index += step) {
-    if (treeRows.value[index].kind === 'entry') {
+    if (isFocusableRow(treeRows.value[index])) {
       return index;
     }
   }
@@ -276,20 +334,26 @@ function getFocusedRowIndex(target: EventTarget | null): number {
     : null;
   const index = Number(rowElement?.dataset.treeRowIndex);
 
-  return Number.isInteger(index) && treeRows.value[index]?.kind === 'entry' ? index : -1;
+  return Number.isInteger(index) && isFocusableRow(treeRows.value[index]) ? index : -1;
+}
+
+function requestRowFocus(index: number) {
+  focusRow(index).catch((caughtError: unknown) => {
+    console.error('Failed to focus directory tree row:', caughtError);
+  });
+}
+
+function focusInitialRow() {
+  const activeIndex = findActiveRowIndex();
+  requestRowFocus(activeIndex >= 0 ? activeIndex : findFocusableRowIndex(0, 1));
 }
 
 function handleTreeFocusIn(event: FocusEvent) {
   hasFocusWithin.value = true;
 
-  if (event.target !== treeContentRef.value) {
-    return;
+  if (event.target === treeContentRef.value) {
+    focusInitialRow();
   }
-
-  const activeIndex = findActiveRowIndex();
-  focusRow(activeIndex >= 0 ? activeIndex : findEntryRowIndex(0, 1)).catch((caughtError: unknown) => {
-    console.error('Failed to focus directory tree row:', caughtError);
-  });
 }
 
 function handleTreeFocusOut(event: FocusEvent) {
@@ -302,9 +366,18 @@ function handleTreeFocusOut(event: FocusEvent) {
   hasFocusWithin.value = false;
 }
 
-function expandOrEnterRow(row: DirectoryTreeEntryRow, index: number): number {
+function setRowExpanded(row: DirectoryTreeEntryRow | DirectoryTreeGroupRow, expanded: boolean) {
+  if (row.kind === 'group') {
+    setGroupOpen(expanded);
+    return;
+  }
+
+  setExpanded(row.entry.path, expanded, row.scope);
+}
+
+function expandOrEnterRow(row: DirectoryTreeEntryRow | DirectoryTreeGroupRow, index: number): number {
   if (!row.isExpanded) {
-    setExpanded(row.entry.path, true);
+    setRowExpanded(row, true);
     return -1;
   }
 
@@ -312,9 +385,9 @@ function expandOrEnterRow(row: DirectoryTreeEntryRow, index: number): number {
   return nextRow?.kind === 'entry' && nextRow.parentIndex === index ? index + 1 : -1;
 }
 
-function collapseOrLeaveRow(row: DirectoryTreeEntryRow): number {
+function collapseOrLeaveRow(row: DirectoryTreeEntryRow | DirectoryTreeGroupRow): number {
   if (row.isExpanded) {
-    setExpanded(row.entry.path, false);
+    setRowExpanded(row, false);
     return -1;
   }
 
@@ -326,19 +399,19 @@ function getNavigationTargetIndex(index: number, key: string, isRightToLeft: boo
   const expandKey = isRightToLeft ? 'ArrowLeft' : 'ArrowRight';
   const collapseKey = isRightToLeft ? 'ArrowRight' : 'ArrowLeft';
 
-  if (row.kind !== 'entry') {
+  if (row.kind === 'empty') {
     return null;
   }
 
   switch (key) {
     case 'ArrowDown':
-      return findEntryRowIndex(index + 1, 1);
+      return findFocusableRowIndex(index + 1, 1);
     case 'ArrowUp':
-      return findEntryRowIndex(index - 1, -1);
+      return findFocusableRowIndex(index - 1, -1);
     case 'Home':
-      return findEntryRowIndex(0, 1);
+      return findFocusableRowIndex(0, 1);
     case 'End':
-      return findEntryRowIndex(treeRows.value.length - 1, -1);
+      return findFocusableRowIndex(treeRows.value.length - 1, -1);
     case expandKey:
       return expandOrEnterRow(row, index);
     case collapseKey:
@@ -349,9 +422,18 @@ function getNavigationTargetIndex(index: number, key: string, isRightToLeft: boo
 }
 
 function handleTreeKeyDown(event: KeyboardEvent) {
+  if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) {
+    return;
+  }
+
   const index = getFocusedRowIndex(event.target);
 
   if (index < 0 || !(event.target instanceof HTMLElement)) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      focusInitialRow();
+    }
+
     return;
   }
 
@@ -365,9 +447,7 @@ function handleTreeKeyDown(event: KeyboardEvent) {
   event.preventDefault();
 
   if (targetIndex >= 0) {
-    focusRow(targetIndex).catch((caughtError: unknown) => {
-      console.error('Failed to focus directory tree row:', caughtError);
-    });
+    requestRowFocus(targetIndex);
   }
 }
 
@@ -392,6 +472,12 @@ watch([
   scrollActivePathIntoView().catch((caughtError: unknown) => {
     console.error('Failed to scroll directory tree:', caughtError);
   });
+});
+
+defineExpose({
+  focus() {
+    treeContentRef.value?.focus({ preventScroll: true });
+  },
 });
 </script>
 
@@ -427,7 +513,14 @@ watch([
                 zIndex: stickyRowLimit - stickyRow.row.depth,
               }"
             >
+              <TreeViewGroup
+                v-if="stickyRow.row.kind === 'group'"
+                :row="stickyRow.row"
+                :row-index="stickyRow.index"
+                :label="t('userDirectories')"
+              />
               <TreeViewNode
+                v-else
                 :row="stickyRow.row"
                 :row-index="stickyRow.index"
               />
@@ -456,6 +549,12 @@ watch([
                 >
                   {{ t('navigator.navigationPanelNoNestedDirs') }}
                 </p>
+                <TreeViewGroup
+                  v-else-if="virtualRow.item.kind === 'group'"
+                  :row="virtualRow.item"
+                  :row-index="virtualRow.index"
+                  :label="t('userDirectories')"
+                />
                 <TreeViewNode
                   v-else
                   :row="virtualRow.item"

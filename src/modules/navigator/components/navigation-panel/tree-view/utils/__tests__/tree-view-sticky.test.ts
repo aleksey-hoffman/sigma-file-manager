@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
-import { flattenDirectoryTree } from '../directory-tree';
+import { buildNavigationTreeRows, flattenDirectoryTree } from '../directory-tree';
 import {
   getTreeViewStickyRowLimit,
   getTreeViewStickyRows,
@@ -112,5 +112,37 @@ describe('getTreeViewStickyRows', () => {
 
   it('releases a directory once the next sibling reaches the top', () => {
     expect(stickyRowsAt(rows.length * ROW_HEIGHT - ROW_HEIGHT)).toEqual([]);
+  });
+});
+
+describe('getTreeViewStickyRows with the user folders group', () => {
+  const groupChildren = createChildren('/home', 5);
+  const groupRows = buildNavigationTreeRows({
+    userDirectories: groupChildren.map(entry => ({ entry })),
+    isUserDirectoriesGroupOpen: true,
+    locationEntries: [createDirectory('/')],
+    isExpanded: () => false,
+    getChildren: () => undefined,
+  });
+
+  it('pins the group header while its folders scroll under it', () => {
+    expect(getTreeViewStickyRows({
+      rows: groupRows,
+      rowsScrollTopPx: 2 * ROW_HEIGHT,
+      rowHeightPx: ROW_HEIGHT,
+      limit: 7,
+    })).toEqual([{
+      index: 0,
+      topPx: 0,
+    }]);
+  });
+
+  it('releases the group header once the drives reach the top', () => {
+    expect(getTreeViewStickyRows({
+      rows: groupRows,
+      rowsScrollTopPx: (groupChildren.length + 1) * ROW_HEIGHT,
+      rowHeightPx: ROW_HEIGHT,
+      limit: 7,
+    })).toEqual([]);
   });
 });

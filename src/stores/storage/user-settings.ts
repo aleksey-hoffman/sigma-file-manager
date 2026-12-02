@@ -25,7 +25,9 @@ import { normalizeThemeSelection } from '@/modules/themes/registry';
 import { useTheme } from './composables/use-theme';
 import type { ThemeTransitionOrigin } from './composables/use-theme';
 import { useUserPathsStore } from './user-paths';
+import type { MovedPathPair } from '@/stores/runtime/clipboard';
 import { useExtensionsStorageStore } from './extensions';
+import { usePlatformStore } from '@/stores/runtime/platform';
 import { i18n } from '@/localization';
 import { getLanguage } from '@/localization/data';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
@@ -38,6 +40,7 @@ import {
   USER_SETTINGS_SCHEMA_VERSION,
 } from '@/stores/schemas/user-settings';
 import { SEARCH_CONSTANTS } from '@/constants';
+import { DEFAULT_AUTO_PREVIEW_MAX_SIZE_MB } from '@/modules/navigator/components/info-panel/utils/info-panel-preview-gate';
 import {
   DEFAULT_INFUSION_BLEND_MODE,
   DEFAULT_INFUSION_BLEND_TARGET,
@@ -57,6 +60,7 @@ import {
   removeNavigatorFolderSettingsPaths,
   type StoredNavigatorFolderSettingsMap,
 } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import { createDefaultTerminalSettings } from '@/utils/default-terminal';
 
 export const USER_SETTINGS_THEME_CHANGED_EVENT = 'user-settings:theme-changed';
 export const USER_SETTINGS_INFO_PANEL_SHOW_CHANGED_EVENT = 'user-settings:info-panel-show-changed';
@@ -138,6 +142,14 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
         showFullSizeImagePreview: false,
         muteVideoPreviewByDefault: false,
         autoplayVideoPreview: false,
+        autoPreviewFileTypes: {
+          image: true,
+          video: true,
+          audio: true,
+          pdf: true,
+          text: true,
+        },
+        autoPreviewMaxSizeMb: DEFAULT_AUTO_PREVIEW_MAX_SIZE_MB,
       },
       navigationPanel: {
         show: false,
@@ -244,6 +256,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       showOnUpdate: true,
       lastSeenVersion: '',
     },
+    terminal: createDefaultTerminalSettings(),
   });
 
   function createDefaultInfusionBackground() {
@@ -651,9 +664,45 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
   }
 
   async function handlePathRenamed(oldPath: string, newPath: string) {
-    await updateFolderSettings(currentMap => (
-      remapNavigatorFolderSettingsPaths(currentMap, oldPath, newPath)
-    ));
+    await updateFolderSettings(() => {
+      const folderSettings = userSettings.value.navigator.folderSettings;
+
+      if (!folderSettings || typeof folderSettings !== 'object') {
+        return null;
+      }
+
+      return remapNavigatorFolderSettingsPaths(
+        folderSettings as StoredNavigatorFolderSettingsMap,
+        oldPath,
+        newPath,
+      );
+    });
+  }
+
+  async function handlePathsMoved(movedPaths: MovedPathPair[]) {
+    for (const movedPath of movedPaths) {
+      await handlePathRenamed(movedPath.from, movedPath.to);
+    }
+  }
+
+  function getFolderSettingsUnderPaths(paths: string[]): StoredNavigatorFolderSettingsMap {
+    const currentMap = getStoredNavigatorFolderSettingsMap(userSettings.value.navigator);
+    const remainingMap = removeNavigatorFolderSettingsPaths(currentMap, paths) ?? currentMap;
+
+    return Object.fromEntries(
+      Object.entries(currentMap).filter(([path]) => !(path in remainingMap)),
+    );
+  }
+
+  async function restoreFolderSettings(folderSettings: StoredNavigatorFolderSettingsMap) {
+    if (Object.keys(folderSettings).length === 0) {
+      return;
+    }
+
+    await updateFolderSettings(currentMap => ({
+      ...folderSettings,
+      ...currentMap,
+    }));
   }
 
   async function handlePathsDeleted(deletedPaths: string[]) {
@@ -695,7 +744,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     }
 
     initTheme();
-    themeTransitionsEnabled.value = true;
+    themeTransitionsEnabled.value = !usePlatformStore().webviewCompositingDisabled;
     await ensureThemeChangeListener();
     await ensureInfoPanelShowChangeListener();
     initLanguage();
@@ -715,6 +764,9 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     setThemeTransitionOrigin,
     toggleInfoPanel,
     handlePathRenamed,
+    handlePathsMoved,
+    getFolderSettingsUnderPaths,
+    restoreFolderSettings,
     handlePathsDeleted,
   };
 });

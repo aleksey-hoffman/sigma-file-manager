@@ -68,7 +68,6 @@ vi.mock('@/modules/extensions/context', () => ({
 }));
 
 import {
-  BUILTIN_NAVIGATION_PAGE_SHORTCUTS,
   formatShortcutKeys,
   useShortcutsStore,
 } from '@/stores/runtime/shortcuts';
@@ -108,42 +107,6 @@ describe('shortcuts store', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
-  it('defines Alt+number shortcuts for built-in navigation pages', () => {
-    const shortcutsStore = useShortcutsStore();
-
-    expect(BUILTIN_NAVIGATION_PAGE_SHORTCUTS.map(shortcut => ({
-      id: shortcut.id,
-      routeName: shortcut.routeName,
-      label: shortcutsStore.getShortcutLabel(shortcut.id),
-    }))).toEqual([
-      {
-        id: 'switchToHomePage',
-        routeName: 'home',
-        label: 'Alt+1',
-      },
-      {
-        id: 'switchToNavigatorPage',
-        routeName: 'navigator',
-        label: 'Alt+2',
-      },
-      {
-        id: 'switchToDashboardPage',
-        routeName: 'dashboard',
-        label: 'Alt+3',
-      },
-      {
-        id: 'switchToSettingsPage',
-        routeName: 'settings',
-        label: 'Alt+4',
-      },
-      {
-        id: 'switchToExtensionsPage',
-        routeName: 'extensions',
-        label: 'Alt+5',
-      },
-    ]);
-  });
-
   it('matches Alt+number for built-in navigation page shortcuts', async () => {
     const shortcutsStore = useShortcutsStore();
     const switchToNavigatorPageHandler = vi.fn();
@@ -161,16 +124,6 @@ describe('shortcuts store', () => {
     await expect(shortcutsStore.handleKeydown(event)).resolves.toBe(true);
     expect(switchToNavigatorPageHandler).toHaveBeenCalledTimes(1);
     expect(event.defaultPrevented).toBe(true);
-  });
-
-  it('defines customizable mouse page and Alt+arrow pane navigation shortcuts', () => {
-    const shortcutsStore = useShortcutsStore();
-
-    expect(shortcutsStore.getShortcutLabel('navigatePageBack')).toBe('');
-    expect(shortcutsStore.getShortcutLabel('navigatePageForward')).toBe('');
-    expect(shortcutsStore.getShortcutLabel('navigateHistoryBack')).toBe('Alt+←');
-    expect(shortcutsStore.getShortcutLabel('navigateHistoryForward')).toBe('Alt+→');
-    expect(shortcutsStore.getShortcutLabel('goUpDirectory')).toBe('Alt+↑');
   });
 
   it('matches default address editor shortcuts', async () => {

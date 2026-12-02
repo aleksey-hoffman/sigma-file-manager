@@ -10,16 +10,17 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: invokeMock,
 }));
 
-import { openPathDefault } from '@/utils/open-path-default';
+import { openPathDefault, openPathsDefault } from '@/utils/open-path-default';
 
 describe('openPathDefault', () => {
-  it('invokes open_with_default with the file path', async () => {
+  it('opens several files with a single backend call', async () => {
     invokeMock.mockResolvedValue({ success: true });
 
-    await openPathDefault('C:/Downloads/fluffy/Modmanager.exe');
+    await openPathsDefault(['C:/Videos/episode-1.mp4', 'C:/Videos/episode-2.mp4']);
 
+    expect(invokeMock).toHaveBeenCalledTimes(1);
     expect(invokeMock).toHaveBeenCalledWith('open_with_default', {
-      filePath: 'C:/Downloads/fluffy/Modmanager.exe',
+      filePaths: ['C:/Videos/episode-1.mp4', 'C:/Videos/episode-2.mp4'],
     });
   });
 

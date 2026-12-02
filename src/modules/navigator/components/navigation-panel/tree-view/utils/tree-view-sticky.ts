@@ -60,7 +60,7 @@ export function getTreeViewStickyRows(options: {
 
     if (
       !ancestor
-      || ancestor.kind !== 'entry'
+      || ancestor.kind === 'empty'
       || ancestor.subtreeEndIndex <= ancestorIndex + 1
       || ancestorIndex * rowHeightPx >= slotTopPx
     ) {

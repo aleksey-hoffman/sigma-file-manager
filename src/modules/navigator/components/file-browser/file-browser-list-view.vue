@@ -21,6 +21,7 @@ import { useRelativeDateDisplayClock } from '@/composables/use-relative-date-dis
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { useFileBrowserTags } from './composables/use-file-browser-tags';
 import { getDriveEntryVolumeSizeBytes } from '@/utils/drive-icon';
+import { DIR_SIZE_HINT_MESSAGE_KEYS, getSettledDirSizeDisplay, UNKNOWN_DIR_SIZE } from '@/utils/dir-size-display';
 import {
   useFileBrowserVisibleListColumns,
   type FileBrowserVisibleOptionalListColumn,
@@ -57,6 +58,7 @@ interface FileBrowserListTagBadge {
 
 interface FileBrowserListSizeDisplay {
   display: string | null;
+  title?: string;
   isLoadingWithProgress: boolean;
   isSkeletonVisible: boolean;
 }
@@ -83,6 +85,7 @@ interface FileBrowserListDisplayRow extends FileBrowserListVirtualRow {
   clipboardType: string | undefined;
   itemsDisplay: string;
   sizeDisplay: string | null;
+  sizeTitle: string | undefined;
   isDirLoadingWithProgress: boolean;
   isSizeSkeletonVisible: boolean;
   modifiedDate: FileBrowserListDateDisplay;
@@ -214,7 +217,18 @@ function getEntrySizeDisplay(entry: DirEntry): FileBrowserListSizeDisplay {
 
   if (!sizeInfo) {
     return {
-      display: '—',
+      display: UNKNOWN_DIR_SIZE,
+      isLoadingWithProgress: false,
+      isSkeletonVisible: false,
+    };
+  }
+
+  const settledSize = getSettledDirSizeDisplay(sizeInfo);
+
+  if (settledSize) {
+    return {
+      display: settledSize.text,
+      title: settledSize.hint ? t(DIR_SIZE_HINT_MESSAGE_KEYS[settledSize.hint]) : undefined,
       isLoadingWithProgress: false,
       isSkeletonVisible: false,
     };
@@ -380,6 +394,7 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
     clipboardPathType ?? '',
     itemsDisplay,
     sizeDisplay.display ?? '',
+    sizeDisplay.title ?? '',
     sizeDisplay.isLoadingWithProgress ? 'loading-size' : '',
     sizeDisplay.isSkeletonVisible ? 'size-skeleton' : '',
     modifiedDate.primary,
@@ -406,6 +421,7 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
     clipboardType: clipboardPathType,
     itemsDisplay,
     sizeDisplay: sizeDisplay.display,
+    sizeTitle: sizeDisplay.title,
     isDirLoadingWithProgress: sizeDisplay.isLoadingWithProgress,
     isSizeSkeletonVisible: sizeDisplay.isSkeletonVisible,
     modifiedDate,
@@ -482,7 +498,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
         <div
           v-for="row in visibleRows"
           :key="row.key"
-          v-memo="[row.kind === 'section' ? row.key : row.memoKey]"
+          v-memo="row.kind === 'section' ? [row.key, row.label, row.count] : [row.memoKey]"
           class="file-browser-list-view__virtual-row"
         >
           <div
@@ -808,11 +824,6 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   align-items: center;
 }
 
-.file-browser-list-view__entry-size .file-browser-list-view__column-value {
-  min-width: 50px;
-  flex: 1;
-}
-
 .file-browser-list-view__entry-links .file-browser-list-view__column-value,
 .file-browser-list-view__entry-link-status .file-browser-list-view__column-value {
   flex: 1;
@@ -821,22 +832,6 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 .file-browser-list-view__size-skeleton {
   width: 50px;
   height: 12px;
-}
-
-.file-browser-list-view__spinner {
-  flex-shrink: 0;
-  animation: file-browser-list-view-spin 1s linear infinite;
-  color: hsl(var(--muted-foreground));
-}
-
-@keyframes file-browser-list-view-spin {
-  from {
-    transform: rotate(0deg);
-  }
-
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 :deep(.file-browser-list-view__date-hover) {

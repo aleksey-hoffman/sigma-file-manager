@@ -2,9 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use super::shell_menu::open_paths_with_default_command;
 use crate::open_with::types::OpenWithResult;
 use crate::open_with::utils::{
-    parent_directory_for_selection, path_for_selection, prepare_shell_path,
+    group_selections_by_parent_directory, parent_directory_for_selection, path_for_selection,
+    prepare_shell_path,
 };
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
@@ -12,6 +14,7 @@ use std::os::windows::process::CommandExt;
 use std::path::Path;
 use std::process::Command;
 use windows::core::PCWSTR;
+use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
 use windows::Win32::UI::Shell::{ShellExecuteExW, SHELLEXECUTEINFOW};
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
@@ -85,6 +88,63 @@ fn launch_with_cmd_start(
     command.arg(absolute_path);
 
     command.spawn().map(|_| ())
+}
+
+pub fn open_paths_default_impl(file_paths: &[String]) -> OpenWithResult {
+    if file_paths.is_empty() {
+        return OpenWithResult {
+            success: false,
+            error: Some("No paths provided".to_string()),
+        };
+    }
+
+    for folder_paths in group_selections_by_parent_directory(file_paths) {
+        let folder_result = if folder_paths.len() == 1 {
+            open_path_default_impl(&folder_paths[0])
+        } else {
+            open_folder_paths_default(&folder_paths)
+        };
+
+        if !folder_result.success {
+            return folder_result;
+        }
+    }
+
+    OpenWithResult {
+        success: true,
+        error: None,
+    }
+}
+
+fn open_folder_paths_default(file_paths: &[String]) -> OpenWithResult {
+    let shell_result = unsafe {
+        let coinit_result = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let needs_uninit = coinit_result.is_ok();
+
+        let invoke_result = open_paths_with_default_command(file_paths);
+
+        if needs_uninit {
+            CoUninitialize();
+        }
+
+        invoke_result
+    };
+
+    if let Err(shell_error) = shell_result {
+        log::warn!("Opening selected items one by one: {}", shell_error);
+
+        for file_path in file_paths {
+            let path_result = open_path_default_impl(file_path);
+            if !path_result.success {
+                return path_result;
+            }
+        }
+    }
+
+    OpenWithResult {
+        success: true,
+        error: None,
+    }
 }
 
 pub fn open_path_default_impl(file_path: &str) -> OpenWithResult {

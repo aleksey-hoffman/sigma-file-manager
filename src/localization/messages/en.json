@@ -44,6 +44,21 @@
     "toggleWindowSize": "Toggle window size",
     "closeWindow": "Close window"
   },
+  "fileDialog": {
+    "open": "Open",
+    "saveAs": "Save as",
+    "selectFolder": "Select folder",
+    "fileName": "File name",
+    "folder": "Folder",
+    "windowsDialog": "Windows dialog",
+    "useWindowsDialogOnce": "Use the Windows dialog this time",
+    "fileNotFound": "{name} doesn't exist",
+    "folderNotFound": "The folder {name} doesn't exist",
+    "enterFileName": "Enter a file name",
+    "invalidFileName": "{name} isn't a valid file name",
+    "replaceTitle": "Replace {name}?",
+    "replaceDescription": "A file with this name already exists in {folder}."
+  },
   "quickView": {
     "unsupportedFileType": "This file type is not supported for quick view",
     "noFileSelected": "No file selected",
@@ -78,6 +93,7 @@
   "tabs": {
     "newTab": "New tab",
     "duplicateTab": "Duplicate tab",
+    "separateTabs": "Separate tabs",
     "closeOtherTabs": "Close other tabs",
     "closeDuplicateTabs": "Close all duplicates",
     "closeAllTabs": "Close all tabs",
@@ -292,6 +308,21 @@
         "enableBoxSelectionDescription": "Drag on empty space to select multiple items with a selection box. Hold Ctrl or Shift to add to the selection; hold Alt to invert.",
         "increaseFileViewGaps": "Increase file view gaps",
         "increaseFileViewGapsDescription": "Adds side padding in list layout and increases gaps in grid layout for easier targeting."
+      },
+      "defaultTerminal": {
+        "title": "Default terminal",
+        "description": "Choose which terminal opens for Open in terminal.",
+        "systemDefault": "System default",
+        "custom": "Custom",
+        "command": "Command",
+        "commandPlaceholder": "Path or command, for example kitty",
+        "arguments": "Arguments",
+        "argumentsPlaceholder": "--working-directory {placeholder}",
+        "argumentsHint": "Use {placeholder} for the folder path. It is passed as an argument, not through a shell. If you leave it out, the terminal starts in that folder.",
+        "notInstalled": "This terminal is not installed. Open in terminal will use the system default until it is available.",
+        "commandNotFound": "This command was not found.",
+        "commandInvalid": "The terminal command is not valid.",
+        "argumentsInvalid": "The arguments have an unclosed quote."
       }
     },
     "actions": {
@@ -414,7 +445,20 @@
       "muteVideoPreviewByDefault": "Mute video preview by default",
       "muteVideoPreviewByDefaultDescription": "Automatically mutes videos in the info panel preview to prevent unexpected audio while browsing.",
       "autoplayVideoPreview": "Automatically play video previews",
-      "autoplayVideoPreviewDescription": "Starts playback in the info panel preview when you select a video file."
+      "autoplayVideoPreviewDescription": "Starts playback in the info panel preview when you select a video file.",
+      "autoPreviewFileTypes": "Preview automatically",
+      "autoPreviewFileTypesDescription": "File types that load a preview as soon as you select them. Unchecked types show a \"Load preview\" button instead.",
+      "previewFileTypes": {
+        "image": "Images",
+        "video": "Videos",
+        "audio": "Audio",
+        "pdf": "PDF",
+        "text": "Text"
+      },
+      "autoPreviewMaxSize": "Large file limit",
+      "autoPreviewMaxSizeDescription": "PDFs and full-size images larger than this show a \"Load preview\" button instead of loading, so selecting them to rename or move stays fast.",
+      "autoPreviewSizeOption": "{size} MB",
+      "autoPreviewNoLimit": "No limit"
     },
     "addressBar": {
       "addressBarActions": "Address bar actions",
@@ -523,6 +567,15 @@
         "title": "Set Sigma File Manager as the default file manager",
         "description": "This option modifies the system registry and can have unexpected side effects on your device. Continue at your own risk.",
         "unavailableInMicrosoftStore": "Not available in the Microsoft Store version"
+      },
+      "fileDialog": {
+        "title": "Use Sigma File Manager for Open and Save dialogs",
+        "description": "Open, Save and Select folder dialogs of other apps open in Sigma File Manager. Apps running as administrator and 32-bit apps keep the Windows dialog. This option modifies the system registry.",
+        "unavailableOnArm": "Not available on ARM versions of Windows",
+        "unavailable": "Not available in this version",
+        "conflict": "Another program already replaces these dialogs: {path}",
+        "launchAtStartupHint": "Launch the app in the background on system login so dialogs open instantly.",
+        "launchAtStartupAction": "Enable (recommended)"
       }
     },
     "unavailableInPortableVersion": "Not available in the portable version"
@@ -575,6 +628,7 @@
     "autostart": "autostart, startup, boot, login, launch, system, wake",
     "performance": "performance, memory, quick view, print, window, launch, preload",
     "fileView": "file view, box selection, drag selection, list, grid, gaps, padding, spacing",
+    "defaultTerminal": "terminal, console, shell, command, prompt, default, open in terminal",
     "extensions": "extensions, plugins, addons, configuration, settings"
   },
   "drag": {
@@ -653,6 +707,8 @@
     "showHideGlobalSearch": "Show / hide global search",
     "toggleCommandPalette": "Open / close command palette",
     "toggleSplitView": "Toggle split view",
+    "toggleNavigationPanel": "Show / hide navigation panel",
+    "toggleInfoPanel": "Show / hide info panel",
     "createNewDirectoryInTheCurrentDirectory": "Create new directory in the current directory",
     "createNewFileInCurrentDirectory": "Create new file in current directory",
     "renameSelectedItems": "Rename selected items",
@@ -746,7 +802,13 @@
     "printViewFileIsNotSupported": "Print: file is not supported",
     "createdNLinks": "Created 0 links | Created 1 link | Created {n} links | Created {n} links",
     "createdNOfNLinks": "Created {created} of {total} links",
-    "linkCreationPartialFailureDescription": "{count} links failed. First error: {error}"
+    "linkCreationPartialFailureDescription": "{count} links failed. First error: {error}",
+    "storageRestoredFromBackup": "Saved data restored from a backup",
+    "storageRestoredFromBackupDescription": "Some saved data was damaged. It was restored from the backup made when the app last started, so recent changes may be missing.",
+    "storageResetToDefaults": "Saved data was reset",
+    "storageResetToDefaultsDescription": "Some saved data was damaged and no backup was available, so it was reset to defaults.",
+    "undo": "Undo",
+    "undoFailed": "Could not undo"
   },
   "contextMenus": {
     "dirItem": {
@@ -877,7 +939,19 @@
     "openInTerminal": "Open in terminal",
     "noTerminalsFound": "No terminals found",
     "holdModifierForAdmin": "Hold {modifier} to open as admin",
-    "defaultLabel": "Default"
+    "defaultLabel": "Default",
+    "errorTitle": "Could not open the terminal",
+    "openFailed": "Could not open the terminal",
+    "noTerminalAvailable": "No terminal is available",
+    "customCommandMissing": "Enter a command for the custom terminal",
+    "customCommandInvalid": "The custom terminal command is not valid",
+    "customArgumentsInvalid": "The custom terminal arguments have an unclosed quote",
+    "customCommandNotFound": "The custom terminal command was not found",
+    "selectedTerminalMissing": "The selected terminal is not installed",
+    "adminCancelled": "Administrator approval was cancelled.",
+    "adminUnavailable": "Opening this terminal as administrator is not available.",
+    "directoryNotFound": "Directory not found: {path}",
+    "openedSystemDefault": "Opened the system default terminal instead."
   },
   "conflict": "Conflict",
   "conflictDialog": {
@@ -891,6 +965,7 @@
     "applyToAll": "Apply to all",
     "continue": "Continue",
     "typeMismatch": "Folder and file differ at this path",
+    "replaceBlockedContainsSource": "Can't replace: it contains the source item",
     "actionForItem": "Action for this conflict",
     "replaceOverview": "{replaced} of {total} items will be replaced at the destination",
     "checkingConflicts": "Checking for conflicts…",
@@ -943,6 +1018,10 @@
     "videos": "Videos",
     "video": "Video",
     "pdfPreviewFrameTitle": "PDF preview",
+    "infoPanelLoadPreview": "Load preview",
+    "infoPanelPreviewDisabled": "Automatic preview is off for this file type",
+    "infoPanelPreviewTooLarge": "Large file ({size}). The preview is not loaded automatically",
+    "infoPanelPreviewQuickViewHint": "Or press {shortcut} to open it in Quick view",
     "otherFiles": "Other Files",
     "itemCount": "{count} items",
     "itemCountShort": "{count} items",
@@ -1313,5 +1392,10 @@
     "replaceShareDialogTitle": "Replace current share?",
     "replaceShareDialogDescription": "Files are already being shared over the network. The current share will be stopped and replaced with the new one.",
     "replaceShareDialogConfirm": "Replace"
+  },
+  "dirSizeHints": {
+    "partial": "Partial count",
+    "unreadable": "Can't be read",
+    "skipped": "Some items can't be read"
   }
 }

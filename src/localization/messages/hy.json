@@ -44,6 +44,21 @@
     "toggleWindowSize": "Փոխել չափսը",
     "closeWindow": "Փակել"
   },
+  "fileDialog": {
+    "open": "Բացել",
+    "saveAs": "Պահպանել որպես",
+    "selectFolder": "Ընտրել թղթապանակ",
+    "fileName": "Ֆայլի անուն",
+    "folder": "Թղթապանակ",
+    "windowsDialog": "Windows-ի պատուհան",
+    "useWindowsDialogOnce": "Այս անգամ օգտագործել Windows-ի պատուհանը",
+    "fileNotFound": "{name}-ը գոյություն չունի",
+    "folderNotFound": "{name} թղթապանակը գոյություն չունի",
+    "enterFileName": "Մուտքագրեք ֆայլի անունը",
+    "invalidFileName": "Ֆայլի անունն անվավեր է՝ {name}",
+    "replaceTitle": "Փոխարինե՞լ {name}-ը",
+    "replaceDescription": "{folder}-ում արդեն կա այս անունով ֆայլ։"
+  },
   "quickView": {
     "unsupportedFileType": "Այս ֆայլի տեսակը չի աջակցվում արագ դիտման համար",
     "noFileSelected": "Ֆայլ ընտրված չէ",
@@ -78,6 +93,7 @@
   "tabs": {
     "newTab": "Նոր թաբ",
     "duplicateTab": "Կրկնօրինակել թաբը",
+    "separateTabs": "Առանձնացնել թաբերը",
     "closeOtherTabs": "Փակել այլ թաբերը",
     "closeDuplicateTabs": "Փակել կրկնվող թաբերը",
     "closeAllTabs": "Փակել բոլոր թաբերը",
@@ -230,10 +246,10 @@
     "openedCount": "Բացված {n} անգամ | Բացված {n} անգամ | Բացված {n} անգամ | Բացված {n} անգամ",
     "actions": {
       "openContainingFolder": "Բացել պարունակող թղթապանակը",
-      "clearAll": "Ջնջել բոլոր այս ցուցակից",
+      "clearAll": "Հեռացնել բոլորը այս ցուցակից",
       "clearAllConfirmTitle": "Ջնջե՞լ բոլորը այս ցուցակից",
       "clearAllConfirmDescription": "Սա հնարավոր չէ հետարկել.",
-      "confirmRemove": "Ջնջել",
+      "confirmRemove": "Հեռացնել",
       "removeAllTags": "Հեռացնել բոլոր թեգերը",
       "removeAllTagsConfirmTitle": "Հեռացնե՞լ բոլոր թեգերը տարրերից",
       "removeAllTagsConfirmDescription": "Բոլոր տարրերը կմնան առանց թեգերի. թեգերի անունները կպահպանվեն.",
@@ -263,7 +279,7 @@
     "navigation": "Նավիգացիա"
   },
   "settings": {
-    "searchSettings": "Որոնման կարգավորումներ",
+    "searchSettings": "Որոնել կարգավորումներում",
     "general": {
       "windowScaling": "Պատուհանի մասշտաբավորում",
       "currentUiZoomLevel": "UI-ի ներկայիս զումի մակարդակը՝ ",
@@ -287,6 +303,21 @@
         "enableBoxSelectionDescription": "Ֆայլերի ցուցակի դատարկ մասում սեղմիր ու քաշիր՝ ուղղանկյուն ընտրության շրջանակով մի քանի ֆայլ ու պանակ միանգամից ընտրելու համար։ Ctrl կամ Shift պահիր՝ այդ ընտրությանը ավելացնելու համար; Alt պահիր՝ ընտրությունը հետադարձելու համար։",
         "increaseFileViewGaps": "Մեծացնել ֆայլի ցուցադրման բացատները",
         "increaseFileViewGapsDescription": "Ավելացնում է կողային բացատներ ցուցակում և մեծացնում է բացերը ցանցում ավելի հեշտ ընտրելու համար։"
+      },
+      "defaultTerminal": {
+        "title": "Լռելյայն տերմինալ",
+        "description": "Ընտրեք, թե որ տերմինալը բացվի «Բացել տերմինալում» հրամանով։",
+        "systemDefault": "Համակարգի լռելյայն",
+        "custom": "Հատուկ",
+        "command": "Հրաման",
+        "commandPlaceholder": "Ուղի կամ հրաման, օրինակ kitty",
+        "arguments": "Արգումենտներ",
+        "argumentsPlaceholder": "--working-directory {placeholder}",
+        "argumentsHint": "Թղթապանակի ուղու համար օգտագործեք {placeholder}։ Ուղին փոխանցվում է որպես արգումենտ, ոչ թե shell-ով։ Եթե այն բաց թողնեք, տերմինալը կսկսի այդ թղթապանակում։",
+        "notInstalled": "Այս տերմինալը տեղադրված չէ։ Մինչ այն հասանելի լինի, «Բացել տերմինալում» կօգտագործի համակարգի լռելյայնը։",
+        "commandNotFound": "Այս հրամանը չի գտնվել։",
+        "commandInvalid": "Տերմինալի հրամանը վավեր չէ։",
+        "argumentsInvalid": "Արգումենտներում չփակված չակերտ կա։"
       },
       "startupPage": {
         "title": "Գործարկման էջ",
@@ -414,7 +445,20 @@
       "muteVideoPreviewByDefault": "Անջատել վիդեոյի ձայնը նախադիտման մեջ՝ լռելյայնով",
       "muteVideoPreviewByDefaultDescription": "Ավտոմատ անջատում է ձայնը տեղեկատույում, բացառելով աուդիոյի պատահական միացումը պանակները նայելիս։",
       "autoplayVideoPreview": "Ավտոմատ նվագարկել տեսանյութերի նախադիտումները",
-      "autoplayVideoPreviewDescription": "Սկսում է վիդեոյի նվագարկումը, երբ դուք ընտրում եք վիդեոն նախադիտման մեջ։"
+      "autoplayVideoPreviewDescription": "Սկսում է վիդեոյի նվագարկումը, երբ դուք ընտրում եք վիդեոն նախադիտման մեջ։",
+      "autoPreviewFileTypes": "Ավտոմատ նախադիտում",
+      "autoPreviewFileTypesDescription": "Ֆայլերի տեսակներ, որոնց նախադիտումը բեռնվում է ընտրելիս: Չնշված տեսակները ցույց են տալիս \"Բեռնել նախադիտումը\" կոճակը:",
+      "previewFileTypes": {
+        "image": "Պատկերներ",
+        "video": "Տեսանյութեր",
+        "audio": "Աուդիո",
+        "pdf": "PDF",
+        "text": "Տեքստ"
+      },
+      "autoPreviewMaxSize": "Մեծ ֆայլերի սահմանաչափ",
+      "autoPreviewMaxSizeDescription": "Ավելի մեծ PDF ֆայլերը և ամբողջական չափով ցուցադրվող պատկերները բեռնվելու փոխարեն ցույց են տալիս \"Բեռնել նախադիտումը\" կոճակը, որպեսզի վերանվանելու կամ տեղափոխելու համար ընտրելը արագ մնա:",
+      "autoPreviewSizeOption": "{size} ՄԲ",
+      "autoPreviewNoLimit": "Առանց սահմանաչափի"
     },
     "addressBar": {
       "addressBarActions": "Գործողությունները հասցեի տողի հետ",
@@ -523,6 +567,15 @@
         "title": "Դնել Sigma File Manager որպես լռելյայն ֆայլային մենեջեր",
         "description": "Այս տարբերակը փոխում է համակարգի կարգավորումները և կարող է անսպասելի ազդեցություններ ունենալ սարքի վրա։ Շարունակեք Ձեր ռիսկով։",
         "unavailableInMicrosoftStore": "Հասանելի չէ Microsoft Store-ից ներբեռնված վերսիայում"
+      },
+      "fileDialog": {
+        "title": "Օգտագործել Sigma File Manager-ը բացելու և պահպանելու պատուհանների համար",
+        "description": "Այլ հավելվածների բացելու, պահպանելու և թղթապանակ ընտրելու պատուհանները կբացվեն Sigma File Manager-ում։ Ադմինիստրատորի անունից աշխատող և 32-բիթանոց հավելվածները կշարունակեն օգտագործել Windows-ի պատուհանը։ Այս կարգավորումը փոխում է համակարգի ռեեստրը։",
+        "unavailableOnArm": "Հասանելի չէ Windows-ի ARM տարբերակներում",
+        "unavailable": "Հասանելի չէ այս տարբերակում",
+        "conflict": "Մեկ այլ ծրագիր արդեն փոխարինում է այս պատուհանները՝ {path}",
+        "launchAtStartupHint": "Գործարկեք հավելվածը ֆոնային ռեժիմում մուտք գործելիս, որպեսզի պատուհանները բացվեն անմիջապես։",
+        "launchAtStartupAction": "Միացնել (խորհուրդ է տրվում)"
       }
     },
     "unavailableInPortableVersion": "Հասանելի չէ դյուրակիր վերսիայում"
@@ -572,6 +625,7 @@
     "autostart": "ավտոբացում, միացում, boot, մուտք համակարգ, միացում, համակարգ",
     "performance": "կատարողականություն, հիշողություն, արագ դիտում, տպում, պատուհան, գործարկում, նախաբեռնում",
     "fileView": "ֆայլի դիտում, վանդակի ընտրություն, քաշելու ընտրություն, ցանկ, ցանց, բացատներ, լրացում, միջակայք",
+    "defaultTerminal": "տերմինալ, կոնսոլ, shell, հրաման, լռելյայն, բացել տերմինալում",
     "extensions": "ընդլայնումներ, պլագիններ, addon-ներ, կարգավորում, կարգավորումներ",
     "tabsWorkspaces": "թաբեր, աշխատատարածքներ, փակել, վերջին թաբ, լռելյայն թաբ",
     "defaultDirectory": "տուն, locations, այս համակարգիչ, սկավառակներ, լռելյայն պանակ, նոր թաբ, հատուկ ուղի",
@@ -653,6 +707,8 @@
     "showHideGlobalSearch": "Ցուցադրել / թաքցնել գլոբալ որոնումը",
     "toggleCommandPalette": "Բացել/փակել հրամանների պալիտրան",
     "toggleSplitView": "Միացնել/անջատել կիսված տեսքը",
+    "toggleNavigationPanel": "Ցուցադրել / թաքցնել նավիգացիայի վահանակը",
+    "toggleInfoPanel": "Ցուցադրել / թաքցնել տեղեկատվական վահանակը",
     "createNewDirectoryInTheCurrentDirectory": "Ստեղծել նոր պանակ ընթացիկ պանակում",
     "createNewFileInCurrentDirectory": "Ստեղծել նոր ֆայլ ընթացիկ պանակում",
     "renameSelectedItems": "Վերանվանել ընտրված իրերը",
@@ -746,7 +802,13 @@
     "printViewFileIsNotSupported": "Տպել. ֆայլը չի աջակցվում",
     "createdNLinks": "Ստեղծվել է 0 հղում | Ստեղծվել է 1 հղում | Ստեղծվել է {n} հղում | Ստեղծվել է {n} հղում",
     "createdNOfNLinks": "Ստեղծվել է {created}/{total} հղում",
-    "linkCreationPartialFailureDescription": "{count} հղում չհաջողվեց։ Առաջին սխալը՝ {error}"
+    "linkCreationPartialFailureDescription": "{count} հղում չհաջողվեց։ Առաջին սխալը՝ {error}",
+    "storageRestoredFromBackup": "Պահված տվյալները վերականգնվել են պահուստային պատճենից",
+    "storageRestoredFromBackupDescription": "Պահված տվյալների մի մասը վնասված էր։ Դրանք վերականգնվել են հավելվածի վերջին գործարկման ժամանակ ստեղծված պահուստային պատճենից, ուստի վերջին փոփոխությունները կարող են բացակայել։",
+    "storageResetToDefaults": "Պահված տվյալները վերակայվել են",
+    "storageResetToDefaultsDescription": "Պահված տվյալների մի մասը վնասված էր, և պահուստային պատճեն չկար, ուստի դրանք վերակայվել են լռելյայն արժեքներին։",
+    "undo": "Հետարկել",
+    "undoFailed": "Չհաջողվեց հետարկել"
   },
   "contextMenus": {
     "dirItem": {
@@ -877,7 +939,19 @@
     "openInTerminal": "Բացել տերմինալում",
     "noTerminalsFound": "Տերմինալ չգտնվեց",
     "holdModifierForAdmin": "Սեղմեք {modifier}-ը՝ ադմինի անունից բացելու համար",
-    "defaultLabel": "Լռելյայն"
+    "defaultLabel": "Լռելյայն",
+    "errorTitle": "Չհաջողվեց բացել տերմինալը",
+    "openFailed": "Չհաջողվեց բացել տերմինալը",
+    "noTerminalAvailable": "Հասանելի տերմինալ չկա",
+    "customCommandMissing": "Մուտքագրեք հրաման հատուկ տերմինալի համար",
+    "customCommandInvalid": "Հատուկ տերմինալի հրամանը վավեր չէ",
+    "customArgumentsInvalid": "Հատուկ տերմինալի արգումենտներում չփակված չակերտ կա",
+    "customCommandNotFound": "Հատուկ տերմինալի հրամանը չի գտնվել",
+    "selectedTerminalMissing": "Ընտրված տերմինալը տեղադրված չէ",
+    "adminCancelled": "Ադմինիստրատորի հաստատումը չեղարկվել է։",
+    "adminUnavailable": "Այս տերմինալը հնարավոր չէ բացել որպես ադմինիստրատոր։",
+    "directoryNotFound": "Պանակը չի գտնվել: {path}",
+    "openedSystemDefault": "Փոխարենը բացվել է համակարգի լռելյայն տերմինալը։"
   },
   "conflict": "Կոնֆլիկտ",
   "conflictDialog": {
@@ -891,6 +965,7 @@
     "applyToAll": "Դնել բոլորին",
     "continue": "Շարունակել",
     "typeMismatch": "Այս ուղու վրա պանակն ու ֆայլը տարբերվում են",
+    "replaceBlockedContainsSource": "Հնարավոր չէ փոխարինել. պարունակում է աղբյուր տարրը",
     "actionForItem": "Այս կոնֆլիկտի համար գործողություններ",
     "replaceOverview": "{total}-ից {replaced}-ը կփոխարինվի ընտրված տեղում",
     "checkingConflicts": "Կոնֆլիկտների ստուգում․․․",
@@ -943,6 +1018,10 @@
     "videos": "Վիդեոներ",
     "video": "Վիդեո",
     "pdfPreviewFrameTitle": "PDF-ի նախադիտում",
+    "infoPanelLoadPreview": "Բեռնել նախադիտումը",
+    "infoPanelPreviewDisabled": "Այս ֆայլի տեսակի համար ավտոմատ նախադիտումն անջատված է",
+    "infoPanelPreviewTooLarge": "Մեծ ֆայլ ({size}): Նախադիտումը ավտոմատ չի բեռնվում",
+    "infoPanelPreviewQuickViewHint": "Կամ սեղմեք {shortcut}՝ արագ դիտումում բացելու համար",
     "otherFiles": "Այլ ֆայլեր",
     "itemCount": "{count} իր",
     "itemCountShort": "{count} իր",
@@ -961,12 +1040,12 @@
     "directoryIsEmpty": "Այս պանակը դատարկ է",
     "directoryIsEmptyDescription": "Այստեղ որևէ պանակ կամ ֆայլ չկա",
     "directoryAccessErrorTitle": "Չհաջողվեց բացել այս պանակը",
-    "removeFromSelection": "Ջնջել ընտրությունից",
-    "removeFromClipboard": "Ջնջել փոխանակման բուֆերից",
+    "removeFromSelection": "Հեռացնել ընտրությունից",
+    "removeFromClipboard": "Հեռացնել փոխանակման բուֆերից",
     "preparedForCopying": "Պատրաստ է պատճենելու համար",
     "preparedForMoving": "Պատրաստ է տեղափոխելու համար",
     "itemsPrepared": "0 իր | 1 իր | {count} իր | {count} իր",
-    "discardClipboard": "Չեղարկել",
+    "discardClipboard": "Հեռացնել",
     "copiedInAnotherApp": "Պատճենված է այլ ծրագրում",
     "cutInAnotherApp": "Կտրված է այլ ծրագրում",
     "copiedInApp": "Պատճենված է {app}-ում",
@@ -1004,7 +1083,7 @@
       "share": "Կիսվել LAN-ի միջոցով",
       "openInNewTab": "Բացել նոր թաբում",
       "addToFavorites": "Ավելացնել սիրվածներին",
-      "removeFromFavorites": "Ջնջել սիրվածներից"
+      "removeFromFavorites": "Հեռացնել սիրվածներից"
     },
     "linkTypes": {
       "symlink": "Սիմվոլիկ հղում",
@@ -1313,5 +1392,10 @@
     "replaceShareDialogTitle": "Փոխարինե՞լ ներկայիս կիսումը:",
     "replaceShareDialogDescription": "Ֆայլերն արդեն կիսվում են ցանցում: Ընթացիկ կիսումը կդադարեցվի և կփոխարինվի նորով:",
     "replaceShareDialogConfirm": "Փոխարինել"
+  },
+  "dirSizeHints": {
+    "partial": "Մասնակի հաշվարկ",
+    "unreadable": "Հնարավոր չէ կարդալ",
+    "skipped": "Որոշ տարրեր հնարավոր չէ կարդալ"
   }
 }

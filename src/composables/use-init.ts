@@ -56,11 +56,24 @@ import {
   resolveStartupRouteLocation,
   startLastRoutePersistence,
 } from '@/utils/last-route';
+import { showStartupStorageRecoveryNotice } from '@/stores/storage/utils/startup-storage-recovery-notice';
+import { isFileDialogWindowLabel, prelaunchFileDialogWindow } from '@/modules/file-dialog/api';
 
 const APP_LAUNCH_ARGS_EVENT = 'app-launch-args';
 const STARTUP_BACKGROUND_REFRESH_TIMEOUT_MS = 1500;
 const STARTUP_DIR_ENTRY_TIMEOUT_MS = 2000;
 const STARTUP_ICON_THEME_PRELOAD_TIMEOUT_MS = 1000;
+
+let markAppInitialized: () => void = () => {};
+
+const appInitialized = new Promise<void>((resolve) => {
+  markAppInitialized = resolve;
+});
+
+/** Resolves once this window's startup work is done, whether it succeeded or not. */
+export function whenAppInitialized(): Promise<void> {
+  return appInitialized;
+}
 
 export function useInit() {
   const router = useRouter();
@@ -305,10 +318,14 @@ export function useInit() {
       console.error('Failed to initialize app:', error);
       removeAppSplash();
     }
+    finally {
+      markAppInitialized();
+    }
   }
 
   async function runInit() {
     const isMainWindow = isMainWebviewWindow();
+    const isFileDialogWindow = isFileDialogWindowLabel(getCurrentWebviewWindow().label);
 
     logInitTrace(`init started (mainWindow=${isMainWindow})`);
 
@@ -330,12 +347,15 @@ export function useInit() {
     let openedInitialLaunchTargets = false;
     let loadedInitialTabGroup = false;
 
-    await traceInitStep(
-      'backgroundMediaStore.refreshCustomBackgrounds',
-      () => backgroundMediaStore.refreshCustomBackgrounds({
-        timeoutMs: STARTUP_BACKGROUND_REFRESH_TIMEOUT_MS,
-      }),
-    );
+    if (!isFileDialogWindow) {
+      await traceInitStep(
+        'backgroundMediaStore.refreshCustomBackgrounds',
+        () => backgroundMediaStore.refreshCustomBackgrounds({
+          timeoutMs: STARTUP_BACKGROUND_REFRESH_TIMEOUT_MS,
+        }),
+      );
+    }
+
     await traceInitStep('userStatsStore.init', () => userStatsStore.init());
     await traceInitStep(
       'workspacesStore.init',
@@ -390,6 +410,11 @@ export function useInit() {
     );
 
     if (isMainWindow) {
+      runInBackgroundWithTrace(
+        'background:showStartupStorageRecoveryNotice',
+        () => showStartupStorageRecoveryNotice(),
+        'Failed to show the storage recovery notice:',
+      );
       await traceInitStep('shortcutsStore.init', async () => {
         shortcutsStore.init();
       });
@@ -403,6 +428,10 @@ export function useInit() {
     }, 'Failed to preload navigator route:');
 
     runInBackgroundWithTrace('background:restoreStartupTabs', async () => {
+      if (isFileDialogWindow) {
+        return;
+      }
+
       if (!loadedInitialTabGroup) {
         await workspacesStore.loadCurrentTabGroup({
           dirEntryTimeoutMs: STARTUP_DIR_ENTRY_TIMEOUT_MS,
@@ -419,39 +448,42 @@ export function useInit() {
       }
     }, 'Failed to restore startup tabs:');
 
-    runInBackgroundWithTrace(
-      'background:applyLaunchAtStartupPreference',
-      async () => {
-        // Isolated e2e runs start with default settings; syncing them would
-        // change the user's real OS autostart entry.
-        if (await isIsolatedDataDir() || await isPortableDataDir()) {
-          return;
-        }
+    if (!isFileDialogWindow) {
+      runInBackgroundWithTrace(
+        'background:applyLaunchAtStartupPreference',
+        async () => {
+          // Isolated e2e runs start with default settings; syncing them would
+          // change the user's real OS autostart entry.
+          if (await isIsolatedDataDir() || await isPortableDataDir()) {
+            return;
+          }
 
-        await applyLaunchAtStartupPreference(userSettingsStore.userSettings.launchAtStartup);
-      },
-      'Failed to apply launch at startup preference:',
-    );
-    runInBackgroundWithTrace(
-      'background:userStats.runDeferredMaintenance',
-      () => userStatsStore.runDeferredMaintenance(),
-      'Failed to run deferred user stats maintenance:',
-    );
-    runInBackgroundWithTrace(
-      'background:globalSearch.initOnLaunch',
-      () => globalSearchStore.initOnLaunch(),
-      'Failed to initialize global search on launch:',
-    );
-    runInBackgroundWithTrace(
-      'background:terminals.init',
-      () => terminalsStore.init(),
-      'Failed to initialize terminals:',
-    );
-    runInBackgroundWithTrace(
-      'background:extensions.init',
-      () => extensionsStore.init(),
-      'Failed to initialize extensions:',
-    );
+          await applyLaunchAtStartupPreference(userSettingsStore.userSettings.launchAtStartup);
+        },
+        'Failed to apply launch at startup preference:',
+      );
+      runInBackgroundWithTrace(
+        'background:userStats.runDeferredMaintenance',
+        () => userStatsStore.runDeferredMaintenance(),
+        'Failed to run deferred user stats maintenance:',
+      );
+      runInBackgroundWithTrace(
+        'background:globalSearch.initOnLaunch',
+        () => globalSearchStore.initOnLaunch(),
+        'Failed to initialize global search on launch:',
+      );
+      runInBackgroundWithTrace(
+        'background:terminals.init',
+        () => terminalsStore.init(),
+        'Failed to initialize terminals:',
+      );
+      runInBackgroundWithTrace(
+        'background:extensions.init',
+        () => extensionsStore.init(),
+        'Failed to initialize extensions:',
+      );
+    }
+
     runInBackgroundWithTrace(
       'background:archiveJobs.ensureEventListeners',
       () => archiveJobsStore.ensureEventListeners(),
@@ -480,6 +512,11 @@ export function useInit() {
         'Failed to prelaunch auxiliary windows:',
       );
       runInBackgroundWithTrace(
+        'background:fileDialog.prelaunch',
+        () => prelaunchFileDialogWindow(),
+        'Failed to prelaunch the file dialog window:',
+      );
+      runInBackgroundWithTrace(
         'background:auxiliaryWindows.setupLifecycle',
         async () => {
           auxiliaryWindowLifecycleUnlisten = await setupAuxiliaryWindowLifecycle();
@@ -496,11 +533,13 @@ export function useInit() {
       );
     }
 
-    runInBackgroundWithTrace(
-      'background:changelog.checkAndShow',
-      () => checkAndShowChangelog(),
-      'Failed to check changelog:',
-    );
+    if (!isFileDialogWindow) {
+      runInBackgroundWithTrace(
+        'background:changelog.checkAndShow',
+        () => checkAndShowChangelog(),
+        'Failed to check changelog:',
+      );
+    }
   }
 
   onMounted(() => {

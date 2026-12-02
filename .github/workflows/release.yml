@@ -642,7 +642,112 @@ jobs:
             echo "::error::Expected 1 Chromium AppImage bundle, found ${#bundles[@]}"
             exit 1
           fi
-          staged_asset="staged-chromium/Sigma-File-Manager-${VERSION}-linux-chromium-x86_64.AppImage"
+          staged_asset="staged-chromium/Sigma-File-Manager-${VERSION}-linux.chromium-x86_64.AppImage"
           cp "${bundles[0]}" "$staged_asset"
           chmod +x "$staged_asset"
           gh release upload "$TAG" "$staged_asset" --clobber
+
+      - name: Report a missing Chromium AppImage
+        if: failure()
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+        shell: bash
+        run: |
+          message="The Linux Chromium AppImage failed to build, so $TAG has no Chromium AppImage."
+          echo "::error title=Chromium AppImage missing::$message"
+          echo "### Chromium AppImage missing" >> "$GITHUB_STEP_SUMMARY"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"
+
+  build-macos:
+    name: Build (macos-${{ matrix.arch }})
+    needs: prepare
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: aarch64
+            target: aarch64-apple-darwin
+          - arch: x86_64
+            target: x86_64-apple-darwin
+    runs-on: macos-latest
+    env:
+      RUSTC_WRAPPER: sccache
+      SCCACHE_GHA_ENABLED: "true"
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+
+      - name: Setup Volta
+        uses: volta-cli/action@v5
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Setup sccache
+        uses: mozilla-actions/sccache-action@v0.0.11
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v1-rust
+          shared-key: release-macos-${{ matrix.arch }}
+          workspaces: src-tauri
+          cache-on-failure: true
+
+      - name: Resolve npm cache directory
+        id: npm-cache-dir
+        shell: bash
+        run: echo "dir=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache npm
+        uses: actions/cache@v5
+        with:
+          path: ${{ steps.npm-cache-dir.outputs.dir }}
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build macOS app bundle
+        env:
+          TARGET: ${{ matrix.target }}
+        run: npm run tauri:build -- --target "$TARGET" --bundles app,dmg
+
+      - name: Upload macOS dmg
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+          TARGET: ${{ matrix.target }}
+        shell: bash
+        run: |
+          mkdir -p staged-macos
+          shopt -s nullglob
+          bundles=(src-tauri/target/"$TARGET"/release/bundle/dmg/*.dmg)
+          if (( ${#bundles[@]} != 1 )); then
+            echo "::error::Expected 1 macOS dmg bundle, found ${#bundles[@]}"
+            exit 1
+          fi
+          staged_asset="staged-macos/Sigma-File-Manager-${VERSION}-macos-${ARCH}.dmg"
+          cp "${bundles[0]}" "$staged_asset"
+          gh release upload "$TAG" "$staged_asset" --clobber
+
+      - name: Report a missing macOS dmg
+        if: failure()
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          ARCH: ${{ matrix.arch }}
+        shell: bash
+        run: |
+          message="The macOS $ARCH dmg failed to build, so $TAG has no macOS $ARCH dmg."
+          echo "::error title=macOS dmg missing::$message"
+          echo "### macOS $ARCH dmg missing" >> "$GITHUB_STEP_SUMMARY"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"

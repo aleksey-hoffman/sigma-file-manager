@@ -80,8 +80,12 @@
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "installerIcon": "icons/icon.ico"
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "windows/installer-hooks.nsh"
       }
+    },
+    "macOS": {
+      "signingIdentity": "-"
     },
     "icon": [
       "icons/32x32.png",

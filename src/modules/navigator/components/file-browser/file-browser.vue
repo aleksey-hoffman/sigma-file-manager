@@ -38,6 +38,8 @@ const props = withDefaults(defineProps<{
   trackRelativeTime?: boolean;
   isActivePane?: boolean;
   isSplitView?: boolean;
+  entryFilter?: (entry: DirEntry) => boolean;
+  interceptFileOpen?: boolean;
 }>(), {
   tab: undefined,
   paneIndex: undefined,
@@ -48,6 +50,8 @@ const props = withDefaults(defineProps<{
   trackRelativeTime: true,
   isActivePane: undefined,
   isSplitView: false,
+  entryFilter: undefined,
+  interceptFileOpen: false,
 });
 
 const emit = defineEmits<{
@@ -76,6 +80,8 @@ const fb = useFileBrowser({
   isActivePane: () => props.isActivePane ?? (props.paneIndex === 0 || props.paneIndex === undefined),
   entryDescription: props.entryDescription,
   scrollStateKey: getScrollStateKey,
+  entryFilter: () => props.entryFilter,
+  interceptFileOpen: props.interceptFileOpen,
 });
 
 const externalClipboardContext = useExternalClipboardContext();
@@ -201,6 +207,7 @@ provideFileBrowserContext({
   requestFocusEntryAfterRefresh: fb.requestFocusEntryAfterRefresh,
   entryDescription: props.entryDescription,
   requestArchiveOptions,
+  requestConflictResolution: loadConflicts => fb.showConflictDialog('copy', loadConflicts),
 });
 
 defineExpose({
@@ -221,7 +228,8 @@ defineExpose({
   selectAll: fb.selectAll,
   requestFocusEntryAfterRefresh: fb.requestFocusEntryAfterRefresh,
   armFocusRevealStaleRestoreGuard: fb.armFocusRevealStaleRestoreGuard,
-  selectFirstEntry: fb.selectFirstEntry,
+  getFocusedEntryRect: fb.getFocusedEntryRect,
+  selectEntryNearestTo: fb.selectEntryNearestTo,
   navigateUp: fb.navigateUp,
   navigateDown: fb.navigateDown,
   navigateLeft: fb.navigateLeft,

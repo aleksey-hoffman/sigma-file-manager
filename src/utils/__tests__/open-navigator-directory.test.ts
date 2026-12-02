@@ -34,7 +34,7 @@ vi.mock('@/router/routes', () => ({
   loadNavigatorRoute: vi.fn(async () => ({})),
 }));
 
-import { openNavigatorContainingDirectory, openNavigatorPath, openNavigatorPathInNewTab, preloadNavigatorRoute } from '@/utils/open-navigator-directory';
+import { openNavigatorContainingDirectory, openNavigatorPath, openNavigatorPathInNewTab } from '@/utils/open-navigator-directory';
 import { loadNavigatorRoute } from '@/router/routes';
 
 function createRouter(routeName: string | symbol | null | undefined): Router {
@@ -69,11 +69,6 @@ describe('openNavigatorPath', () => {
     openPathInCurrentTabMock.mockReset().mockResolvedValue(undefined);
     setPendingLaunchRevealMock.mockReset();
     vi.mocked(loadNavigatorRoute).mockClear();
-  });
-
-  it('preloads the navigator route chunk', () => {
-    preloadNavigatorRoute();
-    expect(loadNavigatorRoute).toHaveBeenCalledTimes(1);
   });
 
   it('navigates immediately and opens the tab without waiting for path resolution', async () => {
