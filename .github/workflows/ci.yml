@@ -96,7 +96,7 @@ jobs:
           cp src-tauri/Cargo.lock src-tauri/Cargo.lock.wry
           cp src-tauri/Cargo.cef.lock src-tauri/Cargo.lock
           trap 'mv -f src-tauri/Cargo.lock.wry src-tauri/Cargo.lock' EXIT
-          cargo check --manifest-path src-tauri/Cargo.toml --locked --lib --no-default-features --features cef --config src-tauri/.cargo/cef.toml
+          node scripts/cef-download-mirror.mjs cargo check --manifest-path src-tauri/Cargo.toml --locked --lib --no-default-features --features cef --config src-tauri/.cargo/cef.toml
 
   linux-chromium-appimage:
     runs-on: ubuntu-24.04

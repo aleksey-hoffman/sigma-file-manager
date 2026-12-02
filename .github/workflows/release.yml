@@ -642,3 +642,14 @@ jobs:
           cp "${bundles[0]}" "$staged_asset"
           chmod +x "$staged_asset"
           gh release upload "$TAG" "$staged_asset" --clobber
+
+      - name: Report a missing Chromium AppImage
+        if: failure()
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+        shell: bash
+        run: |
+          message="The Linux Chromium AppImage failed to build, so $TAG has no Chromium AppImage."
+          echo "::error title=Chromium AppImage missing::$message"
+          echo "### Chromium AppImage missing" >> "$GITHUB_STEP_SUMMARY"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"
