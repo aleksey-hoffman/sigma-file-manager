@@ -374,141 +374,110 @@ unsafe fn get_default_program(
     None
 }
 
-pub fn invoke_handler_for_file(handler_name: &str, file_path: &str) -> OpenWithResult {
-    use windows::core::HSTRING;
-    use windows::Win32::System::Com::{
-        CoInitializeEx, CoUninitialize, IDataObject, COINIT_APARTMENTTHREADED,
+pub fn invoke_handler_for_files(handler_name: &str, file_paths: &[String]) -> OpenWithResult {
+    use super::explorer_command::create_shell_item_array;
+    use windows::Win32::System::Com::IDataObject;
+    use windows::Win32::UI::Shell::BHID_DataObject;
+
+    let Some(first_file_path) = file_paths.first() else {
+        return OpenWithResult {
+            success: false,
+            error: Some("No paths provided".to_string()),
+        };
     };
-    use windows::Win32::UI::Shell::{
-        IEnumAssocHandlers, IShellItem, IShellItemArray, SHAssocEnumHandlers,
-        SHCreateItemFromParsingName, SHCreateShellItemArrayFromShellItem, ASSOC_FILTER,
+
+    let path = Path::new(first_file_path);
+    let association_types: Vec<String> = if path.is_dir() {
+        vec!["Folder".to_string(), "Directory".to_string()]
+    } else {
+        match path_extension_lowercase(path) {
+            Some(extension) => vec![format!(".{}", extension)],
+            None => {
+                return OpenWithResult {
+                    success: false,
+                    error: Some("File has no extension".to_string()),
+                };
+            }
+        }
     };
+
+    let handler_name_lowercase = handler_name.to_lowercase();
 
     unsafe {
         let coinit_result = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let needs_uninit = coinit_result.is_ok();
 
-        let path = Path::new(file_path);
-        let is_directory = path.is_dir();
+        let result = create_shell_item_array(file_paths)
+            .and_then(|item_array| {
+                item_array
+                    .BindToHandler::<_, IDataObject>(None, &BHID_DataObject)
+                    .map_err(|bind_error| format!("Failed to create selection: {}", bind_error))
+            })
+            .and_then(|data_object| {
+                let handler = find_assoc_handler(&association_types, &handler_name_lowercase)
+                    .ok_or_else(|| format!("Handler '{}' not found", handler_name))?;
 
-        let association_types: Vec<String> = if is_directory {
-            vec!["Folder".to_string(), "Directory".to_string()]
-        } else {
-            match path.extension().and_then(|ext| ext.to_str()) {
-                Some(ext) => vec![format!(".{}", ext.to_lowercase())],
-                None => {
-                    if needs_uninit {
-                        CoUninitialize();
-                    }
-                    return OpenWithResult {
-                        success: false,
-                        error: Some("File has no extension".to_string()),
-                    };
-                }
-            }
-        };
-
-        let filters = [ASSOC_FILTER(1), ASSOC_FILTER(0)];
-
-        for association_type in &association_types {
-            let assoc_hstring = HSTRING::from(association_type);
-
-            for filter in filters {
-                let enum_result: Result<IEnumAssocHandlers, _> =
-                    SHAssocEnumHandlers(&assoc_hstring, filter);
-
-                if let Ok(enum_handlers) = enum_result {
-                    let mut handlers: [Option<windows::Win32::UI::Shell::IAssocHandler>; 30] =
-                        Default::default();
-                    let mut fetched: u32 = 0;
-
-                    while enum_handlers
-                        .Next(&mut handlers, Some(&mut fetched))
-                        .is_ok()
-                        && fetched > 0
-                    {
-                        for handler in handlers.iter().take(fetched as usize).flatten() {
-                            let ui_name = handler
-                                .GetUIName()
-                                .ok()
-                                .and_then(|pwstr| pwstr_to_string_and_free(pwstr));
-
-                            let handler_path = handler
-                                .GetName()
-                                .ok()
-                                .and_then(|pwstr| pwstr_to_string_and_free(pwstr));
-
-                            let matches = ui_name
-                                .as_ref()
-                                .map(|n| n.to_lowercase() == handler_name.to_lowercase())
-                                .unwrap_or(false)
-                                || handler_path
-                                    .as_ref()
-                                    .map(|p| p.to_lowercase() == handler_name.to_lowercase())
-                                    .unwrap_or(false);
-
-                            if matches {
-                                let file_hstring = HSTRING::from(file_path);
-                                let shell_item: Result<IShellItem, _> =
-                                    SHCreateItemFromParsingName(&file_hstring, None);
-
-                                if let Ok(item) = shell_item {
-                                    let item_array: Result<IShellItemArray, _> =
-                                        SHCreateShellItemArrayFromShellItem(&item);
-
-                                    if let Ok(arr) = item_array {
-                                        let data_object: Result<IDataObject, _> = arr
-                                            .BindToHandler(
-                                                None,
-                                                &windows::Win32::UI::Shell::BHID_DataObject,
-                                            );
-
-                                        if let Ok(data_obj) = data_object {
-                                            let invoke_result = handler.Invoke(&data_obj);
-
-                                            for h in handlers.iter_mut() {
-                                                *h = None;
-                                            }
-
-                                            if needs_uninit {
-                                                CoUninitialize();
-                                            }
-
-                                            return match invoke_result {
-                                                Ok(_) => OpenWithResult {
-                                                    success: true,
-                                                    error: None,
-                                                },
-                                                Err(invoke_error) => OpenWithResult {
-                                                    success: false,
-                                                    error: Some(format!(
-                                                        "Failed to invoke handler: {}",
-                                                        invoke_error
-                                                    )),
-                                                },
-                                            };
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        for handler in handlers.iter_mut() {
-                            *handler = None;
-                        }
-                        fetched = 0;
-                    }
-                }
-            }
-        }
+                handler
+                    .Invoke(&data_object)
+                    .map_err(|invoke_error| format!("Failed to invoke handler: {}", invoke_error))
+            });
 
         if needs_uninit {
             CoUninitialize();
         }
 
-        OpenWithResult {
-            success: false,
-            error: Some(format!("Handler '{}' not found", handler_name)),
+        match result {
+            Ok(()) => OpenWithResult {
+                success: true,
+                error: None,
+            },
+            Err(error_message) => OpenWithResult {
+                success: false,
+                error: Some(error_message),
+            },
         }
     }
+}
+
+unsafe fn find_assoc_handler(
+    association_types: &[String],
+    handler_name_lowercase: &str,
+) -> Option<IAssocHandler> {
+    for association_type in association_types {
+        let assoc_hstring = HSTRING::from(association_type);
+
+        for filter in [ASSOC_FILTER(1), ASSOC_FILTER(0)] {
+            let Ok(enum_handlers) = SHAssocEnumHandlers(&assoc_hstring, filter) else {
+                continue;
+            };
+
+            let mut handlers: [Option<IAssocHandler>; 30] = Default::default();
+            let mut fetched: u32 = 0;
+
+            while enum_handlers
+                .Next(&mut handlers, Some(&mut fetched))
+                .is_ok()
+                && fetched > 0
+            {
+                for handler in handlers.iter_mut().take(fetched as usize) {
+                    let Some(candidate) = handler.take() else {
+                        continue;
+                    };
+
+                    let matches_name = [candidate.GetUIName(), candidate.GetName()]
+                        .into_iter()
+                        .filter_map(|name| name.ok().and_then(|pwstr| pwstr_to_string(pwstr)))
+                        .any(|name| name.to_lowercase() == handler_name_lowercase);
+
+                    if matches_name {
+                        return Some(candidate);
+                    }
+                }
+
+                fetched = 0;
+            }
+        }
+    }
+
+    None
 }

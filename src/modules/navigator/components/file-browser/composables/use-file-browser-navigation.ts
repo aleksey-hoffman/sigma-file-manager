@@ -12,7 +12,7 @@ import {
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { homeDir } from '@tauri-apps/api/path';
-import { openPathDefault } from '@/utils/open-path-default';
+import { openPathsDefault } from '@/utils/open-path-default';
 import type { DirEntry, DirContents, ReadDirOptions } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
@@ -804,16 +804,31 @@ export function useFileBrowserNavigation(
     }
   }
 
-  async function openFile(path: string) {
-    const navigableItemTarget = await resolveNavigableItemTarget(path, true);
+  async function openFiles(paths: string[]) {
+    const navigableItemTargets = await Promise.all(
+      paths.map(path => resolveNavigableItemTarget(path, true)),
+    );
+    const filePaths = navigableItemTargets
+      .filter(navigableItemTarget => navigableItemTarget.opensAsFile)
+      .map(navigableItemTarget => navigableItemTarget.targetPath);
 
-    if (!navigableItemTarget.opensAsFile) {
-      await navigateToPath(navigableItemTarget.targetPath);
+    if (filePaths.length === 0) {
+      if (navigableItemTargets[0]) {
+        await navigateToPath(navigableItemTargets[0].targetPath);
+      }
+
       return;
     }
 
-    await openPathDefault(navigableItemTarget.targetPath);
-    userStatsStore.recordItemOpen(navigableItemTarget.targetPath, true);
+    await openPathsDefault(filePaths);
+
+    for (const filePath of filePaths) {
+      userStatsStore.recordItemOpen(filePath, true);
+    }
+  }
+
+  async function openFile(path: string) {
+    await openFiles([path]);
   }
 
   async function init() {
@@ -970,6 +985,7 @@ export function useFileBrowserNavigation(
     refresh,
     handlePathSubmit,
     openFile,
+    openFiles,
     init,
   };
 }

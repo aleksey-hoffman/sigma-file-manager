@@ -148,11 +148,11 @@ pub fn get_associated_programs_impl(file_path: &str) -> GetAssociatedProgramsRes
     }
 }
 
-pub fn open_with_desktop_id(program_id: &str, file_path: &str) -> Option<OpenWithResult> {
+pub fn open_with_desktop_id(program_id: &str, file_paths: &[String]) -> Option<OpenWithResult> {
     log::info!(
-        "Open With Linux: launch request program={} file={}",
+        "Open With Linux: launch request program={} files={}",
         program_id,
-        file_path
+        file_paths.join(", ")
     );
     let mut candidate_ids: Vec<String> = Vec::new();
 
@@ -179,7 +179,8 @@ pub fn open_with_desktop_id(program_id: &str, file_path: &str) -> Option<OpenWit
     let launch_target = desktop_path.unwrap_or_else(|| program_id.to_string());
 
     match Command::new("gio")
-        .args(["launch", &launch_target, file_path])
+        .args(["launch", &launch_target])
+        .args(file_paths)
         .spawn()
     {
         Ok(_) => {
@@ -201,7 +202,7 @@ pub fn open_with_desktop_id(program_id: &str, file_path: &str) -> Option<OpenWit
     let launch_id = launch_target.trim_end_matches(".desktop");
     match Command::new("gtk-launch")
         .arg(launch_id)
-        .arg(file_path)
+        .args(file_paths)
         .spawn()
     {
         Ok(_) => {

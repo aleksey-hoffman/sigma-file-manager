@@ -23,12 +23,14 @@ use windows::Win32::UI::Shell::Common::ITEMIDLIST;
 use windows::Win32::UI::Shell::{
     BHID_SFObject, BHID_SFUIObject, FOLDERID_Profile, IContextMenu, ILCreateFromPathW,
     IShellFolder, IShellItem, SHBindToParent, SHCreateItemFromParsingName, SHGetIDListFromObject,
-    SHGetKnownFolderIDList, SHGetKnownFolderItem, SHParseDisplayName, ShellExecuteExW, CMF_EXPLORE,
-    CMF_NORMAL, CMINVOKECOMMANDINFOEX, KF_FLAG_DEFAULT, SEE_MASK_INVOKEIDLIST, SHELLEXECUTEINFOW,
+    SHGetKnownFolderIDList, SHGetKnownFolderItem, SHParseDisplayName, ShellExecuteExW,
+    CMF_DEFAULTONLY, CMF_EXPLORE, CMF_NORMAL, CMINVOKECOMMANDINFOEX, KF_FLAG_DEFAULT,
+    SEE_MASK_INVOKEIDLIST, SHELLEXECUTEINFOW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreatePopupMenu, DestroyMenu, GetMenuItemCount, GetMenuItemInfoW, MENUITEMINFOW, MIIM_BITMAP,
-    MIIM_ID, MIIM_STRING, MIIM_SUBMENU, SW_SHOWNORMAL,
+    CreatePopupMenu, DestroyMenu, GetMenuDefaultItem, GetMenuItemCount, GetMenuItemInfoW,
+    GET_MENU_DEFAULT_ITEM_FLAGS, MENUITEMINFOW, MIIM_BITMAP, MIIM_ID, MIIM_STRING, MIIM_SUBMENU,
+    SW_SHOWNORMAL,
 };
 
 const EXCLUDED_VERBS: &[&str] = &[
@@ -43,8 +45,8 @@ const EXCLUDED_VERBS: &[&str] = &[
 
 const UNSUPPORTED_VERBS: &[&str] = &["pintostartscreen"];
 
-struct ShellContextMenu {
-    menu: IContextMenu,
+pub(super) struct ShellContextMenu {
+    pub(super) menu: IContextMenu,
     owned_pidls: Vec<*mut ITEMIDLIST>,
 }
 
@@ -697,7 +699,7 @@ unsafe fn create_child_pidl_in_folder(
     Ok(child_pidl)
 }
 
-unsafe fn create_shell_context_menu_for_paths(
+pub(super) unsafe fn create_shell_context_menu_for_paths(
     file_paths: &[String],
 ) -> Result<ShellContextMenu, String> {
     let parent_directory = common_parent_directory_for_selections(file_paths)?;
@@ -714,9 +716,7 @@ unsafe fn create_shell_context_menu_for_paths(
         }
 
         if parent_directory_for_selection(path) != Some(parent_directory.clone()) {
-            return Err(
-                "Selected items must be in the same folder for combined properties".to_string(),
-            );
+            return Err("Selected items must be in the same folder".to_string());
         }
     }
 
@@ -902,6 +902,29 @@ unsafe fn invoke_context_menu_command_by_id(
     invoke_info.nShow = SW_SHOWNORMAL.0;
 
     menu.InvokeCommand(&invoke_info as *const _ as *const _)
+}
+
+pub(super) unsafe fn invoke_default_context_menu_command(
+    menu: &IContextMenu,
+) -> Result<(), String> {
+    let popup_menu = CreatePopupMenu()
+        .map_err(|menu_error| format!("Failed to create popup menu: {}", menu_error))?;
+
+    if let Err(query_error) = menu.QueryContextMenu(popup_menu, 0, 1, 0x7FFF, CMF_DEFAULTONLY) {
+        let _ = DestroyMenu(popup_menu);
+        return Err(format!("Failed to query context menu: {}", query_error));
+    }
+
+    let default_command_id = GetMenuDefaultItem(popup_menu, 0, GET_MENU_DEFAULT_ITEM_FLAGS(0));
+    let invoke_result = if default_command_id == u32::MAX {
+        Err("Selection has no default command".to_string())
+    } else {
+        invoke_context_menu_command_by_id(menu, default_command_id)
+            .map_err(|invoke_error| format!("Failed to invoke default command: {}", invoke_error))
+    };
+
+    let _ = DestroyMenu(popup_menu);
+    invoke_result
 }
 
 unsafe fn invoke_context_menu_command_by_verb(

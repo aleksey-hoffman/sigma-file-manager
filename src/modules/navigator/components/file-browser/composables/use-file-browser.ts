@@ -105,6 +105,7 @@ interface DataSource {
   refresh: () => void;
   handlePathSubmit: () => Promise<void>;
   openFile: (path: string) => Promise<void>;
+  openFiles: (paths: string[]) => Promise<void>;
   silentRefresh: () => void;
   filterQuery: Ref<string>;
   isFilterOpen: Ref<boolean>;
@@ -200,6 +201,7 @@ function setupNavigationDataSource(
     refresh: navigation.refresh,
     handlePathSubmit: navigation.handlePathSubmit,
     openFile: navigation.openFile,
+    openFiles: navigation.openFiles,
     silentRefresh: navigation.silentRefresh,
     filterQuery: filter.filterQuery,
     isFilterOpen: filter.isFilterOpen,
@@ -266,6 +268,7 @@ function setupExternalDataSource(options: UseFileBrowserOptions): DataSource {
     refresh: () => {},
     handlePathSubmit: async () => {},
     openFile: async () => {},
+    openFiles: async () => {},
     silentRefresh: () => {
       globalSearchStore.search();
     },
@@ -318,6 +321,20 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     }
     else {
       await dataSource.openFile(entry.path);
+    }
+  }
+
+  async function openEntries(entries: DirEntry[]) {
+    const opensFilesTogether = entries.length > 1
+      && !isExternalMode
+      && !options.interceptFileOpen
+      && entries.every(entry => !entry.is_dir);
+
+    if (opensFilesTogether) {
+      await dataSource.openFiles(entries.map(entry => entry.path));
+    }
+    else if (entries[0]) {
+      await openEntry(entries[0]);
     }
   }
 
@@ -488,7 +505,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     getEntryElement: virtualLayout.getEntryElement,
     getGridNavigationEntry: virtualLayout.getGridNavigationEntry,
     goBack: dataSource.goBack,
-    openEntry,
+    openEntries,
     entriesContainerRef,
   });
 

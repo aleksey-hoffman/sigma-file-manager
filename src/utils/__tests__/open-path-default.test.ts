@@ -10,9 +10,20 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: invokeMock,
 }));
 
-import { openPathDefault } from '@/utils/open-path-default';
+import { openPathDefault, openPathsDefault } from '@/utils/open-path-default';
 
 describe('openPathDefault', () => {
+  it('opens several files with a single backend call', async () => {
+    invokeMock.mockResolvedValue({ success: true });
+
+    await openPathsDefault(['C:/Videos/episode-1.mp4', 'C:/Videos/episode-2.mp4']);
+
+    expect(invokeMock).toHaveBeenCalledTimes(1);
+    expect(invokeMock).toHaveBeenCalledWith('open_with_default', {
+      filePaths: ['C:/Videos/episode-1.mp4', 'C:/Videos/episode-2.mp4'],
+    });
+  });
+
   it('throws when the backend reports failure', async () => {
     invokeMock.mockResolvedValue({
       success: false,
