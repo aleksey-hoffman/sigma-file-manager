@@ -44,6 +44,21 @@
     "toggleWindowSize": "Basculer la taille de la fenêtre",
     "closeWindow": "Fermer la fenêtre"
   },
+  "fileDialog": {
+    "open": "Ouvrir",
+    "saveAs": "Enregistrer sous",
+    "selectFolder": "Sélectionner un dossier",
+    "fileName": "Nom du fichier",
+    "folder": "Dossier",
+    "windowsDialog": "Boîte de dialogue Windows",
+    "useWindowsDialogOnce": "Utiliser la boîte de dialogue Windows cette fois",
+    "fileNotFound": "{name} n'existe pas",
+    "folderNotFound": "Le dossier {name} n'existe pas",
+    "enterFileName": "Saisissez un nom de fichier",
+    "invalidFileName": "{name} n'est pas un nom de fichier valide",
+    "replaceTitle": "Remplacer {name} ?",
+    "replaceDescription": "Un fichier portant ce nom existe déjà dans {folder}."
+  },
   "quickView": {
     "unsupportedFileType": "Ce type de fichier n'est pas pris en charge pour l'aperçu rapide",
     "noFileSelected": "Aucun fichier sélectionné",
@@ -523,6 +538,15 @@
         "title": "Définir Sigma File Manager comme gestionnaire de fichiers par défaut",
         "description": "Cette option modifie le registre système et peut avoir des effets secondaires inattendus sur votre appareil. Continuez à vos propres risques.",
         "unavailableInMicrosoftStore": "Indisponible dans la version Microsoft Store"
+      },
+      "fileDialog": {
+        "title": "Utiliser Sigma File Manager pour les boîtes de dialogue Ouvrir et Enregistrer",
+        "description": "Les boîtes de dialogue Ouvrir, Enregistrer et Sélectionner un dossier des autres applications s'ouvrent dans Sigma File Manager. Les applications lancées en tant qu'administrateur et les applications 32 bits gardent la boîte de dialogue Windows. Cette option modifie le registre du système.",
+        "unavailableOnArm": "Non disponible sur les versions ARM de Windows",
+        "unavailable": "Non disponible dans cette version",
+        "conflict": "Un autre programme remplace déjà ces boîtes de dialogue : {path}",
+        "launchAtStartupHint": "Lancez l'application en arrière-plan à l'ouverture de session pour que les boîtes de dialogue s'ouvrent instantanément.",
+        "launchAtStartupAction": "Activer (recommandé)"
       }
     },
     "unavailableInPortableVersion": "Indisponible dans la version portable"

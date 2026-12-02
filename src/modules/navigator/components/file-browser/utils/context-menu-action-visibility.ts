@@ -110,6 +110,7 @@ export function isContextMenuActionVisible(
   options?: {
     platform?: string | null;
     disableDestructiveActions?: boolean;
+    canOpenTabs?: boolean;
   },
 ): boolean {
   if (entries.length === 0) {
@@ -118,6 +119,10 @@ export function isContextMenuActionVisible(
 
   if (action === 'delete-permanently') {
     return isContextMenuActionVisible('delete', entries, options);
+  }
+
+  if (action === 'open-in-new-tab' && options?.canOpenTabs === false) {
+    return false;
   }
 
   if (action === 'disconnect') {

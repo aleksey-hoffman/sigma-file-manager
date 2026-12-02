@@ -7,7 +7,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useInit } from '@/composables/use-init';
-import { WindowAppLayout, WindowQuickViewLayout } from '@/layouts';
+import { WindowAppLayout, WindowFileDialogLayout, WindowQuickViewLayout } from '@/layouts';
 
 const route = useRoute();
 const { init } = useInit();
@@ -15,6 +15,10 @@ const { init } = useInit();
 const layoutComponent = computed(() => {
   if (route.meta.layout === 'quick-view') {
     return WindowQuickViewLayout;
+  }
+
+  if (route.meta.layout === 'file-dialog') {
+    return WindowFileDialogLayout;
   }
 
   return WindowAppLayout;

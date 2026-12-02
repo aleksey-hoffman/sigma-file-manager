@@ -17,12 +17,14 @@ mod dir_reader;
 mod dir_size;
 mod dir_watcher;
 mod extensions;
+mod file_dialog;
 mod file_operations;
 mod global_search;
 mod image_thumbnails;
 mod input_simulation;
 mod lan_share;
 mod link_operations;
+mod main_window;
 mod main_window_state;
 mod open_with;
 mod process_runner;
@@ -155,8 +157,26 @@ fn delegate_shell_namespace_paths(paths: &[String]) {
     }
 }
 
+fn is_file_dialog_window(label: &str) -> bool {
+    #[cfg(windows)]
+    {
+        file_dialog::is_file_dialog_window(label)
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = label;
+        false
+    }
+}
+
 fn launched_from_autostart(args: &[String]) -> bool {
     args.iter().any(|arg| arg == SIGMA_AUTOSTART_CLI_FLAG)
+}
+
+#[cfg(windows)]
+fn launched_for_file_dialog(args: &[String]) -> bool {
+    args.iter().any(|arg| arg == file_dialog::LAUNCH_FLAG)
 }
 
 fn build_launch_context(
@@ -203,12 +223,26 @@ fn configure_webview_hide_pdf_more_settings(window: tauri::WebviewWindow) {
     }
 }
 
+/// Paths a later launch asked to open while SFM was running without its main window (started
+/// for a file dialog). The main window opens them once it has loaded.
+#[cfg(windows)]
+static MAIN_WINDOW_LAUNCH_CONTEXT: std::sync::Mutex<Option<LaunchContext>> =
+    std::sync::Mutex::new(None);
+
 #[tauri::command]
 fn get_launch_context() -> LaunchContext {
-    let raw_args: Vec<String> = std::env::args().collect();
-
     #[cfg(windows)]
     {
+        let deferred_launch_context = MAIN_WINDOW_LAUNCH_CONTEXT
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
+        if let Some(launch_context) = deferred_launch_context {
+            return launch_context;
+        }
+        let raw_args: Vec<String> = std::env::args()
+            .filter(|arg| arg != file_dialog::LAUNCH_FLAG)
+            .collect();
         let filter_result = filter_shell_namespace_args(raw_args);
         let had_delegated_shell_paths = filter_result.had_delegated_paths();
         build_launch_context(
@@ -220,23 +254,24 @@ fn get_launch_context() -> LaunchContext {
     }
     #[cfg(not(windows))]
     {
-        build_launch_context(raw_args, None, false, false)
+        build_launch_context(std::env::args().collect(), None, false, false)
     }
 }
 
 fn handle_second_instance(app: &tauri::AppHandle, argv: Vec<String>, cwd: String) {
     #[cfg(windows)]
     {
+        // The dialog DLL started a second copy while this one was still opening its pipe.
+        if launched_for_file_dialog(&argv) {
+            return;
+        }
+
         let filter_result = filter_shell_namespace_args(argv);
         delegate_shell_namespace_paths(&filter_result.delegated_paths);
         let has_filesystem_paths = filter_result.filtered_args.len() > 1;
         let should_focus = has_filesystem_paths
             || filter_result.had_absorbed_paths
             || !filter_result.had_delegated_paths();
-
-        if should_focus {
-            system_tray::focus_main_window(app);
-        }
 
         if has_filesystem_paths {
             let had_delegated_shell_paths = filter_result.had_delegated_paths();
@@ -246,7 +281,17 @@ fn handle_second_instance(app: &tauri::AppHandle, argv: Vec<String>, cwd: String
                 filter_result.had_absorbed_paths,
                 had_delegated_shell_paths,
             );
-            let _ = app.emit("app-launch-args", launch_context);
+            if app.get_webview_window(main_window::LABEL).is_some() {
+                let _ = app.emit("app-launch-args", launch_context);
+            } else {
+                *MAIN_WINDOW_LAUNCH_CONTEXT
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(launch_context);
+            }
+        }
+
+        if should_focus {
+            system_tray::focus_main_window(app);
         }
     }
 
@@ -273,10 +318,15 @@ pub fn run() {
     app_dirs::prepare_isolated_environment();
     let mut context = tauri::generate_context!();
     app_dirs::apply_portable_mode(&mut context);
+    #[cfg(windows)]
+    if launched_for_file_dialog(&std::env::args().collect::<Vec<_>>()) {
+        main_window::defer_creation(&mut context);
+    }
 
     let mut window_state_plugin = tauri_plugin_window_state::Builder::default()
         .with_state_flags(main_window_state::state_flags())
         .with_denylist(&["quick-view"])
+        .with_filter(|label| !is_file_dialog_window(label))
         .skip_initial_state("main");
     if let Some(window_state_file) = app_dirs::window_state_file_override() {
         window_state_plugin = window_state_plugin.with_filename(window_state_file);
@@ -318,6 +368,12 @@ pub fn run() {
             get_launch_context,
             startup_storage_bootstrap::get_startup_storage_bootstrap,
             default_file_manager::default_file_manager_available,
+            file_dialog::file_dialog_integration_status,
+            file_dialog::set_file_dialog_integration,
+            file_dialog::file_dialog_prelaunch,
+            file_dialog::file_dialog_get_session,
+            file_dialog::file_dialog_show_window,
+            file_dialog::file_dialog_answer,
             default_file_manager::is_default_file_manager,
             default_file_manager::set_default_file_manager,
             app_updater::check_for_updates,
@@ -471,6 +527,9 @@ pub fn run() {
                 if window.label() == "main" {
                     let _ = window.hide();
                     api.prevent_close();
+                } else if is_file_dialog_window(window.label()) {
+                    #[cfg(windows)]
+                    file_dialog::handle_close_requested(window, api);
                 } else {
                     handle_auxiliary_window_close_requested(window, api);
                 }
@@ -635,6 +694,8 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
     {
         eprintln!("Failed to migrate legacy default file manager integration: {error}");
     }
+    #[cfg(windows)]
+    file_dialog::setup(app.handle());
     startup_storage_bootstrap::start_preload(
         app.handle().clone(),
         app.state::<startup_storage_bootstrap::StartupStorageBootstrapState>()

@@ -44,6 +44,21 @@
     "toggleWindowSize": "विंडो का आकार टॉगल करें",
     "closeWindow": "विंडो बंद करें"
   },
+  "fileDialog": {
+    "open": "खोलें",
+    "saveAs": "इस रूप में सहेजें",
+    "selectFolder": "फ़ोल्डर चुनें",
+    "fileName": "फ़ाइल का नाम",
+    "folder": "फ़ोल्डर",
+    "windowsDialog": "Windows डायलॉग",
+    "useWindowsDialogOnce": "इस बार Windows डायलॉग का उपयोग करें",
+    "fileNotFound": "{name} मौजूद नहीं है",
+    "folderNotFound": "फ़ोल्डर {name} मौजूद नहीं है",
+    "enterFileName": "फ़ाइल का नाम दर्ज करें",
+    "invalidFileName": "{name} मान्य फ़ाइल नाम नहीं है",
+    "replaceTitle": "{name} को बदलें?",
+    "replaceDescription": "{folder} में इस नाम की फ़ाइल पहले से मौजूद है।"
+  },
   "quickView": {
     "unsupportedFileType": "यह फ़ाइल प्रकार त्वरित दृश्य के लिए समर्थित नहीं है",
     "noFileSelected": "कोई फ़ाइल चयनित नहीं",
@@ -552,6 +567,15 @@
         "title": "सिग्मा फ़ाइल प्रबंधक को डिफ़ॉल्ट फ़ाइल प्रबंधक के रूप में सेट करें",
         "description": "यह विकल्प सिस्टम रजिस्ट्री को संशोधित करता है और आपके डिवाइस पर अप्रत्याशित दुष्प्रभाव हो सकता है। स्वयं के जोखिम पर आगे बढ़ें।",
         "unavailableInMicrosoftStore": "Microsoft Store संस्करण में उपलब्ध नहीं"
+      },
+      "fileDialog": {
+        "title": "खोलने और सहेजने के डायलॉग के लिए Sigma File Manager का उपयोग करें",
+        "description": "अन्य ऐप्स के खोलने, सहेजने और फ़ोल्डर चुनने के डायलॉग Sigma File Manager में खुलेंगे। व्यवस्थापक के रूप में चल रहे ऐप्स और 32-बिट ऐप्स Windows डायलॉग का ही उपयोग करेंगे। यह विकल्प सिस्टम रजिस्ट्री को बदलता है।",
+        "unavailableOnArm": "Windows के ARM संस्करणों पर उपलब्ध नहीं",
+        "unavailable": "इस संस्करण में उपलब्ध नहीं",
+        "conflict": "कोई दूसरा प्रोग्राम पहले से इन डायलॉग को बदल रहा है: {path}",
+        "launchAtStartupHint": "साइन इन होने पर ऐप को बैकग्राउंड में शुरू करें, ताकि डायलॉग तुरंत खुलें।",
+        "launchAtStartupAction": "चालू करें (अनुशंसित)"
       }
     },
     "unavailableInPortableVersion": "पोर्टेबल संस्करण में उपलब्ध नहीं"

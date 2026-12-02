@@ -44,6 +44,21 @@
     "toggleWindowSize": "Attiva/disattiva la dimensione della finestra",
     "closeWindow": "Chiudi finestra"
   },
+  "fileDialog": {
+    "open": "Apri",
+    "saveAs": "Salva con nome",
+    "selectFolder": "Seleziona cartella",
+    "fileName": "Nome file",
+    "folder": "Cartella",
+    "windowsDialog": "Finestra di Windows",
+    "useWindowsDialogOnce": "Usa la finestra di Windows questa volta",
+    "fileNotFound": "{name} non esiste",
+    "folderNotFound": "La cartella {name} non esiste",
+    "enterFileName": "Inserisci un nome file",
+    "invalidFileName": "{name} non è un nome di file valido",
+    "replaceTitle": "Sostituire {name}?",
+    "replaceDescription": "In {folder} esiste già un file con questo nome."
+  },
   "quickView": {
     "unsupportedFileType": "Questo tipo di file non è supportato per l'anteprima rapida",
     "noFileSelected": "Nessun file selezionato",
@@ -523,6 +538,15 @@
         "title": "Imposta Sigma File Manager come file manager predefinito",
         "description": "Questa opzione modifica il registro di sistema e può avere effetti collaterali imprevisti sul dispositivo. Continua a tuo rischio.",
         "unavailableInMicrosoftStore": "Non disponibile nella versione Microsoft Store"
+      },
+      "fileDialog": {
+        "title": "Usa Sigma File Manager per le finestre Apri e Salva",
+        "description": "Le finestre Apri, Salva e Seleziona cartella delle altre app si aprono in Sigma File Manager. Le app avviate come amministratore e le app a 32 bit mantengono la finestra di Windows. Questa opzione modifica il registro di sistema.",
+        "unavailableOnArm": "Non disponibile nelle versioni ARM di Windows",
+        "unavailable": "Non disponibile in questa versione",
+        "conflict": "Un altro programma sostituisce già queste finestre: {path}",
+        "launchAtStartupHint": "Avvia l'app in background all'accesso, così le finestre si aprono subito.",
+        "launchAtStartupAction": "Attiva (consigliato)"
       }
     },
     "unavailableInPortableVersion": "Non disponibile nella versione portatile"

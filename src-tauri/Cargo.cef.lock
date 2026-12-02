@@ -5965,6 +5965,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "sfm-file-dialog-common"
+version = "2.3.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "windows 0.62.2",
+]
+
+[[package]]
 name = "sha1"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6044,6 +6053,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sfm-default-file-manager-common",
+ "sfm-file-dialog-common",
  "sha2 0.11.1",
  "sysinfo",
  "tantivy",
@@ -6077,6 +6087,15 @@ dependencies = [
  "winreg 0.56.0",
  "xz2",
  "zip",
+]
+
+[[package]]
+name = "sigma-file-manager-dialog"
+version = "2.3.0"
+dependencies = [
+ "sfm-file-dialog-common",
+ "windows 0.62.2",
+ "windows-core 0.62.2",
 ]
 
 [[package]]

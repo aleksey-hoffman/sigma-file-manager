@@ -11,7 +11,7 @@ const tagsOpenState = ref<boolean | null>(null);
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from 'vue';
+import { computed, inject, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { StarIcon, TagIcon } from '@lucide/vue';
@@ -32,12 +32,15 @@ import { openNavigatorNavigablePath } from '@/utils/open-navigator-directory';
 import { arePathsEquivalent } from '@/utils/file-operation-paths';
 import { haveSameKeyOrder, reorderMatchingItems } from '@/utils/reorder-matching-items';
 import { normalizeQuickAccessSectionOrder } from '../utils/quick-access-section-order';
+import { quickAccessOpenerKey } from '../composables/quick-access-opener';
 
 const { t } = useI18n();
 const router = useRouter();
 const userSettingsStore = useUserSettingsStore();
 const userStatsStore = useUserStatsStore();
 const workspacesStore = useWorkspacesStore();
+const opener = inject(quickAccessOpenerKey, null);
+const opensTags = opener?.opensTags ?? true;
 const emit = defineEmits<{
   'drag-start': [];
   'drag-end': [];
@@ -105,11 +108,16 @@ function isFavoriteFile(item: FavoriteItem): boolean {
 }
 
 function isCurrentDirectoryItem(path: string, isFile: boolean): boolean {
-  const currentPath = workspacesStore.currentTab?.path;
+  const currentPath = opener ? opener.currentPath() : workspacesStore.currentTab?.path;
   return !isFile && !!currentPath && arePathsEquivalent(path, currentPath);
 }
 
 function openItem(path: string, isFile: boolean) {
+  if (opener) {
+    opener.openPath(path, isFile);
+    return;
+  }
+
   openNavigatorNavigablePath(router, path, isFile);
 }
 
@@ -122,7 +130,9 @@ function openTaggedItem(item: TaggedItem) {
 }
 
 function openTagInDashboard(tagId: string) {
-  openDashboardTagged(router, tagId);
+  if (opensTags) {
+    openDashboardTagged(router, tagId);
+  }
 }
 
 function getSectionKey(sectionId: QuickAccessSectionId): string {
@@ -233,6 +243,7 @@ function handleTaggedItemsReorder(nextItems: TaggedItem[]) {
                 <button
                   type="button"
                   class="quick-access-list__tag-subtitle"
+                  :disabled="!opensTags"
                   @click="openTagInDashboard(group.tag.id)"
                 >
                   <span
@@ -264,6 +275,7 @@ function handleTaggedItemsReorder(nextItems: TaggedItem[]) {
                 <button
                   type="button"
                   class="quick-access-list__tag-subtitle"
+                  :disabled="!opensTags"
                   @click="openTagInDashboard(ORPHANED_TAG_ID)"
                 >
                   <span class="quick-access-list__tag-dot quick-access-list__tag-dot--muted" />
@@ -348,7 +360,11 @@ function handleTaggedItemsReorder(nextItems: TaggedItem[]) {
   text-align: left;
 }
 
-.quick-access-list__tag-subtitle:hover {
+.quick-access-list__tag-subtitle:disabled {
+  cursor: default;
+}
+
+.quick-access-list__tag-subtitle:not(:disabled):hover {
   background-color: hsl(var(--muted) / 50%);
 }
 

@@ -44,6 +44,21 @@
     "toggleWindowSize": "ونڈو سائز تبدیل کریں",
     "closeWindow": "ونڈو بند کریں"
   },
+  "fileDialog": {
+    "open": "کھولیں",
+    "saveAs": "بطور محفوظ کریں",
+    "selectFolder": "فولڈر منتخب کریں",
+    "fileName": "فائل کا نام",
+    "folder": "فولڈر",
+    "windowsDialog": "Windows ڈائیلاگ",
+    "useWindowsDialogOnce": "اس بار Windows ڈائیلاگ استعمال کریں",
+    "fileNotFound": "{name} موجود نہیں ہے",
+    "folderNotFound": "فولڈر {name} موجود نہیں ہے",
+    "enterFileName": "فائل کا نام درج کریں",
+    "invalidFileName": "{name} درست فائل نام نہیں ہے",
+    "replaceTitle": "{name} کو تبدیل کریں؟",
+    "replaceDescription": "{folder} میں اس نام کی فائل پہلے سے موجود ہے۔"
+  },
   "quickView": {
     "unsupportedFileType": "فوری نظارے کے لیے یہ فائل قسم معاون نہیں",
     "noFileSelected": "کوئی فائل منتخب نہیں",
@@ -552,6 +567,15 @@
         "title": "Sigma File Manager کو ڈیفالٹ فائل مینیجر بنائیں",
         "description": "یہ اختیار سسٹم رجسٹری بدلتا ہے اور غیر متوقع اثر کر سکتا ہے۔ اپنے خطرے پر آگے بڑھیں۔",
         "unavailableInMicrosoftStore": "Microsoft Store ورژن میں دستیاب نہیں"
+      },
+      "fileDialog": {
+        "title": "کھولنے اور محفوظ کرنے کے ڈائیلاگ کے لیے Sigma File Manager استعمال کریں",
+        "description": "دوسری ایپس کے کھولنے، محفوظ کرنے اور فولڈر منتخب کرنے کے ڈائیلاگ Sigma File Manager میں کھلیں گے۔ ایڈمنسٹریٹر کے طور پر چلنے والی ایپس اور 32 بٹ ایپس Windows ڈائیلاگ ہی استعمال کریں گی۔ یہ آپشن سسٹم رجسٹری میں تبدیلی کرتا ہے۔",
+        "unavailableOnArm": "Windows کے ARM ورژنز پر دستیاب نہیں",
+        "unavailable": "اس ورژن میں دستیاب نہیں",
+        "conflict": "کوئی دوسرا پروگرام پہلے ہی ان ڈائیلاگز کی جگہ لے رہا ہے: {path}",
+        "launchAtStartupHint": "سائن ان پر ایپ کو پس منظر میں شروع کریں تاکہ ڈائیلاگ فوراً کھلیں۔",
+        "launchAtStartupAction": "فعال کریں (تجویز کردہ)"
       }
     },
     "unavailableInPortableVersion": "پورٹیبل ورژن میں دستیاب نہیں"

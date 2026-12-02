@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 #[cfg(windows)]
-mod launcher;
+pub(crate) mod launcher;
 #[cfg(windows)]
 mod registry;
 

@@ -44,6 +44,21 @@
     "toggleWindowSize": "Alternar tamanho da janela",
     "closeWindow": "Fechar a janela"
   },
+  "fileDialog": {
+    "open": "Abrir",
+    "saveAs": "Salvar como",
+    "selectFolder": "Selecionar pasta",
+    "fileName": "Nome do arquivo",
+    "folder": "Pasta",
+    "windowsDialog": "Janela do Windows",
+    "useWindowsDialogOnce": "Usar a janela do Windows desta vez",
+    "fileNotFound": "{name} não existe",
+    "folderNotFound": "A pasta {name} não existe",
+    "enterFileName": "Digite um nome de arquivo",
+    "invalidFileName": "{name} não é um nome de arquivo válido",
+    "replaceTitle": "Substituir {name}?",
+    "replaceDescription": "Já existe um arquivo com este nome em {folder}."
+  },
   "quickView": {
     "unsupportedFileType": "Este tipo de arquivo não é suportado para visualização rápida",
     "noFileSelected": "Nenhum arquivo selecionado",
@@ -523,6 +538,15 @@
         "title": "Definir o Sigma File Manager como gerenciador de arquivos padrão",
         "description": "Esta opção modifica o registro do sistema e pode causar efeitos colaterais inesperados no seu dispositivo. Continue por sua conta e risco.",
         "unavailableInMicrosoftStore": "Não disponível na versão da Microsoft Store"
+      },
+      "fileDialog": {
+        "title": "Usar o Sigma File Manager nas janelas de abrir e salvar",
+        "description": "As janelas de abrir, salvar e selecionar pasta de outros aplicativos abrem no Sigma File Manager. Aplicativos executados como administrador e aplicativos de 32 bits mantêm a janela do Windows. Esta opção modifica o registro do sistema.",
+        "unavailableOnArm": "Indisponível nas versões ARM do Windows",
+        "unavailable": "Indisponível nesta versão",
+        "conflict": "Outro programa já substitui essas janelas: {path}",
+        "launchAtStartupHint": "Inicie o app em segundo plano ao entrar no sistema para que as janelas abram na hora.",
+        "launchAtStartupAction": "Ativar (recomendado)"
       }
     },
     "unavailableInPortableVersion": "Não disponível na versão portátil"

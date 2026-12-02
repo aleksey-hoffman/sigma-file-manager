@@ -4,40 +4,22 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RocketIcon } from '@lucide/vue';
 import { SettingsItem } from '@/modules/settings';
 import SettingsAvailabilityBadge from '@/modules/settings/ui/availability-badge.vue';
+import { useLaunchAtStartup } from '@/modules/settings/composables/use-launch-at-startup';
 import { Switch } from '@/components/ui/switch';
-import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { usePlatformStore } from '@/stores/runtime/platform';
-import { applyLaunchAtStartupPreference } from '@/utils/autostart-sync';
 
 const { t } = useI18n();
-const userSettingsStore = useUserSettingsStore();
 const platformStore = usePlatformStore();
-
-const launchAtStartup = computed(() => userSettingsStore.userSettings.launchAtStartup);
-const launchAtStartupHidden = computed(() => userSettingsStore.userSettings.launchAtStartupHidden);
-
-async function onLaunchAtStartupChange(enabled: boolean) {
-  try {
-    await applyLaunchAtStartupPreference(enabled);
-    await userSettingsStore.set('launchAtStartup', enabled);
-
-    if (!enabled && launchAtStartupHidden.value) {
-      await userSettingsStore.set('launchAtStartupHidden', false);
-    }
-  }
-  catch (error) {
-    console.error('Failed to update launch at startup:', error);
-  }
-}
-
-async function onLaunchAtStartupHiddenChange(enabled: boolean) {
-  await userSettingsStore.set('launchAtStartupHidden', enabled);
-}
+const {
+  launchAtStartup,
+  launchAtStartupHidden,
+  setLaunchAtStartup: onLaunchAtStartupChange,
+  setLaunchAtStartupHidden: onLaunchAtStartupHiddenChange,
+} = useLaunchAtStartup();
 </script>
 
 <template>

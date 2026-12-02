@@ -44,6 +44,21 @@
     "toggleWindowSize": "ウィンドウサイズの切り替え",
     "closeWindow": "ウィンドウを閉じる"
   },
+  "fileDialog": {
+    "open": "開く",
+    "saveAs": "名前を付けて保存",
+    "selectFolder": "フォルダーの選択",
+    "fileName": "ファイル名",
+    "folder": "フォルダー",
+    "windowsDialog": "Windows のダイアログ",
+    "useWindowsDialogOnce": "今回は Windows のダイアログを使う",
+    "fileNotFound": "{name} は存在しません",
+    "folderNotFound": "フォルダー {name} は存在しません",
+    "enterFileName": "ファイル名を入力してください",
+    "invalidFileName": "{name} は有効なファイル名ではありません",
+    "replaceTitle": "{name} を置き換えますか?",
+    "replaceDescription": "{folder} には同じ名前のファイルが既にあります。"
+  },
   "quickView": {
     "unsupportedFileType": "このファイル形式はクイックビューでサポートされていません",
     "noFileSelected": "ファイルが選択されていません",
@@ -523,6 +538,15 @@
         "title": "Sigma File Manager を既定のファイルマネージャーとして設定",
         "description": "このオプションはシステム レジストリを変更するため、デバイスで予期しない副作用が発生する可能性があります。自己責任で続行してください。",
         "unavailableInMicrosoftStore": "Microsoft Store 版では利用できません"
+      },
+      "fileDialog": {
+        "title": "開く・保存ダイアログに Sigma File Manager を使う",
+        "description": "ほかのアプリの「開く」「保存」「フォルダーの選択」ダイアログが Sigma File Manager で開きます。管理者として実行中のアプリと 32 ビットアプリは Windows のダイアログのままです。このオプションはシステムのレジストリを変更します。",
+        "unavailableOnArm": "ARM 版 Windows では利用できません",
+        "unavailable": "このバージョンでは利用できません",
+        "conflict": "別のプログラムがすでにこれらのダイアログを置き換えています: {path}",
+        "launchAtStartupHint": "サインイン時にアプリをバックグラウンドで起動すると、ダイアログがすぐに開きます。",
+        "launchAtStartupAction": "有効にする（推奨）"
       }
     },
     "unavailableInPortableVersion": "ポータブル版では利用できません"

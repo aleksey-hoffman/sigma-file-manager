@@ -44,6 +44,21 @@
     "toggleWindowSize": "Pencere boyutunu değiştir",
     "closeWindow": "Pencereyi kapat"
   },
+  "fileDialog": {
+    "open": "Aç",
+    "saveAs": "Farklı kaydet",
+    "selectFolder": "Klasör seç",
+    "fileName": "Dosya adı",
+    "folder": "Klasör",
+    "windowsDialog": "Windows penceresi",
+    "useWindowsDialogOnce": "Bu sefer Windows penceresini kullan",
+    "fileNotFound": "{name} mevcut değil",
+    "folderNotFound": "{name} klasörü mevcut değil",
+    "enterFileName": "Bir dosya adı girin",
+    "invalidFileName": "{name} geçerli bir dosya adı değil",
+    "replaceTitle": "{name} değiştirilsin mi?",
+    "replaceDescription": "{folder} içinde bu adda bir dosya zaten var."
+  },
   "quickView": {
     "unsupportedFileType": "Bu dosya türü hızlı görüntüleme için desteklenmiyor",
     "noFileSelected": "Dosya seçilmedi",
@@ -523,6 +538,15 @@
         "title": "Sigma File Manager'i varsayılan dosya yöneticisi olarak ayarla",
         "description": "Bu seçenek sistem kaydını değiştirir ve cihazınızda beklenmedik yan etkilere neden olabilir. Riski kabul ederek devam edin.",
         "unavailableInMicrosoftStore": "Microsoft Store sürümünde kullanılamaz"
+      },
+      "fileDialog": {
+        "title": "Açma ve kaydetme pencereleri için Sigma File Manager'ı kullan",
+        "description": "Diğer uygulamaların açma, kaydetme ve klasör seçme pencereleri Sigma File Manager'da açılır. Yönetici olarak çalışan uygulamalar ve 32 bit uygulamalar Windows penceresini kullanmaya devam eder. Bu seçenek sistem kayıt defterini değiştirir.",
+        "unavailableOnArm": "Windows'un ARM sürümlerinde kullanılamaz",
+        "unavailable": "Bu sürümde kullanılamaz",
+        "conflict": "Bu pencereleri zaten başka bir program değiştiriyor: {path}",
+        "launchAtStartupHint": "Pencerelerin anında açılması için uygulamayı oturum açılınca arka planda başlatın.",
+        "launchAtStartupAction": "Etkinleştir (önerilen)"
       }
     },
     "unavailableInPortableVersion": "Taşınabilir sürümde kullanılamaz"
