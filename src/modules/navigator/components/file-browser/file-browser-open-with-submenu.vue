@@ -17,6 +17,7 @@ import {
   ContextMenuSubContent,
 } from '@/components/ui/context-menu';
 import { usePlatformStore } from '@/stores/runtime/platform';
+import { openPathsDefault } from '@/utils/open-path-default';
 import {
   ExternalLinkIcon,
   Loader2Icon,
@@ -110,21 +111,27 @@ watch(
 
 async function openWithProgram(programPath: string) {
   try {
-    for (const entry of props.selectedEntries) {
-      const result = await invoke<OpenWithResult>('open_with_program', {
-        filePath: entry.path,
-        programPath: programPath,
-        arguments: [],
-      });
+    const result = await invoke<OpenWithResult>('open_with_program', {
+      filePaths: props.selectedEntries.map(entry => entry.path),
+      programPath: programPath,
+      arguments: [],
+    });
 
-      if (!result.success) {
-        console.error('Failed to open file:', result.error);
-        return;
-      }
+    if (!result.success) {
+      console.error('Failed to open file:', result.error);
     }
   }
   catch (invokeError) {
     console.error('Failed to open file:', invokeError);
+  }
+}
+
+async function openWithDefaultProgram() {
+  try {
+    await openPathsDefault(props.selectedEntries.map(entry => entry.path));
+  }
+  catch (openError) {
+    console.error('Failed to open file:', openError);
   }
 }
 
@@ -177,7 +184,7 @@ function handleOpenCustomDialog() {
           </ContextMenuLabel>
           <ContextMenuItem
             class="open-with-submenu__app"
-            @select="openWithProgram(defaultProgram.path)"
+            @select="openWithDefaultProgram"
           >
             <img
               v-if="defaultProgram.icon"

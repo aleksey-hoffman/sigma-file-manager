@@ -70,12 +70,32 @@ pub fn common_parent_directory_for_selections(
         .iter()
         .all(|parent_directory| parent_directory == expected_parent)
     {
-        return Err(
-            "Selected items must be in the same folder for combined properties".to_string(),
-        );
+        return Err("Selected items must be in the same folder".to_string());
     }
 
     Ok(expected_parent.clone())
+}
+
+#[cfg(windows)]
+pub fn group_selections_by_parent_directory(file_paths: &[String]) -> Vec<Vec<String>> {
+    let mut groups: Vec<(Option<std::path::PathBuf>, Vec<String>)> = Vec::new();
+
+    for file_path in file_paths {
+        let parent_directory = parent_directory_for_selection(file_path);
+
+        match groups
+            .iter_mut()
+            .find(|(group_parent_directory, _)| *group_parent_directory == parent_directory)
+        {
+            Some((_, group_paths)) => group_paths.push(file_path.clone()),
+            None => groups.push((parent_directory, vec![file_path.clone()])),
+        }
+    }
+
+    groups
+        .into_iter()
+        .map(|(_, group_paths)| group_paths)
+        .collect()
 }
 
 #[cfg(windows)]
@@ -140,7 +160,30 @@ pub fn load_png_as_base64(path: &std::path::Path) -> Option<String> {
 
 #[cfg(all(test, windows))]
 mod shell_path_tests {
-    use super::{path_for_selection, prepare_shell_path, strip_extended_path_prefix};
+    use super::{
+        group_selections_by_parent_directory, path_for_selection, prepare_shell_path,
+        strip_extended_path_prefix,
+    };
+
+    #[test]
+    fn group_selections_by_parent_directory_keeps_same_folder_items_together() {
+        let file_paths = vec![
+            "C:/Videos/episode-1.mp4".to_string(),
+            "D:/Music/track.mp3".to_string(),
+            r"C:\Videos\episode-2.mkv".to_string(),
+        ];
+
+        assert_eq!(
+            group_selections_by_parent_directory(&file_paths),
+            vec![
+                vec![
+                    "C:/Videos/episode-1.mp4".to_string(),
+                    r"C:\Videos\episode-2.mkv".to_string(),
+                ],
+                vec!["D:/Music/track.mp3".to_string()],
+            ],
+        );
+    }
 
     #[test]
     fn strip_extended_path_prefix_strips_extended_unc_prefix() {

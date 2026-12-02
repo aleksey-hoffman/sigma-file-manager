@@ -94,7 +94,7 @@ function createKeyboardNavigationHarness(options: {
     scrollToPath: vi.fn(async () => true),
     getGridNavigationEntry: options.getGridNavigationEntry,
     goBack: vi.fn(),
-    openEntry: vi.fn(),
+    openEntries: vi.fn(),
     entriesContainerRef: ref(null),
   });
 

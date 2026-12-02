@@ -227,18 +227,16 @@ async function runCommand(command: CustomCommand) {
   try {
     const args = parseArguments(command.arguments);
 
-    for (const entry of props.entries) {
-      const result = await invoke<OpenWithResult>('open_with_program', {
-        filePath: entry.path,
-        programPath: command.programPath,
-        arguments: args,
-      });
+    const result = await invoke<OpenWithResult>('open_with_program', {
+      filePaths: props.entries.map(entry => entry.path),
+      programPath: command.programPath,
+      arguments: args,
+    });
 
-      if (!result.success) {
-        loadError.value = result.error || t('openWith.failedToOpenFile');
-        isOpening.value = false;
-        return;
-      }
+    if (!result.success) {
+      loadError.value = result.error || t('openWith.failedToOpenFile');
+      isOpening.value = false;
+      return;
     }
 
     emit('opened');
