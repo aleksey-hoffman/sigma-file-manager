@@ -6,8 +6,10 @@ use super::utils::{
     expand_environment_strings, get_icon_from_location, get_uwp_app_icon, pwstr_to_string_and_free,
     resolve_indirect_string,
 };
-use crate::open_with::types::{AssociatedProgram, GetAssociatedProgramsResult, OpenWithResult};
-use crate::open_with::utils::{get_program_icon, load_png_as_base64};
+use crate::open_with::types::{AssociatedProgram, GetAssociatedProgramsResult};
+use crate::open_with::utils::{
+    get_program_icon, group_selections_by_parent_directory, load_png_as_base64,
+};
 use crate::utils::path_extension_lowercase;
 use std::collections::HashSet;
 use std::path::Path;
@@ -374,16 +376,13 @@ unsafe fn get_default_program(
     None
 }
 
-pub fn invoke_handler_for_files(handler_name: &str, file_paths: &[String]) -> OpenWithResult {
+pub fn invoke_handler_for_files(handler_name: &str, file_paths: &[String]) -> Vec<String> {
     use super::explorer_command::create_shell_item_array;
     use windows::Win32::System::Com::IDataObject;
     use windows::Win32::UI::Shell::BHID_DataObject;
 
     let Some(first_file_path) = file_paths.first() else {
-        return OpenWithResult {
-            success: false,
-            error: Some("No paths provided".to_string()),
-        };
+        return Vec::new();
     };
 
     let path = Path::new(first_file_path);
@@ -392,51 +391,51 @@ pub fn invoke_handler_for_files(handler_name: &str, file_paths: &[String]) -> Op
     } else {
         match path_extension_lowercase(path) {
             Some(extension) => vec![format!(".{}", extension)],
-            None => {
-                return OpenWithResult {
-                    success: false,
-                    error: Some("File has no extension".to_string()),
-                };
-            }
+            None => return file_paths.to_vec(),
         }
     };
 
-    let handler_name_lowercase = handler_name.to_lowercase();
+    let mut unopened_paths: Vec<String> = Vec::new();
 
     unsafe {
         let coinit_result = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let needs_uninit = coinit_result.is_ok();
 
-        let result = create_shell_item_array(file_paths)
-            .and_then(|item_array| {
-                item_array
-                    .BindToHandler::<_, IDataObject>(None, &BHID_DataObject)
-                    .map_err(|bind_error| format!("Failed to create selection: {}", bind_error))
-            })
-            .and_then(|data_object| {
-                let handler = find_assoc_handler(&association_types, &handler_name_lowercase)
-                    .ok_or_else(|| format!("Handler '{}' not found", handler_name))?;
+        match find_assoc_handler(&association_types, &handler_name.to_lowercase()) {
+            None => {
+                log::warn!("Open With handler '{}' not found", handler_name);
+                unopened_paths.extend_from_slice(file_paths);
+            }
+            Some(handler) => {
+                for folder_paths in group_selections_by_parent_directory(file_paths) {
+                    let invoke_result = create_shell_item_array(&folder_paths)
+                        .and_then(|item_array| {
+                            item_array
+                                .BindToHandler::<_, IDataObject>(None, &BHID_DataObject)
+                                .map_err(|bind_error| {
+                                    format!("Failed to create selection: {}", bind_error)
+                                })
+                        })
+                        .and_then(|data_object| {
+                            handler.Invoke(&data_object).map_err(|invoke_error| {
+                                format!("Failed to invoke handler: {}", invoke_error)
+                            })
+                        });
 
-                handler
-                    .Invoke(&data_object)
-                    .map_err(|invoke_error| format!("Failed to invoke handler: {}", invoke_error))
-            });
+                    if let Err(invoke_error) = invoke_result {
+                        log::warn!("Open With handler '{}': {}", handler_name, invoke_error);
+                        unopened_paths.extend(folder_paths);
+                    }
+                }
+            }
+        }
 
         if needs_uninit {
             CoUninitialize();
         }
-
-        match result {
-            Ok(()) => OpenWithResult {
-                success: true,
-                error: None,
-            },
-            Err(error_message) => OpenWithResult {
-                success: false,
-                error: Some(error_message),
-            },
-        }
     }
+
+    unopened_paths
 }
 
 unsafe fn find_assoc_handler(

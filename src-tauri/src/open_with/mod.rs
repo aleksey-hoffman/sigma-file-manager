@@ -145,13 +145,11 @@ pub fn open_with_program(
     }
 
     #[cfg(target_os = "windows")]
-    {
-        if arguments.is_empty() {
-            let handler_result =
-                windows::invoke_handler_for_files(&program_path, &absolute_file_paths);
-            if handler_result.success {
-                return handler_result;
-            }
+    if arguments.is_empty() {
+        absolute_file_paths =
+            windows::invoke_handler_for_files(&program_path, &absolute_file_paths);
+        if absolute_file_paths.is_empty() {
+            return successful_result();
         }
     }
 
@@ -214,12 +212,7 @@ pub fn open_with_default(file_paths: Vec<String>) -> OpenWithResult {
     }
     #[cfg(target_os = "linux")]
     {
-        for file_path in &file_paths {
-            if let Err(spawn_error) = Command::new("xdg-open").arg(file_path).spawn() {
-                return failed_result(format!("Failed to open file: {}", spawn_error));
-            }
-        }
-        successful_result()
+        linux::open_paths_with_default_apps(&file_paths)
     }
 }
 

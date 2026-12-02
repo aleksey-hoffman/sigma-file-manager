@@ -4,11 +4,11 @@
 
 use super::desktop::{
     desktop_id_to_program, find_desktop_file, get_gio_mime_info, get_mimeapps_entries,
-    get_xdg_default_app, merge_desktop_ids, GioMimeInfo,
+    get_xdg_default_app, merge_desktop_ids, GioMimeInfo, MimeappsEntries,
 };
 use super::mime::get_mime_type;
 use crate::open_with::types::{AssociatedProgram, GetAssociatedProgramsResult, OpenWithResult};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::process::Command;
 
@@ -46,19 +46,9 @@ pub fn get_associated_programs_impl(file_path: &str) -> GetAssociatedProgramsRes
 
     log::info!("Open With Linux: mime type {}", mime_type);
 
-    let gio_info = get_gio_mime_info(&mime_type).unwrap_or(GioMimeInfo {
-        default_app: None,
-        recommended_apps: vec![],
-        registered_apps: vec![],
-    });
-
+    let gio_info = get_gio_mime_info_or_empty(&mime_type);
     let mimeapps_entries = get_mimeapps_entries(&mime_type);
-    let xdg_default_app = get_xdg_default_app(&mime_type);
-
-    let default_desktop_id = gio_info
-        .default_app
-        .or(mimeapps_entries.default_app)
-        .or(xdg_default_app);
+    let default_desktop_id = resolve_default_desktop_id(&mime_type, &gio_info, &mimeapps_entries);
 
     if let Some(default_id) = default_desktop_id.as_ref() {
         log::info!("Open With Linux: default desktop id {}", default_id);
@@ -144,6 +134,100 @@ pub fn get_associated_programs_impl(file_path: &str) -> GetAssociatedProgramsRes
         recommended_programs,
         other_programs,
         default_program,
+        error: None,
+    }
+}
+
+fn get_gio_mime_info_or_empty(mime_type: &str) -> GioMimeInfo {
+    get_gio_mime_info(mime_type).unwrap_or(GioMimeInfo {
+        default_app: None,
+        recommended_apps: vec![],
+        registered_apps: vec![],
+    })
+}
+
+fn resolve_default_desktop_id(
+    mime_type: &str,
+    gio_info: &GioMimeInfo,
+    mimeapps_entries: &MimeappsEntries,
+) -> Option<String> {
+    gio_info
+        .default_app
+        .clone()
+        .or_else(|| mimeapps_entries.default_app.clone())
+        .or_else(|| get_xdg_default_app(mime_type))
+}
+
+fn group_paths_by_default_desktop_id(file_paths: &[String]) -> Vec<(Option<String>, Vec<String>)> {
+    let mut desktop_ids_by_mime_type: HashMap<String, Option<String>> = HashMap::new();
+    let mut groups: Vec<(Option<String>, Vec<String>)> = Vec::new();
+
+    for file_path in file_paths {
+        let desktop_id = get_mime_type(Path::new(file_path))
+            .ok()
+            .and_then(|mime_type| {
+                desktop_ids_by_mime_type
+                    .entry(mime_type.clone())
+                    .or_insert_with(|| {
+                        let gio_info = get_gio_mime_info_or_empty(&mime_type);
+                        let mimeapps_entries = get_mimeapps_entries(&mime_type);
+                        resolve_default_desktop_id(&mime_type, &gio_info, &mimeapps_entries)
+                    })
+                    .clone()
+            });
+
+        match groups
+            .iter_mut()
+            .find(|(group_desktop_id, _)| *group_desktop_id == desktop_id)
+        {
+            Some((_, group_paths)) => group_paths.push(file_path.clone()),
+            None => groups.push((desktop_id, vec![file_path.clone()])),
+        }
+    }
+
+    groups
+}
+
+fn open_path_with_xdg_open(file_path: &str) -> OpenWithResult {
+    match Command::new("xdg-open").arg(file_path).spawn() {
+        Ok(_) => OpenWithResult {
+            success: true,
+            error: None,
+        },
+        Err(spawn_error) => OpenWithResult {
+            success: false,
+            error: Some(format!("Failed to open file: {}", spawn_error)),
+        },
+    }
+}
+
+pub fn open_paths_with_default_apps(file_paths: &[String]) -> OpenWithResult {
+    if let [file_path] = file_paths {
+        return open_path_with_xdg_open(file_path);
+    }
+
+    for (desktop_id, group_paths) in group_paths_by_default_desktop_id(file_paths) {
+        if group_paths.len() > 1 {
+            let launched_together = desktop_id
+                .as_deref()
+                .and_then(|desktop_id| open_with_desktop_id(desktop_id, &group_paths))
+                .is_some_and(|launch_result| launch_result.success);
+
+            if launched_together {
+                continue;
+            }
+        }
+
+        for file_path in &group_paths {
+            let open_result = open_path_with_xdg_open(file_path);
+            if !open_result.success {
+                return open_result;
+            }
+        }
+    }
+
+    OpenWithResult {
+        success: true,
         error: None,
     }
 }

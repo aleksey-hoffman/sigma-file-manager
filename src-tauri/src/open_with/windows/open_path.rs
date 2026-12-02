@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-use super::shell_menu::{create_shell_context_menu_for_paths, invoke_default_context_menu_command};
+use super::shell_menu::open_paths_with_default_command;
 use crate::open_with::types::OpenWithResult;
 use crate::open_with::utils::{
     group_selections_by_parent_directory, parent_directory_for_selection, path_for_selection,
@@ -121,10 +121,7 @@ fn open_folder_paths_default(file_paths: &[String]) -> OpenWithResult {
         let coinit_result = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let needs_uninit = coinit_result.is_ok();
 
-        let invoke_result =
-            create_shell_context_menu_for_paths(file_paths).and_then(|shell_context_menu| {
-                invoke_default_context_menu_command(&shell_context_menu.menu)
-            });
+        let invoke_result = open_paths_with_default_command(file_paths);
 
         if needs_uninit {
             CoUninitialize();
