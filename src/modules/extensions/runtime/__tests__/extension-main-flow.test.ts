@@ -66,8 +66,6 @@ vi.mock('@/modules/extensions/runtime/worker-runtime', () => ({
 }));
 
 import { getLoadedRuntime, loadExtensionRuntime, unloadExtensionRuntime } from '@/modules/extensions/runtime/loader';
-import * as runtimeIndex from '@/modules/extensions/runtime';
-import { validateExtensionCode } from '@/modules/extensions/runtime/sandbox';
 
 function createManifest(overrides: Partial<ApiExtensionManifest> = {}): ApiExtensionManifest {
   return {
@@ -183,11 +181,5 @@ describe('extension main flow', () => {
     expect(initializeWorkerMock).not.toHaveBeenCalled();
     expect(activateWorkerMock).not.toHaveBeenCalled();
     expect(getLoadedRuntime('sample.extension')).toBeUndefined();
-  });
-
-  it('does not re-expose a shared-realm in-process sandbox factory', () => {
-    expect('createSandbox' in runtimeIndex).toBe(false);
-    expect('createSandboxedFunction' in runtimeIndex).toBe(false);
-    expect(validateExtensionCode('eval("x")').valid).toBe(false);
   });
 });

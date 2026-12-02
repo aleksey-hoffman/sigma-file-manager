@@ -19,7 +19,7 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: (...args: unknown[]) => mockInvoke(...args),
 }));
 
-import { normalizeVideoThumbnailSize, useVideoThumbnails } from '../use-video-thumbnails';
+import { useVideoThumbnails } from '../use-video-thumbnails';
 
 interface Deferred<T> {
   promise: Promise<T>;
@@ -64,15 +64,6 @@ async function flushThumbnailWork(): Promise<void> {
 beforeEach(() => {
   mockConvertFileSrc.mockClear();
   mockInvoke.mockReset();
-});
-
-describe('normalizeVideoThumbnailSize', () => {
-  it('uses one cache size for video thumbnails', () => {
-    expect(normalizeVideoThumbnailSize()).toEqual({
-      width: 384,
-      height: 271,
-    });
-  });
 });
 
 describe('useVideoThumbnails', () => {

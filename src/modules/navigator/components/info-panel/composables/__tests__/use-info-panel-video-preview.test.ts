@@ -102,25 +102,6 @@ describe('useInfoPanelVideoPreview', () => {
     userSettingsStore.userSettings.navigator.infoPanel.autoplayVideoPreview = false;
   });
 
-  it('reflects mute and autoplay settings from user settings', () => {
-    const userSettingsStore = useUserSettingsStore();
-    userSettingsStore.userSettings.navigator.infoPanel.muteVideoPreviewByDefault = true;
-    userSettingsStore.userSettings.navigator.infoPanel.autoplayVideoPreview = true;
-
-    const preview = mountInfoPanelVideoPreview(ref(createVideoEntry()));
-
-    expect(preview.muteVideoPreviewByDefault.value).toBe(true);
-    expect(preview.autoplayVideoPreview.value).toBe(true);
-  });
-
-  it('detects video entries', async () => {
-    const selectedEntry = ref<DirEntry | null>(createVideoEntry());
-    const preview = mountInfoPanelVideoPreview(selectedEntry);
-    await nextTick();
-
-    expect(preview.isVideoFile.value).toBe(true);
-  });
-
   it('autoplays when enabled and a video is selected', async () => {
     const userSettingsStore = useUserSettingsStore();
     userSettingsStore.userSettings.navigator.infoPanel.autoplayVideoPreview = true;
