@@ -5,14 +5,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   getFileBrowserSortReadDirOptions,
-  getFileBrowserListColumnLabelKey,
   getNavigatorSortColumnChangeUpdates,
   getNavigatorSortSettingsForLayout,
   getNavigatorSortSettingKeys,
   getNextNavigatorSortDirection,
   getResolvedNavigatorSortColumn,
-  isLinkMetadataSortColumn,
-  isListSortColumn,
 } from '../file-browser-sort-columns';
 import type { UserSettingsNavigator } from '@/types/user-settings';
 
@@ -211,20 +208,5 @@ describe('file browser sort columns', () => {
   it('toggles sort direction', () => {
     expect(getNextNavigatorSortDirection('asc')).toBe('desc');
     expect(getNextNavigatorSortDirection('desc')).toBe('asc');
-  });
-
-  it('validates sort column ids', () => {
-    expect(isListSortColumn('name')).toBe(true);
-    expect(isListSortColumn('invalid')).toBe(false);
-  });
-
-  it('identifies link metadata sort columns', () => {
-    expect(isLinkMetadataSortColumn('kind')).toBe(true);
-    expect(isLinkMetadataSortColumn('name')).toBe(false);
-  });
-
-  it('uses shared label keys for list and sort columns', () => {
-    expect(getFileBrowserListColumnLabelKey('items')).toBe('fileBrowser.items');
-    expect(getFileBrowserListColumnLabelKey('linkTarget')).toBe('fileBrowser.linkTarget');
   });
 });

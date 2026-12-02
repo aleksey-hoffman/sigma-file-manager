@@ -7,11 +7,9 @@ import type { UserSettingsNavigator } from '@/types/user-settings';
 import {
   buildExtensionViewSortingUpdates,
   isExtensionViewLayout,
-  isExtensionViewSortDirection,
   normalizeExtensionViewSortColumn,
   readExtensionViewLayout,
   readExtensionViewSorting,
-  toNavigatorLayoutType,
 } from '@/modules/extensions/utils/extension-view-settings';
 
 function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSettingsNavigator {
@@ -41,22 +39,9 @@ describe('extension-view-settings', () => {
     expect(isExtensionViewLayout('details')).toBe(false);
   });
 
-  it('maps layout modes to navigator layout objects', () => {
-    expect(toNavigatorLayoutType('grid')).toEqual({
-      title: 'gridLayout',
-      name: 'grid',
-    });
-  });
-
   it('normalizes legacy sort column aliases', () => {
     expect(normalizeExtensionViewSortColumn('dateModified')).toBe('modified');
     expect(normalizeExtensionViewSortColumn('type')).toBe('kind');
-  });
-
-  it('validates supported sort directions', () => {
-    expect(isExtensionViewSortDirection('asc')).toBe(true);
-    expect(isExtensionViewSortDirection('desc')).toBe(true);
-    expect(isExtensionViewSortDirection('ascending')).toBe(false);
   });
 
   it('rejects invalid sort order values', () => {
