@@ -4065,6 +4065,13 @@ mod tests {
     #[test]
     fn rename_case_only_refuses_to_replace_a_different_file() {
         let temp = tempdir().unwrap();
+        let volume_is_case_sensitive = crate::dir_reader::path_volume_is_case_sensitive(
+            temp.path().to_string_lossy().into_owned(),
+        )
+        .unwrap();
+        if !volume_is_case_sensitive {
+            return;
+        }
         let source = temp.path().join("file.txt");
         let dest = temp.path().join("File.txt");
         write_file(&source, b"lower");

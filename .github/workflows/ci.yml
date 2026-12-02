@@ -169,6 +169,63 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  tauri-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v1-rust
+          shared-key: ci-macos
+          workspaces: src-tauri
+          cache-on-failure: true
+
+      - name: Cargo test (lib)
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked --lib
+
+  # Run CI by hand on a branch to get a test .dmg before a release depends on it.
+  macos-dmg:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Volta
+        uses: volta-cli/action@v5
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: v1-rust
+          shared-key: ci-macos-dmg
+          workspaces: src-tauri
+          cache-on-failure: true
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build macOS app bundle
+        run: npm run tauri:build -- --target aarch64-apple-darwin --bundles app,dmg
+
+      - name: Upload macOS dmg
+        uses: actions/upload-artifact@v6
+        with:
+          name: macos-aarch64-dmg
+          path: src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 7
+
   tauri-windows:
     runs-on: windows-latest
     steps:
