@@ -26,7 +26,7 @@ Designed, developed, and maintained by [Aleksey Hoffman](https://github.com/alek
 
 - **Smart global search:** Finds files and folders in seconds (searches full `1TB` drive in ~2 seconds). Its typo correction system handles typos, wrong case, wrong word order, missing words, missing symbols, and missing file extension.
 - **Tabs:** Keep multiple directories open and switch between them instantly.
-- **Split view:** Any tab can be splitted into 2 panes which you can navigate indipendently and transfer files between them easily.
+- **Split view:** Any tab can be split into 2 panes which you can navigate independently and transfer files between them easily.
 - **Extensions and marketplace:** Install extensions from the built-in marketplace or local folders. Extensions can add commands, pages, shortcuts, settings, and more.
 - **Default file manager:** On Windows, Sigma can replace File Explorer for most everyday file actions.
 - **LAN file sharing:** Share or stream files and folders over your local network, with browser access, QR codes, and FTP support.
