@@ -2,8 +2,12 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { markRaw } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
+import { toast, ToastStatic } from '@/components/ui/toaster';
+import { i18n } from '@/localization';
 import type { DirEntry } from '@/types/dir-entry';
+import { getPathDisplayValue } from '@/utils/normalize-path';
 import {
   getDisconnectDriveTarget,
   type DisconnectDriveResult,
@@ -21,9 +25,22 @@ export async function disconnectDrive(target: DisconnectDriveTarget): Promise<Di
     return { success: true };
   }
   catch (disconnectError) {
+    const error = disconnectError instanceof Error ? disconnectError.message : String(disconnectError);
+
+    toast.custom(markRaw(ToastStatic), {
+      componentProps: {
+        data: {
+          title: i18n.global.t('mountDialog.disconnectFailed', {
+            name: getPathDisplayValue(target.mountPoint),
+          }),
+          description: error,
+        },
+      },
+    });
+
     return {
       success: false,
-      error: disconnectError instanceof Error ? disconnectError.message : String(disconnectError),
+      error,
     };
   }
 }

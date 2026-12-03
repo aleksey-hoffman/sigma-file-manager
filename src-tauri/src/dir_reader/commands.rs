@@ -73,32 +73,37 @@ pub async fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
 }
 
 #[tauri::command]
-pub fn get_mountable_devices() -> Result<Vec<MountableDevice>, String> {
-    mountable::get_mountable_devices()
+pub async fn get_mountable_devices() -> Result<Vec<MountableDevice>, String> {
+    tauri::async_runtime::spawn_blocking(mountable::get_mountable_devices)
+        .await
+        .map_err(|join_error| format!("Failed to list mountable devices: {join_error}"))?
 }
 
 #[tauri::command]
-pub fn mount_drive(device_path: String) -> Result<String, String> {
-    mount::mount_drive(device_path)
+pub async fn mount_drive(device_path: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || mount::mount_drive(device_path))
+        .await
+        .map_err(|join_error| format!("Failed to mount the device: {join_error}"))?
 }
 
 #[tauri::command]
-pub fn unmount_drive(device_path: String, mount_point: String) -> Result<(), String> {
-    mount::unmount_drive(device_path, mount_point)
-}
-
-#[tauri::command]
-pub fn disconnect_drive(
+pub async fn disconnect_drive(
     device_path: String,
     mount_point: String,
     drive_type: String,
 ) -> Result<(), String> {
-    mount::disconnect_drive(device_path, mount_point, drive_type)
+    tauri::async_runtime::spawn_blocking(move || {
+        mount::disconnect_drive(device_path, mount_point, drive_type)
+    })
+    .await
+    .map_err(|join_error| format!("Failed to disconnect the drive: {join_error}"))?
 }
 
 #[tauri::command]
-pub fn mount_network_share(params: NetworkShareParams) -> Result<String, String> {
-    network_shares::mount_network_share(params)
+pub async fn mount_network_share(params: NetworkShareParams) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || network_shares::mount_network_share(params))
+        .await
+        .map_err(|join_error| format!("Failed to connect: {join_error}"))?
 }
 
 #[tauri::command]

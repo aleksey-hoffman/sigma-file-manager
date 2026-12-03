@@ -31,4 +31,5 @@ export type MountableDevice = {
   device_path: string;
   file_system: string;
   size: number;
+  is_removable: boolean;
 };

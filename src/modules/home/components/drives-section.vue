@@ -26,6 +26,10 @@ const showMountDialog = ref(false);
 const sectionTitle = computed(() => {
   return platformStore.isWindows ? t('drives') : t('locations');
 });
+
+const mountButtonLabel = computed(() => (
+  platformStore.isLinux ? t('mountableDevices') : t('mountDialog.networkTitle')
+));
 </script>
 
 <template>
@@ -40,14 +44,14 @@ const sectionTitle = computed(() => {
             class="drives-section__add-button"
             variant="outline"
             size="xs"
+            :aria-label="mountButtonLabel"
             @click="showMountDialog = true"
           >
             <PlusIcon :size="14" />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>{{ t('mountableDevices') }}</TooltipContent>
+        <TooltipContent>{{ mountButtonLabel }}</TooltipContent>
       </Tooltip>
-      <Tooltip />
     </div>
 
     <div
