@@ -10,7 +10,7 @@ use std::fs;
 #[cfg(target_os = "macos")]
 use std::path::Path;
 
-#[cfg(any(target_os = "macos", windows))]
+#[cfg(any(target_os = "linux", target_os = "macos", windows))]
 use super::types::DriveInfo;
 
 // ---------------------------------------------------------------------------
@@ -73,6 +73,9 @@ pub(super) fn should_skip_linux_mount(file_system: &str, name: &str, mount_point
     if is_virtual_filesystem(file_system) {
         return true;
     }
+    if file_system == "fuse.gvfsd-fuse" {
+        return true;
+    }
     if name.to_lowercase() == "none" {
         return true;
     }
@@ -86,6 +89,110 @@ pub(super) fn should_skip_linux_mount(file_system: &str, name: &str, mount_point
         return false;
     }
     true
+}
+
+#[cfg(target_os = "linux")]
+fn linux_gvfs_root() -> std::path::PathBuf {
+    dirs::runtime_dir()
+        .unwrap_or_else(|| {
+            std::path::PathBuf::from(format!("/run/user/{}", unsafe { libc::getuid() }))
+        })
+        .join("gvfs")
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn is_linux_gvfs_path(path: &str) -> bool {
+    std::path::Path::new(path).starts_with(linux_gvfs_root())
+}
+
+#[cfg(any(target_os = "linux", test))]
+const GVFS_NETWORK_MOUNT_TYPES: [&str; 8] = [
+    "smb-share",
+    "sftp",
+    "ftp",
+    "ftps",
+    "dav",
+    "davs",
+    "nfs",
+    "afp-volume",
+];
+
+#[cfg(any(target_os = "linux", test))]
+pub(super) fn gvfs_network_mount_display_name(mount_name: &str) -> Option<String> {
+    let (mount_type, details) = mount_name.split_once(':')?;
+
+    if !GVFS_NETWORK_MOUNT_TYPES.contains(&mount_type) {
+        return None;
+    }
+
+    let value_of = |key: &str| {
+        details.split(',').find_map(|pair| {
+            pair.split_once('=')
+                .filter(|(pair_key, _)| *pair_key == key)
+                .map(|(_, value)| {
+                    urlencoding::decode(value)
+                        .map(|decoded| decoded.into_owned())
+                        .unwrap_or_else(|_| value.to_string())
+                })
+        })
+    };
+    let server = value_of("server").or_else(|| value_of("host"))?;
+    let share = value_of("share")
+        .or_else(|| value_of("volume"))
+        .or_else(|| {
+            value_of("prefix").and_then(|prefix| {
+                prefix
+                    .rsplit('/')
+                    .find(|segment| !segment.is_empty())
+                    .map(str::to_string)
+            })
+        });
+
+    Some(match share {
+        Some(share) => format!("{} ({})", share, server),
+        None => server,
+    })
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn append_linux_gvfs_network_mounts(
+    drives: &mut Vec<DriveInfo>,
+    seen_paths: &mut std::collections::HashSet<String>,
+) {
+    let Ok(entries) = std::fs::read_dir(linux_gvfs_root()) else {
+        return;
+    };
+
+    for entry in entries.flatten() {
+        let mount_name = entry.file_name().to_string_lossy().to_string();
+        let Some(display_name) = gvfs_network_mount_display_name(&mount_name) else {
+            continue;
+        };
+        let mount_point = entry.path().to_string_lossy().to_string();
+
+        if !seen_paths.insert(mount_point.clone()) {
+            continue;
+        }
+
+        drives.push(DriveInfo {
+            name: display_name,
+            path: mount_point.clone(),
+            mount_point: mount_point.clone(),
+            file_system: mount_name
+                .split_once(':')
+                .map(|(mount_type, _)| mount_type.to_string())
+                .unwrap_or_default(),
+            drive_type: "Network".to_string(),
+            total_space: 0,
+            available_space: 0,
+            used_space: 0,
+            percent_used: 0.0,
+            is_removable: false,
+            is_read_only: false,
+            is_mounted: true,
+            device_path: mount_point,
+        });
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -458,6 +565,35 @@ mod tests {
     #[test]
     fn linux_mount_filter_skips_virtual_root_filesystem() {
         assert!(should_skip_linux_mount("tmpfs", "tmpfs", "/"));
+    }
+
+    #[test]
+    fn linux_mount_filter_skips_the_gvfs_root() {
+        assert!(should_skip_linux_mount(
+            "fuse.gvfsd-fuse",
+            "gvfsd-fuse",
+            "/run/user/1000/gvfs"
+        ));
+    }
+
+    #[test]
+    fn gvfs_network_mounts_get_readable_names() {
+        assert_eq!(
+            gvfs_network_mount_display_name("smb-share:server=192.168.1.5,share=media,user=alex"),
+            Some("media (192.168.1.5)".to_string())
+        );
+        assert_eq!(
+            gvfs_network_mount_display_name("sftp:host=build.lan,user=alex"),
+            Some("build.lan".to_string())
+        );
+        assert_eq!(
+            gvfs_network_mount_display_name("nfs:host=nas,prefix=%2Fexport%2Fbackups"),
+            Some("backups (nas)".to_string())
+        );
+        assert_eq!(
+            gvfs_network_mount_display_name("mtp:host=Google_Pixel_7_ABC123"),
+            None
+        );
     }
 
     #[test]

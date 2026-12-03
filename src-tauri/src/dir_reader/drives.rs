@@ -5,14 +5,16 @@
 use crate::utils::normalize_path;
 use std::collections::HashSet;
 
+#[cfg(target_os = "linux")]
+use super::drives_platform::{
+    append_linux_gvfs_network_mounts, mount_point_last_component, should_skip_linux_mount,
+};
 #[cfg(target_os = "macos")]
 use super::drives_platform::{
     append_macos_network_volumes, mount_point_last_component, should_skip_macos_mount,
 };
 #[cfg(windows)]
 use super::drives_platform::{append_windows_network_drives, append_windows_wsl_drives};
-#[cfg(target_os = "linux")]
-use super::drives_platform::{mount_point_last_component, should_skip_linux_mount};
 use super::types::DriveInfo;
 use sysinfo::Disks;
 
@@ -130,6 +132,9 @@ pub fn get_system_drives() -> Result<Vec<DriveInfo>, String> {
             device_path,
         });
     }
+
+    #[cfg(target_os = "linux")]
+    append_linux_gvfs_network_mounts(&mut drives, &mut seen_paths);
 
     #[cfg(target_os = "macos")]
     append_macos_network_volumes(&mut drives, &mut seen_paths);

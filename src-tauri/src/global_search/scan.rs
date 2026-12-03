@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use tantivy::{doc, Index, IndexReader, IndexWriter, Term};
 use walkdir::WalkDir;
 
-use super::ignore::{builtin_ignored_paths, normalize_case, IgnoredPathMatcher};
+use super::ignore::{builtin_ignored_paths, find_scan_root, normalize_case, IgnoredPathMatcher};
 use super::index::{
     calculate_dir_size, cleanup_orphan_index_dirs, clear_index, create_bulk_index_writer,
     create_fresh_index, index_dir, open_or_create_index, read_meta, remove_dir_force,
@@ -90,6 +90,7 @@ fn maybe_set_current_scan_path(path: String, update_counter: &AtomicU64) {
 
 fn should_scan_walk_entry(
     path: &Path,
+    scan_root: &str,
     ignored_matcher: &IgnoredPathMatcher,
     path_update_counter: &AtomicU64,
 ) -> bool {
@@ -98,7 +99,7 @@ fn should_scan_walk_entry(
 
     maybe_set_current_scan_path(normalized.clone(), path_update_counter);
 
-    if ignored_matcher.is_ignored(&normalized) {
+    if ignored_matcher.is_ignored(scan_root, &normalized) {
         return false;
     }
 
@@ -291,7 +292,12 @@ fn scan_drive(
         .max_depth(scan_depth.max(1))
         .into_iter()
         .filter_entry(|entry| {
-            should_scan_walk_entry(entry.path(), ignored_matcher, path_update_counter)
+            should_scan_walk_entry(
+                entry.path(),
+                &root_string,
+                ignored_matcher,
+                path_update_counter,
+            )
         })
     {
         if cancel_flag.load(Ordering::SeqCst) {
@@ -309,7 +315,7 @@ fn scan_drive(
             None => continue,
         };
 
-        if ignored_matcher.is_ignored(&path_string) {
+        if ignored_matcher.is_ignored(&root_string, &path_string) {
             continue;
         }
 
@@ -694,6 +700,10 @@ fn global_search_index_paths_blocking(
         .collect();
     let ignored_matcher = IgnoredPathMatcher::new(&ignored_paths);
     let path_update_counter = AtomicU64::new(0);
+    let indexed_drive_roots = GLOBAL_SEARCH_STATE
+        .read()
+        .map(|state| state.status.indexed_drive_roots.clone())
+        .unwrap_or_default();
 
     let mut indexed_count: u64 = 0;
     let mut did_mutate_index = false;
@@ -707,8 +717,9 @@ fn global_search_index_paths_blocking(
         }
 
         let normalized_dir = normalize_path(dir_path);
+        let scan_root = find_scan_root(&indexed_drive_roots, &normalized_dir).unwrap_or_default();
 
-        if ignored_matcher.is_ignored(&normalized_dir) {
+        if ignored_matcher.is_ignored(scan_root, &normalized_dir) {
             continue;
         }
 
@@ -724,7 +735,12 @@ fn global_search_index_paths_blocking(
             .max_depth(scan_depth)
             .into_iter()
             .filter_entry(|entry| {
-                should_scan_walk_entry(entry.path(), &ignored_matcher, &path_update_counter)
+                should_scan_walk_entry(
+                    entry.path(),
+                    scan_root,
+                    &ignored_matcher,
+                    &path_update_counter,
+                )
             })
         {
             let entry = match entry_result {
@@ -742,7 +758,7 @@ fn global_search_index_paths_blocking(
                 None => continue,
             };
 
-            if ignored_matcher.is_ignored(&path_string) {
+            if ignored_matcher.is_ignored(scan_root, &path_string) {
                 continue;
             }
 
@@ -933,5 +949,83 @@ mod tests {
             &indexed_drive_roots,
             &[]
         ));
+    }
+
+    #[test]
+    fn drive_inside_a_system_or_cache_folder_is_scanned_without_ignored_folders() {
+        let temp = TempDir::new().unwrap();
+        let drive_root = temp.path().join("drive");
+        std::fs::create_dir_all(drive_root.join("project").join("dev")).unwrap();
+        std::fs::create_dir_all(drive_root.join("project").join("node_modules")).unwrap();
+        std::fs::write(
+            drive_root.join("project").join("dev").join("notes.txt"),
+            "notes",
+        )
+        .unwrap();
+        std::fs::write(
+            drive_root
+                .join("project")
+                .join("node_modules")
+                .join("package.json"),
+            "{}",
+        )
+        .unwrap();
+
+        let index_temp = TempDir::new().unwrap();
+        let (index, fields) = create_fresh_index(&index_dir(index_temp.path())).unwrap();
+        let mut writer = create_bulk_index_writer(&index).unwrap();
+        let ignored_paths: Vec<String> = builtin_ignored_paths()
+            .iter()
+            .map(|path| path.to_string())
+            .collect();
+        let indexed_count = AtomicU64::new(0);
+
+        scan_drive(
+            &normalize_path(&drive_root.to_string_lossy()),
+            10,
+            &IgnoredPathMatcher::new(&ignored_paths),
+            &AtomicU64::new(0),
+            &fields,
+            &writer,
+            &indexed_count,
+            &AtomicBool::new(false),
+        )
+        .unwrap();
+        writer.commit().unwrap();
+
+        let reader = index.reader().unwrap();
+        let searcher = reader.searcher();
+        let indexed_names: Vec<String> = searcher
+            .search(
+                &tantivy::query::AllQuery,
+                &tantivy::collector::DocSetCollector,
+            )
+            .unwrap()
+            .into_iter()
+            .filter_map(|address| {
+                let document: tantivy::TantivyDocument = searcher.doc(address).ok()?;
+                document
+                    .get_first(fields.name)
+                    .and_then(|value| tantivy::schema::Value::as_str(&value))
+                    .map(str::to_string)
+            })
+            .collect();
+
+        assert!(
+            indexed_names.contains(&"notes.txt".to_string()),
+            "{indexed_names:?}"
+        );
+        assert!(
+            indexed_names.contains(&"project".to_string()),
+            "{indexed_names:?}"
+        );
+        assert!(
+            !indexed_names.contains(&"node_modules".to_string()),
+            "{indexed_names:?}"
+        );
+        assert!(
+            !indexed_names.contains(&"package.json".to_string()),
+            "{indexed_names:?}"
+        );
     }
 }

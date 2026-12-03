@@ -132,6 +132,7 @@ windows = { version = "0.58", features = [
     "Win32_System_SystemInformation",
     "Win32_Security",
     "Win32_Security_Authorization",
+    "Win32_NetworkManagement_WNet",
 ] }
 windows-sys = { version = "0.59", features = [
     "Win32_UI_Shell",
