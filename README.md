@@ -8,7 +8,7 @@
   &nbsp;&nbsp;Sigma File Manager
 </h1>
 
-"Sigma File Manager" is a free, open-source, quickly evolving, modern file manager (explorer / finder) app for Windows and Linux.
+"Sigma File Manager" is a free, open-source, quickly evolving, modern file manager (explorer / finder) app for Windows, Linux and macOS.
 
 Designed, developed, and maintained by [Aleksey Hoffman](https://github.com/aleksey-hoffman)
 
@@ -113,7 +113,7 @@ The funding will be used for funding the development of this and my other big pr
 
 #### ⚡ Requirements:
 
-**OS:** 64-bit: Windows, Linux, MacOS is supported but builds are not provided;
+**OS:** 64-bit: Windows, Linux, macOS (Apple Silicon and Intel);
 
 [All releases & changelog](https://github.com/aleksey-hoffman/sigma-file-manager/releases)
 
@@ -202,7 +202,17 @@ The funding will be used for funding the development of this and my other big pr
       </td>
     </tr>
     <tr>
-      <td>If there's no compiled binary for your MacOS, Linux distro, you can build the app from the source code yourself
+      <td>macOS | Installable (experimental)</td>
+      <td>
+        <a target="_blank" href="https://github.com/aleksey-hoffman/sigma-file-manager/releases/latest">
+          Installable (.dmg)
+        </a>
+        <br>
+        <code>*-macos-aarch64.dmg</code> for Apple Silicon, <code>*-macos-x86_64.dmg</code> for Intel. The app is not notarized by Apple, so the first launch is blocked: open it once, then allow it in System Settings > Privacy & Security > Open Anyway. The app does not check for updates on macOS yet
+      </td>
+    </tr>
+    <tr>
+      <td>If there's no compiled binary for your Linux distro, you can build the app from the source code yourself
       </td>
       <td>
         <a target="_blank" href="https://github.com/aleksey-hoffman/sigma-file-manager/blob/main/CONTRIBUTING.md">
