@@ -29,6 +29,7 @@ import {
   type ResolvedMediaSelection,
 } from '@/modules/home/composables/use-background-media';
 import { useBackgroundMediaStore } from '@/stores/runtime/background-media';
+import { useVirtualFilesDrag } from '@/composables/use-virtual-files-drag';
 const props = defineProps<{
   open: boolean;
   selectionState?: MediaSelectionState;
@@ -62,6 +63,7 @@ const {
   customItems,
 } = useBackgroundMedia(backgroundMediaTarget);
 
+const { getVirtualFileCount, claimVirtualFileDrop } = useVirtualFilesDrag();
 const isAddingFiles = ref(false);
 const isContentReady = ref(false);
 const urlInput = ref('');
@@ -158,7 +160,14 @@ onMounted(() => {
           return imageExts.has(ext) || videoExts.has(ext);
         });
 
-        if (filtered.length > 0) {
+        if (filtered.length === 0) {
+          return;
+        }
+
+        if (getVirtualFileCount() > 0) {
+          await claimVirtualFileDrop(paths, () => addFilesFromPaths(filtered));
+        }
+        else {
           await addFilesFromPaths(filtered);
         }
       }

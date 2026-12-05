@@ -503,6 +503,62 @@ describe('clipboard store', () => {
     expect(store.clipboardItems[0].path).toBe('C:/Source/file.txt');
   });
 
+  it('pastes virtual files from apps like Outlook when the clipboard has no paths or image', async () => {
+    invokeMock.mockImplementation((command: string) => {
+      if (command === 'read_system_clipboard_files') {
+        return Promise.resolve({
+          paths: [],
+          operation: 'copy',
+        });
+      }
+
+      if (command === 'read_system_clipboard_image_info') {
+        return Promise.resolve(null);
+      }
+
+      if (command === 'stage_system_clipboard_virtual_files') {
+        return Promise.resolve(['C:/Temp/dropped-files/1/report.pdf']);
+      }
+
+      return Promise.resolve(null);
+    });
+    const store = useClipboardStore();
+
+    await expect(store.readSystemClipboardFilesForPaste()).resolves.toEqual({
+      paths: ['C:/Temp/dropped-files/1/report.pdf'],
+      operation: 'copy',
+      isStaged: true,
+    });
+  });
+
+  it('keeps pasting a clipboard image instead of reading virtual files', async () => {
+    invokeMock.mockImplementation((command: string) => {
+      if (command === 'read_system_clipboard_files') {
+        return Promise.resolve({
+          paths: [],
+          operation: 'copy',
+        });
+      }
+
+      if (command === 'read_system_clipboard_image_info') {
+        return Promise.resolve({
+          width: 10,
+          height: 10,
+          size_bytes: 400,
+        });
+      }
+
+      return Promise.resolve(['C:/Temp/dropped-files/1/image.png']);
+    });
+    const store = useClipboardStore();
+
+    await expect(store.readSystemClipboardFilesForPaste()).resolves.toEqual({
+      paths: [],
+      operation: 'copy',
+    });
+    expect(invokeMock).not.toHaveBeenCalledWith('stage_system_clipboard_virtual_files');
+  });
+
   it('does not log expected transient Windows clipboard access errors', async () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     invokeMock.mockRejectedValue('OpenClipboard failed: Access is denied. (0x80070005)');
@@ -560,7 +616,7 @@ describe('clipboard store', () => {
     expect(invalidateDirSizesMock).toHaveBeenCalledWith(['C:/Source/file.txt']);
   });
 
-  it('dismisses clipboard when the system clipboard no longer has file paths', async () => {
+  it('dismisses clipboard without emptying the system clipboard another app now owns', async () => {
     invokeMock.mockImplementation(async (commandName: string) => {
       if (commandName === 'path_exists') {
         return true;
@@ -591,6 +647,7 @@ describe('clipboard store', () => {
 
     expect(consumed).toBe(true);
     expect(store.hasItems).toBe(false);
+    expect(invokeMock).not.toHaveBeenCalledWith('clear_system_clipboard_files');
   });
 
   it('keeps copy clipboard when external apps leave the source paths and file list intact', async () => {

@@ -467,9 +467,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     currentPath: dataSource.currentPath,
     entriesContainerRef,
     disableBackgroundDrop: isExternalMode,
-    onDrop: (sourcePaths, targetPath, operation) => {
-      selection.handleExternalDrop(sourcePaths, targetPath, operation);
-    },
+    onDrop: (sourcePaths, targetPath, operation) => selection.handleExternalDrop(sourcePaths, targetPath, operation),
     onUrlDrop: (urls, targetPath) => {
       selection.handleExternalUrlDrop(urls, targetPath);
     },
@@ -755,7 +753,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     isExternalDragActive: externalDrop.isExternalDragActive,
     externalDragItemCount: externalDrop.externalDragItemCount,
     externalDragOperationType: externalDrop.externalDragOperationType,
-    isUrlDrop: externalDrop.isUrlDrop,
+    isCopyOnlyDrop: externalDrop.isCopyOnlyDrop,
     isCurrentDirLocked: externalDrop.isCurrentDirLocked,
     isTargetingEntry: externalDrop.isTargetingEntry,
 

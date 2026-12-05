@@ -7,6 +7,7 @@ import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { storeToRefs } from 'pinia';
 import { useDropOverlayStore } from '@/stores/runtime/drop-overlay';
+import { useVirtualFilesDrag } from '@/composables/use-virtual-files-drag';
 import {
   collectPageDropTargets,
   findPageDropTarget,
@@ -18,16 +19,18 @@ export type DropOperationType = 'move' | 'copy';
 
 export function usePageDropZone(options: {
   containerRef: Ref<Element | null>;
-  onDrop: (sourcePaths: string[], targetPath: string, operation: DropOperationType) => void;
+  onDrop: (sourcePaths: string[], targetPath: string, operation: DropOperationType) => unknown;
 }) {
   const dropOverlayStore = useDropOverlayStore();
   const { isBackgroundManagerOpen } = storeToRefs(dropOverlayStore);
+  const { getVirtualFileCount, claimVirtualFileDrop } = useVirtualFilesDrag();
   const isActive = ref(false);
   const itemCount = ref(0);
   const operationType = ref<DropOperationType>('move');
   let dropTargets: PageDropTarget[] = [];
   let currentDropTarget: PageDropTarget | null = null;
   let currentDropTargetKey = '';
+  let currentDragHasVirtualFiles = false;
   let unlistenDrop: (() => void) | null = null;
 
   function toLogicalPosition(physicalX: number, physicalY: number): {
@@ -118,7 +121,10 @@ export function usePageDropZone(options: {
             y: number;
           };
 
-          itemCount.value = paths.length;
+          const virtualFileCount = getVirtualFileCount();
+
+          currentDragHasVirtualFiles = virtualFileCount > 0;
+          itemCount.value = paths.length || virtualFileCount;
 
           if (isPositionWithinContainer(position.x, position.y)) {
             activate();
@@ -161,7 +167,7 @@ export function usePageDropZone(options: {
 
           const wasActive = isActive.value;
           const target = currentDropTarget;
-          const operation = operationType.value;
+          const operation = currentDragHasVirtualFiles ? 'copy' : operationType.value;
 
           resetState();
           itemCount.value = 0;
@@ -170,7 +176,12 @@ export function usePageDropZone(options: {
             return;
           }
 
-          options.onDrop(paths, target.path, operation);
+          if (currentDragHasVirtualFiles) {
+            void claimVirtualFileDrop(paths, () => options.onDrop(paths, target.path, operation));
+          }
+          else {
+            options.onDrop(paths, target.path, operation);
+          }
         }
       })
       .then((unlisten) => {
