@@ -186,6 +186,17 @@ describe('useInfoPanelPreviewGate', () => {
     expect(mountPreviewGate(largeImage).previewBlockReason.value).toBe('tooLarge');
   });
 
+  it('treats RAW photos as images: the image toggle applies, the size limit does not', () => {
+    const infoPanelSettings = useUserSettingsStore().userSettings.navigator.infoPanel;
+    const largeRawPhoto = ref<DirEntry | null>(createFileEntry('IMG_8308.CR3', 300 * MEGABYTE));
+
+    infoPanelSettings.showFullSizeImagePreview = true;
+    expect(mountPreviewGate(largeRawPhoto).previewBlockReason.value).toBeNull();
+
+    infoPanelSettings.autoPreviewFileTypes.image = false;
+    expect(mountPreviewGate(largeRawPhoto).previewBlockReason.value).toBe('disabled');
+  });
+
   it('applies the size limit to SVG images, which always load the original file', () => {
     useUserSettingsStore().userSettings.navigator.infoPanel.showFullSizeImagePreview = false;
     const gate = mountPreviewGate(ref<DirEntry | null>(createFileEntry('diagram.svg', 300 * MEGABYTE)));

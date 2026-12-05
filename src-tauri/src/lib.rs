@@ -28,6 +28,7 @@ mod main_window;
 mod main_window_state;
 mod open_with;
 mod process_runner;
+mod raw_image_preview;
 mod startup_storage_bootstrap;
 mod system_clipboard;
 mod system_icons;
@@ -437,6 +438,7 @@ pub fn run() {
             global_search::global_search_query_paths,
             image_thumbnails::cache_video_thumbnail,
             image_thumbnails::generate_image_thumbnail,
+            image_thumbnails::generate_raw_image_view,
             image_thumbnails::get_cached_video_thumbnail,
             open_with::get_associated_programs,
             open_with::open_with_program,

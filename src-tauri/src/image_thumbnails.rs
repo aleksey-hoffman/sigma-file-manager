@@ -8,14 +8,18 @@ use std::io::{BufReader, BufWriter};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::time::UNIX_EPOCH;
 
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::Engine;
 use image::codecs::gif::GifDecoder;
+use image::codecs::jpeg::JpegEncoder;
 use image::codecs::png::{CompressionType, FilterType as PngFilterType, PngEncoder};
-use image::{imageops::FilterType, ImageDecoder, ImageReader, Limits};
+use image::{imageops::FilterType, DynamicImage, ImageDecoder, ImageReader, Limits};
 use once_cell::sync::Lazy;
 use sha2::{Digest, Sha256};
+
+use crate::raw_image_preview::{decode_raw_image_preview, is_raw_image_path};
 
 const IMAGE_THUMBNAIL_CACHE_DIR: &str = "image-thumbnails";
 const THUMBNAIL_MAX_DIMENSION: u32 = 384;
@@ -31,6 +35,8 @@ const MAX_VIDEO_THUMBNAIL_CACHE_BYTES: usize = 2 * 1024 * 1024;
 const IMAGE_THUMBNAIL_RESIZE_FILTER: FilterType = FilterType::Triangle;
 const IMAGE_THUMBNAIL_PNG_COMPRESSION: CompressionType = CompressionType::Fast;
 const IMAGE_THUMBNAIL_PNG_FILTER: PngFilterType = PngFilterType::Adaptive;
+const RAW_IMAGE_VIEW_MAX_DIMENSION: u32 = 2560;
+const RAW_IMAGE_VIEW_JPEG_QUALITY: u8 = 90;
 
 static IMAGE_THUMBNAIL_CACHE_FILE_LOCK: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
 static IMAGE_THUMBNAIL_CACHE_MAINTENANCE: Lazy<Mutex<ThumbnailCacheMaintenanceState>> =
@@ -102,6 +108,18 @@ fn thumbnail_cache_path(
     cache_dir.join(format!(
         "{}.png",
         thumbnail_cache_key(path, modified_time, size, max_dimension)
+    ))
+}
+
+fn raw_image_view_cache_path(
+    cache_dir: &Path,
+    path: &str,
+    modified_time: u64,
+    size: u64,
+) -> PathBuf {
+    cache_dir.join(format!(
+        "{}.jpg",
+        thumbnail_cache_key(path, modified_time, size, RAW_IMAGE_VIEW_MAX_DIMENSION)
     ))
 }
 
@@ -456,47 +474,131 @@ fn cache_video_thumbnail_file(
     let thumbnail_path =
         video_thumbnail_cache_path(&cache_dir, &path, modified_time, size, width, height);
 
-    {
-        let _cache_file_lock = IMAGE_THUMBNAIL_CACHE_FILE_LOCK
-            .lock()
-            .map_err(|error| format!("Failed to lock thumbnail cache files: {error}"))?;
-
-        if should_enforce_thumbnail_cache_limits()? {
-            enforce_thumbnail_cache_limits(&cache_dir)?;
-        }
-
-        if thumbnail_path.exists() {
-            return Ok(thumbnail_path.to_string_lossy().to_string());
-        }
+    if let Some(cached_path) = find_cached_file(&cache_dir, &thumbnail_path)? {
+        return Ok(cached_path);
     }
 
     let thumbnail = decode_video_thumbnail_data_url(&thumbnail_data_url)?;
-    let temporary_path = temporary_thumbnail_path(&thumbnail_path);
 
-    if let Err(error) = fs::write(&temporary_path, thumbnail) {
+    store_cached_file(&thumbnail_path, |temporary_path| {
+        fs::write(temporary_path, &thumbnail)
+            .map_err(|error| format!("Failed to write video thumbnail: {error}"))
+    })
+}
+
+fn find_cached_file(cache_dir: &Path, cached_path: &Path) -> Result<Option<String>, String> {
+    let _cache_file_lock = IMAGE_THUMBNAIL_CACHE_FILE_LOCK
+        .lock()
+        .map_err(|error| format!("Failed to lock thumbnail cache files: {error}"))?;
+
+    if should_enforce_thumbnail_cache_limits()? {
+        enforce_thumbnail_cache_limits(cache_dir)?;
+    }
+
+    Ok(cached_path
+        .exists()
+        .then(|| cached_path.to_string_lossy().to_string()))
+}
+
+fn store_cached_file(
+    cached_path: &Path,
+    write: impl FnOnce(&Path) -> Result<(), String>,
+) -> Result<String, String> {
+    let temporary_path = temporary_thumbnail_path(cached_path);
+
+    if let Err(error) = write(&temporary_path) {
         let _ = fs::remove_file(&temporary_path);
-        return Err(format!("Failed to write video thumbnail: {error}"));
+        return Err(error);
     }
 
-    {
-        let _cache_file_lock = IMAGE_THUMBNAIL_CACHE_FILE_LOCK
-            .lock()
-            .map_err(|error| format!("Failed to lock thumbnail cache files: {error}"))?;
+    let _cache_file_lock = IMAGE_THUMBNAIL_CACHE_FILE_LOCK
+        .lock()
+        .map_err(|error| format!("Failed to lock thumbnail cache files: {error}"))?;
 
-        if thumbnail_path.exists() {
-            let _ = fs::remove_file(&temporary_path);
-            return Ok(thumbnail_path.to_string_lossy().to_string());
-        }
-
-        if let Err(error) = fs::rename(&temporary_path, &thumbnail_path) {
-            let _ = fs::remove_file(&temporary_path);
-            return Err(format!("Failed to finalize video thumbnail: {error}"));
-        }
-
-        record_generated_thumbnail()?;
+    if cached_path.exists() {
+        let _ = fs::remove_file(&temporary_path);
+        return Ok(cached_path.to_string_lossy().to_string());
     }
 
-    Ok(thumbnail_path.to_string_lossy().to_string())
+    if let Err(error) = fs::rename(&temporary_path, cached_path) {
+        let _ = fs::remove_file(&temporary_path);
+        return Err(format!("Failed to finalize cached thumbnail: {error}"));
+    }
+
+    record_generated_thumbnail()?;
+
+    Ok(cached_path.to_string_lossy().to_string())
+}
+
+fn fit_within(image: DynamicImage, max_dimension: u32) -> DynamicImage {
+    if image.width() <= max_dimension && image.height() <= max_dimension {
+        return image;
+    }
+
+    image.resize(max_dimension, max_dimension, IMAGE_THUMBNAIL_RESIZE_FILTER)
+}
+
+fn decode_oriented_raw_image(
+    source_path: &Path,
+    max_dimension: u32,
+) -> Result<DynamicImage, String> {
+    let preview = decode_raw_image_preview(
+        source_path,
+        max_dimension,
+        &thumbnail_decode_limits(),
+        MAX_THUMBNAIL_SOURCE_PIXELS,
+    )?;
+    let mut image = fit_within(preview.image, max_dimension);
+    image.apply_orientation(preview.orientation);
+
+    Ok(image)
+}
+
+fn write_raw_image_view(image: &DynamicImage, view_path: &Path) -> Result<(), String> {
+    let file = File::create(view_path)
+        .map_err(|error| format!("Failed to create RAW image view: {error}"))?;
+    let encoder = JpegEncoder::new_with_quality(BufWriter::new(file), RAW_IMAGE_VIEW_JPEG_QUALITY);
+
+    DynamicImage::ImageRgb8(image.to_rgb8())
+        .write_with_encoder(encoder)
+        .map_err(|error| format!("Failed to write RAW image view: {error}"))
+}
+
+fn generate_raw_image_view_file(cache_dir: PathBuf, path: String) -> Result<String, String> {
+    let source_path = Path::new(&path);
+
+    if !is_raw_image_path(source_path) {
+        return Err("RAW image view source is not a RAW image".to_string());
+    }
+
+    let source_metadata = fs::metadata(source_path)
+        .map_err(|error| format!("Failed to read RAW image metadata: {error}"))?;
+
+    if !source_metadata.is_file() {
+        return Err("RAW image view source is not a file".to_string());
+    }
+
+    let modified_time = source_metadata
+        .modified()
+        .ok()
+        .and_then(|modified| modified.duration_since(UNIX_EPOCH).ok())
+        .map_or(0, |duration| duration.as_millis() as u64);
+
+    fs::create_dir_all(&cache_dir)
+        .map_err(|error| format!("Failed to create thumbnail cache directory: {error}"))?;
+
+    let view_path =
+        raw_image_view_cache_path(&cache_dir, &path, modified_time, source_metadata.len());
+
+    if let Some(cached_path) = find_cached_file(&cache_dir, &view_path)? {
+        return Ok(cached_path);
+    }
+
+    let image = decode_oriented_raw_image(source_path, RAW_IMAGE_VIEW_MAX_DIMENSION)?;
+
+    store_cached_file(&view_path, |temporary_path| {
+        write_raw_image_view(&image, temporary_path)
+    })
 }
 
 fn generate_image_thumbnail_file(
@@ -531,61 +633,44 @@ fn generate_image_thumbnail_file(
     let thumbnail_path =
         thumbnail_cache_path(&cache_dir, &path, modified_time, size, max_dimension);
 
-    {
-        let _cache_file_lock = IMAGE_THUMBNAIL_CACHE_FILE_LOCK
-            .lock()
-            .map_err(|error| format!("Failed to lock thumbnail cache files: {error}"))?;
-
-        if should_enforce_thumbnail_cache_limits()? {
-            enforce_thumbnail_cache_limits(&cache_dir)?;
-        }
-
-        if thumbnail_path.exists() {
-            return Ok(thumbnail_path.to_string_lossy().to_string());
-        }
+    if let Some(cached_path) = find_cached_file(&cache_dir, &thumbnail_path)? {
+        return Ok(cached_path);
     }
 
-    let (source_width, source_height) = image_dimensions(source_path)?;
-    validate_image_thumbnail_source(source_metadata.len(), source_width, source_height)?;
+    let thumbnail = if is_raw_image_path(source_path) {
+        decode_oriented_raw_image(source_path, max_dimension)?
+    } else {
+        let (source_width, source_height) = image_dimensions(source_path)?;
+        validate_image_thumbnail_source(source_metadata.len(), source_width, source_height)?;
 
-    if should_use_original_image_thumbnail(
-        source_path,
-        source_metadata.len(),
-        source_width,
-        source_height,
-        max_dimension,
-    ) {
-        return Ok(canonical_source_path.to_string_lossy().to_string());
-    }
-
-    let image = decode_image_thumbnail_source(source_path)?;
-    let thumbnail = image.resize(max_dimension, max_dimension, IMAGE_THUMBNAIL_RESIZE_FILTER);
-    let temporary_path = temporary_thumbnail_path(&thumbnail_path);
-
-    if let Err(error) = write_image_thumbnail(&thumbnail, &temporary_path) {
-        let _ = fs::remove_file(&temporary_path);
-        return Err(error);
-    }
-
-    {
-        let _cache_file_lock = IMAGE_THUMBNAIL_CACHE_FILE_LOCK
-            .lock()
-            .map_err(|error| format!("Failed to lock thumbnail cache files: {error}"))?;
-
-        if thumbnail_path.exists() {
-            let _ = fs::remove_file(&temporary_path);
-            return Ok(thumbnail_path.to_string_lossy().to_string());
+        if should_use_original_image_thumbnail(
+            source_path,
+            source_metadata.len(),
+            source_width,
+            source_height,
+            max_dimension,
+        ) {
+            return Ok(canonical_source_path.to_string_lossy().to_string());
         }
 
-        if let Err(error) = fs::rename(&temporary_path, &thumbnail_path) {
-            let _ = fs::remove_file(&temporary_path);
-            return Err(format!("Failed to finalize image thumbnail: {error}"));
-        }
+        fit_within(decode_image_thumbnail_source(source_path)?, max_dimension)
+    };
 
-        record_generated_thumbnail()?;
-    }
+    store_cached_file(&thumbnail_path, |temporary_path| {
+        write_image_thumbnail(&thumbnail, temporary_path)
+    })
+}
 
-    Ok(thumbnail_path.to_string_lossy().to_string())
+#[tauri::command]
+pub async fn generate_raw_image_view(
+    app: tauri::AppHandle,
+    path: String,
+) -> Result<String, String> {
+    let cache_dir = thumbnail_cache_dir(&app)?;
+
+    tauri::async_runtime::spawn_blocking(move || generate_raw_image_view_file(cache_dir, path))
+        .await
+        .map_err(|error| format!("Failed to generate RAW image view: {error}"))?
 }
 
 #[tauri::command]
@@ -653,6 +738,7 @@ pub async fn cache_video_thumbnail(
 
 #[cfg(test)]
 mod tests {
+    use super::generate_raw_image_view_file;
     use super::{
         enforce_thumbnail_cache_limits, generate_image_thumbnail_file,
         normalize_thumbnail_max_dimension, path_is_same_or_descendant, thumbnail_cache_key,
@@ -661,9 +747,54 @@ mod tests {
         MAX_THUMBNAIL_CACHE_SIZE_BYTES, MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES,
         MAX_THUMBNAIL_SOURCE_PIXELS, THUMBNAIL_MAX_DIMENSION,
     };
+    use crate::raw_image_preview::test_files::{dng_with_jpeg_preview, write_source};
     use std::fs;
     use std::fs::File;
     use std::path::Path;
+
+    #[test]
+    fn small_raw_preview_is_oriented_but_not_upscaled() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let source_path = write_source(
+            temp_dir.path(),
+            "photo.dng",
+            &dng_with_jpeg_preview(160, 120, 8),
+        );
+
+        let result = generate_image_thumbnail_file(
+            temp_dir.path().join("cache"),
+            source_path.to_string_lossy().to_string(),
+            100,
+            source_path.metadata().unwrap().len(),
+            THUMBNAIL_MAX_DIMENSION,
+        )
+        .unwrap();
+
+        assert_eq!(image::image_dimensions(&result).unwrap(), (120, 160));
+    }
+
+    #[test]
+    fn raw_image_view_is_an_oriented_jpeg() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let source_path = write_source(
+            temp_dir.path(),
+            "photo.cr2",
+            &dng_with_jpeg_preview(800, 600, 6),
+        );
+
+        let result = generate_raw_image_view_file(
+            temp_dir.path().join("cache"),
+            source_path.to_string_lossy().to_string(),
+        )
+        .unwrap();
+
+        let reader = image::ImageReader::open(&result)
+            .unwrap()
+            .with_guessed_format()
+            .unwrap();
+        assert_eq!(reader.format(), Some(image::ImageFormat::Jpeg));
+        assert_eq!(reader.into_dimensions().unwrap(), (600, 800));
+    }
 
     fn write_test_png(path: &Path, width: u32, height: u32) {
         let image = image::RgbaImage::from_pixel(width, height, image::Rgba([32, 64, 96, 255]));

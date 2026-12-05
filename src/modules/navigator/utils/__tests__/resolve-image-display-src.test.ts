@@ -121,6 +121,21 @@ describe('resolveImageDisplaySrc', () => {
     expect(getThumbnail).toHaveBeenCalledWith(entry, 512);
   });
 
+  it('returns a thumbnail for RAW files even when original preview is preferred', () => {
+    const entry = createImageEntry('CR3');
+    const getThumbnail = vi.fn(() => 'asset://thumb');
+
+    expect(resolveImageDisplaySrc({
+      entry,
+      preferOriginal: true,
+      originalSrc: 'asset://original',
+      maxDimension: 512,
+      getThumbnail,
+    })).toBe('asset://thumb');
+
+    expect(getThumbnail).toHaveBeenCalledWith(entry, 512);
+  });
+
   it('returns undefined for other files when no thumbnail exists', () => {
     const entry = createImageEntry('png');
     const getThumbnail = vi.fn(() => undefined);
