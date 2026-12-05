@@ -70,6 +70,7 @@ import {
   getAddressBarRevealTarget,
   isAddressBarDirectoryShortcutCandidate,
   resolveAddressBarGoUpQuery,
+  resolveAddressBarPathForBrowse,
   resolveAddressBarSuggestions,
   type AddressBarEditorMode,
   type AddressBarSuggestion,
@@ -435,8 +436,8 @@ async function applyEditorQueryWithoutDebouncedWatch(nextQueryExact: string): Pr
   suppressDebouncedSuggestionsOnQueryMutation.value = true;
   query.value = nextQueryExact;
   suppressDebouncedSuggestionsOnQueryMutation.value = false;
-  await refreshSuggestions(nextQueryExact);
   await moveAddressBarInputCaretToEndAfterPaint(nextQueryExact);
+  await refreshSuggestions(nextQueryExact);
 }
 
 function addressBarHistoryStepListsDirectory(step: string): boolean {
@@ -852,6 +853,35 @@ function getActiveEntry(): DirEntry | null {
   return suggestionState.value.exactEntry;
 }
 
+async function resolveTypedQueryEntry(typedQuery: string): Promise<DirEntry | null> {
+  const expandedQuery = expandLeadingTilde(
+    normalizePath(typedQuery).trim(),
+    userPathsStore.userPaths.homeDir,
+  );
+
+  if (!addressBarTrimmedQueryLooksLikeFilesystemPath(expandedQuery)) {
+    return null;
+  }
+
+  return resolveDirEntry(resolveAddressBarPathForBrowse(expandedQuery), PATH_LOOKUP_TIMEOUT_MS);
+}
+
+async function resolveEnterTargetEntry(): Promise<DirEntry | null> {
+  if (selectedIndex.value >= 0) {
+    return getActiveEntry();
+  }
+
+  const typedQuery = query.value;
+  const typedEntry = await resolveTypedQueryEntry(typedQuery);
+
+  if (typedEntry) {
+    return typedEntry;
+  }
+
+  await refreshSuggestions(typedQuery);
+  return getActiveEntry();
+}
+
 function moveSelection(offset: number): void {
   const rowTotal = flatNavigableRowCount.value;
 
@@ -966,23 +996,23 @@ async function openActiveEntry(): Promise<void> {
     return;
   }
 
-  const entry = getActiveEntry();
+  const entry = await resolveEnterTargetEntry();
 
-  if (!entry) {
+  if (!entry || !isOpen.value) {
     return;
   }
 
   await openEntry(entry);
 }
 
-function revealActiveEntry(): void {
+async function revealActiveEntry(): Promise<void> {
   if (isCollapsibleGroupHeaderSelected()) {
     return;
   }
 
-  const entry = getActiveEntry();
+  const entry = await resolveEnterTargetEntry();
 
-  if (!entry) {
+  if (!entry || !isOpen.value) {
     return;
   }
 
@@ -1115,7 +1145,7 @@ async function handleInputKeydown(event: KeyboardEvent): Promise<void> {
     event.stopPropagation();
 
     if (event.ctrlKey || event.metaKey) {
-      revealActiveEntry();
+      await revealActiveEntry();
       return;
     }
 
@@ -1181,7 +1211,7 @@ async function open(modeToOpen: AddressBarEditorMode): Promise<void> {
     directoryPath: null,
   };
 
-  await nextTick();
+  await moveAddressBarInputCaretToEndAfterPaint(initialQuery);
   await refreshSuggestions(query.value);
 
   void hydrateStableDriveListSnapshotFromRust().then(async () => {
@@ -1191,8 +1221,6 @@ async function open(modeToOpen: AddressBarEditorMode): Promise<void> {
 
     await refreshSuggestions(query.value, 'preserve');
   });
-
-  await moveAddressBarInputCaretToEndAfterPaint(initialQuery);
 }
 
 async function moveAddressBarInputCaretToEndAfterPaint(expectedQuery: string): Promise<void> {
