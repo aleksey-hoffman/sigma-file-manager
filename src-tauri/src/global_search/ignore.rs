@@ -100,10 +100,12 @@ impl IgnoredPathMatcher {
     /// Skips one exact folder and everything in it, unlike user patterns, which a leading `/`
     /// makes match a folder name anywhere.
     pub(super) fn excluding_folder(mut self, folder: &Path) -> Self {
-        let folder = dunce::canonicalize(folder).unwrap_or_else(|_| folder.to_path_buf());
-        let normalized_folder = normalize_match_text(&folder.to_string_lossy());
-        self.excluded_folders
-            .push(normalized_folder.trim_end_matches('/').to_string());
+        let canonical_folder = dunce::canonicalize(folder).unwrap_or_else(|_| folder.to_path_buf());
+        for form in [folder, canonical_folder.as_path()] {
+            let normalized_folder = normalize_match_text(&form.to_string_lossy());
+            self.excluded_folders
+                .push(normalized_folder.trim_end_matches('/').to_string());
+        }
         self
     }
 

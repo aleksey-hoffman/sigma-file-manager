@@ -774,16 +774,25 @@ fn sync_folders(folders: &BTreeMap<String, SyncReach>) -> Result<FolderSyncOutco
     let mut written_count = 0;
 
     for (queued_folder, reach) in folders {
-        // Indexed paths keep the casing on disk; a folder named with other casing on a
-        // case-insensitive drive would not match them.
-        let Some(folder) = dunce::canonicalize(queued_folder)
+        // Indexed paths keep the casing on disk, so the resolved path is preferred; it is
+        // only used when it stays under an indexed drive, since resolving can leave the
+        // scanned tree through a link, as /var does on macOS.
+        let Some(canonical_folder) = dunce::canonicalize(queued_folder)
             .ok()
             .filter(|folder| folder.is_dir())
             .and_then(|folder| folder.to_str().map(normalize_path))
         else {
             continue;
         };
-        let Some(scan_root) = find_scan_root(&indexed_drive_roots, &folder) else {
+        let given_folder = normalize_path(queued_folder);
+        let Some((folder, scan_root)) =
+            [canonical_folder, given_folder]
+                .into_iter()
+                .find_map(|folder| {
+                    find_scan_root(&indexed_drive_roots, &folder)
+                        .map(|scan_root| (folder, scan_root))
+                })
+        else {
             continue;
         };
         let folder_depth = depth_below_root(scan_root, &folder);

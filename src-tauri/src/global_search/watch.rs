@@ -47,8 +47,15 @@ fn handle_watch_event(result: notify::Result<notify::Event>, folders: &[PathBuf]
 fn folders_to_watch(folders: &[String], index_base_dir: &Path) -> Vec<PathBuf> {
     let mut watched: Vec<PathBuf> = folders
         .iter()
-        .filter_map(|folder| dunce::canonicalize(folder).ok())
-        .filter(|folder| folder.is_dir() && !index_base_dir.starts_with(folder))
+        .filter(|folder| {
+            dunce::canonicalize(folder).is_ok_and(|canonical_folder| {
+                canonical_folder.is_dir()
+                    && !dunce::canonicalize(index_base_dir)
+                        .unwrap_or_else(|_| index_base_dir.to_path_buf())
+                        .starts_with(&canonical_folder)
+            })
+        })
+        .map(PathBuf::from)
         .collect();
     watched.sort();
     watched.dedup();
@@ -147,6 +154,6 @@ mod tests {
             &index_base_dir,
         );
 
-        assert_eq!(watched, vec![dunce::canonicalize(&documents).unwrap()]);
+        assert_eq!(watched, vec![documents]);
     }
 }
