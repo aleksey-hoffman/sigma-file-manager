@@ -11,6 +11,8 @@ import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
 import type { DirContents } from '@/types/dir-entry';
 import { getParentDirectory } from '@/utils/normalize-path';
+import { RAW_IMAGE_EXTENSIONS } from '@/constants';
+import { isRawImageExtension } from '@/modules/navigator/utils/resolve-image-display-src';
 import {
   emitAuxiliaryWindowEvent,
   findAuxiliaryWindow,
@@ -20,7 +22,7 @@ import {
 
 export type QuickViewFileType = 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'unsupported';
 
-const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'ico', 'tiff', 'tif', 'avif'];
+const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'ico', 'tiff', 'tif', 'avif', ...RAW_IMAGE_EXTENSIONS];
 const VIDEO_EXTENSIONS = ['mp4', 'webm', 'ogg', 'ogv', 'mov', 'avi', 'mkv', 'm4v', 'wmv', 'flv'];
 const AUDIO_EXTENSIONS = ['mp3', 'wav', 'ogg', 'oga', 'flac', 'aac', 'm4a', 'wma', 'opus'];
 const PDF_EXTENSIONS = ['pdf'];
@@ -257,7 +259,7 @@ export const useQuickViewStore = defineStore('quickView', () => {
   async function openPrintViewFromMainWindow(path: string): Promise<boolean> {
     const type = determineFileType(path);
 
-    if (type === 'unsupported' || type === 'audio') {
+    if (type === 'unsupported' || type === 'audio' || isRawImageExtension(getFileExtension(path))) {
       showUnsupportedFileToast(getFileName(path), 'printView');
       return false;
     }
