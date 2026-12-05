@@ -579,6 +579,62 @@ describe('address bar editor dialog', () => {
     wrapper.unmount();
   });
 
+  it('keeps a selection made while the opening directory read is still pending', async () => {
+    let finishPathLookup: (exists: boolean) => void = () => {};
+
+    invokeMock.mockImplementation((command: string) => {
+      if (command === 'path_exists_with_timeout') {
+        return new Promise<boolean>((resolveLookup) => {
+          finishPathLookup = resolveLookup;
+        });
+      }
+
+      return Promise.resolve(true);
+    });
+
+    const wrapper = mountAddressBarEditor();
+    const editor = wrapper.vm as unknown as {
+      open: (editorMode: AddressBarEditorMode) => Promise<void>;
+    };
+    const opening = editor.open('path');
+    await flushPromises();
+    await waitForAnimationFrame();
+
+    const inputElement = wrapper.get('input').element as HTMLInputElement;
+    expect(inputElement.value).toBe('C:/Folder/');
+    expect(inputElement.selectionStart).toBe(inputElement.value.length);
+
+    inputElement.setSelectionRange(0, inputElement.value.length);
+    finishPathLookup(true);
+    await opening;
+    await flushPromises();
+    await waitForAnimationFrame();
+
+    expect(inputElement.selectionStart).toBe(0);
+    expect(inputElement.selectionEnd).toBe(inputElement.value.length);
+    wrapper.unmount();
+  });
+
+  it('opens a pasted path when enter is pressed before suggestions refresh', async () => {
+    mockAddressBarInvoke();
+
+    const wrapper = mountAddressBarEditor();
+    await openEditor(wrapper, 'path');
+    const input = wrapper.get('input');
+    await input.setValue('C:\\Users\\aleks\\Downloads');
+    await input.trigger('keydown', {
+      key: 'Enter',
+    });
+    await flushPromises();
+
+    expect(invokeMock).toHaveBeenCalledWith('get_dir_entry_with_timeout', expect.objectContaining({
+      path: 'C:/Users/aleks/Downloads',
+    }));
+    expect(wrapper.emitted('openDirectory')).toEqual([['C:/Users/aleks/Downloads']]);
+    await waitForSuggestionDebounce();
+    wrapper.unmount();
+  });
+
   it('rewrites ~/de to an absolute directory on tab', async () => {
     mockAddressBarInvoke([directoryEntryForPath('C:/Users/aleks/Desktop')]);
     enableAddressBarHistoryShortcuts();

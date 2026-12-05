@@ -375,7 +375,7 @@ export function getAddressBarRevealTarget(path: string): {
   };
 }
 
-function resolveAddressBarPathForBrowse(normalizedTrimmedQuery: string): string {
+export function resolveAddressBarPathForBrowse(normalizedTrimmedQuery: string): string {
   const trimmedSeparators = canonicalizePath(normalizedTrimmedQuery);
 
   if (isWindowsDriveRootPath(trimmedSeparators)) {
