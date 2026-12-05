@@ -29,6 +29,7 @@ mod main_window_state;
 mod open_with;
 mod process_runner;
 mod raw_image_preview;
+mod startup_reveal;
 mod startup_storage_bootstrap;
 mod system_clipboard;
 mod system_icons;
@@ -336,7 +337,8 @@ pub fn run() {
     }
 
     let mut builder = tauri::Builder::default()
-        .manage(startup_storage_bootstrap::StartupStorageBootstrapState::default());
+        .manage(startup_storage_bootstrap::StartupStorageBootstrapState::default())
+        .manage(startup_reveal::StartupRevealState::default());
     // An isolated e2e instance must not hand its launch over to (or focus) an
     // installed SFM that is already running with the real data.
     if !app_dirs::is_isolated() {
@@ -370,6 +372,7 @@ pub fn run() {
             configure_webview_hide_pdf_more_settings,
             get_launch_context,
             startup_storage_bootstrap::get_startup_storage_bootstrap,
+            startup_reveal::reveal_main_window_with_splash,
             default_file_manager::default_file_manager_available,
             file_dialog::file_dialog_integration_status,
             file_dialog::set_file_dialog_integration,
@@ -435,9 +438,9 @@ pub fn run() {
             global_search::global_search_get_status,
             global_search::global_search_start_scan,
             global_search::global_search_cancel_scan,
-            global_search::global_search_index_paths,
             global_search::global_search_query,
             global_search::global_search_query_paths,
+            global_search::global_search_watch_folders,
             image_thumbnails::cache_video_thumbnail,
             image_thumbnails::generate_image_thumbnail,
             image_thumbnails::generate_raw_image_view,
@@ -731,7 +734,7 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
         main_window_state::restore_main_window_state(&main_window);
 
         if !should_hide_main_window_on_startup {
-            let _ = main_window.show();
+            startup_reveal::reveal_when_page_painted(app.handle());
         }
     }
 

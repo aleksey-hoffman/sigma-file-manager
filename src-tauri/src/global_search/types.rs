@@ -105,10 +105,3 @@ pub struct GlobalSearchStatus {
     pub scanned_drives_count: u32,
     pub total_drives_count: u32,
 }
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct IndexPathsSettings {
-    pub paths: Vec<String>,
-    pub scan_depth: usize,
-    pub ignored_paths: Vec<String>,
-}

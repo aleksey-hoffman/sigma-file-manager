@@ -536,6 +536,8 @@
       "parallelScanningDescription": "Scan multiple drives simultaneously. Faster but uses more CPU and disk resources.",
       "autoReindexWhenIdle": "Auto reindex when idle",
       "autoReindexWhenIdleDescription": "Automatically reindex drives when the app is idle and the index is older than the specified period.",
+      "watchUserFolders": "Watch user folders",
+      "watchUserFoldersDescription": "Update the index when other apps change files in your user folders or in folders open in the app.",
       "resultLimit": "Result limit",
       "resultLimitDescription": "Maximum number of best-matching results to display.",
       "searchData": "Search indexing",

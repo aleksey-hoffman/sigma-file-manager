@@ -4,7 +4,6 @@
 
 use super::types::{
     GlobalSearchQueryOptions, GlobalSearchResultEntry, GlobalSearchSettings, GlobalSearchStatus,
-    IndexPathsSettings,
 };
 
 #[tauri::command]
@@ -33,11 +32,10 @@ pub async fn global_search_start_scan(
 }
 
 #[tauri::command]
-pub async fn global_search_index_paths(
-    app: tauri::AppHandle,
-    settings: IndexPathsSettings,
-) -> Result<u64, String> {
-    super::scan::global_search_index_paths(app, settings).await
+pub async fn global_search_watch_folders(folders: Vec<String>) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || super::watch::global_search_watch_folders(folders))
+        .await
+        .map_err(|join_error| format!("Search folder watch task failed: {join_error}"))?
 }
 
 #[tauri::command]

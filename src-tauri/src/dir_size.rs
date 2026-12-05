@@ -250,7 +250,7 @@ fn spawn_dir_size_thread(thread: rayon::ThreadBuilder) -> std::io::Result<()> {
 }
 
 #[cfg(target_os = "linux")]
-fn lower_current_thread_priority() {
+pub(crate) fn lower_current_thread_priority() {
     unsafe {
         let thread_id = libc::gettid();
         if thread_id > 0 {
@@ -264,21 +264,21 @@ fn lower_current_thread_priority() {
 }
 
 #[cfg(target_os = "macos")]
-fn lower_current_thread_priority() {
+pub(crate) fn lower_current_thread_priority() {
     unsafe {
         let _ = libc::pthread_set_qos_class_self_np(libc::qos_class_t::QOS_CLASS_UTILITY, 0);
     }
 }
 
 #[cfg(windows)]
-fn lower_current_thread_priority() {
+pub(crate) fn lower_current_thread_priority() {
     unsafe {
         let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
     }
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
-fn lower_current_thread_priority() {}
+pub(crate) fn lower_current_thread_priority() {}
 
 fn assert_not_on_listing_pool() {
     #[cfg(test)]

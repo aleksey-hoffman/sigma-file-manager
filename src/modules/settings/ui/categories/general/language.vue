@@ -19,7 +19,6 @@ const selectedLanguage = computed({
   get: () => languages.find(lang => lang.locale === locale.value) ?? null,
   set: (language) => {
     if (!language) return;
-    locale.value = language.locale;
     userSettingsStore.setLanguage(language);
   },
 });

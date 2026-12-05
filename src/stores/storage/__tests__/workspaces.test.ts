@@ -598,6 +598,43 @@ describe('workspaces storage duplicate tabs', () => {
     });
   });
 
+  it('does not write the loaded workspaces back until they change', async () => {
+    invokeMock.mockResolvedValue(null);
+    vi.useFakeTimers();
+    const workspacesStore = useWorkspacesStore();
+
+    const initialization = workspacesStore.init({
+      path: 'mock/user-workspaces.json',
+      status: 'ready',
+      data: {
+        __schemaVersion: 1,
+        currentTabGroupIndex: 0,
+        workspaces: [
+          createWorkspace([
+            [createTab('loaded-tab', 'C:/Users/aleks/Projects')],
+          ]),
+        ],
+      },
+      schemaVersion: 1,
+      error: null,
+      recovery: null,
+    }, { loadInitialTabGroup: false });
+
+    try {
+      await vi.advanceTimersByTimeAsync(100);
+      await initialization;
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(lazyStoreSaveMock).not.toHaveBeenCalled();
+
+      workspacesStore.workspaces[0]!.tabGroups[0]![0]!.name = 'Renamed';
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(lazyStoreSaveMock).toHaveBeenCalledTimes(1);
+    }
+    finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('uses an extended read timeout for likely-slow paths such as WSL mounts', async () => {
     invokeMock.mockImplementation((command: string) => {
       if (command === 'read_dir_with_timeout') {

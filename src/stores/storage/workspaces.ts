@@ -910,7 +910,6 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     try {
       if (!workspacesStorage.value) {
         workspacesStorage.value = new LazyStore(userPathsStore.customPaths.appUserDataWorkspacesPath);
-        await workspacesStorage.value.save();
       }
     }
     catch (error) {
@@ -950,13 +949,26 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     ),
   })));
 
+  let savedWorkspacesSnapshot = '';
+
+  function getWorkspacesSnapshot() {
+    return JSON.stringify([persistedWorkspaces.value, currentWorkspace.value?.currentTabGroupIndex ?? 0]);
+  }
+
   async function saveWorkspaces() {
     try {
       if (workspacesStorage.value && isInitialized.value) {
+        const snapshot = getWorkspacesSnapshot();
+
+        if (snapshot === savedWorkspacesSnapshot) {
+          return;
+        }
+
         await workspacesStorage.value.set(WORKSPACES_SCHEMA_VERSION_KEY, WORKSPACES_SCHEMA_VERSION);
         await workspacesStorage.value.set('workspaces', persistedWorkspaces.value);
         await workspacesStorage.value.set('currentTabGroupIndex', currentWorkspace.value?.currentTabGroupIndex ?? 0);
         await workspacesStorage.value.save();
+        savedWorkspacesSnapshot = snapshot;
       }
     }
     catch (error) {
@@ -990,6 +1002,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
       setCurrentTabGroupIndex(storedCurrentTabGroupIndex);
     }
 
+    savedWorkspacesSnapshot = getWorkspacesSnapshot();
     return true;
   }
 

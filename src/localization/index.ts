@@ -3,12 +3,27 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { createI18n } from 'vue-i18n';
-import { messages } from './data';
+import { englishMessages, loadLocaleMessages } from './data';
 import { pluralRules } from './plural-rules';
 
 export const i18n = createI18n({
   locale: 'en',
   legacy: false,
-  messages,
+  messages: { en: englishMessages },
   pluralRules,
 });
+
+const localesWithAppMessages = new Set<string>(['en']);
+
+export async function activateLocale(locale: string): Promise<void> {
+  if (!localesWithAppMessages.has(locale)) {
+    const localeMessages = await loadLocaleMessages(locale);
+
+    if (localeMessages && !localesWithAppMessages.has(locale)) {
+      i18n.global.mergeLocaleMessage(locale, localeMessages);
+      localesWithAppMessages.add(locale);
+    }
+  }
+
+  i18n.global.locale.value = locale as typeof i18n.global.locale.value;
+}

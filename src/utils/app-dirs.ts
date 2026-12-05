@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { invoke } from '@tauri-apps/api/core';
+import { invokeWithStartupPrefetch } from '@/utils/startup-prefetch';
 
 /**
  * The app's own folders, resolved by the backend (src-tauri/src/app_dirs.rs).
@@ -24,7 +24,7 @@ let appDirsPromise: Promise<AppDirs> | null = null;
 
 export function getAppDirs(): Promise<AppDirs> {
   if (!appDirsPromise) {
-    appDirsPromise = invoke<AppDirs>('get_app_dirs').catch((error: unknown) => {
+    appDirsPromise = invokeWithStartupPrefetch<AppDirs>('get_app_dirs').catch((error: unknown) => {
       appDirsPromise = null;
       throw error;
     });

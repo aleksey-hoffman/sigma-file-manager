@@ -536,6 +536,8 @@
       "parallelScanningDescription": "کئی ڈرائیوز ایک ساتھ اسکین کریں۔ تیز مگر زیادہ CPU اور ڈسک۔",
       "autoReindexWhenIdle": "غیر فعال ہونے پر دوبارہ انڈیکس",
       "autoReindexWhenIdleDescription": "ایپ غیر فعال اور انڈیکس پرانا ہونے پر ڈرائیو دوبارہ انڈیکس کریں۔",
+      "watchUserFolders": "صارف فولڈرز کی نگرانی کریں",
+      "watchUserFoldersDescription": "جب دوسری ایپس آپ کے صارف فولڈرز یا ایپ میں کھلے فولڈرز میں فائلیں تبدیل کریں تو انڈیکس اپ ڈیٹ کریں۔",
       "resultLimit": "نتائج کی حد",
       "resultLimitDescription": "دکھانے کے لیے بہترین میل کی زیادہ سے زیادہ تعداد۔",
       "searchData": "تلاش انڈیکسنگ",

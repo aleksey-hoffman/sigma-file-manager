@@ -25,7 +25,7 @@ const { userSettingsMock, userSettingsSetMock } = vi.hoisted(() => ({
 vi.mock('@/stores/storage/user-settings', () => ({
   useUserSettingsStore: () => ({
     userSettings: userSettingsMock,
-    set: userSettingsSetMock,
+    setWithDelayedSave: userSettingsSetMock,
   }),
 }));
 

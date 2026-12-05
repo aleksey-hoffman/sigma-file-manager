@@ -507,6 +507,8 @@
       "parallelScanningDescription": "Birden fazla sürücüyü aynı anda tarayın. Daha hızlı ancak daha fazla CPU ve disk kaynağı kullanır.",
       "autoReindexWhenIdle": "Boştayken otomatik yeniden dizinle",
       "autoReindexWhenIdleDescription": "Uygulama boştayken ve dizin belirtilen süreden eski olduğunda sürücüleri otomatik olarak yeniden dizinler.",
+      "watchUserFolders": "Kullanıcı klasörlerini izle",
+      "watchUserFoldersDescription": "Diğer uygulamalar kullanıcı klasörlerinizdeki veya uygulamada açık klasörlerdeki dosyaları değiştirdiğinde dizini güncelle.",
       "resultLimit": "Sonuç limiti",
       "resultLimitDescription": "Görüntülenecek en iyi eşleşen sonuç sayısı.",
       "searchData": "Arama indeksleme",

@@ -203,6 +203,8 @@ fn run_watcher_loop(
                     continue;
                 }
 
+                crate::global_search::queue_viewed_folder_sync(&volume_monitor.path);
+
                 let now = Instant::now();
                 let should_emit = last_emit_time
                     .is_none_or(|last_time| now.duration_since(last_time) >= debounce_duration);
