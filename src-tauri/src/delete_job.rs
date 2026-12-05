@@ -275,6 +275,10 @@ pub async fn start_delete_job(
 
         let _ = emit_progress.await;
 
+        if let Ok(outcome) = &work_result {
+            crate::global_search::queue_parent_folder_sync(&outcome.deleted_paths);
+        }
+
         let finished = match work_result {
             Ok(outcome) => {
                 if outcome.cancelled {

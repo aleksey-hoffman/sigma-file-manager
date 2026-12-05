@@ -69,8 +69,7 @@ export const useExtensionsStorageStore = defineStore('extensionsStorage', () => 
     try {
       const resolvedBootstrapFile = bootstrapFile ?? await getStartupStorageFile('extensions');
       const storagePath = userPathsStore.customPaths.appUserDataExtensionsPath;
-      storage.value = await new LazyStore(storagePath);
-      await storage.value.save();
+      storage.value = new LazyStore(storagePath);
 
       const loadedFromBootstrap = loadStorageDataFromBootstrap(resolvedBootstrapFile);
 

@@ -4,6 +4,7 @@
 
 use super::types::{GlobalSearchScanPhase, GlobalSearchStatus};
 use once_cell::sync::Lazy;
+use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, RwLock};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -13,6 +14,7 @@ use tantivy::{Index, IndexReader};
 #[derive(Debug, Clone, Copy)]
 pub(super) struct GlobalSearchIndexFields {
     pub(super) path: Field,
+    pub(super) parent: Field,
     pub(super) name: Field,
     pub(super) name_lower: Field,
     pub(super) is_file: Field,
@@ -27,6 +29,16 @@ pub(super) struct GlobalSearchState {
     pub(super) reader: Option<IndexReader>,
     pub(super) fields: Option<GlobalSearchIndexFields>,
     pub(super) cancel_flag: Arc<AtomicBool>,
+    pub(super) indexed_scan_settings: Option<IndexedScanSettings>,
+    pub(super) base_dir: Option<PathBuf>,
+}
+
+/// What the last completed scan covered, so folders changed by file operations can be
+/// indexed the same way between scans.
+#[derive(Debug, Clone)]
+pub(super) struct IndexedScanSettings {
+    pub(super) scan_depth: usize,
+    pub(super) ignored_paths: Vec<String>,
 }
 
 pub(super) static GLOBAL_SEARCH_STATE: Lazy<Arc<RwLock<GlobalSearchState>>> = Lazy::new(|| {
@@ -60,6 +72,8 @@ pub(super) static GLOBAL_SEARCH_STATE: Lazy<Arc<RwLock<GlobalSearchState>>> = La
         reader: None,
         fields: None,
         cancel_flag: Arc::new(AtomicBool::new(false)),
+        indexed_scan_settings: None,
+        base_dir: None,
     }))
 });
 

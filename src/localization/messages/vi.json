@@ -507,6 +507,8 @@
       "parallelScanningDescription": "Quét nhiều ổ đĩa đồng thời. Nhanh hơn nhưng sử dụng nhiều CPU và tài nguyên đĩa hơn.",
       "autoReindexWhenIdle": "Tự động lập chỉ mục lại khi nhàn rỗi",
       "autoReindexWhenIdleDescription": "Tự động lập chỉ mục lại các ổ đĩa khi ứng dụng nhàn rỗi và chỉ mục cũ hơn khoảng thời gian được chỉ định.",
+      "watchUserFolders": "Theo dõi thư mục người dùng",
+      "watchUserFoldersDescription": "Cập nhật chỉ mục khi ứng dụng khác thay đổi tệp trong thư mục người dùng hoặc thư mục đang mở trong ứng dụng.",
       "resultLimit": "Giới hạn kết quả",
       "resultLimitDescription": "Số lượng kết quả khớp tốt nhất tối đa để hiển thị.",
       "searchData": "Lập chỉ mục tìm kiếm",

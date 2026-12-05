@@ -536,6 +536,8 @@
       "parallelScanningDescription": "Skeniranje več pogonov hkrati. Hitreje, a porabi več CPU in diska.",
       "autoReindexWhenIdle": "Samodejno reindeksiraj v mirovanju",
       "autoReindexWhenIdleDescription": "Samodejno reindeksiraj pogone, ko je aplikacija neaktivna in je indeks starejši od določenega obdobja.",
+      "watchUserFolders": "Spremljaj uporabniške mape",
+      "watchUserFoldersDescription": "Posodobi indeks, ko druge aplikacije spremenijo datoteke v vaših uporabniških mapah ali v mapah, odprtih v aplikaciji.",
       "resultLimit": "Omejitev rezultatov",
       "resultLimitDescription": "Največje število najbolj ustreznih rezultatov za prikaz.",
       "searchData": "Indeksiranje iskanja",

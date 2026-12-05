@@ -250,6 +250,7 @@ export type UserSettingsGlobalSearch = {
   scanDepth: number;
   autoScanPeriodMinutes: number;
   autoReindexWhenIdle: boolean;
+  watchUserFolders: boolean;
   ignoredPaths: string[];
   selectedDriveRoots: string[];
   parallelScan: boolean;

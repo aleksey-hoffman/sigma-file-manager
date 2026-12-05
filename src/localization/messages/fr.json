@@ -507,6 +507,8 @@
       "parallelScanningDescription": "Analyser plusieurs lecteurs simultanément. Plus rapide mais utilise plus de CPU et de ressources disque.",
       "autoReindexWhenIdle": "Réindexation automatique en veille",
       "autoReindexWhenIdleDescription": "Réindexer automatiquement les lecteurs lorsque l'application est inactive et que l'index est plus ancien que la période spécifiée.",
+      "watchUserFolders": "Surveiller les dossiers utilisateur",
+      "watchUserFoldersDescription": "Mettre à jour l'index lorsque d'autres applications modifient des fichiers dans vos dossiers utilisateur ou dans les dossiers ouverts dans l'application.",
       "resultLimit": "Limite de résultats",
       "resultLimitDescription": "Nombre maximum de résultats les mieux correspondants à afficher.",
       "searchData": "Indexation de recherche",

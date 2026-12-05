@@ -2,7 +2,8 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { loadAllLocaleMessages } from '@/localization/data';
 import {
   filterItemsForSettingsSearch,
   filterSettingsSections,
@@ -12,6 +13,10 @@ import {
 } from '@/modules/settings/utils/settings-search';
 
 describe('settings search', () => {
+  beforeAll(async () => {
+    await loadAllLocaleMessages();
+  });
+
   it('matches setting titles in any locale', () => {
     expect(matchesAnyLocale('shortcuts.setSelectedItemsForCopying', 'copy')).toBe(true);
     expect(matchesAnyLocale('shortcuts.setSelectedItemsForCopying', 'копирован')).toBe(true);

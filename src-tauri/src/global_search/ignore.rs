@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use globset::{Glob, GlobBuilder, GlobSet, GlobSetBuilder};
+use std::path::Path;
 
 pub(super) fn normalize_case(value: &str) -> String {
     value.trim().to_lowercase()
@@ -47,6 +48,7 @@ const SYSTEM_ROOT_PATHS: [&str; 8] = [
 ];
 
 pub(super) struct IgnoredPathMatcher {
+    excluded_folders: Vec<String>,
     system_root_patterns: Vec<String>,
     folder_patterns: Vec<String>,
     prefix_patterns: Vec<String>,
@@ -87,6 +89,7 @@ impl IgnoredPathMatcher {
         };
 
         Self {
+            excluded_folders: Vec::new(),
             system_root_patterns,
             folder_patterns,
             prefix_patterns,
@@ -94,9 +97,29 @@ impl IgnoredPathMatcher {
         }
     }
 
+    /// Skips one exact folder and everything in it, unlike user patterns, which a leading `/`
+    /// makes match a folder name anywhere.
+    pub(super) fn excluding_folder(mut self, folder: &Path) -> Self {
+        let canonical_folder = dunce::canonicalize(folder).unwrap_or_else(|_| folder.to_path_buf());
+        for form in [folder, canonical_folder.as_path()] {
+            let normalized_folder = normalize_match_text(&form.to_string_lossy());
+            self.excluded_folders
+                .push(normalized_folder.trim_end_matches('/').to_string());
+        }
+        self
+    }
+
     pub(super) fn is_ignored(&self, scan_root: &str, path: &str) -> bool {
         let normalized_path = normalize_match_text(path.trim_end_matches('/'));
         let normalized_root = normalize_match_text(scan_root.trim_end_matches('/'));
+
+        if self
+            .excluded_folders
+            .iter()
+            .any(|folder| is_within(&normalized_path, folder))
+        {
+            return true;
+        }
 
         if self
             .glob_set
@@ -242,6 +265,23 @@ mod tests {
 
         assert!(matcher.is_ignored("C:/", "C:/Users/Alex/Downloads/file.zip"));
         assert!(!matcher.is_ignored("C:/", "C:/Users/Alex/Documents/file.zip"));
+    }
+
+    #[test]
+    fn excluded_folder_is_skipped_only_at_its_own_path() {
+        let temp = tempfile::TempDir::new().unwrap();
+        let search_data = temp.path().join("app").join("global-search");
+        std::fs::create_dir_all(&search_data).unwrap();
+        let search_data_text = crate::utils::normalize_path(
+            &dunce::canonicalize(&search_data).unwrap().to_string_lossy(),
+        );
+        let other_folder = search_data_text.replace("/app/", "/other/");
+        let matcher = IgnoredPathMatcher::new(&[]).excluding_folder(&search_data);
+
+        assert!(matcher.is_ignored("/", &search_data_text));
+        assert!(matcher.is_ignored("/", &format!("{search_data_text}/index/meta.json")));
+        assert!(!matcher.is_ignored("/", &format!("{search_data_text}-old")));
+        assert!(!matcher.is_ignored("/", &other_folder));
     }
 
     #[test]

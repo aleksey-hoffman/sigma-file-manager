@@ -1618,6 +1618,41 @@ pub(crate) fn copy_items_impl(
     )
 }
 
+/// The folders a copy or move changes, kept before the operation takes its arguments.
+pub(crate) struct TransferredPaths {
+    destination_path: String,
+    source_paths: Vec<String>,
+    is_move: bool,
+}
+
+impl TransferredPaths {
+    pub(crate) fn new(source_paths: &[String], destination_path: &str, is_move: bool) -> Self {
+        Self {
+            destination_path: destination_path.to_string(),
+            source_paths: source_paths.to_vec(),
+            is_move,
+        }
+    }
+
+    /// An item copied onto an existing folder merges into it at any depth, so its whole
+    /// destination tree is resynced.
+    pub(crate) fn queue_search_index_update(&self) {
+        let destination = Path::new(&self.destination_path);
+        crate::global_search::queue_folder_sync([destination]);
+        crate::global_search::queue_subtree_sync(self.source_paths.iter().filter_map(
+            |source_path| {
+                Path::new(source_path)
+                    .file_name()
+                    .map(|name| destination.join(name))
+            },
+        ));
+
+        if self.is_move {
+            crate::global_search::queue_parent_folder_sync(&self.source_paths);
+        }
+    }
+}
+
 #[tauri::command]
 pub fn copy_items(
     source_paths: Vec<String>,
@@ -1626,7 +1661,8 @@ pub fn copy_items(
     per_path_resolutions: Option<Vec<PathResolution>>,
 ) -> FileOperationResult {
     let mut progress_none: Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)> = None;
-    copy_items_impl(
+    let search_index_update = TransferredPaths::new(&source_paths, &destination_path, false);
+    let result = copy_items_impl(
         source_paths,
         destination_path,
         conflict_resolution,
@@ -1634,7 +1670,9 @@ pub fn copy_items(
         None,
         &mut progress_none,
     )
-    .0
+    .0;
+    search_index_update.queue_search_index_update();
+    result
 }
 
 pub(crate) fn move_items_impl(
@@ -2008,7 +2046,8 @@ pub fn move_items(
     per_path_resolutions: Option<Vec<PathResolution>>,
 ) -> FileOperationResult {
     let mut progress_none: Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)> = None;
-    move_items_impl(
+    let search_index_update = TransferredPaths::new(&source_paths, &destination_path, true);
+    let result = move_items_impl(
         source_paths,
         destination_path,
         conflict_resolution,
@@ -2016,7 +2055,9 @@ pub fn move_items(
         None,
         &mut progress_none,
     )
-    .0
+    .0;
+    search_index_update.queue_search_index_update();
+    result
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2704,6 +2745,14 @@ fn validate_item_name(name: &str) -> Result<(), String> {
 
 #[tauri::command]
 pub fn rename_item(source_path: String, new_name: String) -> FileOperationResult {
+    let result = rename_item_on_disk(source_path.clone(), new_name);
+    if result.success {
+        crate::global_search::queue_parent_folder_sync([&source_path]);
+    }
+    result
+}
+
+fn rename_item_on_disk(source_path: String, new_name: String) -> FileOperationResult {
     let source = Path::new(&source_path);
 
     if let Err(error) = validate_item_name(&new_name) {
@@ -2753,6 +2802,12 @@ pub fn rename_item(source_path: String, new_name: String) -> FileOperationResult
 
 #[tauri::command]
 pub fn delete_items(paths: Vec<String>, use_trash: bool) -> FileOperationResult {
+    let result = delete_items_on_disk(paths.clone(), use_trash);
+    crate::global_search::queue_parent_folder_sync(&paths);
+    result
+}
+
+fn delete_items_on_disk(paths: Vec<String>, use_trash: bool) -> FileOperationResult {
     let paths = minimize_delete_paths(paths);
     if paths.is_empty() {
         return FileOperationResult {
@@ -2838,6 +2893,18 @@ pub fn ensure_directory(directory_path: String) -> FileOperationResult {
 
 #[tauri::command]
 pub fn create_item(
+    directory_path: String,
+    name: String,
+    is_directory: bool,
+) -> FileOperationResult {
+    let result = create_item_on_disk(directory_path.clone(), name, is_directory);
+    if result.success {
+        crate::global_search::queue_folder_sync([&directory_path]);
+    }
+    result
+}
+
+fn create_item_on_disk(
     directory_path: String,
     name: String,
     is_directory: bool,

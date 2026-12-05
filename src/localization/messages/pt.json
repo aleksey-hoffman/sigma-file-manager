@@ -507,6 +507,8 @@
       "parallelScanningDescription": "Verificar várias unidades simultaneamente. Mais rápido mas usa mais CPU e recursos de disco.",
       "autoReindexWhenIdle": "Reindexar automaticamente em inatividade",
       "autoReindexWhenIdleDescription": "Reindexar automaticamente as unidades quando o aplicativo está inativo e o índice é mais antigo que o período especificado.",
+      "watchUserFolders": "Monitorar pastas do usuário",
+      "watchUserFoldersDescription": "Atualizar o índice quando outros aplicativos alteram arquivos nas suas pastas de usuário ou em pastas abertas no app.",
       "resultLimit": "Limite de resultados",
       "resultLimitDescription": "Número máximo de resultados com melhor correspondência a exibir.",
       "searchData": "Indexação de pesquisa",

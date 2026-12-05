@@ -9,15 +9,21 @@ import { createPinia, setActivePinia } from 'pinia';
 import { useExtensionsStorageStore } from '@/stores/storage/extensions';
 
 const {
+  lazyStoreCreatedMock,
   lazyStoreGetMock,
   lazyStoreSaveMock,
 } = vi.hoisted(() => ({
+  lazyStoreCreatedMock: vi.fn(),
   lazyStoreGetMock: vi.fn(),
   lazyStoreSaveMock: vi.fn(),
 }));
 
 vi.mock('@tauri-apps/plugin-store', () => ({
   LazyStore: class {
+    constructor(path: string) {
+      lazyStoreCreatedMock(path);
+    }
+
     async save(): Promise<void> {
       await lazyStoreSaveMock();
     }
@@ -40,6 +46,7 @@ vi.mock('@/stores/storage/user-paths', () => ({
 describe('extensions storage shared binaries', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    lazyStoreCreatedMock.mockReset();
     lazyStoreGetMock.mockReset();
     lazyStoreSaveMock.mockReset();
   });
@@ -97,7 +104,8 @@ describe('extensions storage shared binaries', () => {
       storageStore.init(bootstrapFile),
     ]);
 
-    expect(lazyStoreSaveMock).toHaveBeenCalledTimes(1);
+    expect(lazyStoreCreatedMock).toHaveBeenCalledTimes(1);
+    expect(lazyStoreSaveMock).not.toHaveBeenCalled();
     expect(storageStore.isInitialized).toBe(true);
   });
 

@@ -507,6 +507,8 @@
       "parallelScanningDescription": "複数のドライブを同時にスキャンします。より高速ですが、CPUとディスクリソースをより多く使用します。",
       "autoReindexWhenIdle": "アイドル時に自動再インデックス",
       "autoReindexWhenIdleDescription": "アプリがアイドル状態でインデックスが指定期間より古い場合、ドライブを自動的に再インデックスします。",
+      "watchUserFolders": "ユーザーフォルダーを監視",
+      "watchUserFoldersDescription": "他のアプリがユーザーフォルダーやアプリで開いているフォルダー内のファイルを変更したときに、インデックスを更新します。",
       "resultLimit": "結果制限",
       "resultLimitDescription": "表示する最も一致した結果の最大数。",
       "searchData": "検索インデックス",
