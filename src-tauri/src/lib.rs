@@ -38,6 +38,8 @@ mod terminal;
 mod url_drop;
 mod user_storage_files_config;
 pub mod utils;
+#[cfg(windows)]
+mod virtual_files;
 mod webview_compositing;
 mod windows_installation;
 #[cfg(windows)]
@@ -451,6 +453,8 @@ pub fn run() {
             open_with::open_native_properties,
             system_clipboard::set_system_clipboard_files,
             system_clipboard::read_system_clipboard_files,
+            system_clipboard::stage_system_clipboard_virtual_files,
+            system_clipboard::discard_staged_virtual_files,
             system_clipboard::clear_system_clipboard_files,
             system_clipboard::read_system_clipboard_image_info,
             system_clipboard::save_system_clipboard_image_to_temp,
@@ -711,6 +715,7 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
         let filter_result = filter_shell_namespace_args(raw_args.clone());
         delegate_shell_namespace_paths(&filter_result.delegated_paths);
         url_drop::setup(app.handle());
+        std::thread::spawn(virtual_files::remove_stale_staging_folders);
 
         let launched_only_with_delegated_paths = !filter_result.had_absorbed_paths
             && filter_result.had_delegated_paths()

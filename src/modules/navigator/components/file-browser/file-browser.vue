@@ -347,7 +347,7 @@ defineExpose({
       :is-active="fb.isExternalDragActive.value"
       :item-count="fb.externalDragItemCount.value"
       :operation-type="fb.externalDragOperationType.value"
-      :is-url-drop="fb.isUrlDrop.value"
+      :is-copy-only="fb.isCopyOnlyDrop.value"
       :current-dir-locked="fb.isCurrentDirLocked.value"
       :targeting-entry="fb.isTargetingEntry.value"
     />

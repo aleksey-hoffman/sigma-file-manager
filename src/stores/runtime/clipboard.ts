@@ -284,6 +284,39 @@ export const useClipboardStore = defineStore('clipboard', () => {
     }
   }
 
+  async function readSystemClipboardFilesForPaste(): Promise<{
+    paths: string[];
+    operation: 'copy' | 'move';
+    isStaged?: boolean;
+  } | null> {
+    const systemClipboard = await readSystemClipboardFiles();
+
+    if (!systemClipboard || systemClipboard.paths.length > 0 || hasFileItems.value) {
+      return systemClipboard;
+    }
+
+    if (await readSystemClipboardImageInfo()) {
+      return systemClipboard;
+    }
+
+    try {
+      const virtualFilePaths = await invoke<string[]>('stage_system_clipboard_virtual_files');
+
+      if (virtualFilePaths.length > 0) {
+        return {
+          paths: virtualFilePaths,
+          operation: 'copy',
+          isStaged: true,
+        };
+      }
+    }
+    catch (error) {
+      console.error('Failed to read virtual files from the system clipboard:', error);
+    }
+
+    return systemClipboard;
+  }
+
   async function readSystemClipboardImageInfo(): Promise<SystemClipboardImageInfo | null> {
     try {
       return await invoke<SystemClipboardImageInfo | null>('read_system_clipboard_image_info');
@@ -487,7 +520,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
         return true;
       }
 
-      discardClipboard();
+      clearClipboard();
       return true;
     }
 
@@ -848,6 +881,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
     canPasteTo,
     pasteItems,
     readSystemClipboardFiles,
+    readSystemClipboardFilesForPaste,
     readSystemClipboardImageInfo,
     saveSystemClipboardImageToTemp,
     ensureSystemClipboardImageSaved,

@@ -338,6 +338,44 @@ fn windows_read_file_clipboard() -> Result<SystemClipboardFiles, String> {
     })
 }
 
+#[cfg(target_os = "windows")]
+pub(crate) fn stage_clipboard_virtual_files_sync() -> Result<Vec<String>, String> {
+    use std::thread::sleep;
+    use std::time::Duration;
+    use windows::Win32::System::Ole::{OleGetClipboard, OleInitialize, OleUninitialize};
+
+    const CLIPBOARD_BUSY: windows::core::HRESULT = windows::core::HRESULT(0x800401D0_u32 as i32);
+
+    std::thread::spawn(|| {
+        with_windows_clipboard(|| unsafe {
+            let is_ole_initialized = OleInitialize(None).is_ok();
+            let mut data_object_result = OleGetClipboard();
+
+            for _ in 0..8 {
+                match &data_object_result {
+                    Err(error) if error.code() == CLIPBOARD_BUSY => {
+                        sleep(Duration::from_millis(15));
+                        data_object_result = OleGetClipboard();
+                    }
+                    _ => break,
+                }
+            }
+
+            let result = data_object_result
+                .map_err(|error| format!("OleGetClipboard failed: {error}"))
+                .and_then(|data_object| crate::virtual_files::stage_virtual_files(&data_object));
+
+            if is_ole_initialized {
+                OleUninitialize();
+            }
+
+            result
+        })
+    })
+    .join()
+    .map_err(|_| "Failed to read virtual files from the clipboard".to_string())?
+}
+
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;

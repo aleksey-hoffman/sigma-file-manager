@@ -54,6 +54,7 @@ import {
 import { disconnectDriveForEntry } from '@/utils/disconnect-drive';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
 import { isValidFileName } from '@/utils/is-valid-file-name';
+import { discardStagedVirtualFiles } from '@/composables/use-virtual-files-drag';
 
 export const FILE_BROWSER_REVEAL_STALE_FOCUS_GUARD_MS = 500;
 
@@ -540,7 +541,7 @@ export function useFileBrowserSelection(
       return false;
     }
 
-    const systemClipboard = await clipboardStore.readSystemClipboardFiles();
+    const systemClipboard = await clipboardStore.readSystemClipboardFilesForPaste();
 
     if (!systemClipboard?.paths.length) {
       if (clipboardStore.hasFileItems) {
@@ -556,6 +557,15 @@ export function useFileBrowserSelection(
       }
 
       return await pasteSystemClipboardImage(targetPath);
+    }
+
+    if (systemClipboard.isStaged) {
+      try {
+        return await handleExternalDrop(systemClipboard.paths, targetPath, systemClipboard.operation);
+      }
+      finally {
+        await discardStagedVirtualFiles(systemClipboard.paths);
+      }
     }
 
     const pasted = await handleExternalDrop(
