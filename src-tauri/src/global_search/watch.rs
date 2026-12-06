@@ -31,14 +31,38 @@ fn is_index_change(kind: &EventKind) -> bool {
     )
 }
 
-fn handle_watch_event(result: notify::Result<notify::Event>, folders: &[PathBuf]) {
+/// A watched folder as it was asked for, and with links resolved. macOS reports events under
+/// the resolved path, while the index keeps the path the folder was reached by.
+struct WatchedFolder {
+    path: PathBuf,
+    resolved_path: PathBuf,
+}
+
+fn path_as_watched(path: &Path, folders: &[WatchedFolder]) -> PathBuf {
+    folders
+        .iter()
+        .find_map(|folder| {
+            path.strip_prefix(&folder.resolved_path)
+                .ok()
+                .map(|relative_path| folder.path.join(relative_path))
+        })
+        .unwrap_or_else(|| path.to_path_buf())
+}
+
+fn handle_watch_event(result: notify::Result<notify::Event>, folders: &[WatchedFolder]) {
+    let folder_paths = || folders.iter().map(|folder| &folder.path);
     match result {
-        Ok(event) if event.need_rescan() => queue_subtree_sync(folders),
-        Ok(event) if is_index_change(&event.kind) => queue_parent_folder_sync(&event.paths),
+        Ok(event) if event.need_rescan() => queue_subtree_sync(folder_paths()),
+        Ok(event) if is_index_change(&event.kind) => queue_parent_folder_sync(
+            event
+                .paths
+                .iter()
+                .map(|path| path_as_watched(path, folders)),
+        ),
         Ok(_) => {}
         Err(error) => {
             log::warn!("Search folder watcher error: {error}");
-            queue_folder_sync(folders);
+            queue_folder_sync(folder_paths());
         }
     }
 }
@@ -63,7 +87,13 @@ fn folders_to_watch(folders: &[String], index_base_dir: &Path) -> Vec<PathBuf> {
 }
 
 fn start_watcher(folders: Vec<PathBuf>) -> Result<FolderWatch, String> {
-    let handler_folders = folders.clone();
+    let handler_folders: Vec<WatchedFolder> = folders
+        .iter()
+        .map(|folder| WatchedFolder {
+            path: folder.clone(),
+            resolved_path: dunce::canonicalize(folder).unwrap_or_else(|_| folder.clone()),
+        })
+        .collect();
     let mut watcher = RecommendedWatcher::new(
         move |result| handle_watch_event(result, &handler_folders),
         Config::default(),
@@ -133,6 +163,26 @@ pub fn queue_viewed_folder_sync(folder: &Path) {
 mod tests {
     use super::*;
     use tempfile::TempDir;
+
+    #[test]
+    fn events_under_a_resolved_path_map_back_to_the_watched_path() {
+        let folders = [WatchedFolder {
+            path: PathBuf::from("/var/user/Downloads"),
+            resolved_path: PathBuf::from("/private/var/user/Downloads"),
+        }];
+
+        assert_eq!(
+            path_as_watched(
+                Path::new("/private/var/user/Downloads/sub/new.txt"),
+                &folders
+            ),
+            PathBuf::from("/var/user/Downloads/sub/new.txt"),
+        );
+        assert_eq!(
+            path_as_watched(Path::new("/var/user/Downloads/new.txt"), &folders),
+            PathBuf::from("/var/user/Downloads/new.txt"),
+        );
+    }
 
     #[test]
     fn folders_holding_the_index_are_not_watched() {
