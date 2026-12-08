@@ -14,8 +14,11 @@ export const i18n = createI18n({
 });
 
 const localesWithAppMessages = new Set<string>(['en']);
+let latestRequestedLocale = '';
 
-export async function activateLocale(locale: string): Promise<void> {
+export async function activateLocale(locale: string): Promise<boolean> {
+  latestRequestedLocale = locale;
+
   if (!localesWithAppMessages.has(locale)) {
     const localeMessages = await loadLocaleMessages(locale);
 
@@ -25,5 +28,10 @@ export async function activateLocale(locale: string): Promise<void> {
     }
   }
 
+  if (locale !== latestRequestedLocale) {
+    return false;
+  }
+
   i18n.global.locale.value = locale as typeof i18n.global.locale.value;
+  return true;
 }

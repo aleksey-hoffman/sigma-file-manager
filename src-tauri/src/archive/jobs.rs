@@ -145,7 +145,7 @@ fn run_archive_job_blocking(
             let password_bytes = password.as_deref().map(str::as_bytes);
             let encoding_label = encoding.as_deref();
             let conflict_resolutions = per_path_resolutions.map(path_resolution_from_entries);
-            extract_zip_to_directory_with_options(
+            let result = extract_zip_to_directory_with_options(
                 &archive,
                 &destination,
                 ExtractOptions {
@@ -155,8 +155,9 @@ fn run_archive_job_blocking(
                     conflict_resolutions: conflict_resolutions.as_ref(),
                     sink: Some(sink),
                 },
-            )?;
-            Ok(None)
+            );
+            crate::global_search::queue_subtree_sync([&destination]);
+            result.map(|()| None)
         }
         ArchiveJobRequest::ExtractToNamedFolder {
             archive_path,
@@ -175,7 +176,7 @@ fn run_archive_job_blocking(
                     destination.display()
                 ));
             }
-            extract_zip_to_directory_with_options(
+            let result = extract_zip_to_directory_with_options(
                 &archive,
                 &destination,
                 ExtractOptions {
@@ -185,8 +186,10 @@ fn run_archive_job_blocking(
                     conflict_resolutions: conflict_resolutions.as_ref(),
                     sink: Some(sink),
                 },
-            )?;
-            Ok(None)
+            );
+            crate::global_search::queue_parent_folder_sync([&destination]);
+            crate::global_search::queue_subtree_sync([&destination]);
+            result.map(|()| None)
         }
         ArchiveJobRequest::Compress {
             source_paths,
@@ -198,7 +201,9 @@ fn run_archive_job_blocking(
                 .collect();
             let destination = PathBuf::from(normalize_path(&destination_zip_path));
             let destination = unique_zip_destination(&destination);
-            create_zip_from_sources_with_sink(&sources, &destination, Some(sink))?;
+            let result = create_zip_from_sources_with_sink(&sources, &destination, Some(sink));
+            crate::global_search::queue_parent_folder_sync([&destination]);
+            result?;
             Ok(Some(normalize_path(&destination.to_string_lossy())))
         }
     }

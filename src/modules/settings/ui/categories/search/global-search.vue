@@ -162,14 +162,8 @@ const formattedIndexSize = computed(() => {
 });
 
 const selectedDriveCount = computed(() => {
-  const selected = userSettingsStore.userSettings.globalSearch.selectedDriveRoots;
   const availableDrivePaths = drives.value.map(drive => drive.path);
-
-  if (selected.length > 0) {
-    return selected.filter(path => availableDrivePaths.includes(path)).length;
-  }
-
-  return getDefaultSearchDriveRoots(drives.value).length;
+  return selectedDriveRoots.value.filter(path => availableDrivePaths.includes(path)).length;
 });
 
 const indexedDriveRootKeys = computed(() => new Set(globalSearchStore.indexedDriveRoots.map(path =>
@@ -249,7 +243,10 @@ const ignoredPaths = computed({
 });
 
 const ignoredPathsForDisplay = computed(() => ignoredPaths.value.filter(path => !internalIgnoredPaths.has(path)));
-const selectedDriveRoots = computed(() => userSettingsStore.userSettings.globalSearch.selectedDriveRoots);
+const selectedDriveRoots = computed(() => {
+  const selected = userSettingsStore.userSettings.globalSearch.selectedDriveRoots;
+  return selected.length > 0 ? selected : getDefaultSearchDriveRoots(drives.value);
+});
 
 function setScanDepth(value: string | number | undefined) {
   const depth = Math.max(1, Math.floor(Number(value ?? 1)));

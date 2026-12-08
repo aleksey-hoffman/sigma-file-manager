@@ -576,7 +576,11 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
 
   async function setLanguage(newLanguage: LocalizationLanguage) {
     userSettings.value.language = newLanguage;
-    await activateLocale(newLanguage.locale);
+
+    if (!await activateLocale(newLanguage.locale)) {
+      return;
+    }
+
     applyTextDirection(newLanguage.locale);
     await setUserSettingsStorage('language', newLanguage);
   }
@@ -590,8 +594,9 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
   }
 
   async function initLanguage() {
-    await activateLocale(userSettings.value.language.locale);
-    applyTextDirection(userSettings.value.language.locale);
+    if (await activateLocale(userSettings.value.language.locale)) {
+      applyTextDirection(userSettings.value.language.locale);
+    }
   }
 
   async function initZoom() {
