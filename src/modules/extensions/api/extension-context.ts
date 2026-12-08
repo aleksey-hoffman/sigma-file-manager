@@ -262,7 +262,7 @@ export function createExtensionContext(
   }
 
   function getExtensionToastTitle(): string {
-    return `${t('featureExtension')} | ${getExtensionName()}`;
+    return `${t('extensions.extension')} | ${getExtensionName()}`;
   }
 
   const DIALOG_GRANT_EXPIRY_MS = 300_000;

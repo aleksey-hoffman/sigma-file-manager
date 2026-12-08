@@ -178,7 +178,7 @@ defineExpose({
               class="file-browser-list-view__header-item file-browser-list-view__header-item--sortable file-browser-list-view__header-name"
               @click="handleColumnHeaderClick('name')"
             >
-              {{ t('fileBrowser.name') }}
+              {{ t('fileProperties.name') }}
               <ArrowUpIcon
                 v-if="listSortColumn === 'name' && listSortDirection === 'asc'"
                 :size="12"

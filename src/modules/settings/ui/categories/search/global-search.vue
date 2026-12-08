@@ -85,10 +85,10 @@ function formatRelativeTime(timestamp: number): string {
   const hours = Math.floor(minutes / 60);
   const days = Math.floor(hours / 24);
 
-  if (seconds < 60) return t('globalSearch.relativeTime.justNow');
-  if (minutes < 60) return t('globalSearch.relativeTime.minutesAgo', minutes);
-  if (hours < 24) return t('globalSearch.relativeTime.hoursAgo', hours);
-  if (days < 7) return t('globalSearch.relativeTime.daysAgo', days);
+  if (seconds < 60) return t('relativeTime.justNow');
+  if (minutes < 60) return t('relativeTime.minutesAgo', minutes);
+  if (hours < 24) return t('relativeTime.hoursAgo', hours);
+  if (days < 7) return t('relativeTime.daysAgo', days);
 
   return new Date(timestamp).toLocaleDateString();
 }
@@ -131,10 +131,10 @@ const lastScanItemCountLabel = computed(() => {
   const formattedItemCount = itemCount.toLocaleString();
 
   if (globalSearchStore.lastScanOutcome === 'completed') {
-    return `${formattedItemCount} ${t('globalSearch.indexedItems').toLowerCase()}`;
+    return t('globalSearch.searchStats.itemsIndexed', { count: formattedItemCount }, itemCount);
   }
 
-  return `${formattedItemCount} ${t('items')}`;
+  return t('common.itemCount', { count: formattedItemCount }, itemCount);
 });
 
 const lastScanSummary = computed(() => {
@@ -201,7 +201,7 @@ const indexStatus = computed(() => {
 
 const indexStatusLabel = computed(() => {
   if (indexStatus.value === 'canceling') {
-    return t('statusCenter.cancelling');
+    return t('statusCenter.operationStatusShort.cancelling');
   }
 
   return t(`globalSearch.indexStatus.${indexStatus.value}`);
@@ -213,10 +213,10 @@ const scanProgressLabel = computed(() => {
   }
 
   if (globalSearchStore.scanPhase === 'canceling') {
-    return t('statusCenter.cancelling');
+    return t('statusCenter.operationStatusShort.cancelling');
   }
 
-  return globalSearchStore.isParallelScan ? t('globalSearch.scanningInParallel') : t('globalSearch.scanning');
+  return globalSearchStore.isParallelScan ? t('globalSearch.scanningInParallel') : t('globalSearch.indexStatus.scanning');
 });
 
 const internalIgnoredPaths = new Set<string>([
@@ -372,7 +372,7 @@ onUnmounted(() => {
                 @click="cancelScan"
               >
                 <XIcon :size="14" />
-                <span>{{ globalSearchStore.scanPhase === 'canceling' ? t('statusCenter.cancelling') : t('cancel') }}</span>
+                <span>{{ globalSearchStore.scanPhase === 'canceling' ? t('statusCenter.operationStatusShort.cancelling') : t('common.cancel') }}</span>
               </Button>
               <Button
                 v-else-if="globalSearchStore.scanPhase === 'committing'"
@@ -451,7 +451,7 @@ onUnmounted(() => {
                 {{ selectedDriveCount }}
               </span>
               <span class="global-search-settings__metric-label">
-                {{ t('drives') }}
+                {{ t('drives.title') }}
               </span>
             </div>
             <div class="global-search-settings__metric">
@@ -499,7 +499,7 @@ onUnmounted(() => {
     </SettingsItem>
 
     <SettingsItem
-      :title="t('drives')"
+      :title="t('drives.title')"
       :description="t('globalSearch.selectDrives')"
       :icon="HardDriveIcon"
     >
@@ -646,7 +646,7 @@ onUnmounted(() => {
               v-if="autoReindexWhenIdle"
               class="global-search-settings__auto-reindex-unit"
             >
-              {{ t('minutes') }}
+              {{ t('settings.globalSearch.minutes') }}
             </span>
           </div>
         </div>

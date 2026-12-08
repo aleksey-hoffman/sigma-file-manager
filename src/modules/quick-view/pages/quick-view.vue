@@ -1185,7 +1185,7 @@ onUnmounted(() => {
                 class="quick-view__toolbar-icon"
                 aria-hidden="true"
               />
-              {{ t('quickView.revertText') }}
+              {{ t('quickView.revert') }}
             </Button>
             <Button
               size="xs"
@@ -1199,7 +1199,7 @@ onUnmounted(() => {
                 class="quick-view__toolbar-icon"
                 aria-hidden="true"
               />
-              {{ t('quickView.saveText') }}
+              {{ t('common.save') }}
             </Button>
             <span
               v-if="textWasTruncated"

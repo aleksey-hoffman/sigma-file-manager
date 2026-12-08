@@ -53,7 +53,7 @@ function confirmDialog() {
           variant="outline"
           @click="closeDialog"
         >
-          {{ t('cancel') }}
+          {{ t('common.cancel') }}
         </Button>
         <Button
           variant="destructive"

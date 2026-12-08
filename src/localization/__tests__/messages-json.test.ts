@@ -7,15 +7,55 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
+type MessageTree = { [key: string]: string | MessageTree };
+
 const messagesDirectory = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   '../messages',
 );
 
+const localeFiles = fs.readdirSync(messagesDirectory).filter(fileName => fileName.endsWith('.json'));
+const pluralFormCountOverrides: Record<string, number> = {
+  sl: 5,
+};
+
+function readLocale(localeFile: string): MessageTree {
+  return JSON.parse(fs.readFileSync(path.join(messagesDirectory, localeFile), 'utf8'));
+}
+
+function flattenMessages(tree: MessageTree, prefix = '', result: Record<string, string> = {}) {
+  for (const [key, value] of Object.entries(tree)) {
+    const fullKey = prefix ? `${prefix}.${key}` : key;
+
+    if (typeof value === 'string') {
+      result[fullKey] = value;
+    }
+    else {
+      flattenMessages(value, fullKey, result);
+    }
+  }
+
+  return result;
+}
+
+function removeLiterals(message: string) {
+  return message.replace(/\{'[^']*'\}/g, '');
+}
+
+function getPluralFormCount(message: string) {
+  return removeLiterals(message).split('|').length;
+}
+
+function getPlaceholders(message: string) {
+  const placeholderNames = [...removeLiterals(message).matchAll(/\{(\w+)\}/g)].map(match => match[1]);
+  return [...new Set(placeholderNames)].sort();
+}
+
+const englishMessages = flattenMessages(readLocale('en.json'));
+const englishPluralKeys = Object.keys(englishMessages).filter(key => getPluralFormCount(englishMessages[key]) > 1);
+
 describe('localization messages json', () => {
   it('parses every locale file as valid json', () => {
-    const localeFiles = fs.readdirSync(messagesDirectory).filter(fileName => fileName.endsWith('.json'));
-
     expect(localeFiles.length).toBeGreaterThan(0);
 
     for (const localeFile of localeFiles) {
@@ -23,5 +63,39 @@ describe('localization messages json', () => {
 
       expect(() => JSON.parse(fileContents)).not.toThrow();
     }
+  });
+
+  it.each(localeFiles)('%s has the same keys as en.json', (localeFile) => {
+    const localeKeys = Object.keys(flattenMessages(readLocale(localeFile))).sort();
+
+    expect(localeKeys).toEqual(Object.keys(englishMessages).sort());
+  });
+
+  it.each(localeFiles)('%s uses the same placeholders as en.json', (localeFile) => {
+    const localeMessages = flattenMessages(readLocale(localeFile));
+    const mismatchedKeys = Object.keys(englishMessages).filter(key => (
+      key in localeMessages
+      && getPlaceholders(localeMessages[key]).join() !== getPlaceholders(englishMessages[key]).join()
+    ));
+
+    expect(mismatchedKeys).toEqual([]);
+  });
+
+  it.each(localeFiles)('%s has the expected number of plural forms', (localeFile) => {
+    const locale = localeFile.replace('.json', '');
+    const expectedFormCount = pluralFormCountOverrides[locale] ?? 4;
+    const localeMessages = flattenMessages(readLocale(localeFile));
+    const mismatchedKeys = englishPluralKeys.filter(key => getPluralFormCount(localeMessages[key] ?? '') !== expectedFormCount);
+
+    expect(mismatchedKeys).toEqual([]);
+  });
+
+  it.each(localeFiles)('%s only links to existing keys', (localeFile) => {
+    const localeMessages = flattenMessages(readLocale(localeFile));
+    const brokenLinks = Object.values(localeMessages)
+      .flatMap(message => [...message.matchAll(/@:([\w.]+)/g)].map(match => match[1]))
+      .filter(linkedKey => !(linkedKey in localeMessages));
+
+    expect(brokenLinks).toEqual([]);
   });
 });

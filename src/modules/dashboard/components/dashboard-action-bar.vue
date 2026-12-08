@@ -78,7 +78,7 @@ function handleClearAll() {
             </DropdownMenuTrigger>
           </TooltipTrigger>
           <TooltipContent>
-            {{ t('options') }}
+            {{ t('common.options') }}
           </TooltipContent>
           <DropdownMenuContent align="end">
             <slot

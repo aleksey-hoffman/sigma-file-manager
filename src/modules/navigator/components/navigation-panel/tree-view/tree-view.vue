@@ -497,7 +497,7 @@ defineExpose({
           ref="treeContentRef"
           class="tree-view__content"
           role="tree"
-          :aria-label="t('navigator.navigationPanel')"
+          :aria-label="t('navigator.navigationPanel.title')"
           :tabindex="hasFocusWithin ? -1 : 0"
           @focusin="handleTreeFocusIn"
           @focusout="handleTreeFocusOut"
@@ -517,7 +517,7 @@ defineExpose({
                 v-if="stickyRow.row.kind === 'group'"
                 :row="stickyRow.row"
                 :row-index="stickyRow.index"
-                :label="t('userDirectories')"
+                :label="t('userDirs.title')"
               />
               <TreeViewNode
                 v-else
@@ -547,13 +547,13 @@ defineExpose({
                   class="tree-view__empty-row"
                   :style="{ '--tree-node-depth': virtualRow.item.depth }"
                 >
-                  {{ t('navigator.navigationPanelNoNestedDirs') }}
+                  {{ t('navigator.navigationPanel.noSubfolders') }}
                 </p>
                 <TreeViewGroup
                   v-else-if="virtualRow.item.kind === 'group'"
                   :row="virtualRow.item"
                   :row-index="virtualRow.index"
-                  :label="t('userDirectories')"
+                  :label="t('userDirs.title')"
                 />
                 <TreeViewNode
                   v-else
@@ -567,7 +567,7 @@ defineExpose({
             v-if="rootChildren?.length === 0"
             class="tree-view__empty"
           >
-            {{ t('navigator.navigationPanelEmpty') }}
+            {{ t('navigator.navigationPanel.empty') }}
           </p>
         </div>
       </ScrollAreaViewport>

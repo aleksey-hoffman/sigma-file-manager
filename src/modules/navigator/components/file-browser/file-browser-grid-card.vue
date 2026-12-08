@@ -260,7 +260,7 @@ function cancelPreviewThumbnail(): void {
 
 function getDirSizeDisplay(entry: DirEntry): string | null {
   const itemCount = getDirItemCount(entry);
-  const itemCountStr = itemCount !== null ? t('fileBrowser.itemCountShort', { count: itemCount }) : null;
+  const itemCountStr = itemCount !== null ? t('common.itemCount', { count: itemCount }) : null;
   const driveVolumeSize = getDriveEntryVolumeSizeBytes(entry);
 
   if (driveVolumeSize !== null) {
@@ -482,11 +482,11 @@ watch(imagePreviewPlaceholderSrc, () => {
           <span
             v-if="props.variant === 'other'"
             class="file-browser-grid-card__type"
-          >{{ props.entry.ext?.toUpperCase() || t('file') }}</span>
+          >{{ props.entry.ext?.toUpperCase() || t('common.file') }}</span>
           <span
             v-else-if="props.variant === 'video'"
             class="file-browser-grid-card__type"
-          >{{ t('fileBrowser.video') }}</span>
+          >{{ t('common.video') }}</span>
           <span
             v-else
             class="file-browser-grid-card__type"

@@ -50,22 +50,22 @@ const clipboardItemsStatus = computed(() => {
   const displayed = Math.min(matched, MAX_VISIBLE_CLIPBOARD_ITEMS);
 
   if (clipboardItemsFilterQuery.value) {
-    return t('fileBrowser.matchedNOfItems', {
+    return t('fileBrowser.matchedItemCount', {
       matched,
-      total,
+      count: total,
     });
   }
 
   if (total > MAX_VISIBLE_CLIPBOARD_ITEMS) {
     const hidden = Math.max(total - displayed, 0);
 
-    return t('fileBrowser.showingNOfItems', {
+    return t('fileBrowser.itemCountWithHidden', {
       hidden,
-      total,
+      count: total,
     });
   }
 
-  return t('fileBrowser.itemsPrepared', { count: total });
+  return t('common.itemCount', { count: total });
 });
 
 const hasHiddenClipboardItems = computed(() => {
@@ -116,7 +116,7 @@ watch(() => props.open, (isOpen) => {
           <Input
             ref="filterInputRef"
             v-model="clipboardItemsFilterQuery"
-            :placeholder="t('filter.filter')"
+            :placeholder="t('filter.placeholder')"
             class="clipboard-items-popover__filter-input"
           />
           <Button
@@ -181,8 +181,8 @@ watch(() => props.open, (isOpen) => {
               variant="ghost"
               size="icon"
               class="clipboard-items-popover__item-remove"
-              :aria-label="t('fileBrowser.removeFromClipboard')"
-              :title="t('fileBrowser.removeFromClipboard')"
+              :aria-label="t('clipboard.remove')"
+              :title="t('clipboard.remove')"
               @click="removeClipboardItem(item)"
             >
               <XIcon :size="16" />
@@ -192,7 +192,7 @@ watch(() => props.open, (isOpen) => {
             v-if="displayedClipboardItems.length === 0"
             class="clipboard-items-popover__empty"
           >
-            {{ t('fileBrowser.noMatchingItems') }}
+            {{ t('common.noMatchingItems') }}
           </div>
         </div>
       </ScrollArea>

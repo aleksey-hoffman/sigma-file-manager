@@ -77,10 +77,10 @@ const canPasteToPane2 = computed(() => {
 
 const toolbarTitle = computed(() => {
   if (clipboardStore.isCopyOperation || clipboardStore.hasImageContent) {
-    return t('fileBrowser.preparedForCopying');
+    return t('clipboard.preparedForCopying');
   }
 
-  return t('fileBrowser.preparedForMoving');
+  return t('clipboard.preparedForMoving');
 });
 
 function openClipboardItemsFromCollapsedMenu() {
@@ -148,7 +148,7 @@ watch(() => clipboardStore.itemCount, (count) => {
                   {{ toolbarTitle }}
                 </span>
                 <span class="clipboard-toolbar__count-tag">
-                  {{ t('fileBrowser.itemsPrepared', { count: clipboardStore.itemCount }) }}
+                  {{ t('common.itemCount', { count: clipboardStore.itemCount }) }}
                 </span>
               </div>
             </div>
@@ -162,7 +162,7 @@ watch(() => clipboardStore.itemCount, (count) => {
                   :aria-expanded="clipboardItemsPopoverOpen"
                 >
                   <EyeIcon :size="14" />
-                  <span class="clipboard-toolbar__button-text">{{ t('showItems') }}</span>
+                  <span class="clipboard-toolbar__button-text">{{ t('common.showItems') }}</span>
                 </Button>
               </PopoverTrigger>
 
@@ -243,7 +243,7 @@ watch(() => clipboardStore.itemCount, (count) => {
                 @click="clipboardStore.discardClipboard()"
               >
                 <XIcon :size="14" />
-                <span class="clipboard-toolbar__button-text">{{ t('fileBrowser.discardClipboard') }}</span>
+                <span class="clipboard-toolbar__button-text">{{ t('clipboard.discard') }}</span>
               </Button>
             </div>
 
@@ -271,7 +271,7 @@ watch(() => clipboardStore.itemCount, (count) => {
                 >
                   <DropdownMenuItem @click="openClipboardItemsFromCollapsedMenu">
                     <EyeIcon :size="14" />
-                    {{ t('showItems') }}
+                    {{ t('common.showItems') }}
                   </DropdownMenuItem>
                   <template v-if="isSplitView">
                     <DropdownMenuItem
@@ -302,7 +302,7 @@ watch(() => clipboardStore.itemCount, (count) => {
                     @click="clipboardStore.discardClipboard()"
                   >
                     <XIcon :size="14" />
-                    {{ t('fileBrowser.discardClipboard') }}
+                    {{ t('clipboard.discard') }}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

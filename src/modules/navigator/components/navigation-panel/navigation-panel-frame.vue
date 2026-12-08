@@ -227,7 +227,7 @@ defineExpose({
       :class="{ 'navigation-panel-frame__handle--collapsed': isNavigationPanelHandleCollapsed }"
       role="separator"
       aria-orientation="vertical"
-      :aria-label="t('navigator.navigationPanel')"
+      :aria-label="t('navigator.navigationPanel.title')"
       :aria-hidden="isNavigationPanelHandleCollapsed || undefined"
       :aria-valuemin="0"
       :aria-valuenow="Math.round(navigationPanelWidthPx)"

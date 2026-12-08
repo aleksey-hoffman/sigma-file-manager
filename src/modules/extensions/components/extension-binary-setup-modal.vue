@@ -390,7 +390,7 @@ watch(isOpen, (open) => {
                     <Button
                       variant="outline"
                       size="icon"
-                      :title="t('extensions.binaries.browse')"
+                      :title="t('common.browse')"
                       :disabled="isRowEditLocked(row)"
                       @click="browseForBinary(row)"
                     >
@@ -419,13 +419,13 @@ watch(isOpen, (open) => {
           variant="ghost"
           @click="handleCancel"
         >
-          {{ t('cancel') }}
+          {{ t('common.cancel') }}
         </Button>
         <Button
           :disabled="!canContinue"
           @click="handleContinue"
         >
-          {{ isEditMode ? t('save') : t('extensions.binaries.continue') }}
+          {{ isEditMode ? t('common.save') : t('common.continue') }}
         </Button>
       </DialogFooter>
     </DialogContent>

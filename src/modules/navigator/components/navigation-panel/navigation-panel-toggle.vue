@@ -41,7 +41,7 @@ const { t } = useI18n();
         </TooltipTrigger>
         <TooltipContent>
           <div class="navigation-panel-toggle__tooltip-row">
-            {{ t('navigator.navigationPanel') }}
+            {{ t('navigator.navigationPanel.title') }}
             <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('toggleNavigationPanel') }}</ContextMenuShortcut>
           </div>
         </TooltipContent>

@@ -262,7 +262,7 @@ function getItemsDisplay(entry: DirEntry): string {
     return '—';
   }
 
-  return entry.item_count !== null ? t('fileBrowser.itemCount', { count: entry.item_count }) : '—';
+  return entry.item_count !== null ? t('common.itemCount', { count: entry.item_count }) : '—';
 }
 
 function getLinkStatusDisplay(entry: DirEntry): string {
@@ -312,7 +312,7 @@ function getEntryTagSummary(tags: ItemTag[], selectedTagIds: string[]): string {
     return selectedTagIds.join(', ');
   }
 
-  return t('tags.editTags');
+  return t('tags.title');
 }
 
 async function handleToggleEntryTag(entry: DirEntry, tagId: string) {

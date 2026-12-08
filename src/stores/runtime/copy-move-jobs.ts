@@ -107,10 +107,10 @@ function toastCopyMoveSuccess(
   }
 
   const titleKey = isMove ? 'notifications.movedNItems' : 'notifications.copiedNItems';
-  const title = i18n.global.t(titleKey, { n: copied }, copied);
+  const title = i18n.global.t(titleKey, copied);
   const description
     = skipped > 0
-      ? i18n.global.t('notifications.skippedCount', { n: skipped }, skipped)
+      ? i18n.global.t('notifications.skippedCount', skipped)
       : '';
 
   showOperationToast({

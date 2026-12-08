@@ -55,29 +55,29 @@ const {
 const infusionSettings = computed(() => userSettingsStore.userSettings.infusion);
 
 type PageOption = {
-  name: string;
+  labelKey: string;
   value: InfusionPage;
 };
 
 const pageSpecificOptions: PageOption[] = [
   {
-    name: t('pages.home'),
+    labelKey: 'pages.home',
     value: 'home',
   },
   {
-    name: t('pages.navigator'),
+    labelKey: 'pages.navigator',
     value: 'navigator',
   },
   {
-    name: t('pages.dashboard'),
+    labelKey: 'pages.dashboard',
     value: 'dashboard',
   },
   {
-    name: t('pages.settings'),
+    labelKey: 'pages.settings',
     value: 'settings',
   },
   {
-    name: t('pages.extensions'),
+    labelKey: 'pages.extensions',
     value: 'extensions',
   },
 ];
@@ -95,9 +95,9 @@ const selectedPageValue = computed({
 });
 
 const selectedPageName = computed(() => {
-  const option = pageSpecificOptions.find(opt => opt.value === selectedPageValue.value);
+  const option = pageSpecificOptions.find(option => option.value === selectedPageValue.value);
 
-  return option?.name || '';
+  return option ? t(option.labelKey) : '';
 });
 
 const effectivePageToCustomize = computed(() => {
@@ -435,7 +435,7 @@ async function resetVisualEffectsSection(): Promise<void> {
               :key="option.value"
               :value="option.value"
             >
-              {{ option.name }}
+              {{ t(option.labelKey) }}
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -544,7 +544,7 @@ async function resetVisualEffectsSection(): Promise<void> {
                   @click="isBackgroundManagerOpen = true"
                 >
                   <ImageIcon :size="18" />
-                  <span>{{ t('home.backgroundManager') }}</span>
+                  <span>{{ t('backgroundManager.title') }}</span>
                 </Button>
                 <Tooltip>
                   <TooltipTrigger as-child>
@@ -573,8 +573,8 @@ async function resetVisualEffectsSection(): Promise<void> {
                 :options="mixBlendModeOptions"
                 :option-groups="mixBlendModeOptionGroups"
                 by="value"
-                :search-placeholder="t('search')"
-                :empty-text="t('noData')"
+                :search-placeholder="t('common.search')"
+                :empty-text="t('common.noData')"
                 @highlight="onMixBlendModeComboboxHighlight"
                 @update:open="onMixBlendModeComboboxOpen"
               />

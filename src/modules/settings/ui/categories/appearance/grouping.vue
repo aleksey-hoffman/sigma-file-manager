@@ -42,7 +42,7 @@ const selectedGrouping = computed({
 
 <template>
   <SettingsItem
-    :title="t('settings.navigator.grouping')"
+    :title="t('navigator.grouping.title')"
     :icon="LayersIcon"
   >
     <Select

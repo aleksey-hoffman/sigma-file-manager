@@ -125,11 +125,11 @@ const selectionSizeDisplay = computed(() => {
   const parts = [];
 
   if (fileCount > 0) {
-    parts.push(t('fileBrowser.fileCount', { count: fileCount }));
+    parts.push(t('common.fileCount', { count: fileCount }));
   }
 
   if (dirCount > 0) {
-    parts.push(t('fileBrowser.directoryCount', { count: dirCount }));
+    parts.push(t('common.directoryCount', { count: dirCount }));
   }
 
   const countStr = parts.join(', ');
@@ -164,18 +164,18 @@ const showItemsHeader = computed(() => {
   const displayed = Math.min(matched, MAX_VISIBLE_ITEMS);
 
   if (itemsFilterQuery.value) {
-    return t('fileBrowser.matchedNOfItems', {
+    return t('fileBrowser.matchedItemCount', {
       matched,
-      total,
+      count: total,
     });
   }
 
   if (total > MAX_VISIBLE_ITEMS) {
     const hidden = Math.max(total - displayed, 0);
 
-    return t('fileBrowser.showingNOfItems', {
+    return t('fileBrowser.itemCountWithHidden', {
       hidden,
-      total,
+      count: total,
     });
   }
 
@@ -287,7 +287,7 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
     <div class="file-browser-status-bar__main">
       <template v-if="hasSelection">
         <span class="file-browser-status-bar__selected-count">
-          {{ t('fileBrowser.selectedItems', { count: selectedCount }) }}
+          {{ t('common.selectedItemCount', selectedCount ?? 0) }}
           <template v-if="selectionSizeDisplay">
             <span class="file-browser-status-bar__separator">·</span>
             <span class="file-browser-status-bar__size-info">
@@ -312,11 +312,11 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
                   variant="ghost"
                   size="sm"
                   class="file-browser-status-bar__button"
-                  :title="t('showItems')"
+                  :title="t('common.showItems')"
                   @click="showItemsPopoverOpen = true"
                 >
                   <EyeIcon :size="14" />
-                  <span class="file-browser-status-bar__button-text">{{ t('showItems') }}</span>
+                  <span class="file-browser-status-bar__button-text">{{ t('common.showItems') }}</span>
                 </Button>
 
                 <Button
@@ -347,10 +347,10 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
                       variant="ghost"
                       size="sm"
                       class="file-browser-status-bar__button"
-                      :title="t('menu')"
+                      :title="t('common.menu')"
                     >
                       <MenuIcon :size="14" />
-                      <span class="file-browser-status-bar__button-text">{{ t('menu') }}</span>
+                      <span class="file-browser-status-bar__button-text">{{ t('common.menu') }}</span>
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent
@@ -384,7 +384,7 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
                       variant="ghost"
                       size="sm"
                       class="file-browser-status-bar__button"
-                      :title="t('actions')"
+                      :title="t('common.actions')"
                     >
                       <EllipsisVerticalIcon :size="16" />
                     </Button>
@@ -396,7 +396,7 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
                   >
                     <DropdownMenuItem @click="openCollapsedPopover">
                       <EyeIcon :size="14" />
-                      {{ t('showItems') }}
+                      {{ t('common.showItems') }}
                     </DropdownMenuItem>
                     <DropdownMenuItem @click="emit('selectAll')">
                       <CheckCheckIcon :size="14" />
@@ -436,7 +436,7 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
               <div class="file-browser-status-bar__filter-wrapper">
                 <Input
                   v-model="itemsFilterQuery"
-                  :placeholder="t('filter.filter')"
+                  :placeholder="t('filter.placeholder')"
                   class="file-browser-status-bar__filter-input"
                 />
               </div>
@@ -471,7 +471,7 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
                     v-if="displayedEntries.length === 0"
                     class="file-browser-status-bar__no-items"
                   >
-                    {{ t('fileBrowser.noMatchingItems') }}
+                    {{ t('common.noMatchingItems') }}
                   </div>
                 </div>
               </ScrollArea>
@@ -481,10 +481,10 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
       </template>
       <template v-else>
         <span v-if="isFiltered">
-          {{ t('fileBrowser.showingFiltered', { hidden: hiddenCount, total: totalCount }) }}
+          {{ t('fileBrowser.itemCountWithHidden', { hidden: hiddenCount, count: totalCount }) }}
         </span>
         <span v-else>
-          {{ t('fileBrowser.itemsTotal', { count: totalCount }) }}
+          {{ t('common.itemCount', { count: totalCount }) }}
         </span>
       </template>
     </div>

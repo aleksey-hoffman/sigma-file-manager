@@ -102,7 +102,7 @@ export const useTerminalsStore = defineStore('terminals', () => {
   }
 
   function showTerminalError(detail: string, openedFallback = false) {
-    const title = i18n.global.t('terminal.errorTitle');
+    const title = i18n.global.t('terminal.openFailed');
     const description = terminalErrorDescription(
       detail,
       openedFallback ? i18n.global.t('terminal.openedSystemDefault') : null,

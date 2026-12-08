@@ -103,21 +103,21 @@ const titleLabel = computed(() => {
 
   if (sourceAppName) {
     return clipboardStore.isMoveOperation
-      ? t('fileBrowser.cutInApp', { app: sourceAppName })
-      : t('fileBrowser.copiedInApp', { app: sourceAppName });
+      ? t('clipboard.cutInApp', { app: sourceAppName })
+      : t('clipboard.copiedInApp', { app: sourceAppName });
   }
 
   return clipboardStore.isMoveOperation
-    ? t('fileBrowser.cutInAnotherApp')
-    : t('fileBrowser.copiedInAnotherApp');
+    ? t('clipboard.cutInAnotherApp')
+    : t('clipboard.copiedInAnotherApp');
 });
 
 const subtitleLabel = computed(() => {
   if (clipboardStore.clipboardImage) {
-    return `${t('image')} · ${getClipboardImageSubtitle(clipboardStore.clipboardImage)}`;
+    return `${t('common.image')} · ${getClipboardImageSubtitle(clipboardStore.clipboardImage)}`;
   }
 
-  return t('fileBrowser.itemsPrepared', { count: clipboardStore.itemCount });
+  return t('common.itemCount', { count: clipboardStore.itemCount });
 });
 const pasteTargets = computed(() => externalClipboardContext?.pasteTargets.value ?? []);
 
@@ -290,7 +290,7 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 class="external-clipboard-widget__discard"
-                :aria-label="t('fileBrowser.discardClipboard')"
+                :aria-label="t('clipboard.discard')"
                 @click="clipboardStore.discardClipboard()"
               >
                 <XIcon :size="14" />

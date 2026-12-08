@@ -73,7 +73,7 @@ const formattedTitle = computed(() => {
         v-if="props.itemCount"
         class="sigma-ui-toast-header__count-tag"
       >
-        {{ t('item', props.itemCount) }}
+        {{ t('common.itemCount', props.itemCount) }}
       </span>
       <slot name="trailing" />
     </div>

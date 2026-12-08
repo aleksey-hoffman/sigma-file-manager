@@ -5,8 +5,8 @@
 import { messages } from '@/localization/data';
 
 export const SHORTCUTS_SECTION_SEARCH_KEYS = [
-  'settingsTabs.shortcuts',
-  'settingsTags.shortcuts',
+  'settings.categories.shortcuts',
+  'settings.searchTags.shortcuts',
 ] as const;
 
 export type SettingsSectionSearchFields = {

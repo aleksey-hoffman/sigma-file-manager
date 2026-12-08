@@ -74,7 +74,7 @@ const resolvedTagSummary = computed(() => {
     return props.selectedTagIds.join(', ');
   }
 
-  return t('tags.editTags');
+  return t('tags.title');
 });
 
 function prefersReducedMotion() {

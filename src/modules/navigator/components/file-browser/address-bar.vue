@@ -82,7 +82,7 @@ const openSeparatorIndex = ref<number | null>(null);
 const addressParts = computed(() => buildAddressBarParts(
   props.currentPath,
   platformStore.currentPlatform,
-  t('locations'),
+  t('drives.locationsTitle'),
 ));
 
 watch(() => props.currentPath, () => {
@@ -146,7 +146,7 @@ async function copyPathToClipboard() {
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
-          title: t('dialogs.localShareManagerDialog.addressCopiedToClipboard'),
+          title: t('lanShare.addressCopied'),
           description: props.currentPath,
         },
       },
@@ -207,7 +207,7 @@ onUnmounted(() => {
             @select="copyPathToClipboard"
           >
             <CopyIcon :size="16" />
-            <span>{{ t('settings.addressBar.copyPathToClipboard') }}</span>
+            <span>{{ t('addressBar.copyPathToClipboard') }}</span>
             <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('copyCurrentDirectoryPath') }}</ContextMenuShortcut>
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -215,12 +215,12 @@ onUnmounted(() => {
             @select="openCopiedPath"
           >
             <ClipboardPasteIcon :size="16" />
-            <span>{{ t('settings.addressBar.openCopiedPath') }}</span>
+            <span>{{ t('addressBar.openCopiedPath') }}</span>
             <ContextMenuShortcut>{{ openCopiedPathShortcutLabel }}</ContextMenuShortcut>
           </DropdownMenuItem>
         </DropdownMenuContent>
         <TooltipContent>
-          {{ t('settings.addressBar.addressBarActions') }}
+          {{ t('addressBar.addressBarActions') }}
         </TooltipContent>
       </Tooltip>
     </DropdownMenu>
@@ -246,8 +246,8 @@ onUnmounted(() => {
             <button
               class="address-bar__part"
               :class="{ 'address-bar__part--last': part.isLast }"
-              :title="part.displayRootIcon ? t('locations') : part.path"
-              :aria-label="part.displayRootIcon ? t('locations') : part.name"
+              :title="part.displayRootIcon ? t('drives.locationsTitle') : part.path"
+              :aria-label="part.displayRootIcon ? t('drives.locationsTitle') : part.name"
               @click.stop="!part.isLast && navigateToPart(part.path)"
             >
               <FolderRootIcon
@@ -274,7 +274,7 @@ onUnmounted(() => {
             <DropdownMenuTrigger as-child>
               <button
                 class="address-bar__separator"
-                :title="t('settings.addressBar.showSiblingDirectories')"
+                :title="t('addressBar.showSiblingDirectories')"
                 @click.stop
               >
                 <ChevronRightIcon
@@ -322,7 +322,7 @@ onUnmounted(() => {
       </TooltipTrigger>
       <TooltipContent>
         <div class="address-bar__tooltip-row">
-          {{ t('settings.addressBar.editAddress') }}
+          {{ t('addressBar.editAddress') }}
           <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('toggleAddressBar') }}</ContextMenuShortcut>
         </div>
       </TooltipContent>

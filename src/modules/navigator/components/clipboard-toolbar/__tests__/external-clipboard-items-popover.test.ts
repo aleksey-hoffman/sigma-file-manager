@@ -62,7 +62,7 @@ vi.mock('@crabnebula/tauri-plugin-drag', () => ({
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
-    t: (key: string) => (key === 'image' ? 'Image' : key),
+    t: (key: string) => (key === 'common.image' ? 'Image' : key),
   }),
 }));
 
@@ -214,7 +214,7 @@ describe('external clipboard items popover', () => {
     expect(cards[0].attributes('title')).toBeUndefined();
     expect(cards[0].findAll('button')).toHaveLength(1);
     expect(cards[0].find('button').text()).toBe('fileBrowser.actions.paste');
-    expect(wrapper.text()).not.toContain('fileBrowser.removeFromClipboard');
+    expect(wrapper.text()).not.toContain('clipboard.remove');
   });
 
   it('pastes one card into the active pane without removing it from the list', async () => {

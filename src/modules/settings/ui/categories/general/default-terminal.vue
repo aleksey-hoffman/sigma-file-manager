@@ -299,14 +299,14 @@ async function handleBrowse() {
                 <Button
                   variant="secondary"
                   size="icon"
-                  :aria-label="t('browse')"
+                  :aria-label="t('common.browse')"
                   @click="handleBrowse"
                 >
                   <FolderOpenIcon :size="16" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                {{ t('browse') }}
+                {{ t('common.browse') }}
               </TooltipContent>
             </Tooltip>
           </div>

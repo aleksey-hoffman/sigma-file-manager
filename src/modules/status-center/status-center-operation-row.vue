@@ -409,7 +409,7 @@ function handleDismiss() {
       variant="ghost"
       size="sm"
       class="status-center-operation-row__action"
-      :aria-label="t('cancel')"
+      :aria-label="t('common.cancel')"
       @click="handleCancel"
     >
       <BanIcon :size="12" />
@@ -424,7 +424,7 @@ function handleDismiss() {
       variant="ghost"
       size="sm"
       class="status-center-operation-row__action"
-      :aria-label="t('close')"
+      :aria-label="t('common.close')"
       @click="handleDismiss"
     >
       <XIcon :size="12" />

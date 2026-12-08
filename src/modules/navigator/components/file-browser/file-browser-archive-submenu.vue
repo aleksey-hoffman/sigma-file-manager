@@ -135,7 +135,7 @@ const quickCompressZipFileName = computed(() => {
     return `${props.selectedEntries[0].name}.zip`;
   }
 
-  return t('fileBrowser.archive.multiSelectionArchiveFileName');
+  return t('archive.multiSelectionArchiveFileName');
 });
 
 const defaultSaveArchivePath = computed(() => {
@@ -180,7 +180,7 @@ async function startArchiveJob(
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
-          title: t('fileBrowser.archive.operationErrorTitle'),
+          title: t('archive.operationErrorTitle'),
           description,
         },
       },
@@ -224,7 +224,7 @@ async function resolveArchiveOptions(archivePath: string): Promise<{
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
-          title: t('fileBrowser.archive.operationErrorTitle'),
+          title: t('archive.operationErrorTitle'),
           description: translateArchiveErrorMessage(rawMessage),
         },
       },
@@ -292,7 +292,7 @@ async function handleExtractHere() {
     return;
   }
 
-  await extractArchive(archiveEntry, destination, t('fileBrowser.archive.extractHere'), opts);
+  await extractArchive(archiveEntry, destination, t('archive.extractHere'), opts);
 }
 
 async function handleExtractToNamedFolder() {
@@ -302,7 +302,7 @@ async function handleExtractToNamedFolder() {
     return;
   }
 
-  const operationLabel = t('fileBrowser.archive.extractToNamedFolder', {
+  const operationLabel = t('archive.extractToNamedFolder', {
     folderName: `${archiveStemForExtractLabel.value}/`,
   });
   const opts = await resolveArchiveOptions(archiveEntry.path);
@@ -330,7 +330,7 @@ async function handleExtractToPicker() {
   const picked = await openDialog({
     directory: true,
     multiple: false,
-    title: t('fileBrowser.archive.pickExtractFolderTitle'),
+    title: t('archive.pickExtractFolderTitle'),
   });
 
   if (picked === null || picked === undefined) {
@@ -346,7 +346,7 @@ async function handleExtractToPicker() {
   await extractArchive(
     archiveEntry,
     destinationDir,
-    t('fileBrowser.archive.extractToPicker'),
+    t('archive.extractToPicker'),
     opts,
   );
 }
@@ -373,7 +373,7 @@ async function handleCompressQuick() {
       sourcePaths,
       destinationZipPath,
     },
-    t('fileBrowser.archive.compressQuick', {
+    t('archive.compressQuick', {
       name: quickCompressZipFileName.value,
     }),
     quickCompressZipFileName.value,
@@ -386,11 +386,11 @@ async function handleCompressWithDialog() {
   }
 
   const savedPath = await saveDialog({
-    title: t('fileBrowser.archive.saveArchiveTitle'),
+    title: t('archive.saveArchiveTitle'),
     defaultPath: defaultSaveArchivePath.value,
     filters: [
       {
-        name: t('fileBrowser.archive.zipFilterName'),
+        name: t('archive.zipFilterName'),
         extensions: ['zip'],
       },
     ],
@@ -408,7 +408,7 @@ async function handleCompressWithDialog() {
       sourcePaths,
       destinationZipPath: savedPath,
     },
-    t('fileBrowser.archive.compressWithDialog'),
+    t('archive.compressWithDialog'),
     quickCompressZipFileName.value,
   );
 }
@@ -418,24 +418,24 @@ async function handleCompressWithDialog() {
   <ContextMenuSub v-if="showExtractSubmenu">
     <ContextMenuSubTrigger class="file-browser-archive-submenu__trigger">
       <PackageOpenIcon :size="16" />
-      <span>{{ t('fileBrowser.archive.extract') }}</span>
+      <span>{{ t('archive.extract') }}</span>
     </ContextMenuSubTrigger>
     <ContextMenuSubContent class="file-browser-archive-submenu">
       <ContextMenuItem
         :disabled="!extractHereDestination"
         @select="handleExtractHere"
       >
-        {{ t('fileBrowser.archive.extractHere') }}
+        {{ t('archive.extractHere') }}
       </ContextMenuItem>
       <ContextMenuItem @select="handleExtractToNamedFolder">
         {{
-          t('fileBrowser.archive.extractToNamedFolder', {
+          t('archive.extractToNamedFolder', {
             folderName: `${archiveStemForExtractLabel}/`,
           })
         }}
       </ContextMenuItem>
       <ContextMenuItem @select="handleExtractToPicker">
-        {{ t('fileBrowser.archive.extractToPicker') }}
+        {{ t('archive.extractToPicker') }}
       </ContextMenuItem>
     </ContextMenuSubContent>
   </ContextMenuSub>
@@ -443,15 +443,15 @@ async function handleCompressWithDialog() {
   <ContextMenuSub v-if="showCompressSubmenu">
     <ContextMenuSubTrigger class="file-browser-archive-submenu__trigger">
       <FileArchiveIcon :size="16" />
-      <span>{{ t('fileBrowser.archive.compress') }}</span>
+      <span>{{ t('archive.compress') }}</span>
     </ContextMenuSubTrigger>
     <ContextMenuSubContent class="file-browser-archive-submenu">
       <ContextMenuItem @select="handleCompressWithDialog">
-        {{ t('fileBrowser.archive.compressWithDialog') }}
+        {{ t('archive.compressWithDialog') }}
       </ContextMenuItem>
       <ContextMenuItem @select="handleCompressQuick">
         {{
-          t('fileBrowser.archive.compressQuick', {
+          t('archive.compressQuick', {
             name: quickCompressZipFileName,
           })
         }}

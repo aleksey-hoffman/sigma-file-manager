@@ -386,8 +386,8 @@ export function useDirEntryActions() {
         componentProps: {
           data: {
             title: itemType === 'directory'
-              ? t('dialogs.newDirItemDialog.newDirectoryCreated')
-              : t('dialogs.newDirItemDialog.newFileCreated'),
+              ? t('fileBrowser.newItem.directoryCreated')
+              : t('fileBrowser.newItem.fileCreated'),
             description: '',
           },
         },
@@ -400,8 +400,8 @@ export function useDirEntryActions() {
       componentProps: {
         data: {
           title: itemType === 'directory'
-            ? t('dialogs.newDirItemDialog.failedToCreateNewDirectory')
-            : t('dialogs.newDirItemDialog.failedToCreateNewFile'),
+            ? t('fileBrowser.newItem.createDirectoryFailed')
+            : t('fileBrowser.newItem.createFileFailed'),
           description: lastError || '',
         },
       },
@@ -459,7 +459,7 @@ export function useDirEntryActions() {
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {
-            title: t('dialogs.localShareManagerDialog.addressCopiedToClipboard'),
+            title: t('lanShare.addressCopied'),
             description: pathText,
           },
         },

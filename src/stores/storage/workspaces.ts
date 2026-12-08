@@ -11,7 +11,6 @@ import { useDebounceFn } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import router from '@/router';
 import { toast, ToastStatic } from '@/components/ui/toaster';
-import { useNavigatorStore } from '@/stores/runtime/navigator';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { UI_CONSTANTS } from '@/constants';
@@ -67,7 +66,6 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   const { t } = useI18n();
   const userPathsStore = useUserPathsStore();
   const userSettingsStore = useUserSettingsStore();
-  const navigatorStore = useNavigatorStore();
 
   const workspacesStorage = ref<LazyStore | null>(null);
   const isInitialized = ref(false);
@@ -697,20 +695,11 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
       setCurrentTabGroupIndex(tabGroupIndex);
       await loadTabGroupDirEntries(tabGroup, { timeoutMs: options.dirEntryTimeoutMs });
-      updateInfoPanel(tabGroup, options);
     }
     catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       throw Error(`Could not open tab: ${errorMessage}`);
     }
-  }
-
-  async function updateInfoPanel(tabGroup: TabGroup, options: { dirEntryTimeoutMs?: number } = {}) {
-    const dirEntry = await getDirEntry({
-      path: tabGroup[0].path,
-      timeoutMs: options.dirEntryTimeoutMs,
-    });
-    await navigatorStore.updateInfoPanel(dirEntry);
   }
 
   function checkTabGroupExists(tabGroup: TabGroup) {

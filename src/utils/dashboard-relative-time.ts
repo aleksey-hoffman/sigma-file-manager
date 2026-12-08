@@ -13,16 +13,16 @@ export function formatDashboardRelativeTime(
   const diffDays = Math.floor(diffMs / 86400000);
 
   if (diffMinutes < 1) {
-    return translate('dashboard.justNow');
+    return translate('relativeTime.justNow');
   }
 
   if (diffMinutes < 60) {
-    return translate('dashboard.minutesAgo', diffMinutes);
+    return translate('relativeTime.minutesAgo', diffMinutes);
   }
 
   if (diffHours < 24) {
-    return translate('dashboard.hoursAgo', diffHours);
+    return translate('relativeTime.hoursAgo', diffHours);
   }
 
-  return translate('dashboard.daysAgo', diffDays);
+  return translate('relativeTime.daysAgo', diffDays);
 }

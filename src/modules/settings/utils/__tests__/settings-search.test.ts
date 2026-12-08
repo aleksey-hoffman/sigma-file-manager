@@ -73,14 +73,14 @@ describe('settings search', () => {
     const sections = [
       {
         key: 'theme',
-        titleKey: 'settings.homeBannerEffects.theme.title',
-        tags: 'settingsTags.theme',
+        titleKey: 'settings.theme.title',
+        tags: 'settings.searchTags.theme',
         category: 'appearance',
       },
       {
         key: 'shortcuts',
-        titleKey: 'settingsTabs.shortcuts',
-        tags: 'settingsTags.shortcuts',
+        titleKey: 'settings.categories.shortcuts',
+        tags: 'settings.searchTags.shortcuts',
         category: 'shortcuts',
       },
     ];

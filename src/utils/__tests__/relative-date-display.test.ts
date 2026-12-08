@@ -37,11 +37,11 @@ function translate(key: string, values?: unknown): string {
     return `${String(values)} hours ago`;
   }
 
-  if (key === 'fileBrowser.listModifiedDate.todayAt') {
+  if (key === 'relativeTime.todayAt') {
     return `Today at ${(values as { time: string }).time}`;
   }
 
-  if (key === 'fileBrowser.listModifiedDate.yesterdayAt') {
+  if (key === 'relativeTime.yesterdayAt') {
     return `Yesterday, ${(values as { time: string }).time}`;
   }
 

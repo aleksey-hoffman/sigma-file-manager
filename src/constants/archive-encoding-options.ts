@@ -38,7 +38,7 @@ export function createArchiveEncodingSelectOptions(
   return [
     {
       value: ARCHIVE_ENCODING_SYSTEM_DEFAULT_VALUE,
-      label: translate('fileBrowser.archive.optionsDialog.encodingSystemDefault'),
+      label: translate('archive.optionsDialog.encodingSystemDefault'),
     },
     {
       value: 'UTF-8',

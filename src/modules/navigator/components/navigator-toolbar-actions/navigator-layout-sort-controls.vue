@@ -99,8 +99,8 @@ function toggleSortDirection() {
           type="button"
           class="navigator-layout-sort-controls__direction"
           :aria-label="activeSortDirection === 'asc'
-            ? t('settings.navigator.sortAscending')
-            : t('settings.navigator.sortDescending')"
+            ? t('navigator.sortAscending')
+            : t('navigator.sortDescending')"
           @click="toggleSortDirection"
         >
           <ArrowUpIcon
@@ -116,8 +116,8 @@ function toggleSortDirection() {
       <TooltipContent>
         {{
           activeSortDirection === 'asc'
-            ? t('settings.navigator.sortAscending')
-            : t('settings.navigator.sortDescending')
+            ? t('navigator.sortAscending')
+            : t('navigator.sortDescending')
         }}
       </TooltipContent>
     </Tooltip>
