@@ -13,7 +13,7 @@
     "close": "Kapat",
     "continue": "Devam",
     "create": "Oluştur",
-    "directory": "Dizin",
+    "directory": "Klasör",
     "directoryCount": "0 klasör | 1 klasör | {count} klasör | {count} klasör",
     "done": "Tamam",
     "download": "İndir",
@@ -117,7 +117,8 @@
       "name": "Dizin başlığı",
       "path": "Klasör yolu",
       "icon": "Klasör simgesi",
-      "pathCannotBeEmpty": "Yol boş olamaz"
+      "pathCannotBeEmpty": "Yol boş olamaz",
+      "remove": "Kaldır"
     },
     "editCard": "Kartı Düzenle",
     "title": "Kullanıcı dizinleri"
@@ -825,7 +826,7 @@
       "scanDepth": "Tarama derinliği",
       "higherDepthScansWillIncrease": "Daha derin taramalar, hem tarama hem de arama süresini artıracak, ancak daha derine yerleştirilmiş dizinlerde bulunan dosyaları bulmanızı sağlayacaktır.",
       "ignoredPaths": "Yok sayılan yollar",
-      "enterPathToAddToIgnored": "Yok sayılanlar listesine eklemek için bir yol girin ve basın",
+      "enterPathToAddToIgnored": "Yok sayılanlar listesine eklemek için bir yol girin ve Enter tuşuna basın",
       "ignoredPathsHelpNodeModules": "Adı node_modules olan klasörleri her yerde atlar.",
       "ignoredPathsHelpThumbsDb": "Bir dosya veya klasör adını her yerde atlar.",
       "ignoredPathsHelpDownloads": "Bu yol önekini atlar.",

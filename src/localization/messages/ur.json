@@ -117,7 +117,8 @@
       "name": "فولڈر کا عنوان",
       "path": "فولڈر کا راستہ",
       "icon": "فولڈر آئیکن",
-      "pathCannotBeEmpty": "راستہ خالی نہیں ہو سکتا"
+      "pathCannotBeEmpty": "راستہ خالی نہیں ہو سکتا",
+      "remove": "ہٹائیں"
     },
     "editCard": "کارڈ میں ترمیم",
     "title": "صارف کے فولڈر"
@@ -825,7 +826,7 @@
       "scanDepth": "اسکین گہرائی",
       "higherDepthScansWillIncrease": "زیادہ گہرائی والے اسکین سے اسکین اور تلاش دونوں کا وقت بڑھے گا، لیکن آپ زیادہ گہرائی میں موجود فولڈرز کی فائلیں بھی ڈھونڈ سکیں گے۔",
       "ignoredPaths": "نظر انداز راستے",
-      "enterPathToAddToIgnored": "نظر انداز فہرست میں شامل کرنے کے لیے راستہ درج کریں اور دبائیں",
+      "enterPathToAddToIgnored": "نظر انداز فہرست میں شامل کرنے کے لیے راستہ درج کریں اور Enter دبائیں",
       "ignoredPathsHelpNodeModules": "ہر جگہ node_modules نام والے فولڈرز چھوڑتا ہے۔",
       "ignoredPathsHelpThumbsDb": "ہر جگہ کسی فائل یا فولڈر کے نام کو چھوڑتا ہے۔",
       "ignoredPathsHelpDownloads": "اس راستے کے سابقے کو چھوڑتا ہے۔",
@@ -898,11 +899,11 @@
     },
     "visualEffects": {
       "title": "بصری اثرات",
-      "overlayBlur": "اوورلے دھندلاپن: {n}px",
-      "overlayMediaContrast": "اوورلے میڈیا کنٹراسٹ: {n}%",
-      "overlayMediaBrightness": "اوورلے میڈیا چمک: {n}%",
-      "overlayOpacity": "اوورلے اوپیسٹی: {n}%",
-      "overlayNoise": "اوورلے نوائز: {n}%",
+      "overlayBlur": "اوورلے دھندلاپن: ⁦{n}px⁩",
+      "overlayMediaContrast": "اوورلے میڈیا کنٹراسٹ: ⁦{n}%⁩",
+      "overlayMediaBrightness": "اوورلے میڈیا چمک: ⁦{n}%⁩",
+      "overlayOpacity": "اوورلے اوپیسٹی: ⁦{n}%⁩",
+      "overlayNoise": "اوورلے نوائز: ⁦{n}%⁩",
       "overlayNoiseScale": "اوورلے نوائز اسکیل: {n}",
       "overlayMixBlendMode": "اوورلے بلینڈ موڈ",
       "mixBlendMode": {
@@ -942,9 +943,9 @@
     },
     "visualFilters": {
       "title": "اسٹائل کی ترتیبات",
-      "contrast": "کنٹراسٹ: {n}%",
-      "brightness": "چمک: {n}%",
-      "dialogOverlayBlur": "ڈائیلاگ پس‌منظر دھندلاپن: {n}px"
+      "contrast": "کنٹراسٹ: ⁦{n}%⁩",
+      "brightness": "چمک: ⁦{n}%⁩",
+      "dialogOverlayBlur": "ڈائیلاگ پس‌منظر دھندلاپن: ⁦{n}px⁩"
     },
     "fonts": {
       "title": "فونٹ",
@@ -980,7 +981,7 @@
     },
     "tooltips": {
       "title": "ٹول ٹپس",
-      "delay": "ٹول ٹپ میں تاخیر ({n} ms)"
+      "delay": "ٹول ٹپ میں تاخیر (⁦{n} ms⁩)"
     },
     "clipboard": {
       "title": "کلپ بورڈ",
@@ -1014,7 +1015,7 @@
       },
       "autoPreviewMaxSize": "بڑی فائل کی حد",
       "autoPreviewMaxSizeDescription": "اس سے بڑی PDF فائلیں اور پورے سائز کی تصاویر لوڈ ہونے کے بجائے \"پیش نظارہ لوڈ کریں\" بٹن دکھاتی ہیں، تاکہ نام بدلنے یا منتقل کرنے کے لیے منتخب کرنا تیز رہے۔",
-      "autoPreviewSizeOption": "{size} MB",
+      "autoPreviewSizeOption": "⁦{size} MB⁩",
       "autoPreviewNoLimit": "کوئی حد نہیں"
     },
     "iconTheme": {

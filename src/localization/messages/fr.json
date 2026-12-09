@@ -117,7 +117,8 @@
       "name": "Titre du dossier",
       "path": "Chemin du dossier",
       "icon": "Icône du dossier",
-      "pathCannotBeEmpty": "Le chemin ne peut pas être vide"
+      "pathCannotBeEmpty": "Le chemin ne peut pas être vide",
+      "remove": "Retirer"
     },
     "editCard": "Modifier la carte",
     "title": "Dossiers utilisateur"
@@ -825,7 +826,7 @@
       "scanDepth": "Profondeur d'analyse",
       "higherDepthScansWillIncrease": "Des analyses plus approfondies augmenteront à la fois le temps d'analyse et de recherche, mais vous permettront de trouver des fichiers situés dans des répertoires plus profondément imbriqués.",
       "ignoredPaths": "Chemins ignorés",
-      "enterPathToAddToIgnored": "Entrez un chemin à ajouter à la liste ignorée et appuyez sur",
+      "enterPathToAddToIgnored": "Saisissez un chemin à ajouter à la liste des éléments ignorés et appuyez sur Entrée",
       "ignoredPathsHelpNodeModules": "Ignore les dossiers nommés node_modules partout.",
       "ignoredPathsHelpThumbsDb": "Ignore un nom de fichier ou de dossier partout.",
       "ignoredPathsHelpDownloads": "Ignore ce préfixe de chemin.",
@@ -1072,7 +1073,7 @@
     "unavailableInPortableVersion": "Indisponible dans la version portable",
     "categories": {
       "general": "Général",
-      "appearance": "Apparence de l'interface utilisateur",
+      "appearance": "Apparence",
       "shortcuts": "Raccourcis",
       "tabs": "Onglets",
       "search": "Recherche",

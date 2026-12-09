@@ -117,7 +117,8 @@
       "name": "عنوان پوشه",
       "path": "مسیر پوشه",
       "icon": "نماد پوشه",
-      "pathCannotBeEmpty": "مسیر نمی‌تواند خالی باشد"
+      "pathCannotBeEmpty": "مسیر نمی‌تواند خالی باشد",
+      "remove": "برداشتن"
     },
     "editCard": "ویرایش کارت",
     "title": "پوشه‌های کاربر"
@@ -825,7 +826,7 @@
       "scanDepth": "عمق اسکن",
       "higherDepthScansWillIncrease": "اسکن‌های عمیق‌تر هم زمان اسکن و هم زمان جستجو را افزایش می‌دهد، اما به شما امکان می‌دهد فایل‌هایی را که در پوشه‌های عمیق‌تر تودرتو قرار دارند پیدا کنید.",
       "ignoredPaths": "مسیرهای نادیده گرفته شده",
-      "enterPathToAddToIgnored": "مسیری را برای افزودن به لیست نادیده گرفته شده وارد کنید و فشار دهید",
+      "enterPathToAddToIgnored": "مسیری را برای افزودن به فهرست نادیده‌گرفته‌ها وارد کنید و Enter را بزنید",
       "ignoredPathsHelpNodeModules": "پوشه‌هایی با نام node_modules را در هرجا رد می‌کند.",
       "ignoredPathsHelpThumbsDb": "نام یک فایل یا پوشه را در هرجا رد می‌کند.",
       "ignoredPathsHelpDownloads": "این پیشوند مسیر را رد می‌کند.",
@@ -898,11 +899,11 @@
     },
     "visualEffects": {
       "title": "جلوه‌های بصری",
-      "overlayBlur": "تاری همپوشانی: {n}px",
-      "overlayMediaContrast": "کنتراست رسانهٔ همپوشانی: {n}%",
-      "overlayMediaBrightness": "روشنایی رسانهٔ همپوشانی: {n}%",
-      "overlayOpacity": "کدری همپوشانی: {n}%",
-      "overlayNoise": "نویز همپوشانی: {n}%",
+      "overlayBlur": "تاری همپوشانی: ⁦{n}px⁩",
+      "overlayMediaContrast": "کنتراست رسانهٔ همپوشانی: ⁦{n}%⁩",
+      "overlayMediaBrightness": "روشنایی رسانهٔ همپوشانی: ⁦{n}%⁩",
+      "overlayOpacity": "کدری همپوشانی: ⁦{n}%⁩",
+      "overlayNoise": "نویز همپوشانی: ⁦{n}%⁩",
       "overlayNoiseScale": "مقیاس نویز همپوشانی: {n}",
       "overlayMixBlendMode": "حالت ترکیب همپوشانی",
       "mixBlendMode": {
@@ -942,9 +943,9 @@
     },
     "visualFilters": {
       "title": "تنظیمات سبک",
-      "contrast": "کنتراست: {n}%",
-      "brightness": "روشنایی: {n}%",
-      "dialogOverlayBlur": "تار کردن پس‌زمینهٔ گفتگو: {n}px"
+      "contrast": "کنتراست: ⁦{n}%⁩",
+      "brightness": "روشنایی: ⁦{n}%⁩",
+      "dialogOverlayBlur": "تار کردن پس‌زمینهٔ گفتگو: ⁦{n}px⁩"
     },
     "fonts": {
       "title": "فونت‌ها",
@@ -980,7 +981,7 @@
     },
     "tooltips": {
       "title": "راهنماها",
-      "delay": "تأخیر راهنما ({n} ms)"
+      "delay": "تأخیر راهنما (⁦{n} ms⁩)"
     },
     "clipboard": {
       "title": "کلیپ‌بورد",

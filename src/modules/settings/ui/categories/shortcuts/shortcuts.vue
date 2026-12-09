@@ -1906,7 +1906,7 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
   background-color: hsl(var(--muted) / 30%);
   font-size: 0.75rem;
   font-weight: 600;
-  grid-template-columns: minmax(140px, 1fr) 140px 160px 100px;
+  grid-template-columns: minmax(140px, 1fr) 140px 160px 136px;
   text-transform: uppercase;
 }
 
@@ -1924,7 +1924,7 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
   display: grid;
   border-bottom: 1px solid hsl(var(--border) / 50%);
   cursor: pointer;
-  grid-template-columns: minmax(140px, 1fr) 140px 160px 100px;
+  grid-template-columns: minmax(140px, 1fr) 140px 160px 136px;
   transition: background-color 0.1s ease;
 }
 

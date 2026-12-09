@@ -72,6 +72,32 @@ function isValidLocale(locale: string): boolean {
   return isValid;
 }
 
+export function formatDuration(durationMs: number, appLocale: string): string {
+  const intlLocale = toIntlLocale(appLocale);
+  const locale = isValidLocale(intlLocale) ? intlLocale : 'en';
+
+  function formatUnit(value: number, unit: 'minute' | 'second') {
+    return new Intl.NumberFormat(locale, {
+      style: 'unit',
+      unit,
+      unitDisplay: 'short',
+      numberingSystem: 'latn',
+    }).format(value);
+  }
+
+  const totalSeconds = Math.max(1, Math.round(durationMs / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+
+  if (minutes === 0) {
+    return formatUnit(seconds, 'second');
+  }
+
+  return seconds > 0
+    ? `${formatUnit(minutes, 'minute')} ${formatUnit(seconds, 'second')}`
+    : formatUnit(minutes, 'minute');
+}
+
 function resolveFormattingLocale(options: DateTime, appLocale: string): string | undefined {
   if (options.autoDetectRegionalFormat) {
     if (typeof navigator === 'undefined' || !navigator.language) {

@@ -13,7 +13,7 @@
     "close": "Schließen",
     "continue": "Weiter",
     "create": "Erstellen",
-    "directory": "Verzeichnis",
+    "directory": "Ordner",
     "directoryCount": "0 Ordner | 1 Ordner | {count} Ordner | {count} Ordner",
     "done": "Fertig",
     "download": "Herunterladen",
@@ -117,7 +117,8 @@
       "name": "Verzeichnistitel",
       "path": "Verzeichnispfad",
       "icon": "Verzeichnissymbol",
-      "pathCannotBeEmpty": "Pfad darf nicht leer sein"
+      "pathCannotBeEmpty": "Pfad darf nicht leer sein",
+      "remove": "Entfernen"
     },
     "editCard": "Karte bearbeiten",
     "title": "Benutzerverzeichnisse"
@@ -825,7 +826,7 @@
       "scanDepth": "Scantiefe",
       "higherDepthScansWillIncrease": "Scans mit höherer Tiefe verlängern sowohl die Scan- als auch die Suchzeit, ermöglichen Ihnen jedoch, Dateien zu finden, die sich in tiefer verschachtelten Verzeichnissen befinden.",
       "ignoredPaths": "Ignorierte Pfade",
-      "enterPathToAddToIgnored": "Geben Sie einen Pfad ein, der der ignorierten Liste hinzugefügt werden soll, und drücken Sie",
+      "enterPathToAddToIgnored": "Geben Sie einen Pfad ein, der der Ignorierliste hinzugefügt werden soll, und drücken Sie die Eingabetaste",
       "ignoredPathsHelpNodeModules": "Überspringt Ordner mit dem Namen node_modules überall.",
       "ignoredPathsHelpThumbsDb": "Überspringt einen Datei- oder Ordnernamen überall.",
       "ignoredPathsHelpDownloads": "Überspringt diesen Pfadpräfix.",
@@ -1072,7 +1073,7 @@
     "unavailableInPortableVersion": "In der portablen Version nicht verfügbar",
     "categories": {
       "general": "Allgemein",
-      "appearance": "Erscheinungsbild der Oberfläche",
+      "appearance": "Darstellung",
       "shortcuts": "Tastenkürzel",
       "tabs": "Registerkarten",
       "search": "Suche",

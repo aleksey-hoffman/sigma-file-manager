@@ -30,8 +30,9 @@ import { formatBytes } from '@/modules/navigator/components/file-browser/utils';
 import { SEARCH_CONSTANTS } from '@/constants';
 import { DEFAULT_GLOBAL_SEARCH_IGNORED_PATHS } from '@/stores/schemas/user-settings';
 import { canonicalizePath } from '@/utils/normalize-path';
+import { formatDuration } from '@/utils/date-time';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const userSettingsStore = useUserSettingsStore();
 const globalSearchStore = useGlobalSearchStore();
 const { indexedItemCount } = storeToRefs(globalSearchStore);
@@ -103,12 +104,7 @@ const formattedLastScanDuration = computed(() => {
   const durationMs = globalSearchStore.lastScanDurationMs;
   if (!durationMs) return null;
 
-  const seconds = Math.max(1, Math.round(durationMs / 1000));
-  if (seconds < 60) return `${seconds}s`;
-
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = seconds % 60;
-  return remainingSeconds > 0 ? `${minutes}m ${remainingSeconds}s` : `${minutes}m`;
+  return formatDuration(durationMs, locale.value);
 });
 
 const lastScanOutcomeLabel = computed(() => {

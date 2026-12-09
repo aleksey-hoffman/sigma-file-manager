@@ -690,12 +690,10 @@ watch(
 }
 
 .info-panel-properties__calculated-ago {
-  overflow: hidden;
   color: hsl(var(--muted-foreground) / 70%);
   font-size: 11px;
   line-height: 1.15;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .info-panel-properties__spinner {

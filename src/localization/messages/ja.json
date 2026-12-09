@@ -13,7 +13,7 @@
     "close": "閉じる",
     "continue": "続行",
     "create": "作成",
-    "directory": "ディレクトリ",
+    "directory": "フォルダー",
     "directoryCount": "0 フォルダ | 1 フォルダ | {count} フォルダ | {count} フォルダ",
     "done": "完了",
     "download": "ダウンロード",
@@ -117,7 +117,8 @@
       "name": "ディレクトリタイトル",
       "path": "ディレクトリパス",
       "icon": "ディレクトリアイコン",
-      "pathCannotBeEmpty": "パスを空にすることはできません"
+      "pathCannotBeEmpty": "パスを空にすることはできません",
+      "remove": "外す"
     },
     "editCard": "カードを編集",
     "title": "ユーザーディレクトリ"
@@ -825,7 +826,7 @@
       "scanDepth": "スキャン深度",
       "higherDepthScansWillIncrease": "より深いスキャンは、スキャン時間と検索時間の両方を増やしますが、より深くネストされたディレクトリにあるファイルを見つけることができます。",
       "ignoredPaths": "除外するパス",
-      "enterPathToAddToIgnored": "無視リストに追加するパスを入力して押してください",
+      "enterPathToAddToIgnored": "無視リストに追加するパスを入力して Enter キーを押してください",
       "ignoredPathsHelpNodeModules": "任意の場所にある node_modules という名前のフォルダーをスキップします。",
       "ignoredPathsHelpThumbsDb": "任意の場所にあるファイル名またはフォルダー名をスキップします。",
       "ignoredPathsHelpDownloads": "そのパス接頭辞をスキップします。",

@@ -117,7 +117,8 @@
       "name": "Tiêu đề thư mục",
       "path": "Đường dẫn thư mục",
       "icon": "Biểu tượng thư mục",
-      "pathCannotBeEmpty": "Đường dẫn không được để trống"
+      "pathCannotBeEmpty": "Đường dẫn không được để trống",
+      "remove": "Gỡ"
     },
     "editCard": "Chỉnh sửa thẻ",
     "title": "Thư mục người dùng"
@@ -825,7 +826,7 @@
       "scanDepth": "Độ sâu quét",
       "higherDepthScansWillIncrease": "Quét sâu hơn sẽ tăng cả thời gian quét và tìm kiếm, nhưng sẽ cho phép bạn tìm các tệp nằm trong các thư mục được lồng sâu hơn.",
       "ignoredPaths": "Đường dẫn bị bỏ qua",
-      "enterPathToAddToIgnored": "Nhập đường dẫn để thêm vào danh sách bỏ qua và nhấn",
+      "enterPathToAddToIgnored": "Nhập đường dẫn để thêm vào danh sách bỏ qua và nhấn Enter",
       "ignoredPathsHelpNodeModules": "Bỏ qua các thư mục tên node_modules ở mọi nơi.",
       "ignoredPathsHelpThumbsDb": "Bỏ qua tên tệp hoặc thư mục ở mọi nơi.",
       "ignoredPathsHelpDownloads": "Bỏ qua tiền tố đường dẫn đó.",

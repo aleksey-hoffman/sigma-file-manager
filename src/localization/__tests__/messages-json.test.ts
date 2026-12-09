@@ -98,4 +98,20 @@ describe('localization messages json', () => {
 
     expect(brokenLinks).toEqual([]);
   });
+
+  it('has every key that source files pass to t() as a literal', () => {
+    const sourceDirectory = path.join(messagesDirectory, '../..');
+    const sourceFiles = (fs.readdirSync(sourceDirectory, { recursive: true }) as string[])
+      .filter(filePath => /\.(vue|ts)$/.test(filePath) && !/__tests__|\.test\.ts$/.test(filePath));
+    const missingKeys = sourceFiles.flatMap((filePath) => {
+      const source = fs.readFileSync(path.join(sourceDirectory, filePath), 'utf8');
+
+      return [...source.matchAll(/(?<![\w$.])(?:\$t|t|te|global\.t)\(\s*'([a-zA-Z]\w*(?:\.\w+)*)'/g)]
+        .map(match => match[1])
+        .filter(key => !(key in englishMessages))
+        .map(key => `${filePath}: ${key}`);
+    });
+
+    expect(missingKeys).toEqual([]);
+  });
 });

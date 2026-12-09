@@ -13,7 +13,7 @@
     "close": "Close",
     "continue": "Continue",
     "create": "Create",
-    "directory": "Directory",
+    "directory": "Folder",
     "directoryCount": "0 folders | 1 folder | {count} folders | {count} folders",
     "done": "Done",
     "download": "Download",
@@ -117,7 +117,8 @@
       "name": "Directory title",
       "path": "Directory path",
       "icon": "Directory icon",
-      "pathCannotBeEmpty": "Path cannot be empty"
+      "pathCannotBeEmpty": "Path cannot be empty",
+      "remove": "Remove"
     },
     "editCard": "Edit card",
     "title": "User directories"
@@ -825,7 +826,7 @@
       "scanDepth": "Scan depth",
       "higherDepthScansWillIncrease": "Higher depth scans will increase both the scan and the search time, but will allow you to find files located in more deeply nested directories.",
       "ignoredPaths": "Ignored paths",
-      "enterPathToAddToIgnored": "Enter a path to add to the ignored list and press",
+      "enterPathToAddToIgnored": "Enter a path to add to the ignored list and press Enter",
       "ignoredPathsHelpNodeModules": "Skips folders named node_modules anywhere.",
       "ignoredPathsHelpThumbsDb": "Skips a file or folder name anywhere.",
       "ignoredPathsHelpDownloads": "Skips that path prefix.",

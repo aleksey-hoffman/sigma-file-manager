@@ -117,7 +117,8 @@
       "name": "Nome della cartella",
       "path": "Percorso della cartella",
       "icon": "Icona della cartella",
-      "pathCannotBeEmpty": "Il percorso non può essere vuoto"
+      "pathCannotBeEmpty": "Il percorso non può essere vuoto",
+      "remove": "Rimuovi"
     },
     "editCard": "Modifica scheda",
     "title": "Cartelle utente"
@@ -825,7 +826,7 @@
       "scanDepth": "Profondità di scansione",
       "higherDepthScansWillIncrease": "Le scansioni di profondità più elevate aumentano il tempo di scansione e di ricerca, ma consentono di trovare i file situati in cartelle più profondamente annidate.",
       "ignoredPaths": "Percorsi ignorati",
-      "enterPathToAddToIgnored": "Inserire un percorso da aggiungere all'elenco degli ignorati e premere",
+      "enterPathToAddToIgnored": "Inserire un percorso da aggiungere all'elenco degli ignorati e premere Invio",
       "ignoredPathsHelpNodeModules": "Ignora le cartelle chiamate node_modules ovunque.",
       "ignoredPathsHelpThumbsDb": "Ignora un nome di file o cartella ovunque.",
       "ignoredPathsHelpDownloads": "Ignora quel prefisso di percorso.",

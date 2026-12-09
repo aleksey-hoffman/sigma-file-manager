@@ -13,7 +13,7 @@
     "close": "Cerrar",
     "continue": "Continuar",
     "create": "Crear",
-    "directory": "Directorio",
+    "directory": "Carpeta",
     "directoryCount": "0 carpetas | 1 carpeta | {count} carpetas | {count} carpetas",
     "done": "Listo",
     "download": "Descargar",
@@ -117,7 +117,8 @@
       "name": "Título del directorio",
       "path": "Ruta de directorio",
       "icon": "Icono del directorio",
-      "pathCannotBeEmpty": "La ruta no puede estar vacía"
+      "pathCannotBeEmpty": "La ruta no puede estar vacía",
+      "remove": "Quitar"
     },
     "editCard": "Editar tarjeta",
     "title": "Directorios de usuarios"
@@ -825,7 +826,7 @@
       "scanDepth": "Profundidad de escaneo",
       "higherDepthScansWillIncrease": "Los escaneos de mayor profundidad aumentarán tanto el tiempo de escaneo como el de búsqueda, pero le permitirán encontrar archivos ubicados en directorios anidados más profundos.",
       "ignoredPaths": "Rutas ignoradas",
-      "enterPathToAddToIgnored": "Ingrese una ruta para agregar a la lista de ignorados y presione",
+      "enterPathToAddToIgnored": "Ingrese una ruta para agregarla a la lista de ignorados y presione Enter",
       "ignoredPathsHelpNodeModules": "Omite carpetas llamadas node_modules en cualquier lugar.",
       "ignoredPathsHelpThumbsDb": "Omite un nombre de archivo o carpeta en cualquier lugar.",
       "ignoredPathsHelpDownloads": "Omite ese prefijo de ruta.",
@@ -1072,7 +1073,7 @@
     "unavailableInPortableVersion": "No disponible en la versión portable",
     "categories": {
       "general": "General",
-      "appearance": "Apariencia de la interfaz de usuario",
+      "appearance": "Apariencia",
       "shortcuts": "Atajos de teclado",
       "tabs": "Pestañas",
       "search": "Búsqueda",

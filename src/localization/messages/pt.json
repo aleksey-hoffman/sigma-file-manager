@@ -13,7 +13,7 @@
     "close": "Fechar",
     "continue": "Continuar",
     "create": "Criar",
-    "directory": "Diretório",
+    "directory": "Pasta",
     "directoryCount": "0 pastas | 1 pasta | {count} pastas | {count} pastas",
     "done": "Pronto",
     "download": "Baixar",
@@ -117,7 +117,8 @@
       "name": "Título do diretório",
       "path": "Caminho do diretório",
       "icon": "Ícone do diretório",
-      "pathCannotBeEmpty": "O caminho não pode estar vazio"
+      "pathCannotBeEmpty": "O caminho não pode estar vazio",
+      "remove": "Remover"
     },
     "editCard": "Editar cartão",
     "title": "Diretórios de usuários"
@@ -825,7 +826,7 @@
       "scanDepth": "Profundidade da varredura",
       "higherDepthScansWillIncrease": "Verificações mais profundas aumentarão o tempo de verificação e de pesquisa, mas permitirão que você encontre arquivos localizados em diretórios mais profundos.",
       "ignoredPaths": "Caminhos ignorados",
-      "enterPathToAddToIgnored": "Digite um caminho para adicionar à lista de ignorados e pressione",
+      "enterPathToAddToIgnored": "Digite um caminho para adicionar à lista de ignorados e pressione Enter",
       "ignoredPathsHelpNodeModules": "Ignora pastas chamadas node_modules em qualquer lugar.",
       "ignoredPathsHelpThumbsDb": "Ignora um nome de arquivo ou pasta em qualquer lugar.",
       "ignoredPathsHelpDownloads": "Ignora esse prefixo de caminho.",

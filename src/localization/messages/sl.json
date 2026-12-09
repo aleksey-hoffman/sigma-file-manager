@@ -117,7 +117,8 @@
       "name": "Naslov mape",
       "path": "Pot mape",
       "icon": "Ikona mape",
-      "pathCannotBeEmpty": "Pot ne sme biti prazna"
+      "pathCannotBeEmpty": "Pot ne sme biti prazna",
+      "remove": "Odstrani"
     },
     "editCard": "Uredi kartico",
     "title": "Uporabniške mape"
@@ -825,7 +826,7 @@
       "scanDepth": "Globina skeniranja",
       "higherDepthScansWillIncrease": "Globlje skeniranje bo podaljšalo tako skeniranje kot čas iskanja, vendar bo omogočilo najdbo datotek v globlje gnezdenih mapah.",
       "ignoredPaths": "Prezrte poti",
-      "enterPathToAddToIgnored": "Vnesite pot za dodajanje na seznam prezrtih in pritisnite",
+      "enterPathToAddToIgnored": "Vnesite pot za dodajanje na seznam prezrtih in pritisnite Enter",
       "ignoredPathsHelpNodeModules": "Preskoči mape z imenom node_modules kjer koli.",
       "ignoredPathsHelpThumbsDb": "Preskoči ime datoteke ali mape kjer koli.",
       "ignoredPathsHelpDownloads": "Preskoči to predpono poti.",

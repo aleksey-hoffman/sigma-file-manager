@@ -13,7 +13,7 @@
     "close": "बंद करें",
     "continue": "जारी रखें",
     "create": "बनाएं",
-    "directory": "निर्देशिका",
+    "directory": "फ़ोल्डर",
     "directoryCount": "0 फ़ोल्डर | 1 फ़ोल्डर | {count} फ़ोल्डर | {count} फ़ोल्डर",
     "done": "हो गया",
     "download": "डाउनलोड करें",
@@ -117,7 +117,8 @@
       "name": "निर्देशिका शीर्षक",
       "path": "निर्देशिका पथ",
       "icon": "निर्देशिका चिह्न",
-      "pathCannotBeEmpty": "पथ खाली नहीं हो सकता"
+      "pathCannotBeEmpty": "पथ खाली नहीं हो सकता",
+      "remove": "हटाएँ"
     },
     "editCard": "कार्ड संपादित करें",
     "title": "उपयोगकर्ता निर्देशिकाएँ"
@@ -825,7 +826,7 @@
       "scanDepth": "स्कैन गहराई",
       "higherDepthScansWillIncrease": "अधिक गहराई वाले स्कैन से स्कैन और खोज समय दोनों बढ़ जाएंगे, लेकिन आपको अधिक गहराई से नेस्टेड निर्देशिकाओं में स्थित फ़ाइलों को ढूंढने की अनुमति मिल जाएगी।",
       "ignoredPaths": "उपेक्षित पथ",
-      "enterPathToAddToIgnored": "उपेक्षित सूची में जोड़ने के लिए पथ दर्ज करें और दबाएँ",
+      "enterPathToAddToIgnored": "उपेक्षित सूची में जोड़ने के लिए पथ दर्ज करें और Enter दबाएँ",
       "ignoredPathsHelpNodeModules": "कहीं भी node_modules नाम वाले फ़ोल्डर छोड़ता है।",
       "ignoredPathsHelpThumbsDb": "कहीं भी किसी फ़ाइल या फ़ोल्डर नाम को छोड़ता है।",
       "ignoredPathsHelpDownloads": "उस पथ उपसर्ग को छोड़ता है।",

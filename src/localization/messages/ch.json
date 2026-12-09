@@ -13,7 +13,7 @@
     "close": "关闭",
     "continue": "继续",
     "create": "创建",
-    "directory": "目录",
+    "directory": "文件夹",
     "directoryCount": "0 个文件夹 | 1 个文件夹 | {count} 个文件夹 | {count} 个文件夹",
     "done": "完成",
     "download": "下载",
@@ -117,7 +117,8 @@
       "name": "目录标题",
       "path": "目录路径",
       "icon": "目录图标",
-      "pathCannotBeEmpty": "路径不能为空"
+      "pathCannotBeEmpty": "路径不能为空",
+      "remove": "移除"
     },
     "editCard": "编辑卡片",
     "title": "用户目录"
@@ -825,7 +826,7 @@
       "scanDepth": "扫描深度",
       "higherDepthScansWillIncrease": "更高深度的扫描会增加扫描和搜索时间，但可以让您找到位于更深嵌套目录中的文件。",
       "ignoredPaths": "忽略的路径",
-      "enterPathToAddToIgnored": "输入要添加到忽略列表的路径并按",
+      "enterPathToAddToIgnored": "输入要添加到忽略列表的路径，然后按 Enter",
       "ignoredPathsHelpNodeModules": "跳过任意位置名为 node_modules 的文件夹。",
       "ignoredPathsHelpThumbsDb": "跳过任意位置的文件或文件夹名称。",
       "ignoredPathsHelpDownloads": "跳过该路径前缀。",

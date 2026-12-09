@@ -253,7 +253,7 @@ async function handleBrowse() {
             @click="handleDelete"
           >
             <Trash2Icon :size="16" />
-            {{ t('delete') }}
+            {{ t('userDirs.editor.remove') }}
           </Button>
           <Button
             :disabled="!isValid || !hasChanges"

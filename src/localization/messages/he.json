@@ -55,7 +55,7 @@
     "name": "שם",
     "size": "גודל",
     "items": "פריטים",
-    "kind": "סוג",
+    "kind": "סוג פריט",
     "type": "סוג",
     "extension": "סיומת",
     "path": "נתיב",
@@ -117,7 +117,8 @@
       "name": "כותרת התיקייה",
       "path": "נתיב התיקייה",
       "icon": "סמל התיקייה",
-      "pathCannotBeEmpty": "הנתיב אינו יכול להיות ריק"
+      "pathCannotBeEmpty": "הנתיב אינו יכול להיות ריק",
+      "remove": "הסר"
     },
     "editCard": "ערוך כרטיס",
     "title": "תיקיות משתמש"
@@ -825,7 +826,7 @@
       "scanDepth": "עומק הסריקה",
       "higherDepthScansWillIncrease": "סריקות בעומק גבוה יותר יגדילו את זמן הסריקה ואת זמן החיפוש, אך יאפשרו לך למצוא קבצים הממוקמים בתיקיות מקוננות עמוק יותר.",
       "ignoredPaths": "נתיבים שיש להתעלם מהם",
-      "enterPathToAddToIgnored": "הזן נתיב כדי להוסיפו לרשימת ההתעלמות, ולאחר מכן הקש",
+      "enterPathToAddToIgnored": "הזן נתיב כדי להוסיפו לרשימת ההתעלמות, ולאחר מכן הקש Enter",
       "ignoredPathsHelpNodeModules": "מדלג על תיקיות בשם node_modules בכל מקום.",
       "ignoredPathsHelpThumbsDb": "מדלג על שם קובץ או תיקייה בכל מקום.",
       "ignoredPathsHelpDownloads": "מדלג על קידומת הנתיב הזו.",

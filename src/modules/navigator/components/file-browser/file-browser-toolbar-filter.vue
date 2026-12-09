@@ -332,7 +332,6 @@ function selectProperty(property: QuickSearchProperty) {
   padding: 0 0.35rem;
   font-size: 11px;
   line-height: 1.15;
-  text-transform: capitalize;
 }
 
 .file-browser-toolbar-filter__property-toggle--active {
