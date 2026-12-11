@@ -412,6 +412,20 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     isReadOnly: false,
   },
   {
+    id: 'undo',
+    labelKey: 'shortcuts.undoLastFileOperation',
+    defaultKeys: {
+      ctrl: true,
+      key: 'z',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
     id: 'rename',
     labelKey: 'shortcuts.renameSelectedItems',
     defaultKeys: {

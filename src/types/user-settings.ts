@@ -136,6 +136,7 @@ export type ShortcutId
     | 'selectAll'
     | 'delete'
     | 'deletePermanently'
+    | 'undo'
     | 'rename'
     | 'escape'
     | 'quickView'

@@ -813,6 +813,7 @@
     "transferPreparedToPane2": "Prenesi elemente, pripravljene za kopiranje / premik, v podokno 2",
     "moveSelectedItemsToTrash": "Premakni v koš",
     "deleteSelectedItemsFromDrive": "Izbriši s pogona",
+    "undoLastFileOperation": "Razveljavi zadnjo operacijo z datotekami",
     "moveCurrentDirectoryToTrash": "Premakni trenutno mapo v koš",
     "deleteCurrentDirectoryFromDrive": "Izbriši trenutno mapo s pogona"
   },

@@ -813,6 +813,7 @@
     "transferPreparedToPane2": "कॉपी/स्थानांतरण के लिए तैयार आइटम फलक 2 में ले जाएँ",
     "moveSelectedItemsToTrash": "ट्रैश में ले जाएं",
     "deleteSelectedItemsFromDrive": "ड्राइव से हटाएँ",
+    "undoLastFileOperation": "पिछली फ़ाइल कार्रवाई पूर्ववत करें",
     "moveCurrentDirectoryToTrash": "वर्तमान फ़ोल्डर को ट्रैश में ले जाएँ",
     "deleteCurrentDirectoryFromDrive": "वर्तमान फ़ोल्डर को ड्राइव से हटाएँ"
   },

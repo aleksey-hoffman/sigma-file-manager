@@ -813,6 +813,7 @@
     "transferPreparedToPane2": "Պատճենման/տեղափոխման համար պատրաստ իրերը տեղափոխել 2-րդ վահանակ",
     "moveSelectedItemsToTrash": "Գցել աղբարկղ",
     "deleteSelectedItemsFromDrive": "Ջնջել սկավառակից",
+    "undoLastFileOperation": "Հետարկել ֆայլի վերջին գործողությունը",
     "moveCurrentDirectoryToTrash": "Ընթացիկ պանակը գցել աղբարկղ",
     "deleteCurrentDirectoryFromDrive": "Ջնջել ընթացիկ պանակը սկավառակից"
   },

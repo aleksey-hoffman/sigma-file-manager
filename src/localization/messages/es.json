@@ -813,6 +813,7 @@
     "transferPreparedToPane2": "Transferir elementos preparados para copiar / mover al panel 2",
     "moveSelectedItemsToTrash": "Mover a la papelera",
     "deleteSelectedItemsFromDrive": "Eliminar de la unidad",
+    "undoLastFileOperation": "Deshacer la última operación de archivo",
     "moveCurrentDirectoryToTrash": "Mover el directorio actual a la papelera",
     "deleteCurrentDirectoryFromDrive": "Eliminar el directorio actual de la unidad"
   },

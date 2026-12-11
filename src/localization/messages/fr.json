@@ -813,6 +813,7 @@
     "transferPreparedToPane2": "Transférer les éléments préparés pour copier / déplacer dans le panneau 2",
     "moveSelectedItemsToTrash": "Déplacer vers la corbeille",
     "deleteSelectedItemsFromDrive": "Supprimer du lecteur",
+    "undoLastFileOperation": "Annuler la dernière opération sur les fichiers",
     "moveCurrentDirectoryToTrash": "Déplacer le répertoire actuel vers la corbeille",
     "deleteCurrentDirectoryFromDrive": "Supprimer le répertoire actuel du lecteur"
   },

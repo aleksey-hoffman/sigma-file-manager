@@ -813,6 +813,7 @@
     "transferPreparedToPane2": "Transfer prepared for copying / moving items to pane 2",
     "moveSelectedItemsToTrash": "Move to trash",
     "deleteSelectedItemsFromDrive": "Delete from drive",
+    "undoLastFileOperation": "Undo last file operation",
     "moveCurrentDirectoryToTrash": "Move current directory to trash",
     "deleteCurrentDirectoryFromDrive": "Delete current directory from drive"
   },

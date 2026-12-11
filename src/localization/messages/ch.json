@@ -813,6 +813,7 @@
     "transferPreparedToPane2": "将准备复制/移动的项目传输到面板 2",
     "moveSelectedItemsToTrash": "移到回收站",
     "deleteSelectedItemsFromDrive": "从驱动器中删除",
+    "undoLastFileOperation": "撤销上一个文件操作",
     "moveCurrentDirectoryToTrash": "将当前目录移至回收站",
     "deleteCurrentDirectoryFromDrive": "从驱动器中删除当前目录"
   },

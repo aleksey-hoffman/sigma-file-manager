@@ -813,6 +813,7 @@
     "transferPreparedToPane2": "Перенести подготовленные для копирования / перемещения элементы в панель 2",
     "moveSelectedItemsToTrash": "Переместить в корзину",
     "deleteSelectedItemsFromDrive": "Удалить с диска",
+    "undoLastFileOperation": "Отменить последнюю операцию с файлами",
     "moveCurrentDirectoryToTrash": "Переместить текущую папку в корзину",
     "deleteCurrentDirectoryFromDrive": "Удалить текущую папку с диска"
   },

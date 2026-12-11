@@ -813,6 +813,7 @@
     "transferPreparedToPane2": "Zum Kopieren / Verschieben vorbereitete Elemente in Bereich 2 übertragen",
     "moveSelectedItemsToTrash": "In den Papierkorb verschieben",
     "deleteSelectedItemsFromDrive": "Vom Laufwerk löschen",
+    "undoLastFileOperation": "Letzten Dateivorgang rückgängig machen",
     "moveCurrentDirectoryToTrash": "Aktuelles Verzeichnis in den Papierkorb verschieben",
     "deleteCurrentDirectoryFromDrive": "Aktuelles Verzeichnis vom Laufwerk löschen"
   },

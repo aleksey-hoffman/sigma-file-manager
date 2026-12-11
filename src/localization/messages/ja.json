@@ -813,6 +813,7 @@
     "transferPreparedToPane2": "コピー/移動の準備ができたアイテムをペイン2に転送",
     "moveSelectedItemsToTrash": "ゴミ箱に移動",
     "deleteSelectedItemsFromDrive": "ドライブから削除",
+    "undoLastFileOperation": "直前のファイル操作を元に戻す",
     "moveCurrentDirectoryToTrash": "現在のディレクトリをゴミ箱に移動",
     "deleteCurrentDirectoryFromDrive": "現在のディレクトリをドライブから削除"
   },

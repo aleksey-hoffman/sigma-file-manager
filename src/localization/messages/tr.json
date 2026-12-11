@@ -813,6 +813,7 @@
     "transferPreparedToPane2": "Kopyalama / taşıma için hazırlanan öğeleri panel 2'ye aktar",
     "moveSelectedItemsToTrash": "Çöp kutusuna taşı",
     "deleteSelectedItemsFromDrive": "Sürücüden sil",
+    "undoLastFileOperation": "Son dosya işlemini geri al",
     "moveCurrentDirectoryToTrash": "Geçerli dizini çöp kutusuna taşı",
     "deleteCurrentDirectoryFromDrive": "Geçerli dizini sürücüden sil"
   },

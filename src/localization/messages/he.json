@@ -813,6 +813,7 @@
     "transferPreparedToPane2": "העבר לחלונית 2 את הפריטים שהוכנו להעתקה / להעברה",
     "moveSelectedItemsToTrash": "העבר לאשפה",
     "deleteSelectedItemsFromDrive": "מחק מהכונן",
+    "undoLastFileOperation": "ביטול פעולת הקבצים האחרונה",
     "moveCurrentDirectoryToTrash": "העבר את התיקייה הנוכחית לאשפה",
     "deleteCurrentDirectoryFromDrive": "מחק את התיקייה הנוכחית מהכונן"
   },

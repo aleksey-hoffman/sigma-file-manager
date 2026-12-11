@@ -813,6 +813,7 @@
     "transferPreparedToPane2": "کاپی/منتقل کے لیے تیار اشیاء پین 2 میں بھیجیں",
     "moveSelectedItemsToTrash": "ری سائیکل بن میں بھیجیں",
     "deleteSelectedItemsFromDrive": "ڈرائیو سے حذف کریں",
+    "undoLastFileOperation": "آخری فائل آپریشن واپس کریں",
     "moveCurrentDirectoryToTrash": "موجودہ فولڈر کو ری سائیکل بن میں بھیجیں",
     "deleteCurrentDirectoryFromDrive": "موجودہ فولڈر کو ڈرائیو سے حذف کریں"
   },
