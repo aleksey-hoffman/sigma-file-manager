@@ -7,6 +7,7 @@ import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { isolateLeftToRight } from '@/utils/bidi';
 
 export const UI_ZOOM_DEFAULT = 1.0;
 export const UI_ZOOM_MIN = 0.6;
@@ -14,11 +15,9 @@ export const UI_ZOOM_MAX = 1.5;
 const UI_ZOOM_STEP = 0.1;
 
 const UI_ZOOM_TOAST_ID = 'ui-zoom-level';
-const LEFT_TO_RIGHT_ISOLATE = '\u2066';
-const POP_DIRECTIONAL_ISOLATE = '\u2069';
 
 export function formatUiZoomPercent(zoomLevel: number): string {
-  return `${LEFT_TO_RIGHT_ISOLATE}${(zoomLevel * 100).toFixed(0)}%${POP_DIRECTIONAL_ISOLATE}`;
+  return isolateLeftToRight(`${(zoomLevel * 100).toFixed(0)}%`);
 }
 
 function showCurrentUiZoomToast(zoomLevel: number): void {

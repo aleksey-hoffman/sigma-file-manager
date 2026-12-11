@@ -11,8 +11,8 @@ import {
 
 describe('formatDashboardFileSize', () => {
   it('formats a known file size', () => {
-    expect(formatDashboardFileSize(0)).toBe('0 B');
-    expect(formatDashboardFileSize(1536)).toBe('1.5 KB');
+    expect(formatDashboardFileSize(0)).toBe('\u20660 B\u2069');
+    expect(formatDashboardFileSize(1536)).toBe('\u20661.5 KB\u2069');
   });
 
   it('uses a dash when the file size is unknown', () => {
@@ -26,14 +26,14 @@ describe('formatDashboardDirectorySize', () => {
     expect(formatDashboardDirectorySize({
       status: 'Complete',
       size: 1048576,
-    })).toBe('1.0 MB');
+    })).toBe('\u20661.0 MB\u2069');
   });
 
   it('marks a size that is only a lower bound', () => {
     expect(formatDashboardDirectorySize({
       status: 'Partial',
       size: 1048576,
-    })).toBe('1.0 MB+');
+    })).toBe('\u20661.0 MB\u2069+');
   });
 
   it('uses a dash while a directory size is still unknown', () => {

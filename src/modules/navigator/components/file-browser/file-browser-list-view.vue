@@ -544,7 +544,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
               />
               <div class="file-browser-list-view__entry-name-content">
                 <div class="file-browser-list-view__entry-name-row">
-                  <span class="file-browser-list-view__entry-text">{{ row.entry.name }}</span>
+                  <span class="file-browser-list-view__entry-text"><bdi>{{ row.entry.name }}</bdi></span>
                   <span
                     v-if="columnVisibility.linkTarget && row.entry.link_target"
                     class="file-browser-list-view__entry-link-target"
@@ -560,7 +560,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
                       {{ row.linkTargetKindLabel }}:
                     </span>
                     <span class="file-browser-list-view__entry-link-target-text">
-                      {{ row.entry.link_target }}
+                      <bdi>{{ row.entry.link_target }}</bdi>
                     </span>
                   </span>
                 </div>
