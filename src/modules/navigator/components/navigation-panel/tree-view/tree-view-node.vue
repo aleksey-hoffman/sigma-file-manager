@@ -153,7 +153,7 @@ onBeforeUnmount(() => {
           class="tree-view-node__icon"
           :class="iconRevealClass"
         />
-        <span class="tree-view-node__name">{{ displayName }}</span>
+        <span class="tree-view-node__name"><bdi>{{ displayName }}</bdi></span>
       </div>
     </DirEntryInteractive>
   </div>
