@@ -103,7 +103,7 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
         }
         else {
           const rawError
-            = payload.error ?? i18n.global.t('fileBrowser.archive.unknownError');
+            = payload.error ?? i18n.global.t('archive.unknownError');
           const errorText = translateArchiveErrorMessage(rawError);
           statusCenterStore.completeOperation(
             payload.jobId,
@@ -113,7 +113,7 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
           toast.custom(markRaw(ToastStatic), {
             componentProps: {
               data: {
-                title: i18n.global.t('fileBrowser.archive.operationErrorTitle'),
+                title: i18n.global.t('archive.operationErrorTitle'),
                 description: errorText,
               },
             },

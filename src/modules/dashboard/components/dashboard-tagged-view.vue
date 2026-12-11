@@ -73,7 +73,7 @@ const sections = computed(() => {
   return getDashboardTagSections(
     tags.value,
     taggedItems.value,
-    t('quickAccess.unknownTagGroup'),
+    t('tags.unknownTag'),
   );
 });
 const selectedTagId = computed(() => {
@@ -195,14 +195,14 @@ async function handleCreateTagForItem(item: TaggedItem, name: string) {
           <TabsTrigger
             value="list"
             class="dashboard-tagged-view__layout-trigger"
-            :aria-label="t('listLayout')"
+            :aria-label="t('common.listLayout')"
           >
             <ListIcon :size="16" />
           </TabsTrigger>
           <TabsTrigger
             value="grid"
             class="dashboard-tagged-view__layout-trigger"
-            :aria-label="t('gridLayout')"
+            :aria-label="t('common.gridLayout')"
           >
             <LayoutGridIcon :size="16" />
           </TabsTrigger>
@@ -290,7 +290,7 @@ async function handleCreateTagForItem(item: TaggedItem, name: string) {
       <DashboardEmptyState
         v-else-if="visibleItems.length === 0"
         type="tagged"
-        :title="t('fileBrowser.noMatchingItems')"
+        :title="t('common.noMatchingItems')"
       >
         <template #footer>
           <Button

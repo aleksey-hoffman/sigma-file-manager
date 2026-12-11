@@ -89,7 +89,7 @@ defineExpose({
       >
         <TabsTrigger
           value="tree"
-          :title="t('navigator.navigationPanelTree')"
+          :title="t('navigator.navigationPanel.tree')"
         >
           <FolderTreeIcon
             :size="16"
@@ -97,7 +97,7 @@ defineExpose({
             class="navigation-panel__tab-icon"
           />
           <span class="navigation-panel__tab-label">
-            {{ t('navigator.navigationPanelTree') }}
+            {{ t('navigator.navigationPanel.tree') }}
           </span>
         </TabsTrigger>
         <TabsTrigger

@@ -338,7 +338,7 @@ async function handleRefresh(extensionId: string) {
       duration: 3000,
       componentProps: {
         data: {
-          title: `${t('featureExtension')} | ${extensionName}`,
+          title: `${t('extensions.extension')} | ${extensionName}`,
           subtitle: t('extensions.reinstalledSuccessfully'),
           description: reusedBinaryCount > 0
             ? t('extensions.reusedDependencies', { count: reusedBinaryCount })

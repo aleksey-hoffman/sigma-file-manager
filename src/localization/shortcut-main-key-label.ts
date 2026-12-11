@@ -11,5 +11,5 @@ export function shortcutMainKeyDisplayLabel(rawKey: string): string {
     return rawKey;
   }
 
-  return String(i18n.global.t('shortcutsUI.unknownMainKey'));
+  return String(i18n.global.t('settings.shortcuts.unknownMainKey'));
 }

@@ -42,11 +42,11 @@ const MODIFIED_SECTION_ORDER: readonly FileBrowserModifiedSectionId[] = [
 ];
 
 const MODIFIED_SECTION_LABEL_KEYS: Record<FileBrowserModifiedSectionId, string> = {
-  today: 'settings.navigator.groupingToday',
-  yesterday: 'settings.navigator.groupingYesterday',
-  thisWeek: 'settings.navigator.groupingThisWeek',
-  thisMonth: 'settings.navigator.groupingThisMonth',
-  older: 'settings.navigator.groupingOlder',
+  today: 'navigator.grouping.today',
+  yesterday: 'navigator.grouping.yesterday',
+  thisWeek: 'navigator.grouping.thisWeek',
+  thisMonth: 'navigator.grouping.thisMonth',
+  older: 'navigator.grouping.older',
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -201,9 +201,9 @@ function createGroupedSection(
 function createKindSections(entries: readonly DirEntry[]): FileBrowserEntrySection[] {
   const groupedEntries = groupFileBrowserEntries(entries);
   const sections: FileBrowserEntrySection[] = [
-    createGroupedSection('dirs', 'fileBrowser.folders', 'folder', groupedEntries.dirs, 'dir'),
-    createGroupedSection('images', 'fileBrowser.images', 'image', groupedEntries.images, 'file'),
-    createGroupedSection('videos', 'fileBrowser.videos', 'video', groupedEntries.videos, 'file'),
+    createGroupedSection('dirs', 'common.folders', 'folder', groupedEntries.dirs, 'dir'),
+    createGroupedSection('images', 'common.images', 'image', groupedEntries.images, 'file'),
+    createGroupedSection('videos', 'common.videos', 'video', groupedEntries.videos, 'file'),
     createGroupedSection('others', 'fileBrowser.otherFiles', 'file', groupedEntries.others, 'file'),
   ];
 

@@ -197,7 +197,7 @@ function handleCancel() {
             @click="handleCancel"
           >
             <XIcon :size="16" />
-            {{ t('extensions.cancelInstall') }}
+            {{ t('common.cancel') }}
           </Button>
         </template>
 
@@ -228,7 +228,7 @@ function handleCancel() {
             @click="handleCancel"
           >
             <XIcon :size="16" />
-            {{ t('extensions.cancelInstall') }}
+            {{ t('common.cancel') }}
           </Button>
 
           <Button
@@ -253,7 +253,7 @@ function handleCancel() {
             @click="handleCancel"
           >
             <XIcon :size="16" />
-            {{ t('extensions.cancelInstall') }}
+            {{ t('common.cancel') }}
           </Button>
 
           <Button
@@ -320,7 +320,7 @@ function handleCancel() {
           v-if="typeof sizeBytes === 'number'"
           class="extension-detail-controls__metadata-block"
         >
-          <span class="extension-detail-controls__metadata-label">{{ t('size') }}</span>
+          <span class="extension-detail-controls__metadata-label">{{ t('fileProperties.size') }}</span>
           <span class="extension-detail-controls__metadata-value">{{ formatBytes(sizeBytes) }}</span>
         </div>
         <div

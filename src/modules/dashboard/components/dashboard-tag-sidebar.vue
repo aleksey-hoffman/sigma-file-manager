@@ -150,7 +150,7 @@ async function confirmDeleteTag() {
     <ScrollArea class="dashboard-tag-sidebar__scroll">
       <nav
         class="dashboard-tag-sidebar__list"
-        :aria-label="t('tags.editTags')"
+        :aria-label="t('tags.title')"
       >
         <SortableList
           :items="sortableSections"

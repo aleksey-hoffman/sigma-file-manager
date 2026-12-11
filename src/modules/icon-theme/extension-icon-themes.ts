@@ -245,7 +245,7 @@ export function getBuiltinNavigatorIconThemeOptions(
     },
     {
       id: BUILTIN_NAVIGATOR_ICON_THEME_IDS.system,
-      label: translate('system'),
+      label: translate('common.system'),
       source: 'builtin',
     },
   ];

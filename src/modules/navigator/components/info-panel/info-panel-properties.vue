@@ -189,45 +189,45 @@ const properties = computed<PropertyItem[]>(() => {
   const linkStatusKey = getDirEntryLinkStatusKey(entry);
 
   items.push({
-    title: t('type'),
-    value: entry.is_dir ? t('directory') : entry.mime || t('file'),
+    title: t('fileProperties.type'),
+    value: entry.is_dir ? t('common.directory') : entry.mime || t('common.file'),
   });
   items.push({
-    title: t('path'),
+    title: t('fileProperties.path'),
     value: getPathDisplayValue(entry.path),
   });
 
   if (entry.is_dir && entry.item_count !== null) {
     items.push({
-      title: t('items'),
-      value: t('fileBrowser.itemCount', { count: entry.item_count }),
+      title: t('fileProperties.items'),
+      value: t('common.itemCount', { count: entry.item_count }),
     });
   }
 
   if (entry.ext) {
     items.push({
-      title: t('fileExtension'),
+      title: t('fileProperties.extension'),
       value: `.${entry.ext}`,
     });
   }
 
   if (entry.modified_time) {
     items.push({
-      title: t('modified'),
+      title: t('fileProperties.contentsModified'),
       dateTimestamp: entry.modified_time,
     });
   }
 
   if (entry.created_time) {
     items.push({
-      title: t('created'),
+      title: t('fileProperties.created'),
       dateTimestamp: entry.created_time,
     });
   }
 
   if (entry.accessed_time) {
     items.push({
-      title: t('accessed'),
+      title: t('fileProperties.accessed'),
       dateTimestamp: entry.accessed_time,
       relativeDisplay: false,
     });
@@ -235,32 +235,32 @@ const properties = computed<PropertyItem[]>(() => {
 
   if (entry.is_symlink && !entry.link_type) {
     items.push({
-      title: t('symlink'),
-      value: t('yes'),
+      title: t('fileProperties.symlink'),
+      value: t('common.yes'),
     });
   }
 
   if (entry.is_hidden) {
     items.push({
-      title: t('hidden'),
-      value: t('yes'),
+      title: t('fileProperties.hidden'),
+      value: t('common.yes'),
     });
   }
 
   items.push({
-    title: t('fileBrowser.kind'),
+    title: t('fileProperties.kind'),
     value: t(getDirEntryKindKey(entry)),
   });
   items.push({
-    title: t('fileBrowser.links'),
+    title: t('fileProperties.links'),
     value: getDirEntryLinksDisplay(entry),
   });
   items.push({
-    title: t('fileBrowser.linkTarget'),
+    title: t('fileProperties.linkTarget'),
     value: entry.link_target ? getPathDisplayValue(entry.link_target) : '—',
   });
   items.push({
-    title: t('fileBrowser.linkStatus'),
+    title: t('fileProperties.linkStatus'),
     value: linkStatusKey ? t(linkStatusKey) : '—',
   });
 
@@ -275,7 +275,7 @@ const compactItems = computed<string[]>(() => {
 
   const kindDisplay = entry.link_type
     ? t(getDirEntryKindKey(entry))
-    : (entry.is_dir ? t('directory') : (entry.ext ? `.${entry.ext}` : t('file')));
+    : (entry.is_dir ? t('common.directory') : (entry.ext ? `.${entry.ext}` : t('common.file')));
 
   items.push(kindDisplay);
 
@@ -288,7 +288,7 @@ const compactItems = computed<string[]>(() => {
     }
 
     if (entry.item_count !== null) {
-      items.push(t('fileBrowser.itemCount', { count: entry.item_count }));
+      items.push(t('common.itemCount', { count: entry.item_count }));
     }
   }
 
@@ -345,7 +345,7 @@ watch(
       v-if="!selectedEntry"
       class="info-panel-properties__empty"
     >
-      {{ t('noData') }}
+      {{ t('common.noData') }}
     </div>
     <div
       v-else
@@ -356,7 +356,7 @@ watch(
         class="info-panel-properties__item info-panel-properties__item--size"
       >
         <div class="info-panel-properties__title">
-          {{ t('size') }}
+          {{ t('fileProperties.size') }}
         </div>
         <div class="info-panel-properties__value info-panel-properties__value--action">
           <template v-if="selectedEntryWithMetadata?.is_file">
@@ -387,7 +387,7 @@ watch(
                   <span
                     v-else
                     class="info-panel-properties__size-value"
-                  >{{ t('calculating') }}...</span>
+                  >{{ t('infoPanel.calculating') }}...</span>
                 </div>
                 <Tooltip>
                   <TooltipTrigger as-child>
@@ -401,7 +401,7 @@ watch(
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    {{ t('cancel') }}
+                    {{ t('common.cancel') }}
                   </TooltipContent>
                 </Tooltip>
               </div>
@@ -427,7 +427,7 @@ watch(
                   <span
                     v-if="calculatedAgo"
                     class="info-panel-properties__calculated-ago"
-                  >{{ t('calculatedAgo', { time: calculatedAgo }) }}</span>
+                  >{{ t('infoPanel.calculatedAgo', { time: calculatedAgo }) }}</span>
                 </div>
                 <Tooltip>
                   <TooltipTrigger as-child>
@@ -441,7 +441,7 @@ watch(
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    {{ t('recalculate') }}
+                    {{ t('infoPanel.recalculate') }}
                   </TooltipContent>
                 </Tooltip>
               </div>
@@ -480,7 +480,7 @@ watch(
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
-                    {{ t('getSize') }}
+                    {{ t('infoPanel.getSize') }}
                   </TooltipContent>
                 </Tooltip>
                 <Button
@@ -489,7 +489,7 @@ watch(
                   variant="secondary"
                   @click="handleGetSize"
                 >
-                  {{ t('getSize') }}
+                  {{ t('infoPanel.getSize') }}
                 </Button>
               </div>
             </Transition>
@@ -690,12 +690,10 @@ watch(
 }
 
 .info-panel-properties__calculated-ago {
-  overflow: hidden;
   color: hsl(var(--muted-foreground) / 70%);
   font-size: 11px;
   line-height: 1.15;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .info-panel-properties__spinner {

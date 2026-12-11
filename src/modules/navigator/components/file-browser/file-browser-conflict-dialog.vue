@@ -361,7 +361,7 @@ const resolutionSelectOptions = computed(() => {
                 v-else-if="conflict.source_is_dir"
                 class="conflict-dialog__row-sizes"
               >
-                {{ t('directory') }}
+                {{ t('common.directory') }}
               </span>
             </div>
             <Select
@@ -393,7 +393,7 @@ const resolutionSelectOptions = computed(() => {
         v-if="!isCheckingConflicts && conflictCount > 0"
         class="conflict-dialog__overview"
       >
-        {{ t('conflictDialog.replaceOverview', { replaced: replaceCount, total: conflictCount }) }}
+        {{ t('conflictDialog.replaceOverview', { replaced: replaceCount, count: conflictCount }) }}
       </p>
       <DialogFooter class="conflict-dialog__footer">
         <div class="conflict-dialog__actions">
@@ -402,7 +402,7 @@ const resolutionSelectOptions = computed(() => {
             :disabled="isCheckingConflicts"
             @click="handleConfirm"
           >
-            {{ t('conflictDialog.continue') }}
+            {{ t('common.continue') }}
           </Button>
         </div>
       </DialogFooter>

@@ -46,7 +46,7 @@ const isOpen = computed({
           variant="ghost"
           @click="cancelReplaceShare"
         >
-          {{ t('cancel') }}
+          {{ t('common.cancel') }}
         </Button>
         <Button @click="confirmReplaceShare">
           {{ t('lanShare.replaceShareDialogConfirm') }}

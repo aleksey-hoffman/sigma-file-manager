@@ -36,8 +36,8 @@ const isSubmitting = ref(false);
 
 const dialogTitle = computed(() => {
   return props.type === 'directory'
-    ? t('navigator.newDirectory')
-    : t('navigator.newFile');
+    ? t('fileBrowser.newItem.directory')
+    : t('fileBrowser.newItem.file');
 });
 
 const trimmedName = computed(() => name.value.trim());
@@ -110,7 +110,7 @@ function handleKeydown(event: KeyboardEvent) {
             for="new-item-input"
             class="file-browser-new-item-dialog__label"
           >
-            {{ t('name') }}
+            {{ t('fileProperties.name') }}
           </label>
           <div class="file-browser-new-item-dialog__field">
             <Input
@@ -124,7 +124,7 @@ function handleKeydown(event: KeyboardEvent) {
               :disabled="!isValid || isSubmitting"
               @click="handleSubmit"
             >
-              {{ t('create') }}
+              {{ t('common.create') }}
             </Button>
           </div>
         </div>

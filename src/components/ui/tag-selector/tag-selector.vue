@@ -209,7 +209,7 @@ function clearSearch() {
         <span
           v-if="showTriggerLabel"
           class="tag-selector__label"
-        >{{ t('tags.editTags') }}</span>
+        >{{ t('tags.title') }}</span>
         <template v-if="selectedOverflowTags.length > 0">
           <TagOverflowList :tags="selectedOverflowTags" />
         </template>

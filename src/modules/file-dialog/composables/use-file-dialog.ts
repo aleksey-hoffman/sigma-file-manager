@@ -90,7 +90,7 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
     }
 
     if (mode.value === 'save') {
-      return t('save');
+      return t('common.save');
     }
 
     return mode.value === 'folder' ? t('fileDialog.selectFolder') : t('fileDialog.open');

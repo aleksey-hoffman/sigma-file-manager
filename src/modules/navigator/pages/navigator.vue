@@ -833,7 +833,7 @@ async function handleCopyCurrentDirectoryPathShortcut() {
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {
-            title: t('dialogs.localShareManagerDialog.addressCopiedToClipboard'),
+            title: t('lanShare.addressCopied'),
             description: actionContext.actionTargetPathsText,
           },
         },
@@ -856,7 +856,7 @@ async function handleCopyCurrentDirectoryPathShortcut() {
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
-          title: t('dialogs.localShareManagerDialog.addressCopiedToClipboard'),
+          title: t('lanShare.addressCopied'),
           description: currentPath,
         },
       },

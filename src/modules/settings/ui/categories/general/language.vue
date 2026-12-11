@@ -26,7 +26,7 @@ const selectedLanguage = computed({
 
 <template>
   <SettingsItem
-    :title="t('language.language')"
+    :title="t('settings.language.title')"
     :icon="LanguagesIcon"
   >
     <div class="language-section">
@@ -34,8 +34,8 @@ const selectedLanguage = computed({
         v-model="selectedLanguage"
         :options="languages"
         by="locale"
-        :search-placeholder="t('search')"
-        :empty-text="t('noData')"
+        :search-placeholder="t('common.search')"
+        :empty-text="t('common.noData')"
         trigger-width="250px"
       />
     </div>

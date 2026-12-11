@@ -76,15 +76,15 @@ function formatItemCardDetails(item: ClipboardToolbarItem): string {
 
 const footerNote = computed(() => {
   if (filterQuery.value) {
-    return t('fileBrowser.matchedNOfItems', {
+    return t('fileBrowser.matchedItemCount', {
       matched: filteredClipboardItems.value.length,
-      total: clipboardToolbarItems.value.length,
+      count: clipboardToolbarItems.value.length,
     });
   }
 
   if (hiddenClipboardItemCount.value > 0) {
-    return t('fileBrowser.showingNOfItems', {
-      total: clipboardToolbarItems.value.length,
+    return t('fileBrowser.itemCountWithHidden', {
+      count: clipboardToolbarItems.value.length,
       hidden: hiddenClipboardItemCount.value,
     });
   }
@@ -152,7 +152,7 @@ watch(() => props.open, (isOpen) => {
       />
       <Input
         v-model="filterQuery"
-        :placeholder="t('filter.filter')"
+        :placeholder="t('filter.placeholder')"
         class="external-clipboard-items-popover__filter-input"
       />
       <Button
@@ -226,7 +226,7 @@ watch(() => props.open, (isOpen) => {
         v-else
         class="external-clipboard-items-popover__empty"
       >
-        {{ t('fileBrowser.noMatchingItems') }}
+        {{ t('common.noMatchingItems') }}
       </div>
       <div
         v-if="footerNote"

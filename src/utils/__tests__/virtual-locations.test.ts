@@ -33,7 +33,7 @@ describe('virtual-locations', () => {
   });
 
   it('returns display names for virtual directories', () => {
-    expect(getVirtualLocationDisplayName('sfm://locations', key => `t:${key}`)).toBe('t:locations');
+    expect(getVirtualLocationDisplayName('sfm://locations', key => `t:${key}`)).toBe('t:drives.locationsTitle');
     expect(getVirtualLocationDisplayName('//wsl.localhost', key => `t:${key}`)).toBe('wsl.localhost');
     expect(getVirtualLocationDisplayName('C:/', key => `t:${key}`)).toBeNull();
   });

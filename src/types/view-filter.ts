@@ -20,16 +20,6 @@ export type ViewFilterParams = {
   properties: ViewFilterProperty[];
 };
 
-export type ViewFilter = {
-  navigator: ViewFilterParams;
-  notes: ViewFilterParams;
-  dashboard: ViewFilterParams;
-  settings: ViewFilterParams;
-  extensions: ViewFilterParams;
-};
-
-export type ViewFilterName = keyof ViewFilter;
-
 export type FilterNavigatorViewParams = ViewFilterParams & {
   items: DirEntry[];
   showHiddenItems: boolean;

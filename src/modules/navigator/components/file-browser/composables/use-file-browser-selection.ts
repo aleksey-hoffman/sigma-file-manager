@@ -508,7 +508,7 @@ export function useFileBrowserSelection(
           data: {
             title: t('notifications.createdNOfNLinks', {
               created: result.createdPaths.length,
-              total: result.createdPaths.length + result.failedItems.length,
+              count: result.createdPaths.length + result.failedItems.length,
             }),
             description: t('notifications.linkCreationPartialFailureDescription', {
               count: result.failedItems.length,
@@ -685,7 +685,7 @@ export function useFileBrowserSelection(
       description: '',
       progress: 0,
       timer: 0,
-      actionText: t('cancel'),
+      actionText: t('common.cancel'),
       cleanup: () => {},
       operationType: 'copy' as 'copy' | 'move' | 'delete' | '',
       itemCount: urls.length,
@@ -944,8 +944,8 @@ export function useFileBrowserSelection(
         componentProps: {
           data: {
             title: itemType === 'directory'
-              ? t('dialogs.newDirItemDialog.newDirectoryCreated')
-              : t('dialogs.newDirItemDialog.newFileCreated'),
+              ? t('fileBrowser.newItem.directoryCreated')
+              : t('fileBrowser.newItem.fileCreated'),
             description: '',
           },
         },
@@ -958,8 +958,8 @@ export function useFileBrowserSelection(
       componentProps: {
         data: {
           title: itemType === 'directory'
-            ? t('dialogs.newDirItemDialog.failedToCreateNewDirectory')
-            : t('dialogs.newDirItemDialog.failedToCreateNewFile'),
+            ? t('fileBrowser.newItem.createDirectoryFailed')
+            : t('fileBrowser.newItem.createFileFailed'),
           description: lastError || '',
         },
       },
@@ -1029,7 +1029,7 @@ export function useFileBrowserSelection(
             toast.custom(markRaw(ToastStatic), {
               componentProps: {
                 data: {
-                  title: t('dialogs.localShareManagerDialog.addressCopiedToClipboard'),
+                  title: t('lanShare.addressCopied'),
                   description: pathText,
                 },
               },

@@ -66,12 +66,12 @@ const quickViewShortcutLabel = computed(() => shortcutsStore.getShortcutLabel('q
 
 const blockedPreviewMessage = computed(() => {
   if (previewBlockReason.value === 'tooLarge') {
-    return t('fileBrowser.infoPanelPreviewTooLarge', {
+    return t('infoPanel.preview.tooLarge', {
       size: formatBytes(props.selectedEntry?.size ?? 0),
     });
   }
 
-  return t('fileBrowser.infoPanelPreviewDisabled');
+  return t('infoPanel.preview.disabled');
 });
 
 const textPreviewContent = ref('');
@@ -177,14 +177,14 @@ watch(
         variant="secondary"
         @click="loadPreview"
       >
-        {{ t('fileBrowser.infoPanelLoadPreview') }}
+        {{ t('infoPanel.preview.load') }}
       </Button>
       <p
         v-if="quickViewShortcutLabel"
         class="info-panel-preview__blocked-hint"
       >
         <i18n-t
-          keypath="fileBrowser.infoPanelPreviewQuickViewHint"
+          keypath="infoPanel.preview.quickViewHint"
           tag="span"
         >
           <template #shortcut>
@@ -241,7 +241,7 @@ watch(
       <iframe
         v-if="isPreviewReady"
         :src="mediaSrc"
-        :title="t('fileBrowser.pdfPreviewFrameTitle')"
+        :title="t('infoPanel.preview.pdfFrameTitle')"
         class="info-panel-preview__pdf animate-fade-in-x2"
       />
       <FileTextIcon

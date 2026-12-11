@@ -126,7 +126,7 @@ const mediaStyle = computed(() => ({
 }));
 
 const setPreviousBackgroundShortcutText = computed(() => {
-  return `Alt+${t('click')}`;
+  return `Alt+${t('common.click')}`;
 });
 
 const isVideo = computed(() => currentMediaType.value === 'video');
@@ -348,7 +348,7 @@ function preventPopoverClose(event: Event) {
               @click="isDropdownOpen = false; isMediaEditorOpen = true"
             >
               <ImageIcon :size="16" />
-              <span>{{ t('home.backgroundManager') }}</span>
+              <span>{{ t('backgroundManager.title') }}</span>
             </DropdownMenuItem>
             <Popover
               :open="isPositionPopoverOpen"
@@ -394,7 +394,7 @@ function preventPopoverClose(event: Event) {
 
                   <div class="home-banner__position-slider-group">
                     <div class="home-banner__position-label">
-                      {{ t('dialogs.homeBannerPositionDialog.positionXAxis') }}: {{ positionX }}%
+                      {{ t('home.positionXAxis') }}: {{ positionX }}%
                     </div>
                     <Slider
                       v-model="positionXArray"
@@ -406,7 +406,7 @@ function preventPopoverClose(event: Event) {
 
                   <div class="home-banner__position-slider-group">
                     <div class="home-banner__position-label">
-                      {{ t('dialogs.homeBannerPositionDialog.positionYAxis') }}: {{ positionY }}%
+                      {{ t('home.positionYAxis') }}: {{ positionY }}%
                     </div>
                     <Slider
                       v-model="positionYArray"
@@ -434,7 +434,7 @@ function preventPopoverClose(event: Event) {
                     class="home-banner__position-done"
                     @click="isPositionPopoverOpen = false"
                   >
-                    {{ t('done') }}
+                    {{ t('common.done') }}
                   </Button>
                 </div>
               </PopoverContent>

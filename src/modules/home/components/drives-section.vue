@@ -24,11 +24,11 @@ const platformStore = usePlatformStore();
 const showMountDialog = ref(false);
 
 const sectionTitle = computed(() => {
-  return platformStore.isWindows ? t('drives') : t('locations');
+  return platformStore.isWindows ? t('drives.title') : t('drives.locationsTitle');
 });
 
 const mountButtonLabel = computed(() => (
-  platformStore.isLinux ? t('mountableDevices') : t('mountDialog.networkTitle')
+  platformStore.isLinux ? t('drives.mountDevice') : t('mountDialog.networkTitle')
 ));
 </script>
 
@@ -59,7 +59,7 @@ const mountButtonLabel = computed(() => (
       class="drives-section__loading"
     >
       <div class="drives-section__spinner" />
-      <span>{{ t('loadingDots') }}</span>
+      <span>{{ t('common.loading') }}</span>
     </div>
 
     <div
@@ -73,7 +73,7 @@ const mountButtonLabel = computed(() => (
         size="sm"
         @click="refresh"
       >
-        {{ t('navigator.reloadCurrentDirectory') }}
+        {{ t('common.refresh') }}
       </Button>
     </div>
 
@@ -81,7 +81,7 @@ const mountButtonLabel = computed(() => (
       v-else-if="drives.length === 0"
       class="drives-section__empty"
     >
-      {{ t('placeholders.noDrivesFound') }}
+      {{ t('drives.noDrivesFound') }}
     </div>
 
     <div

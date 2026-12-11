@@ -101,7 +101,7 @@ function selectIcon(iconName: string) {
 
 watch(editedPath, async (newPath) => {
   if (!newPath || newPath.length === 0) {
-    pathError.value = t('dialogs.userDirectoryEditorDialog.pathCannotBeEmpty');
+    pathError.value = t('userDirs.editor.pathCannotBeEmpty');
     return;
   }
 
@@ -109,14 +109,14 @@ watch(editedPath, async (newPath) => {
     const pathExists = await invoke<boolean>('path_exists', { path: newPath });
 
     if (!pathExists) {
-      pathError.value = t('dialogs.userDirectoryEditorDialog.pathDoesNotExist');
+      pathError.value = t('common.pathDoesNotExist');
     }
     else {
       pathError.value = null;
     }
   }
   catch {
-    pathError.value = t('dialogs.userDirectoryEditorDialog.pathDoesNotExist');
+    pathError.value = t('common.pathDoesNotExist');
   }
 });
 
@@ -159,7 +159,7 @@ async function handleBrowse() {
   <Dialog v-model:open="isOpen">
     <DialogContent class="user-directory-editor-dialog">
       <DialogHeader>
-        <DialogTitle>{{ t('dialogs.userDirectoryEditorDialog.userDirectoryEditor') }}</DialogTitle>
+        <DialogTitle>{{ t('userDirs.editor.title') }}</DialogTitle>
       </DialogHeader>
 
       <div class="user-directory-editor-dialog__form">
@@ -168,7 +168,7 @@ async function handleBrowse() {
             for="directory-title"
             class="user-directory-editor-dialog__label"
           >
-            {{ t('dialogs.userDirectoryEditorDialog.directoryTitle') }}
+            {{ t('userDirs.editor.name') }}
           </label>
           <Input
             id="directory-title"
@@ -182,7 +182,7 @@ async function handleBrowse() {
             for="directory-path"
             class="user-directory-editor-dialog__label"
           >
-            {{ t('dialogs.userDirectoryEditorDialog.directoryPath') }}
+            {{ t('userDirs.editor.path') }}
           </label>
           <div class="user-directory-editor-dialog__path-row">
             <Input
@@ -201,7 +201,7 @@ async function handleBrowse() {
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                {{ t('browse') }}
+                {{ t('common.browse') }}
               </TooltipContent>
             </Tooltip>
           </div>
@@ -215,7 +215,7 @@ async function handleBrowse() {
 
         <div class="user-directory-editor-dialog__field">
           <label class="user-directory-editor-dialog__label">
-            {{ t('dialogs.userDirectoryEditorDialog.directoryIcon') }}
+            {{ t('userDirs.editor.icon') }}
           </label>
           <ScrollArea class="user-directory-editor-dialog__icon-scroll">
             <div class="user-directory-editor-dialog__icon-grid">
@@ -243,7 +243,7 @@ async function handleBrowse() {
             variant="ghost"
             @click="handleCancel"
           >
-            {{ t('cancel') }}
+            {{ t('common.cancel') }}
           </Button>
           <Button
             v-if="directory && !isCreating"
@@ -253,13 +253,13 @@ async function handleBrowse() {
             @click="handleDelete"
           >
             <Trash2Icon :size="16" />
-            {{ t('delete') }}
+            {{ t('userDirs.editor.remove') }}
           </Button>
           <Button
             :disabled="!isValid || !hasChanges"
             @click="handleSave"
           >
-            {{ t('save') }}
+            {{ t('common.save') }}
           </Button>
         </div>
       </DialogFooter>

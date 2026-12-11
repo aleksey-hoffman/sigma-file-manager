@@ -106,7 +106,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
             >
               <div class="navigator-settings-menu__scroll-content">
                 <div class="navigator-settings-menu__title">
-                  {{ t('settings.navigator.navigatorOptions') }}
+                  {{ t('navigator.options') }}
                 </div>
                 <DropdownMenuItem
                   @select.prevent
@@ -117,7 +117,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
                       :size="16"
                       class="navigator-settings-menu__row-icon"
                     />
-                    {{ t('splitView') }}
+                    {{ t('navigator.splitView.title') }}
                   </span>
                   <Tabs
                     :model-value="splitViewMode"
@@ -131,11 +131,11 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
                             value="split"
                             :disabled="isGlobalSearchOpen"
                           >
-                            {{ t('splitViewModeSplit') }}
+                            {{ t('navigator.splitView.split') }}
                           </TabsTrigger>
                         </TooltipTrigger>
                         <TooltipContent side="bottom">
-                          {{ t('splitViewModeSplitTooltip') }}
+                          {{ t('navigator.splitView.splitTooltip') }}
                         </TooltipContent>
                       </Tooltip>
                       <Tooltip>
@@ -144,11 +144,11 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
                             value="linked"
                             :disabled="isGlobalSearchOpen"
                           >
-                            {{ t('splitViewModeLinked') }}
+                            {{ t('navigator.splitView.linked') }}
                           </TabsTrigger>
                         </TooltipTrigger>
                         <TooltipContent side="bottom">
-                          {{ t('splitViewModeLinkedTooltip') }}
+                          {{ t('navigator.splitView.linkedTooltip') }}
                         </TooltipContent>
                       </Tooltip>
                     </TabsList>
@@ -195,7 +195,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
             </ScrollArea>
           </DropdownMenuContent>
           <TooltipContent>
-            {{ t('settings.navigator.navigatorOptions') }}
+            {{ t('navigator.options') }}
           </TooltipContent>
         </Tooltip>
       </DropdownMenu>
@@ -223,7 +223,7 @@ async function handleToggleInfoPanelDynamicSize(enabled: boolean) {
         </TooltipTrigger>
         <TooltipContent>
           <div class="navigator-toolbar-actions__tooltip-row">
-            {{ t('splitView') }}
+            {{ t('navigator.splitView.title') }}
             <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('toggleSplitView') }}</ContextMenuShortcut>
           </div>
         </TooltipContent>

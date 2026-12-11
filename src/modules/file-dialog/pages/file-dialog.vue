@@ -299,7 +299,7 @@ onUnmounted(() => {
       <button
         type="button"
         class="file-dialog__close"
-        :aria-label="t('cancel')"
+        :aria-label="t('common.cancel')"
         @click="fileDialog.cancel()"
       >
         <XIcon :size="16" />
@@ -393,7 +393,7 @@ onUnmounted(() => {
           :disabled="fileDialog.isAnswered.value"
           @click="fileDialog.cancel()"
         >
-          {{ t('cancel') }}
+          {{ t('common.cancel') }}
         </Button>
         <Button
           :disabled="fileDialog.isAnswered.value"
@@ -420,7 +420,7 @@ onUnmounted(() => {
             variant="outline"
             @click="fileDialog.settleOverwrite(false)"
           >
-            {{ t('cancel') }}
+            {{ t('common.cancel') }}
           </Button>
           <Button @click="fileDialog.settleOverwrite(true)">
             {{ t('conflictDialog.replace') }}

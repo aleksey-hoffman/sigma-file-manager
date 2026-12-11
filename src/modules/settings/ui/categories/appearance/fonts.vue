@@ -118,7 +118,7 @@ onMounted(() => {
 
 <template>
   <SettingsItem
-    :title="t('settings.fonts.fonts')"
+    :title="t('settings.fonts.title')"
     :description="t('settings.fonts.selectedFont')"
     :icon="TypeIcon"
   >
@@ -133,7 +133,7 @@ onMounted(() => {
             <SelectValue>
               <template v-if="isFetchingFonts">
                 <span class="fonts-loading">
-                  {{ t('loadingDots') }}
+                  {{ t('common.loading') }}
                 </span>
               </template>
               <span

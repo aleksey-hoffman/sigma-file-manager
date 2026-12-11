@@ -233,7 +233,7 @@ function getLocalReinstallButtonTitle(extensionId: string): string {
             class="extensions-installed__stat extensions-installed__stat--size"
           >
             <span class="extensions-installed__stat-value">{{ formatBytes(totalExtensionsSize) }}</span>
-            <span class="extensions-installed__stat-label">{{ t('size') }}</span>
+            <span class="extensions-installed__stat-label">{{ t('fileProperties.size') }}</span>
           </div>
         </div>
         <div class="extensions-installed__stats-actions">
@@ -332,7 +332,7 @@ function getLocalReinstallButtonTitle(extensionId: string): string {
                 v-if="extension.hasUpdate && !extension.isLocal && !extension.isBroken && updatingExtensions.has(extension.id)"
                 variant="outline"
                 size="icon"
-                :title="t('extensions.cancelInstall')"
+                :title="t('common.cancel')"
                 :disabled="isCancelRequested(extension.id)"
                 @click.stop="handleCancel(extension.id)"
               >
@@ -360,7 +360,7 @@ function getLocalReinstallButtonTitle(extensionId: string): string {
                 v-if="isLocalExtensionInstalling(extension)"
                 variant="outline"
                 size="icon"
-                :title="t('extensions.cancelInstall')"
+                :title="t('common.cancel')"
                 :disabled="isCancelRequested(extension.id)"
                 @click.stop="handleCancel(extension.id)"
               >
@@ -373,7 +373,7 @@ function getLocalReinstallButtonTitle(extensionId: string): string {
                       v-if="extension.binaries.length > 0"
                       variant="ghost"
                       size="icon"
-                      :title="props.isBinaryEditDisabled ? undefined : t('extensions.binaries.editButton')"
+                      :title="props.isBinaryEditDisabled ? undefined : t('extensions.binaries.editTitle')"
                       :disabled="props.isBinaryEditDisabled"
                       @click.stop="emit('editBinaries', extension)"
                     >

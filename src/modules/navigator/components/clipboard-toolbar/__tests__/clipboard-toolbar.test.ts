@@ -44,11 +44,11 @@ vi.mock('@tauri-apps/api/event', () => ({
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
     t: (key: string, values?: Record<string, unknown>) => {
-      if (key === 'fileBrowser.itemsPrepared') {
+      if (key === 'common.itemCount') {
         return `${values?.count ?? 0} items`;
       }
 
-      if (key === 'image') {
+      if (key === 'common.image') {
         return 'Image';
       }
 
@@ -61,7 +61,7 @@ vi.mock('@/localization', () => ({
   i18n: {
     global: {
       t: (key: string, values?: Record<string, unknown>) => {
-        if (key === 'fileBrowser.itemsPrepared') {
+        if (key === 'common.itemCount') {
           return `${values?.count ?? 0} items`;
         }
 

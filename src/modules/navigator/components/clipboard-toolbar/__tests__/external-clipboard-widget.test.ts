@@ -62,19 +62,19 @@ vi.mock('@crabnebula/tauri-plugin-drag', () => ({
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
     t: (key: string, values?: Record<string, unknown>) => {
-      if (key === 'fileBrowser.itemsPrepared') {
+      if (key === 'common.itemCount') {
         return `${values?.count ?? 0} items`;
       }
 
-      if (key === 'image') {
+      if (key === 'common.image') {
         return 'Image';
       }
 
-      if (key === 'fileBrowser.copiedInApp') {
+      if (key === 'clipboard.copiedInApp') {
         return `Copied in ${values?.app ?? ''}`;
       }
 
-      if (key === 'fileBrowser.cutInApp') {
+      if (key === 'clipboard.cutInApp') {
         return `Cut in ${values?.app ?? ''}`;
       }
 
@@ -252,12 +252,12 @@ describe('external clipboard widget', () => {
     await pill.trigger('mouseenter');
 
     expect(pill.classes()).toContain('external-clipboard-widget__pill--expanded');
-    expect(wrapper.find('.external-clipboard-widget__title').text()).toBe('fileBrowser.copiedInAnotherApp');
+    expect(wrapper.find('.external-clipboard-widget__title').text()).toBe('clipboard.copiedInAnotherApp');
     expect(wrapper.find('.external-clipboard-widget__subtitle').text()).toBe('2 items');
     expect(wrapper.find('.external-clipboard-widget__disclosure').exists()).toBe(true);
     expect(getPasteButtons(wrapper).map(button => button.text())).toEqual(['fileBrowser.actions.pasteAll']);
     expect(wrapper.find('.external-clipboard-paste-button__chevron').exists()).toBe(false);
-    expect(wrapper.find('.external-clipboard-widget__discard').attributes('aria-label')).toBe('fileBrowser.discardClipboard');
+    expect(wrapper.find('.external-clipboard-widget__discard').attributes('aria-label')).toBe('clipboard.discard');
 
     await pill.trigger('mouseleave');
     vi.runAllTimers();
@@ -329,7 +329,7 @@ describe('external clipboard widget', () => {
     }]);
     const wrapper = mountWidget(context);
 
-    expect(wrapper.find('.external-clipboard-widget__title').text()).toBe('fileBrowser.cutInAnotherApp');
+    expect(wrapper.find('.external-clipboard-widget__title').text()).toBe('clipboard.cutInAnotherApp');
     expect(wrapper.find('.external-clipboard-widget__pill').classes()).toContain('external-clipboard-widget__pill--move');
 
     await getPasteButtons(wrapper)[0].trigger('click');
@@ -342,7 +342,7 @@ describe('external clipboard widget', () => {
     await setExternalFileClipboard([createDirEntry()]);
     const wrapper = mountWidget();
 
-    expect(wrapper.find('.external-clipboard-widget__title').text()).toBe('fileBrowser.copiedInAnotherApp');
+    expect(wrapper.find('.external-clipboard-widget__title').text()).toBe('clipboard.copiedInAnotherApp');
     expect(wrapper.find('.external-clipboard-widget__pill').classes()).not.toContain('external-clipboard-widget__pill--move');
   });
 

@@ -403,7 +403,7 @@ function handleCreateLink(linkKind: LinkCreationKind) {
     @select="emitAction('disconnect')"
   >
     <UnplugIcon :size="16" />
-    <span>{{ t('disconnect') }}</span>
+    <span>{{ t('drives.disconnect') }}</span>
   </component>
   <component
     :is="menuItemComponent"
@@ -411,7 +411,7 @@ function handleCreateLink(linkKind: LinkCreationKind) {
     @select="emitAction('copy-path')"
   >
     <CopyIcon :size="16" />
-    <span>{{ t('settings.addressBar.copyPathToClipboard') }}</span>
+    <span>{{ t('addressBar.copyPathToClipboard') }}</span>
   </component>
   <FileBrowserNewSubmenu
     v-if="selectionStats.hasDirectories && !hasVirtualLocationSelection"

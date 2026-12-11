@@ -183,8 +183,8 @@ describe('file browser pane options menu saved confirmation', () => {
 
   it('ignores reset and a second set-as-default click while the confirmation is showing', async () => {
     const wrapper = mountMenu();
-    const setAsDefault = findButton(wrapper, 'settings.navigator.setAsDefault');
-    const reset = findButton(wrapper, 'settings.navigator.useGlobalSettings');
+    const setAsDefault = findButton(wrapper, 'navigator.folderOptions.setAsDefault');
+    const reset = findButton(wrapper, 'navigator.folderOptions.resetToDefaults');
 
     expect(reset.attributes('disabled')).toBeUndefined();
 
@@ -212,7 +212,7 @@ describe('file browser pane options menu saved confirmation', () => {
   it('shows reset again when a new override cancels the confirmation', async () => {
     const wrapper = mountMenu();
 
-    await findButton(wrapper, 'settings.navigator.setAsDefault').trigger('click');
+    await findButton(wrapper, 'navigator.folderOptions.setAsDefault').trigger('click');
     await flushPromises();
 
     navigatorState().folderSettings = {
@@ -222,7 +222,7 @@ describe('file browser pane options menu saved confirmation', () => {
     };
     await wrapper.vm.$nextTick();
 
-    const reset = findButton(wrapper, 'settings.navigator.useGlobalSettings');
+    const reset = findButton(wrapper, 'navigator.folderOptions.resetToDefaults');
     expect(wrapper.get('.file-browser-pane-options-menu__reset').classes()).not.toContain('is-collapsed');
     expect(reset.attributes('disabled')).toBeUndefined();
 

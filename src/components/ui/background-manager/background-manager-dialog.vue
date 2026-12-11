@@ -192,7 +192,7 @@ onUnmounted(() => {
     <DrawerContent class="background-manager-dialog">
       <DrawerHeader>
         <DrawerTitle>
-          {{ t('home.backgroundManager') }}
+          {{ t('backgroundManager.title') }}
         </DrawerTitle>
       </DrawerHeader>
 
@@ -213,7 +213,7 @@ onUnmounted(() => {
         >
           <div class="background-manager__section">
             <h3 class="background-manager__section-title">
-              {{ t('dialogs.homeBannerPickerDialog.customBackgrounds') }}
+              {{ t('backgroundManager.customBackgrounds') }}
             </h3>
             <div class="background-manager__url-input-row">
               <GlobeIcon
@@ -223,7 +223,7 @@ onUnmounted(() => {
               <Input
                 v-model="urlInput"
                 class="background-manager__url-input"
-                :placeholder="t('home.addMediaUrlPlaceholder')"
+                :placeholder="t('backgroundManager.addMediaUrlPlaceholder')"
                 @keydown.enter="handleAddUrl"
               />
               <Button
@@ -232,7 +232,7 @@ onUnmounted(() => {
                 :disabled="!urlInput.trim()"
                 @click="handleAddUrl"
               >
-                {{ t('add') }}
+                {{ t('common.add') }}
               </Button>
             </div>
             <div class="background-manager__grid">
@@ -250,10 +250,10 @@ onUnmounted(() => {
                   class="background-manager__drop-zone-icon"
                 />
                 <span class="background-manager__drop-zone-title">
-                  {{ t('home.dropZoneClickToBrowse') }}
+                  {{ t('backgroundManager.dropZoneClickToBrowse') }}
                 </span>
                 <span class="background-manager__drop-zone-hint">
-                  {{ t('home.dropZoneOrDropFiles') }}
+                  {{ t('backgroundManager.dropZoneOrDropFiles') }}
                 </span>
               </button>
 
@@ -285,7 +285,7 @@ onUnmounted(() => {
                   <div class="background-manager__item-overlay-text">
                     <span class="background-manager__item-name">{{ getItemDisplayName(item) }}</span>
                     <span class="background-manager__item-type">
-                      {{ t(getItemType(item) === 'image' ? 'image' : 'video') }}
+                      {{ t(getItemType(item) === 'image' ? 'common.image' : 'common.video') }}
                     </span>
                   </div>
                 </div>
@@ -313,7 +313,7 @@ onUnmounted(() => {
 
           <div class="background-manager__section">
             <h3 class="background-manager__section-title">
-              {{ t('dialogs.homeBannerPickerDialog.defaultBackgrounds') }}
+              {{ t('backgroundManager.defaultBackgrounds') }}
             </h3>
 
             <div class="background-manager__grid animate-fade-in">
@@ -337,7 +337,7 @@ onUnmounted(() => {
                   <div class="background-manager__item-overlay-text">
                     <span class="background-manager__item-name">{{ getItemDisplayName(item) }}</span>
                     <span class="background-manager__item-type">
-                      {{ item.data.author }} · {{ t(getItemType(item) === 'image' ? 'image' : 'video') }}
+                      {{ item.data.author }} · {{ t(getItemType(item) === 'image' ? 'common.image' : 'common.video') }}
                     </span>
                   </div>
                 </div>
