@@ -381,7 +381,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
     if (!savedImage?.tempPath) {
       return {
         success: false,
-        error: i18n.global.t('fileBrowser.noItemsInClipboard'),
+        error: i18n.global.t('clipboard.empty'),
         copied_count: 0,
         failed_count: 1,
         skipped_count: 0,
@@ -760,7 +760,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
     if (!hasItems.value) {
       return {
         success: false,
-        error: i18n.global.t('fileBrowser.noItemsInClipboard'),
+        error: i18n.global.t('clipboard.empty'),
       };
     }
 
@@ -789,7 +789,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
       isOperationInProgress.value = false;
       return {
         success: false,
-        error: i18n.global.t('fileBrowser.invalidClipboardOperation'),
+        error: i18n.global.t('clipboard.invalidOperation'),
       };
     }
 

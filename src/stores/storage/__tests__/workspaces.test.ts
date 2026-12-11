@@ -17,7 +17,6 @@ const {
   lazyStoreSaveMock,
   routerPushMock,
   toastCustomMock,
-  updateInfoPanelMock,
   userSettingsMock,
 } = vi.hoisted(() => ({
   closeWindowMock: vi.fn(),
@@ -26,7 +25,6 @@ const {
   lazyStoreSaveMock: vi.fn(),
   routerPushMock: vi.fn(),
   toastCustomMock: vi.fn(),
-  updateInfoPanelMock: vi.fn(),
   userSettingsMock: {
     navigator: {
       lastTabCloseBehavior: 'createDefaultTab' as 'createDefaultTab' | 'closeWindow' | 'navigateToHomePage',
@@ -81,12 +79,6 @@ vi.mock('@/components/ui/toaster', () => ({
   ToastStatic: {},
 }));
 
-vi.mock('@/stores/runtime/navigator', () => ({
-  useNavigatorStore: () => ({
-    updateInfoPanel: updateInfoPanelMock,
-  }),
-}));
-
 vi.mock('@/stores/storage/user-paths', () => ({
   useUserPathsStore: () => ({
     userPaths: {
@@ -115,7 +107,6 @@ describe('workspaces storage duplicate tabs', () => {
     lazyStoreSaveMock.mockReset();
     routerPushMock.mockReset();
     toastCustomMock.mockReset();
-    updateInfoPanelMock.mockReset();
     userSettingsMock.navigator.lastTabCloseBehavior = 'createDefaultTab';
     userSettingsMock.navigator.defaultDirectory = {
       kind: 'userHome',

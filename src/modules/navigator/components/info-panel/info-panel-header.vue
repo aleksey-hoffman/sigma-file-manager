@@ -76,7 +76,7 @@ const rootProps = computed<Record<string, unknown>>(() => {
       :class="{ 'info-panel-header__icon--folder': selectedEntry?.is_dir }"
     />
     <span class="info-panel-header__name">
-      {{ selectedEntry?.name || t('noData') }}
+      {{ selectedEntry?.name || t('common.noData') }}
     </span>
     <div
       v-if="props.showResetButton && hasCustomPanelSizes"

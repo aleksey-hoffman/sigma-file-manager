@@ -31,7 +31,7 @@ async function openAutoplaySettings() {
       variant="secondary"
       @click="openAutoplaySettings"
     >
-      {{ t('openWith.open') }}
+      {{ t('common.open') }}
     </Button>
   </SettingsItem>
 </template>

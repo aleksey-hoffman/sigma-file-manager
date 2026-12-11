@@ -31,7 +31,7 @@ function openChangelog() {
 
 <template>
   <SettingsItem
-    :title="t('changelog.settingsTitle')"
+    :title="t('changelog.title')"
     :icon="SparklesIcon"
   >
     <template #description>

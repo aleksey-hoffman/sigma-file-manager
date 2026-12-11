@@ -44,11 +44,11 @@ const FILTER_PRESENTATION: Record<TaggedItemTypeFilter, {
     icon: null,
   },
   folders: {
-    labelKey: 'fileBrowser.folders',
+    labelKey: 'common.folders',
     icon: FolderIcon,
   },
   files: {
-    labelKey: 'files',
+    labelKey: 'common.files',
     icon: FileIcon,
   },
   documents: {
@@ -56,11 +56,11 @@ const FILTER_PRESENTATION: Record<TaggedItemTypeFilter, {
     icon: FileTextIcon,
   },
   images: {
-    labelKey: 'images',
+    labelKey: 'common.images',
     icon: ImageIcon,
   },
   videos: {
-    labelKey: 'videos',
+    labelKey: 'common.videos',
     icon: VideoIcon,
   },
   archives: {

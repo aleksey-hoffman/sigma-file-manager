@@ -168,7 +168,7 @@ async function handleUseGlobalSettings() {
             variant="ghost"
             size="icon"
             class="file-browser-pane-options-menu__button"
-            :aria-label="t('settings.navigator.thisFolderOptions')"
+            :aria-label="t('navigator.folderOptions.title')"
           >
             <EllipsisVerticalIcon
               :size="18"
@@ -188,7 +188,7 @@ async function handleUseGlobalSettings() {
         >
           <div class="navigator-settings-menu__scroll-content">
             <div class="navigator-settings-menu__title">
-              {{ t('settings.navigator.thisFolderOptions') }}
+              {{ t('navigator.folderOptions.title') }}
             </div>
             <DropdownMenuItem
               @select.prevent
@@ -199,7 +199,7 @@ async function handleUseGlobalSettings() {
                   :size="16"
                   class="navigator-settings-menu__row-icon"
                 />
-                {{ t('settings.navigator.navigatorViewLayout') }}
+                {{ t('navigator.layout') }}
               </span>
               <Tabs
                 :model-value="currentLayout"
@@ -208,10 +208,10 @@ async function handleUseGlobalSettings() {
               >
                 <TabsList class="sigma-ui-tabs-list--page">
                   <TabsTrigger value="list">
-                    {{ t('list') }}
+                    {{ t('common.list') }}
                   </TabsTrigger>
                   <TabsTrigger value="grid">
-                    {{ t('grid') }}
+                    {{ t('common.grid') }}
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
@@ -225,7 +225,7 @@ async function handleUseGlobalSettings() {
                   :size="16"
                   class="navigator-settings-menu__row-icon"
                 />
-                {{ t('settings.navigator.sorting') }}
+                {{ t('navigator.sorting') }}
               </span>
               <NavigatorLayoutSortControls
                 :sort-layout="currentLayout"
@@ -242,7 +242,7 @@ async function handleUseGlobalSettings() {
                   :size="16"
                   class="navigator-settings-menu__row-icon"
                 />
-                {{ t('settings.navigator.grouping') }}
+                {{ t('navigator.grouping.title') }}
               </span>
               <Select
                 :model-value="grouping"
@@ -250,7 +250,7 @@ async function handleUseGlobalSettings() {
               >
                 <SelectTrigger
                   class="navigator-settings-menu__grouping-select"
-                  :aria-label="t('settings.navigator.grouping')"
+                  :aria-label="t('navigator.grouping.title')"
                 >
                   <SelectValue>
                     {{ groupingOptions.find(option => option.value === grouping)?.label }}
@@ -292,7 +292,7 @@ async function handleUseGlobalSettings() {
                       class="file-browser-pane-options-menu__override-dot"
                       aria-hidden="true"
                     />
-                    {{ t('settings.navigator.thisFolderDefaultActions') }}
+                    {{ t('navigator.folderOptions.overridesDefaults') }}
                   </p>
                   <DropdownMenuItem
                     class="file-browser-pane-options-menu__action"
@@ -307,7 +307,7 @@ async function handleUseGlobalSettings() {
                           :size="16"
                           class="file-browser-pane-options-menu__action-icon"
                         />
-                        {{ t('settings.navigator.setAsDefault') }}
+                        {{ t('navigator.folderOptions.setAsDefault') }}
                       </span>
                       <span
                         class="file-browser-pane-options-menu__action-face file-browser-pane-options-menu__action-face--saved"
@@ -317,7 +317,7 @@ async function handleUseGlobalSettings() {
                           :size="16"
                           class="file-browser-pane-options-menu__action-icon"
                         />
-                        {{ t('settings.navigator.savedAsDefault') }}
+                        {{ t('navigator.folderOptions.savedAsDefault') }}
                       </span>
                     </span>
                   </DropdownMenuItem>
@@ -335,7 +335,7 @@ async function handleUseGlobalSettings() {
                           :size="16"
                           class="file-browser-pane-options-menu__action-icon"
                         />
-                        {{ t('settings.navigator.useGlobalSettings') }}
+                        {{ t('navigator.folderOptions.resetToDefaults') }}
                       </DropdownMenuItem>
                     </div>
                   </div>
@@ -346,7 +346,7 @@ async function handleUseGlobalSettings() {
         </ScrollArea>
       </DropdownMenuContent>
       <TooltipContent>
-        {{ t('settings.navigator.thisFolderOptions') }}
+        {{ t('navigator.folderOptions.title') }}
       </TooltipContent>
     </Tooltip>
   </DropdownMenu>

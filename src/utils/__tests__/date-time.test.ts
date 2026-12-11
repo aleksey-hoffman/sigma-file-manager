@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   formatDateTimeDisplay,
+  formatDuration,
   formatTimeOnly,
   isPreviousLocalCalendarDay,
   isSameLocalCalendarDay,
@@ -292,5 +293,19 @@ describe('formatTimeOnly', () => {
     );
 
     expect(result).toBe('17:05');
+  });
+});
+
+describe('formatDuration', () => {
+  it.each([
+    [400, 'en', '1 sec'],
+    [45_000, 'en', '45 sec'],
+    [270_000, 'en', '4 min 30 sec'],
+    [240_000, 'en', '4 min'],
+    [89_600, 'en', '1 min 30 sec'],
+    [270_000, 'ru', '4 мин 30 с'],
+    [270_000, 'fa', '4 دقیقه 30 ثانیه'],
+  ])('formats %i ms in %s as %s', (durationMs, locale, expected) => {
+    expect(formatDuration(durationMs, locale)).toBe(expected);
   });
 });

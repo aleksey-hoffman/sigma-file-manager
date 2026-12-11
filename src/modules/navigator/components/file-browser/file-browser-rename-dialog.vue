@@ -142,7 +142,7 @@ function handleKeydown(event: KeyboardEvent) {
   <Dialog v-model:open="isOpen">
     <DialogContent class="file-browser-rename-dialog">
       <DialogHeader>
-        <DialogTitle>{{ t('dialogs.renameDirItemDialog.renameItem') }}</DialogTitle>
+        <DialogTitle>{{ t('fileBrowser.renameDialog.title') }}</DialogTitle>
       </DialogHeader>
 
       <div class="file-browser-rename-dialog__form">
@@ -151,7 +151,7 @@ function handleKeydown(event: KeyboardEvent) {
             for="rename-input"
             class="file-browser-rename-dialog__label"
           >
-            {{ t('dialogs.renameDirItemDialog.newName') }}
+            {{ t('fileBrowser.renameDialog.newName') }}
           </label>
           <div class="file-browser-rename-dialog__field">
             <Input
@@ -165,7 +165,7 @@ function handleKeydown(event: KeyboardEvent) {
               :disabled="!isValid || !hasChanges || isSubmitting"
               @click="handleSubmit"
             >
-              {{ t('save') }}
+              {{ t('common.save') }}
             </Button>
           </div>
         </div>

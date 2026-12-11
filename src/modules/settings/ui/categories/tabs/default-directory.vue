@@ -44,7 +44,7 @@ const kindOptions: {
     value: 'userHome',
   },
   {
-    name: t('locations'),
+    name: t('drives.locationsTitle'),
     value: 'locations',
   },
   {
@@ -106,10 +106,10 @@ async function validateCustomPath(newPath: string) {
     const pathExists = await invoke<boolean>('path_exists', { path: newPath });
     pathError.value = pathExists
       ? null
-      : t('dialogs.userDirectoryEditorDialog.pathDoesNotExist');
+      : t('common.pathDoesNotExist');
   }
   catch {
-    pathError.value = t('dialogs.userDirectoryEditorDialog.pathDoesNotExist');
+    pathError.value = t('common.pathDoesNotExist');
   }
 }
 
@@ -212,7 +212,7 @@ async function handleBrowse() {
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              {{ t('browse') }}
+              {{ t('common.browse') }}
             </TooltipContent>
           </Tooltip>
         </div>

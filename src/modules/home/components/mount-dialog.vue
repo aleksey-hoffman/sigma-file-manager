@@ -80,15 +80,15 @@ const isPortInvalid = computed(() => showPortField.value && !parsedPort.value.is
 const isRemotePathOptional = computed(() => form.value.protocol === 'sshfs');
 
 const dialogTitle = computed(() => (
-  canMountDevices.value ? t('mountableDevices') : t('mountDialog.networkTitle')
+  canMountDevices.value ? t('drives.mountDevice') : t('mountDialog.networkTitle')
 ));
 
 const dialogDescription = computed(() => (
-  canMountDevices.value ? t('mountableDevicesDescription') : t('mountDialog.networkDescription')
+  canMountDevices.value ? t('mountDialog.devicesDescription') : t('mountDialog.networkDescription')
 ));
 
 const remotePathLabel = computed(() => (
-  form.value.protocol === 'smb' ? t('mountDialog.sharedFolder') : t('networkRemotePath')
+  form.value.protocol === 'smb' ? t('mountDialog.sharedFolder') : t('mountDialog.remotePath')
 ));
 
 const remotePathPlaceholder = computed(() => {
@@ -183,7 +183,7 @@ function showMountedToast(title: string, mountPoint: string) {
         title,
         description: mountPoint,
         ...(mountPoint && {
-          actionText: t('mountDialog.open'),
+          actionText: t('common.open'),
           onAction: () => {
             toast.dismiss(toastId);
             openNavigatorPath(router, mountPoint);
@@ -320,7 +320,7 @@ function handleOpenChange(isOpen: boolean) {
             class="mount-dialog__tab-trigger"
           >
             <HardDriveIcon :size="14" />
-            {{ t('devicesTab') }}
+            {{ t('mountDialog.devicesTab') }}
           </TabsTrigger>
 
           <TabsTrigger
@@ -328,7 +328,7 @@ function handleOpenChange(isOpen: boolean) {
             class="mount-dialog__tab-trigger"
           >
             <NetworkIcon :size="14" />
-            {{ t('networkTab') }}
+            {{ t('mountDialog.networkTab') }}
           </TabsTrigger>
         </TabsList>
 
@@ -346,7 +346,7 @@ function handleOpenChange(isOpen: boolean) {
               class="mount-dialog__spinner"
             />
 
-            <span>{{ t('scanning') }}...</span>
+            <span>{{ t('mountDialog.scanning') }}...</span>
           </div>
 
           <div
@@ -360,7 +360,7 @@ function handleOpenChange(isOpen: boolean) {
             v-else-if="devices.length === 0"
             class="mount-dialog__status"
           >
-            {{ t('noMountableDevicesFound') }}
+            {{ t('mountDialog.noDevicesFound') }}
           </div>
 
           <div
@@ -400,7 +400,7 @@ function handleOpenChange(isOpen: boolean) {
                 />
 
                 <template v-else>
-                  {{ t('mount') }}
+                  {{ t('mountDialog.mount') }}
                 </template>
               </span>
             </button>
@@ -425,7 +425,7 @@ function handleOpenChange(isOpen: boolean) {
               :size="14"
               class="mount-dialog__spinner"
             />
-            {{ t('rescan') }}
+            {{ t('mountDialog.rescan') }}
           </Button>
         </TabsContent>
 
@@ -458,7 +458,7 @@ function handleOpenChange(isOpen: boolean) {
 
             <div class="mount-dialog__field-row">
               <div class="mount-dialog__field mount-dialog__field--grow">
-                <Label for="mount-dialog-host">{{ t('networkHost') }}</Label>
+                <Label for="mount-dialog-host">{{ t('mountDialog.host') }}</Label>
 
                 <Input
                   id="mount-dialog-host"
@@ -472,7 +472,7 @@ function handleOpenChange(isOpen: boolean) {
                 v-if="showPortField"
                 class="mount-dialog__field mount-dialog__field--port"
               >
-                <Label for="mount-dialog-port">{{ t('networkPort') }}</Label>
+                <Label for="mount-dialog-port">{{ t('mountDialog.port') }}</Label>
 
                 <Input
                   id="mount-dialog-port"
@@ -514,7 +514,7 @@ function handleOpenChange(isOpen: boolean) {
             >
               <div class="mount-dialog__field mount-dialog__field--grow">
                 <Label for="mount-dialog-username">
-                  {{ t('networkUsername') }}
+                  {{ t('mountDialog.username') }}
                   <span class="mount-dialog__optional">{{ t('mountDialog.optional') }}</span>
                 </Label>
 
@@ -527,7 +527,7 @@ function handleOpenChange(isOpen: boolean) {
 
               <div class="mount-dialog__field mount-dialog__field--grow">
                 <Label for="mount-dialog-password">
-                  {{ t('networkPassword') }}
+                  {{ t('mountDialog.password') }}
                   <span class="mount-dialog__optional">{{ t('mountDialog.optional') }}</span>
                 </Label>
 
@@ -544,7 +544,7 @@ function handleOpenChange(isOpen: boolean) {
               class="mount-dialog__field"
             >
               <Label for="mount-dialog-mount-name">
-                {{ t('networkMountName') }}
+                {{ t('mountDialog.mountName') }}
                 <span class="mount-dialog__optional">{{ t('mountDialog.optional') }}</span>
               </Label>
 
@@ -574,7 +574,7 @@ function handleOpenChange(isOpen: boolean) {
                 :size="14"
                 class="mount-dialog__spinner"
               />
-              {{ t('connect') }}
+              {{ t('mountDialog.connect') }}
             </Button>
           </form>
         </TabsContent>

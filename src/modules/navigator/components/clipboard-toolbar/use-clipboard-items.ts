@@ -28,7 +28,7 @@ export function useClipboardItems(isOpen: () => boolean) {
 
   const clipboardToolbarItems = computed<ClipboardToolbarItem[]>(() => {
     if (clipboardStore.clipboardImage) {
-      return [createSystemClipboardImageItem(clipboardStore.clipboardImage, t('image'))];
+      return [createSystemClipboardImageItem(clipboardStore.clipboardImage, t('common.image'))];
     }
 
     return clipboardStore.clipboardItems.map(entry => createFileClipboardItem(

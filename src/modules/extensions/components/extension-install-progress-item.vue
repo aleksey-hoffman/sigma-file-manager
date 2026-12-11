@@ -46,7 +46,7 @@ const { t } = useI18n();
       <Button
         variant="outline"
         size="icon"
-        :title="t('extensions.cancelInstall')"
+        :title="t('common.cancel')"
         :disabled="isCancelDisabled"
         @click.stop="emit('cancel', extensionId)"
       >

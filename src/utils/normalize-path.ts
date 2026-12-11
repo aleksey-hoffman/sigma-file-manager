@@ -174,7 +174,7 @@ export function isSameOrDescendantPath(childPath: string, parentPath: string): b
 export function getPathDisplayName(path: string, translate?: (key: string) => string): string {
   if (isVirtualLocationPath(path)) {
     if (translate) {
-      return translate('locations');
+      return translate('drives.locationsTitle');
     }
 
     return 'Locations';

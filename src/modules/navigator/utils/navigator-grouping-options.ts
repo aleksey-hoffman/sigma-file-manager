@@ -10,14 +10,14 @@ export const NAVIGATOR_GROUPING_OPTIONS: readonly {
 }[] = [
   {
     value: 'none',
-    labelKey: 'none',
+    labelKey: 'common.none',
   },
   {
     value: 'kind',
-    labelKey: 'fileBrowser.kind',
+    labelKey: 'fileProperties.kind',
   },
   {
     value: 'modified',
-    labelKey: 'fileBrowser.modified',
+    labelKey: 'fileProperties.modified',
   },
 ];

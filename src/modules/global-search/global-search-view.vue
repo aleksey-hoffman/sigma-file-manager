@@ -34,6 +34,7 @@ import type { DirEntry } from '@/types/dir-entry';
 import type { DriveInfo } from '@/types/drive-info';
 import FileBrowser from '@/modules/navigator/components/file-browser/file-browser.vue';
 import { SEARCH_CONSTANTS } from '@/constants';
+import { useTextDirection } from '@/composables/use-text-direction';
 
 type FileBrowserInstance = InstanceType<typeof FileBrowser>;
 
@@ -47,6 +48,7 @@ const route = useRoute();
 const globalSearchStore = useGlobalSearchStore();
 const userSettingsStore = useUserSettingsStore();
 const { t } = useI18n();
+const { textDirection } = useTextDirection();
 
 const inputRef = ref<InstanceType<typeof Input> | null>(null);
 const showOptions = ref(false);
@@ -106,7 +108,7 @@ const isCommitting = computed(() => globalSearchStore.scanPhase === 'committing'
 const isCanceling = computed(() => globalSearchStore.scanPhase === 'canceling');
 const scanStatusText = computed(() => {
   if (isCommitting.value) return t('globalSearch.indexStatus.committing');
-  if (isCanceling.value) return t('statusCenter.cancelling');
+  if (isCanceling.value) return t('statusCenter.operationStatusShort.cancelling');
   return globalSearchStore.isParallelScan ? t('globalSearch.scanningInParallel') : t('globalSearch.driveScanInProgress');
 });
 
@@ -118,10 +120,10 @@ function formatRelativeTime(timestamp: number): string {
   const hours = Math.floor(minutes / 60);
   const days = Math.floor(hours / 24);
 
-  if (seconds < 60) return t('globalSearch.relativeTime.justNow');
-  if (minutes < 60) return t('globalSearch.relativeTime.minutesAgo', minutes);
-  if (hours < 24) return t('globalSearch.relativeTime.hoursAgo', hours);
-  if (days < 7) return t('globalSearch.relativeTime.daysAgo', days);
+  if (seconds < 60) return t('relativeTime.justNow');
+  if (minutes < 60) return t('relativeTime.minutesAgo', minutes);
+  if (hours < 24) return t('relativeTime.hoursAgo', hours);
+  if (days < 7) return t('relativeTime.daysAgo', days);
 
   return new Date(timestamp).toLocaleDateString();
 }
@@ -321,7 +323,7 @@ onMounted(() => {
         <Input
           ref="inputRef"
           :model-value="globalSearchStore.query"
-          :placeholder="t('globalSearch.globalSearch')"
+          :placeholder="t('globalSearch.title')"
           class="global-search-view__input"
           :disabled="!hasIndexData && globalSearchStore.scanPhase === 'idle'"
           @update:model-value="globalSearchStore.setQuery(String($event ?? ''))"
@@ -362,7 +364,7 @@ onMounted(() => {
       class="global-search-view__options"
     >
       <div class="global-search-view__options-group">
-        <span class="global-search-view__options-group-title">{{ t('results') }}</span>
+        <span class="global-search-view__options-group-title">{{ t('globalSearch.results') }}</span>
         <div class="global-search-view__options-row">
           <Checkbox
             id="include-files"
@@ -392,7 +394,7 @@ onMounted(() => {
       </div>
 
       <div class="global-search-view__options-group">
-        <span class="global-search-view__options-group-title">{{ t('options') }}</span>
+        <span class="global-search-view__options-group-title">{{ t('common.options') }}</span>
         <div class="global-search-view__options-row">
           <Checkbox
             id="exact-match"
@@ -471,7 +473,7 @@ onMounted(() => {
         v-if="globalSearchStore.results.length > 0"
         class="global-search-view__results-header"
       >
-        {{ t('globalSearch.searchStats.foundOnDrives', { n: totalResultsCount, drives: groupedResults.length }) }}
+        {{ t('globalSearch.searchStats.foundOnDrives', { items: t('common.itemCount', totalResultsCount), count: groupedResults.length }) }}
       </div>
 
       <ScrollArea class="global-search-view__results">
@@ -493,11 +495,14 @@ onMounted(() => {
               class="global-search-view__empty-icon"
             />
             <span class="global-search-view__empty-title">
-              {{ t('globalSearch.globalSearch') }}
+              {{ t('globalSearch.title') }}
             </span>
-            <span class="global-search-view__empty-description">
-              {{ t('globalSearch.searchStats.searched', { n: globalSearchStore.indexedItemCount.toLocaleString() }) }}
-              ({{ t('globalSearch.searchStats.searchingLevelsDeep', { n: scanDepth }) }}<template v-if="lastScanRelative">, {{ t('globalSearch.searchStats.indexed', { time: lastScanRelative }).toLowerCase() }}</template>)
+            <span
+              class="global-search-view__empty-description"
+              :dir="textDirection"
+            >
+              {{ t('globalSearch.searchStats.itemsIndexed', { count: globalSearchStore.indexedItemCount.toLocaleString() }, globalSearchStore.indexedItemCount) }}
+              ({{ t('globalSearch.searchStats.searchingLevelsDeep', scanDepth) }}<template v-if="lastScanRelative">, {{ t('globalSearch.searchStats.indexed', { time: lastScanRelative }).toLowerCase() }}</template>)
             </span>
             <Button
               variant="outline"
@@ -548,7 +553,7 @@ onMounted(() => {
                   {{ group.driveInfo?.name || group.driveRoot }}
                 </span>
                 <span class="global-search-view__drive-count">
-                  {{ t('item', group.entries.length) }}
+                  {{ t('common.itemCount', group.entries.length) }}
                 </span>
                 <ChevronDownIcon
                   :size="16"

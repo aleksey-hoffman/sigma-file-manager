@@ -40,7 +40,7 @@ export function virtualLocationPathExists(path: string): boolean {
 
 export function getVirtualLocationDisplayName(path: string, translate: (key: string) => string): string | null {
   if (isVirtualLocationPath(path)) {
-    return translate('locations');
+    return translate('drives.locationsTitle');
   }
 
   if (isWslHostVirtualPath(path)) {

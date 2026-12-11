@@ -116,7 +116,7 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
                 <div class="lan-share-toolbar__address-group">
                   <div class="lan-share-toolbar__address-label-row">
                     <div class="lan-share-toolbar__address-label">
-                      {{ t('dialogs.localShareManagerDialog.localServerAddress') }}
+                      {{ t('lanShare.serverAddress') }}
                     </div>
                     <Tooltip>
                       <TooltipTrigger as-child>
@@ -179,8 +179,8 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
                 <div class="lan-share-toolbar__path-group">
                   <div class="lan-share-toolbar__path-label">
                     {{ activeSession.isFile
-                      ? t('dialogs.localShareManagerDialog.sharedFile')
-                      : t('dialogs.localShareManagerDialog.sharedDirectory')
+                      ? t('lanShare.sharedFile')
+                      : t('lanShare.sharedDirectory')
                     }}
                   </div>
                   <div class="lan-share-toolbar__path">

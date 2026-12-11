@@ -43,7 +43,7 @@ const bodyPrimaryMultiple = computed(() => {
     return '';
   }
 
-  return t('dialogs.deleteIrreversibly.description', {
+  return t('fileBrowser.deleteDialog.description', {
     count: props.entries.length,
   });
 });
@@ -64,14 +64,14 @@ function onConfirm() {
   >
     <DialogContent class="permanent-delete-confirm-dialog">
       <DialogHeader>
-        <DialogTitle>{{ t('dialogs.deleteIrreversibly.title') }}</DialogTitle>
+        <DialogTitle>{{ t('fileBrowser.deleteDialog.title') }}</DialogTitle>
         <DialogDescription class="permanent-delete-confirm-dialog__body">
           <span
             v-if="props.entries.length === 1"
             class="permanent-delete-confirm-dialog__primary"
           >
             <i18n-t
-              keypath="dialogs.deleteIrreversibly.descriptionSingle"
+              keypath="fileBrowser.deleteDialog.descriptionSingle"
               tag="span"
             >
               <template #path>
@@ -83,7 +83,7 @@ function onConfirm() {
             v-else
             class="permanent-delete-confirm-dialog__primary"
           >{{ bodyPrimaryMultiple }}</span>
-          <span class="permanent-delete-confirm-dialog__secondary">{{ t('dialogs.deleteIrreversibly.confirm') }}</span>
+          <span class="permanent-delete-confirm-dialog__secondary">{{ t('fileBrowser.deleteDialog.confirm') }}</span>
         </DialogDescription>
       </DialogHeader>
       <DialogFooter class="permanent-delete-confirm-dialog__footer">
@@ -91,13 +91,13 @@ function onConfirm() {
           variant="outline"
           @click="onRequestClose"
         >
-          {{ t('cancel') }}
+          {{ t('common.cancel') }}
         </Button>
         <Button
           variant="destructive"
           @click="onConfirm"
         >
-          {{ t('dialogs.deleteIrreversibly.delete') }}
+          {{ t('fileBrowser.actions.delete') }}
         </Button>
       </DialogFooter>
     </DialogContent>

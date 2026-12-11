@@ -232,7 +232,7 @@ const accentStyle = computed(() => {
             <button
               type="button"
               class="dashboard-tag-list-item__menu-button"
-              :aria-label="t('options')"
+              :aria-label="t('common.options')"
               @click.stop
               @pointerdown.stop
             >
@@ -241,7 +241,7 @@ const accentStyle = computed(() => {
           </DropdownMenuTrigger>
         </TooltipTrigger>
         <TooltipContent side="top">
-          {{ t('options') }}
+          {{ t('common.options') }}
         </TooltipContent>
         <DropdownMenuContent align="end">
           <DropdownMenuItem

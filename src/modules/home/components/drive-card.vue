@@ -46,7 +46,7 @@ const isLowSpace = computed(() => hasSpaceData.value && props.drive.percent_used
 
 const formattedSpaceInfo = computed(() => {
   if (!props.drive.is_mounted) {
-    return t('driveNotMounted');
+    return t('drives.notMounted');
   }
 
   if (!hasSpaceData.value) {
@@ -55,7 +55,10 @@ const formattedSpaceInfo = computed(() => {
 
   const available = toReadableBytes(props.drive.available_space, 1);
   const total = toReadableBytes(props.drive.total_space, 1);
-  return `${available} ${t('freeOf')} ${total}`;
+  return t('drives.freeOf', {
+    available,
+    total,
+  });
 });
 
 const isCircular = computed(() => indicatorStyle.value === 'circular');
@@ -65,7 +68,7 @@ const isLinearHorizontalCentered = computed(() => indicatorStyle.value === 'line
 
 const isWslDrive = computed(() => props.drive.drive_type === 'WSL');
 const unmountLabel = computed(() => (
-  props.drive.drive_type === 'Network' ? t('disconnect') : t('unmount')
+  props.drive.drive_type === 'Network' ? t('drives.disconnect') : t('drives.unmount')
 ));
 
 const canUnmount = computed(() => canDisconnectDriveMetadata(
@@ -219,7 +222,7 @@ async function handleUnmount(clickEvent: MouseEvent) {
 
       <div class="drive-card__space-info">
         <template v-if="isMounting">
-          {{ t('mounting') }}...
+          {{ t('drives.mounting') }}...
         </template>
         <template v-else>
           {{ formattedSpaceInfo }}

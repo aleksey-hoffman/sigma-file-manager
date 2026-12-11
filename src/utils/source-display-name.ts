@@ -18,5 +18,5 @@ export function sourceDisplayNameFromPaths(sourcePaths: string[]): string {
     return basenameFromPath(sourcePaths[0]);
   }
 
-  return i18n.global.t('statusCenter.selectedItemsCount', { count: sourcePaths.length });
+  return i18n.global.t('common.itemCount', { count: sourcePaths.length });
 }

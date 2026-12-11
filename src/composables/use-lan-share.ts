@@ -155,7 +155,7 @@ export function useLanShare() {
       lanShareStore.setQrDataUrl(null);
       const sharedPathLabel
         = hubPathsPayload && hubPathsPayload.length >= 2
-          ? t('lanShare.hubSharedSelectionCount', { count: hubPathsPayload.length })
+          ? t('common.selectedItemCount', hubPathsPayload.length)
           : effectivePath;
 
       lanShareStore.setActiveSession({
@@ -208,7 +208,7 @@ export function useLanShare() {
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {
-            title: t('dialogs.localShareManagerDialog.addressCopiedToClipboard'),
+            title: t('lanShare.addressCopied'),
             description: value,
           },
         },

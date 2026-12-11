@@ -230,7 +230,6 @@ async function compactColumnWidths() {
   width: 100%;
   align-items: center;
   gap: 8px;
-  text-transform: capitalize;
 }
 
 .file-browser-list-view__columns-option--fixed {

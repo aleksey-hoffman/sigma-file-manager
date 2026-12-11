@@ -174,21 +174,21 @@ function openReleasesPage() {
               :size="16"
               class="settings-actions__links-menu-icon"
             />
-            {{ t('projectGithubButtons.projectPage') }}
+            {{ t('settings.actions.projectPage') }}
           </DropdownMenuItem>
           <DropdownMenuItem @click="openIssuesPage">
             <ExternalLinkIcon
               :size="16"
               class="settings-actions__links-menu-icon"
             />
-            {{ t('projectGithubButtons.requestsIssues') }}
+            {{ t('settings.actions.requestsIssues') }}
           </DropdownMenuItem>
           <DropdownMenuItem @click="openDiscussionsPage">
             <ExternalLinkIcon
               :size="16"
               class="settings-actions__links-menu-icon"
             />
-            {{ t('projectGithubButtons.discussions') }}
+            {{ t('settings.actions.discussions') }}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem @click="openChangelogPage">

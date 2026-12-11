@@ -33,7 +33,7 @@ export function useOpenCopiedPath(options: OpenCopiedPathOptions) {
   }
 
   function showInvalidClipboardPathToast() {
-    toast.error(t('settings.addressBar.clipboardDoesntHaveValidPath'));
+    toast.error(t('addressBar.clipboardDoesntHaveValidPath'));
   }
 
   async function openCopiedPath(): Promise<boolean> {

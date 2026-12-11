@@ -205,7 +205,7 @@ function handleTaggedItemsReorder(nextItems: TaggedItem[]) {
               v-if="sectionId === 'favorites'"
               v-model:open="favoritesOpen"
               :icon="StarIcon"
-              :title="t('quickAccess.favorites')"
+              :title="t('dashboard.tabs.favorites')"
               :count="favoriteItems.length"
               :empty-text="t('quickAccess.emptyFavorites')"
               :is-empty="favoriteItems.length === 0"
@@ -230,7 +230,7 @@ function handleTaggedItemsReorder(nextItems: TaggedItem[]) {
               v-else-if="sectionId === 'tagged'"
               v-model:open="tagsOpen"
               :icon="TagIcon"
-              :title="t('quickAccess.tagged')"
+              :title="t('dashboard.tabs.tagged')"
               :count="totalTaggedItemCount"
               :empty-text="t('quickAccess.emptyTagged')"
               :is-empty="!hasTaggedSectionContent"
@@ -279,7 +279,7 @@ function handleTaggedItemsReorder(nextItems: TaggedItem[]) {
                   @click="openTagInDashboard(ORPHANED_TAG_ID)"
                 >
                   <span class="quick-access-list__tag-dot quick-access-list__tag-dot--muted" />
-                  <span class="quick-access-list__tag-name">{{ t('quickAccess.unknownTagGroup') }}</span>
+                  <span class="quick-access-list__tag-name">{{ t('tags.unknownTag') }}</span>
                   <span class="quick-access-list__tag-count">{{ orphanedTaggedItems.length }}</span>
                 </button>
                 <SortableList

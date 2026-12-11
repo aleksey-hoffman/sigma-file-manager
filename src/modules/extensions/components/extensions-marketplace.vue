@@ -84,7 +84,7 @@ const showMarketplaceUnavailable = computed(() => {
             variant="outline"
             @click="emit('refresh')"
           >
-            {{ t('extensions.refresh') }}
+            {{ t('common.refresh') }}
           </Button>
         </template>
       </EmptyState>
