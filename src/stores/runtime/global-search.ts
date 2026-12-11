@@ -81,6 +81,7 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
   const isOpen = ref(false);
   const query = ref('');
   const results = ref<DirEntry[]>([]);
+  const resultsQuery = ref('');
   const isSearching = ref(false);
   const isScanInProgress = ref(false);
   const isCommitting = ref(false);
@@ -462,6 +463,7 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
 
       const mergedResults = mergeAndDeduplicateResults(indexedResults, priorityResults);
 
+      resultsQuery.value = trimmedSearchQuery;
       results.value = mergedResults.map(item => ({
         name: item.name,
         ext: item.ext ?? null,
@@ -729,6 +731,7 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
     isOpen,
     query,
     results,
+    resultsQuery,
     isSearching,
     isScanInProgress,
     isCommitting,

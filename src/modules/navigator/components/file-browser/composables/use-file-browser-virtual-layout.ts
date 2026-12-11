@@ -17,6 +17,7 @@ import normalizePath from '@/utils/normalize-path';
 import { computeVerticalVirtualRange } from '@/composables/use-vertical-virtual-list';
 import {
   getFileBrowserEntrySections,
+  type FileBrowserEntryRank,
   type FileBrowserEntrySection,
 } from '../file-browser-entry-groups';
 import { getFileBrowserGridGap } from '../utils/file-browser-layout-gaps';
@@ -182,12 +183,13 @@ function createListRows(
   entries: readonly DirEntry[],
   grouping: NavigatorGrouping,
   entryDescription?: (entry: DirEntry) => string | undefined,
+  getEntryRank?: FileBrowserEntryRank,
 ): FileBrowserVirtualRow[] {
   const rows: FileBrowserVirtualRow[] = [];
   let offset = 0;
   let entryIndex = 0;
 
-  for (const section of getFileBrowserEntrySections(entries, grouping)) {
+  for (const section of getFileBrowserEntrySections(entries, grouping, { getEntryRank })) {
     if (section.showHeader) {
       rows.push({
         type: 'list-section',
@@ -364,8 +366,9 @@ function createGridRows(
   columnCount: number,
   gridGap: number,
   grouping: NavigatorGrouping,
+  getEntryRank?: FileBrowserEntryRank,
 ): FileBrowserVirtualRow[] {
-  const sections = getFileBrowserEntrySections(entries, grouping).map(toGridSectionDefinition);
+  const sections = getFileBrowserEntrySections(entries, grouping, { getEntryRank }).map(toGridSectionDefinition);
 
   let offset = 0;
   const rows: FileBrowserVirtualRow[] = [];
@@ -392,6 +395,7 @@ export function createFileBrowserVirtualRows(options: {
   entryDescription?: (entry: DirEntry) => string | undefined;
   increaseFileViewGaps?: boolean;
   grouping: NavigatorGrouping;
+  getEntryRank?: FileBrowserEntryRank;
 }): FileBrowserVirtualRow[] {
   const grouping = options.grouping;
 
@@ -402,10 +406,11 @@ export function createFileBrowserVirtualRows(options: {
       getGridColumnCount(options.viewportWidth, gridGap),
       gridGap,
       grouping,
+      options.getEntryRank,
     );
   }
 
-  return createListRows(options.entries, grouping, options.entryDescription);
+  return createListRows(options.entries, grouping, options.entryDescription, options.getEntryRank);
 }
 
 export function getFileBrowserGridNavigationEntry(
@@ -440,6 +445,7 @@ export function useFileBrowserVirtualLayout(options: {
   entryDescription?: (entry: DirEntry) => string | undefined;
   increaseFileViewGaps?: () => boolean;
   grouping: () => NavigatorGrouping;
+  entryRank?: () => FileBrowserEntryRank | undefined;
 }) {
   const scrollViewportRef = ref<HTMLElement | null>(null);
   const viewportHeight = ref(0);
@@ -460,6 +466,7 @@ export function useFileBrowserVirtualLayout(options: {
       entryDescription: options.entryDescription,
       increaseFileViewGaps: options.increaseFileViewGaps?.(),
       grouping: options.grouping(),
+      getEntryRank: options.entryRank?.(),
     });
   });
 
