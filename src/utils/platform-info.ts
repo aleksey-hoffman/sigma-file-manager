@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { invoke } from '@tauri-apps/api/core';
+import { invokeWithStartupPrefetch } from '@/utils/startup-prefetch';
 import type { PlatformInfo, PlatformOS } from '@/types/extension';
 
 let platformInfo: PlatformInfo | null = null;
@@ -31,7 +31,7 @@ export async function initPlatformInfo(): Promise<PlatformInfo> {
   if (!platformInfoPromise) {
     platformInfoPromise = (async () => {
       try {
-        const info = await invoke<{
+        const info = await invokeWithStartupPrefetch<{
           os: PlatformOS;
           arch: string;
         }>('get_platform_info');

@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { createI18n } from 'vue-i18n';
-import { messages as appMessages } from '@/localization/data';
+import { messages as appMessages } from '@/localization/all-messages';
 import { pluralRules } from '@/localization/plural-rules';
 import { createPathAPI } from '@/modules/extensions/api/create-path-api';
 import { createRequestId } from '@/modules/extensions/runtime/worker-protocol';

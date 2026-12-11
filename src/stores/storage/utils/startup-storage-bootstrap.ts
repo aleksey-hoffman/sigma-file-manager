@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { invoke } from '@tauri-apps/api/core';
+import { invokeWithStartupPrefetch } from '@/utils/startup-prefetch';
 
 export type StartupStorageFileStatus = 'ready' | 'missing' | 'invalid' | 'error';
 
@@ -30,7 +30,7 @@ let startupStorageBootstrapPromise: Promise<StartupStorageBootstrap> | null = nu
 
 function getStartupStorageBootstrap(): Promise<StartupStorageBootstrap> {
   if (!startupStorageBootstrapPromise) {
-    startupStorageBootstrapPromise = invoke<StartupStorageBootstrap>('get_startup_storage_bootstrap')
+    startupStorageBootstrapPromise = invokeWithStartupPrefetch<StartupStorageBootstrap>('get_startup_storage_bootstrap')
       .catch((error) => {
         startupStorageBootstrapPromise = null;
         throw error;

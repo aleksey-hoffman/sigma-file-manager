@@ -22,6 +22,7 @@ import { useGlobalShortcutsStore } from '@/stores/runtime/global-shortcuts';
 import { useExtensionsStore } from '@/stores/runtime/extensions';
 import {
   filterSettingsSections,
+  globalSearchSectionMatchesSearch,
   shortcutSearchItemMatches,
 } from '@/modules/settings/utils/settings-search';
 
@@ -539,6 +540,7 @@ export const useSettingsStore = defineStore('settings', () => {
     currentTab.value,
     {
       shortcuts: shortcutsSectionMatchesSearch,
+      globalSearch: globalSearchSectionMatchesSearch,
     },
   ));
 

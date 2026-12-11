@@ -9,9 +9,13 @@ mod query;
 mod scan;
 mod scoring;
 mod state;
+mod sync;
 mod types;
+mod watch;
 
 #[allow(unused_imports)]
 pub use types::*;
 
 pub use commands::*;
+pub use scan::{queue_folder_sync, queue_parent_folder_sync, queue_subtree_sync};
+pub use watch::queue_viewed_folder_sync;

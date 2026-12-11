@@ -28,7 +28,7 @@ import { useUserPathsStore } from './user-paths';
 import type { MovedPathPair } from '@/stores/runtime/clipboard';
 import { useExtensionsStorageStore } from './extensions';
 import { usePlatformStore } from '@/stores/runtime/platform';
-import { i18n } from '@/localization';
+import { activateLocale } from '@/localization';
 import { getLanguage } from '@/localization/data';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { emit, listen, type UnlistenFn } from '@tauri-apps/api/event';
@@ -73,6 +73,10 @@ type InfoPanelShowChangedEventPayload = {
   show: boolean;
 };
 
+type StorageSaveMode = 'now' | 'delayed';
+
+const DELAYED_SAVE_MS = 30_000;
+
 export const useUserSettingsStore = defineStore('userSettings', () => {
   const userPathsStore = useUserPathsStore();
   const extensionsStorageStore = useExtensionsStorageStore();
@@ -84,6 +88,8 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
   const themeChangeEventUnlisten = ref<UnlistenFn | null>(null);
   const infoPanelShowChangeEventUnlisten = ref<UnlistenFn | null>(null);
   const allowedUserSettingsStorageKeys = ref<Set<string>>(new Set());
+  let hasUnsavedDelayedChanges = false;
+  let isSavingDelayedChangesOnBlur = false;
   const userSettings = ref<UserSettings>({
     language: {
       name: 'English',
@@ -185,8 +191,9 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     },
     globalSearch: {
       scanDepth: 7,
-      autoScanPeriodMinutes: 60,
+      autoScanPeriodMinutes: 240,
       autoReindexWhenIdle: true,
+      watchUserFolders: true,
       ignoredPaths: [...DEFAULT_GLOBAL_SEARCH_IGNORED_PATHS],
       selectedDriveRoots: [],
       parallelScan: false,
@@ -457,8 +464,10 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
   async function initUserSettings() {
     try {
       if (!userSettingsStorage.value) {
-        userSettingsStorage.value = await new LazyStore(userPathsStore.customPaths.appUserDataSettingsPath);
-        await userSettingsStorage.value.save();
+        userSettingsStorage.value = new LazyStore(userPathsStore.customPaths.appUserDataSettingsPath, {
+          defaults: {},
+          autoSave: DELAYED_SAVE_MS,
+        });
       }
 
       if (!userSettingsDefault.value) {
@@ -474,11 +483,18 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     }
   }
 
-  async function setUserSettingsStorage(key: string, value: unknown) {
+  async function setUserSettingsStorage(key: string, value: unknown, saveMode: StorageSaveMode = 'now') {
     try {
       if (userSettingsStorage.value) {
         await userSettingsStorage.value.set(key, value);
-        await userSettingsStorage.value.save();
+
+        if (saveMode === 'now') {
+          hasUnsavedDelayedChanges = false;
+          await userSettingsStorage.value.save();
+        }
+        else {
+          hasUnsavedDelayedChanges = true;
+        }
       }
     }
     catch (error: unknown) {
@@ -560,7 +576,11 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
 
   async function setLanguage(newLanguage: LocalizationLanguage) {
     userSettings.value.language = newLanguage;
-    i18n.global.locale.value = newLanguage.locale as typeof i18n.global.locale.value;
+
+    if (!await activateLocale(newLanguage.locale)) {
+      return;
+    }
+
     applyTextDirection(newLanguage.locale);
     await setUserSettingsStorage('language', newLanguage);
   }
@@ -573,9 +593,10 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     themeTransitionOrigin.value = origin;
   }
 
-  function initLanguage() {
-    i18n.global.locale.value = userSettings.value.language.locale as typeof i18n.global.locale.value;
-    applyTextDirection(userSettings.value.language.locale);
+  async function initLanguage() {
+    if (await activateLocale(userSettings.value.language.locale)) {
+      applyTextDirection(userSettings.value.language.locale);
+    }
   }
 
   async function initZoom() {
@@ -607,6 +628,37 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     }
 
     await setUserSettingsStorage(key, value);
+  }
+
+  /**
+   * For values that change often and cost little to lose. The file is written when the window
+   * loses focus, with the next regular save, on exit, or by the store 30 s after the change.
+   */
+  async function setWithDelayedSave<P extends UserSettingsPath>(key: P, value: UserSettingsValue<P>) {
+    applySettingValue(key, value);
+    await setUserSettingsStorage(key, value, 'delayed');
+  }
+
+  async function saveDelayedChanges() {
+    if (!hasUnsavedDelayedChanges || !userSettingsStorage.value) {
+      return;
+    }
+
+    hasUnsavedDelayedChanges = false;
+    await userSettingsStorage.value.save();
+  }
+
+  function saveDelayedChangesOnBlur() {
+    if (isSavingDelayedChangesOnBlur) {
+      return;
+    }
+
+    isSavingDelayedChangesOnBlur = true;
+    window.addEventListener('blur', () => {
+      saveDelayedChanges().catch((error: unknown) => {
+        console.error('Failed to save settings:', error);
+      });
+    });
   }
 
   async function toggleInfoPanel() {
@@ -641,6 +693,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       await userSettingsStorage.value.set(entry.key, entry.value);
     }
 
+    hasUnsavedDelayedChanges = false;
     await userSettingsStorage.value.save();
   }
 
@@ -747,7 +800,8 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     themeTransitionsEnabled.value = !usePlatformStore().webviewCompositingDisabled;
     await ensureThemeChangeListener();
     await ensureInfoPanelShowChangeListener();
-    initLanguage();
+    saveDelayedChangesOnBlur();
+    await initLanguage();
     await initZoom();
   }
 
@@ -757,6 +811,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     defaultFontFamily,
     init,
     set,
+    setWithDelayedSave,
     setMany,
     updateFolderSettings,
     setUserSettingsStorage,

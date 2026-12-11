@@ -825,6 +825,8 @@
       "parallelScanningDescription": "同时扫描多个驱动器。速度更快但占用更多CPU和磁盘资源。",
       "autoReindexWhenIdle": "空闲时自动重新索引",
       "autoReindexWhenIdleDescription": "当应用程序空闲且索引超过指定时间时，自动重新索引驱动器。",
+      "watchUserFolders": "监视用户文件夹",
+      "watchUserFoldersDescription": "当其他应用更改用户文件夹或应用中打开的文件夹中的文件时，更新索引。",
       "resultLimit": "结果限制",
       "resultLimitDescription": "显示的最佳匹配结果的最大数量。",
       "searchData": "搜索索引",

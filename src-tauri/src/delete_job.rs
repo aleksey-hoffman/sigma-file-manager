@@ -221,9 +221,13 @@ fn restore_trashed_items_blocking(_paths: Vec<String>) -> Result<(), String> {
 
 #[tauri::command]
 pub async fn restore_trashed_items(paths: Vec<String>) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || restore_trashed_items_blocking(paths))
-        .await
-        .map_err(|error| format!("Restore task failed: {}", error))?
+    tokio::task::spawn_blocking(move || {
+        let result = restore_trashed_items_blocking(paths.clone());
+        crate::global_search::queue_parent_folder_sync(&paths);
+        result
+    })
+    .await
+    .map_err(|error| format!("Restore task failed: {}", error))?
 }
 
 #[tauri::command]
@@ -274,6 +278,10 @@ pub async fn start_delete_job(
         .await;
 
         let _ = emit_progress.await;
+
+        if let Ok(outcome) = &work_result {
+            crate::global_search::queue_parent_folder_sync(&outcome.deleted_paths);
+        }
 
         let finished = match work_result {
             Ok(outcome) => {

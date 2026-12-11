@@ -132,6 +132,15 @@ function setupNavigationDataSource(
     onNavigationCleanup,
   );
 
+  watch(
+    () => (options.isActivePane?.() ?? true) ? navigation.currentDirEntry.value : null,
+    (entry) => {
+      if (entry) {
+        options.onCurrentDirEntryChange(entry);
+      }
+    },
+  );
+
   const filter = useFileBrowserFilter({
     dismissalLayerStore,
     globalSearchStore,

@@ -11,7 +11,10 @@ import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useAppStateStore } from '@/stores/runtime/app-state';
 import { sharedDrives } from '@/modules/home/composables/use-drives';
+import { fetchUserDirectories, sharedUserDirectories } from '@/modules/home/composables/use-user-directories';
 import { SEARCH_CONSTANTS } from '@/constants';
+import type { DriveInfo } from '@/types/drive-info';
+import { waitForIdle, type WaitForIdleOptions } from '@/utils/wait-for-idle';
 
 type GlobalSearchDriveScanError = {
   drive_root: string;
@@ -56,6 +59,23 @@ const DEBOUNCE_DELAY_MS = 200;
 const POLL_INTERVAL_ACTIVE_MS = 300;
 const POLL_INTERVAL_IDLE_MS = 5000;
 const MIN_AUTO_REINDEX_SUPPRESSION_MS = 60 * 1000;
+const FIRST_SCAN_START: WaitForIdleOptions = {
+  delayMs: 3000,
+  timeoutMs: 5000,
+};
+const DRIVE_TYPES_SKIPPED_BY_DEFAULT = new Set(['WSL', 'Network']);
+
+/**
+ * Drives scanned when the user has not picked any. WSL and network shares are slow to walk,
+ * and reading a WSL share starts its distro, so they are only scanned when selected.
+ */
+export function getDefaultSearchDriveRoots(
+  drives: ReadonlyArray<Pick<DriveInfo, 'path' | 'drive_type'>>,
+): string[] {
+  return drives
+    .filter(drive => !DRIVE_TYPES_SKIPPED_BY_DEFAULT.has(drive.drive_type))
+    .map(drive => drive.path);
+}
 
 export const useGlobalSearchStore = defineStore('globalSearch', () => {
   const isOpen = ref(false);
@@ -99,6 +119,16 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
   const userStatsStore = useUserStatsStore();
   const userPathsStore = useUserPathsStore();
 
+  const watchedUserFolders = computed(() => {
+    if (!userSettingsStore.userSettings.globalSearch.watchUserFolders || !isIndexValid.value) {
+      return [];
+    }
+
+    return sharedUserDirectories.value
+      .filter(directory => directory.id !== 'home')
+      .map(directory => directory.path);
+  });
+
   const scanProgress = computed(() => {
     if (totalDrivesCount.value === 0) return 0;
     return Math.round((scannedDrivesCount.value / totalDrivesCount.value) * 100);
@@ -117,7 +147,7 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
     if (indexedItemCount.value === 0) return true;
 
     const settings = userSettingsStore.userSettings.globalSearch;
-    const staleThresholdMs = (settings.autoScanPeriodMinutes ?? 60) * 60 * 1000;
+    const staleThresholdMs = (settings.autoScanPeriodMinutes ?? 240) * 60 * 1000;
     const timeSinceLastScan = Date.now() - lastScanTime.value;
 
     return timeSinceLastScan > staleThresholdMs;
@@ -125,7 +155,7 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
 
   function getAutoReindexSuppressionDurationMs() {
     const settings = userSettingsStore.userSettings.globalSearch;
-    const configuredPeriodMs = (settings.autoScanPeriodMinutes ?? 60) * 60 * 1000;
+    const configuredPeriodMs = (settings.autoScanPeriodMinutes ?? 240) * 60 * 1000;
     return Math.max(MIN_AUTO_REINDEX_SUPPRESSION_MS, configuredPeriodMs);
   }
 
@@ -158,8 +188,8 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
     if (selected.length > 0) return selected;
 
     try {
-      const systemDrives = await invoke<Array<{ path: string }>>('get_system_drives');
-      return systemDrives.map(drive => drive.path);
+      const systemDrives = await invoke<DriveInfo[]>('get_system_drives');
+      return getDefaultSearchDriveRoots(systemDrives);
     }
     catch (error) {
       lastError.value = String(error);
@@ -204,6 +234,24 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
     }
   }
 
+  let watchedFoldersUpdate: Promise<void> = Promise.resolve();
+
+  async function startWatchingUserFolders() {
+    await fetchUserDirectories();
+
+    watch(
+      [watchedUserFolders, () => sharedDrives.value.map(drive => drive.path).join('\n')],
+      ([folders]) => {
+        watchedFoldersUpdate = watchedFoldersUpdate
+          .then(() => invoke<void>('global_search_watch_folders', { folders }))
+          .catch((error) => {
+            console.error('Failed to watch user folders for search:', error);
+          });
+      },
+      { immediate: true },
+    );
+  }
+
   async function initOnLaunch() {
     if (isInitialized.value) return;
 
@@ -216,12 +264,16 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
       lastKnownDriveCount.value = sharedDrives.value.length;
 
       wireUserIdleDetectionToReindex();
+      startWatchingUserFolders().catch((error) => {
+        console.error('Failed to start watching user folders for search:', error);
+      });
 
-      const settings = userSettingsStore.userSettings.globalSearch;
-      const shouldRescanOnLaunch = !getIsAutoReindexSuppressed()
-        && (needsScan.value || (settings.autoReindexWhenIdle && getIsIndexStale()));
+      const hasUnfinishedFirstScan = lastScanTime.value === null;
+      const shouldScanAfterLaunch = !getIsAutoReindexSuppressed()
+        && (needsScan.value || hasUnfinishedFirstScan);
 
-      if (shouldRescanOnLaunch) {
+      if (shouldScanAfterLaunch) {
+        await waitForIdle(FIRST_SCAN_START);
         await startScan('startup');
       }
     }
@@ -623,7 +675,7 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
       );
     }
     else {
-      driveRoots = sharedDrives.value.map(drive => drive.path);
+      driveRoots = getDefaultSearchDriveRoots(sharedDrives.value);
     }
 
     if (driveRoots.length === 0) {

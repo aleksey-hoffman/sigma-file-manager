@@ -2,11 +2,22 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { messages } from '@/localization/data';
+import { loadAllLocaleMessages, loadedLocaleMessages } from '@/localization/data';
 
 export const SHORTCUTS_SECTION_SEARCH_KEYS = [
   'settings.categories.shortcuts',
   'settings.searchTags.shortcuts',
+] as const;
+
+const GLOBAL_SEARCH_SECTION_ITEM_TITLE_KEYS = [
+  'settings.globalSearch.searchData',
+  'drives.title',
+  'settings.globalSearch.ignoredPaths',
+  'settings.globalSearch.parallelScanning',
+  'settings.globalSearch.autoReindexWhenIdle',
+  'settings.globalSearch.watchUserFolders',
+  'settings.globalSearch.scanDepth',
+  'settings.globalSearch.resultLimit',
 ] as const;
 
 export type SettingsSectionSearchFields = {
@@ -47,11 +58,17 @@ function getNestedValue(obj: Record<string, unknown>, path: string): string | un
   return typeof current === 'string' ? current : undefined;
 }
 
+let allLocaleMessagesRequested = false;
+
 export function getAllTranslations(key: string): string[] {
+  if (!allLocaleMessagesRequested) {
+    allLocaleMessagesRequested = true;
+    void loadAllLocaleMessages();
+  }
+
   const translations: string[] = [];
 
-  for (const locale of Object.keys(messages)) {
-    const localeMessages = messages[locale as keyof typeof messages];
+  for (const localeMessages of Object.values(loadedLocaleMessages.value)) {
     const value = getNestedValue(localeMessages as Record<string, unknown>, key);
 
     if (value) {
@@ -60,6 +77,10 @@ export function getAllTranslations(key: string): string[] {
   }
 
   return translations;
+}
+
+export function globalSearchSectionMatchesSearch(searchTerm: string): boolean {
+  return GLOBAL_SEARCH_SECTION_ITEM_TITLE_KEYS.some(key => matchesAnyLocale(key, searchTerm));
 }
 
 export function normalizeSettingsSearchTerm(searchTerm: string): string {

@@ -825,6 +825,8 @@
       "parallelScanningDescription": "Mehrere Laufwerke gleichzeitig scannen. Schneller, aber nutzt mehr CPU und Festplattenressourcen.",
       "autoReindexWhenIdle": "Automatische Neuindizierung im Leerlauf",
       "autoReindexWhenIdleDescription": "Laufwerke automatisch neu indizieren, wenn die App inaktiv ist und der Index älter als der angegebene Zeitraum ist.",
+      "watchUserFolders": "Benutzerordner überwachen",
+      "watchUserFoldersDescription": "Index aktualisieren, wenn andere Apps Dateien in Ihren Benutzerordnern oder in den in der App geöffneten Ordnern ändern.",
       "resultLimit": "Ergebnislimit",
       "resultLimitDescription": "Maximale Anzahl der am besten passenden Ergebnisse.",
       "searchData": "Suchindexierung",

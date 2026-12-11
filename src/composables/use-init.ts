@@ -48,6 +48,8 @@ import { applyUiZoomStep } from '@/utils/ui-zoom';
 import { useClipboardFocusSync } from '@/composables/use-clipboard-focus-sync';
 import { toggleMainWindowFullscreen } from '@/utils/window-fullscreen';
 import { removeAppSplash } from '@/utils/app-splash';
+import { invokeWithStartupPrefetch } from '@/utils/startup-prefetch';
+import { waitForIdle, type WaitForIdleOptions } from '@/utils/wait-for-idle';
 import { logInitTrace, traceInitStep } from '@/utils/init-trace';
 import { warmPathComparisonVolumeCache } from '@/utils/path-comparison-volume-cache';
 import { preloadNavigatorRoute } from '@/utils/open-navigator-directory';
@@ -63,6 +65,11 @@ const APP_LAUNCH_ARGS_EVENT = 'app-launch-args';
 const STARTUP_BACKGROUND_REFRESH_TIMEOUT_MS = 1500;
 const STARTUP_DIR_ENTRY_TIMEOUT_MS = 2000;
 const STARTUP_ICON_THEME_PRELOAD_TIMEOUT_MS = 1000;
+const AFTER_FIRST_RENDER: WaitForIdleOptions = { timeoutMs: 1000 };
+const AFTER_STARTUP_SETTLES: WaitForIdleOptions = {
+  delayMs: 2000,
+  timeoutMs: 3000,
+};
 
 let markAppInitialized: () => void = () => {};
 
@@ -301,11 +308,16 @@ export function useInit() {
     stepLabel: string,
     task: () => Promise<unknown>,
     errorMessage: string,
+    startWhenIdle?: WaitForIdleOptions,
   ) {
     runInBackground(
-      () => traceInitStep(stepLabel, task)
-        .then(() => undefined)
-        .catch(() => undefined),
+      async () => {
+        if (startWhenIdle) {
+          await waitForIdle(startWhenIdle);
+        }
+
+        await traceInitStep(stepLabel, task).catch(() => undefined);
+      },
       errorMessage,
     );
   }
@@ -367,7 +379,7 @@ export function useInit() {
     if (isMainWindow) {
       initialLaunchContext = await traceInitStep(
         'invoke:get_launch_context',
-        () => invoke<LaunchContext>('get_launch_context'),
+        () => invokeWithStartupPrefetch<LaunchContext>('get_launch_context'),
       );
 
       if (initialLaunchContext.hadAbsorbedShellPaths) {
@@ -476,11 +488,13 @@ export function useInit() {
         'background:terminals.init',
         () => terminalsStore.init(),
         'Failed to initialize terminals:',
+        AFTER_FIRST_RENDER,
       );
       runInBackgroundWithTrace(
         'background:extensions.init',
         () => extensionsStore.init(),
         'Failed to initialize extensions:',
+        AFTER_FIRST_RENDER,
       );
     }
 
@@ -510,11 +524,13 @@ export function useInit() {
         'background:auxiliaryWindows.prelaunchConfigured',
         () => prelaunchConfiguredAuxiliaryWindows(),
         'Failed to prelaunch auxiliary windows:',
+        AFTER_STARTUP_SETTLES,
       );
       runInBackgroundWithTrace(
         'background:fileDialog.prelaunch',
         () => prelaunchFileDialogWindow(),
         'Failed to prelaunch the file dialog window:',
+        AFTER_STARTUP_SETTLES,
       );
       runInBackgroundWithTrace(
         'background:auxiliaryWindows.setupLifecycle',

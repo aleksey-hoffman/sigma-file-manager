@@ -28,6 +28,7 @@ type SettingsEventCallback = (event: {
 
 const {
   emitMock,
+  lazyStoreConstructorMock,
   lazyStoreSaveMock,
   lazyStoreSetMock,
   listenMock,
@@ -35,6 +36,7 @@ const {
   webviewSetZoomMock,
 } = vi.hoisted(() => ({
   emitMock: vi.fn(),
+  lazyStoreConstructorMock: vi.fn(),
   lazyStoreSaveMock: vi.fn(),
   lazyStoreSetMock: vi.fn(),
   listenMock: vi.fn(),
@@ -44,6 +46,10 @@ const {
 
 vi.mock('@tauri-apps/plugin-store', () => ({
   LazyStore: class {
+    constructor(path: string, options?: unknown) {
+      lazyStoreConstructorMock(path, options);
+    }
+
     async save(): Promise<void> {
       await lazyStoreSaveMock();
     }
@@ -191,6 +197,50 @@ describe('user settings theme sync', () => {
     await userSettingsStore.set('theme', 'light');
 
     expect(emitMock).toHaveBeenCalledWith(USER_SETTINGS_THEME_CHANGED_EVENT, { theme: 'light' });
+  });
+
+  it('keeps the last page in the store and leaves the file write to auto-save', async () => {
+    const userSettingsStore = useUserSettingsStore();
+
+    await userSettingsStore.init(createUserSettingsBootstrap('dark'));
+    lazyStoreSaveMock.mockClear();
+    lazyStoreSetMock.mockClear();
+
+    await userSettingsStore.setWithDelayedSave('lastRoute', {
+      name: 'settings',
+      fullPageId: '',
+    });
+
+    expect(userSettingsStore.userSettings.lastRoute.name).toBe('settings');
+    expect(lazyStoreSetMock).toHaveBeenCalledWith('lastRoute', {
+      name: 'settings',
+      fullPageId: '',
+    });
+    expect(lazyStoreSaveMock).not.toHaveBeenCalled();
+    const storeOptions = lazyStoreConstructorMock.mock.lastCall?.[1] as { autoSave?: unknown } | undefined;
+    expect(storeOptions?.autoSave).toBeGreaterThan(0);
+  });
+
+  it('saves the last page once when the window loses focus', async () => {
+    const userSettingsStore = useUserSettingsStore();
+
+    await userSettingsStore.init(createUserSettingsBootstrap('dark'));
+    window.dispatchEvent(new Event('blur'));
+    await nextTick();
+    lazyStoreSaveMock.mockClear();
+    window.dispatchEvent(new Event('blur'));
+    await nextTick();
+    expect(lazyStoreSaveMock).not.toHaveBeenCalled();
+
+    await userSettingsStore.setWithDelayedSave('lastRoute', {
+      name: 'settings',
+      fullPageId: '',
+    });
+    window.dispatchEvent(new Event('blur'));
+    window.dispatchEvent(new Event('blur'));
+    await nextTick();
+
+    expect(lazyStoreSaveMock).toHaveBeenCalledTimes(1);
   });
 
   it('applies theme changes from other windows without writing them back', async () => {

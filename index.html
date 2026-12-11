@@ -3,6 +3,38 @@
 
 <head>
   <meta charset="UTF-8">
+  <script>
+    (function () {
+      const tauriInternals = window.__TAURI_INTERNALS__;
+
+      if (!tauriInternals) {
+        return;
+      }
+
+      const isMainWindow = tauriInternals.metadata.currentWindow.label === 'main';
+      const prefetchedCommandNames = [
+        'get_platform_info',
+        'get_app_dirs',
+        'app_updates_managed_externally',
+        'webview_compositing_disabled',
+        'default_file_manager_available',
+        'get_startup_storage_bootstrap',
+      ];
+
+      if (isMainWindow) {
+        prefetchedCommandNames.push('get_launch_context');
+      }
+
+      const prefetchedCommands = {};
+
+      prefetchedCommandNames.forEach(function (commandName) {
+        const commandResult = tauriInternals.invoke(commandName);
+        commandResult.catch(function () {});
+        prefetchedCommands[commandName] = commandResult;
+      });
+      window.__SFM_STARTUP_PREFETCH__ = prefetchedCommands;
+    }());
+  </script>
   <link rel="icon" href="/favicon.ico">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sigma File Manager</title>
@@ -59,6 +91,16 @@
   <div id="app-splash">
     <div id="app-splash__spinner"></div>
   </div>
+  <!-- The parser runs this only after the stylesheets above have loaded, so the page can draw the splash as soon as the window shows. -->
+  <script>
+    (function () {
+      const tauriInternals = window.__TAURI_INTERNALS__;
+
+      if (tauriInternals && tauriInternals.metadata.currentWindow.label === 'main') {
+        tauriInternals.invoke('reveal_main_window_with_splash').catch(function () {});
+      }
+    }());
+  </script>
   <div id="app"></div>
   <script src="/startup-recovery.js"></script>
   <script type="module" src="/src/main.ts"></script>

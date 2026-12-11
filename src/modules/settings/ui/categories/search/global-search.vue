@@ -8,7 +8,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 import {
-  BanIcon, CheckIcon, CircleAlertIcon, ClockIcon, DatabaseIcon, FolderTreeIcon, HardDriveIcon,
+  BanIcon, CheckIcon, CircleAlertIcon, ClockIcon, DatabaseIcon, FolderSyncIcon, FolderTreeIcon, HardDriveIcon,
   CircleHelpIcon, ListIcon, LoaderCircleIcon, RefreshCcwIcon, RotateCcwIcon, UsbIcon, XIcon, ZapIcon,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
@@ -24,7 +24,7 @@ import {
 import { FacetedFilter } from '@/components/ui/faceted-filter';
 import { SettingsItem } from '@/modules/settings';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import { useGlobalSearchStore } from '@/stores/runtime/global-search';
+import { getDefaultSearchDriveRoots, useGlobalSearchStore } from '@/stores/runtime/global-search';
 import { useDrives } from '@/modules/home/composables/use-drives';
 import { formatBytes } from '@/modules/navigator/components/file-browser/utils';
 import { SEARCH_CONSTANTS } from '@/constants';
@@ -44,6 +44,7 @@ let displayTickIntervalId: ReturnType<typeof setInterval> | null = null;
 const scanDepth = computed(() => userSettingsStore.userSettings.globalSearch.scanDepth);
 const parallelScan = computed(() => userSettingsStore.userSettings.globalSearch.parallelScan);
 const autoReindexWhenIdle = computed(() => userSettingsStore.userSettings.globalSearch.autoReindexWhenIdle);
+const watchUserFolders = computed(() => userSettingsStore.userSettings.globalSearch.watchUserFolders);
 const autoScanPeriodMinutes = computed(() => userSettingsStore.userSettings.globalSearch.autoScanPeriodMinutes);
 const resultLimit = computed(() => userSettingsStore.userSettings.globalSearch.resultLimit);
 
@@ -157,14 +158,8 @@ const formattedIndexSize = computed(() => {
 });
 
 const selectedDriveCount = computed(() => {
-  const selected = userSettingsStore.userSettings.globalSearch.selectedDriveRoots;
   const availableDrivePaths = drives.value.map(drive => drive.path);
-
-  if (selected.length > 0) {
-    return selected.filter(path => availableDrivePaths.includes(path)).length;
-  }
-
-  return drives.value.length;
+  return selectedDriveRoots.value.filter(path => availableDrivePaths.includes(path)).length;
 });
 
 const indexedDriveRootKeys = computed(() => new Set(globalSearchStore.indexedDriveRoots.map(path =>
@@ -244,7 +239,10 @@ const ignoredPaths = computed({
 });
 
 const ignoredPathsForDisplay = computed(() => ignoredPaths.value.filter(path => !internalIgnoredPaths.has(path)));
-const selectedDriveRoots = computed(() => userSettingsStore.userSettings.globalSearch.selectedDriveRoots);
+const selectedDriveRoots = computed(() => {
+  const selected = userSettingsStore.userSettings.globalSearch.selectedDriveRoots;
+  return selected.length > 0 ? selected : getDefaultSearchDriveRoots(drives.value);
+});
 
 function setScanDepth(value: string | number | undefined) {
   const depth = Math.max(1, Math.floor(Number(value ?? 1)));
@@ -265,6 +263,10 @@ function setResultLimit(value: string | number | undefined) {
 
 function setAutoReindexWhenIdle(value: boolean) {
   userSettingsStore.set('globalSearch.autoReindexWhenIdle', value);
+}
+
+function setWatchUserFolders(value: boolean) {
+  userSettingsStore.set('globalSearch.watchUserFolders', value);
 }
 
 function setAutoScanPeriodMinutes(value: string | number | undefined) {
@@ -647,6 +649,17 @@ onUnmounted(() => {
           </div>
         </div>
       </template>
+    </SettingsItem>
+
+    <SettingsItem
+      :title="t('settings.globalSearch.watchUserFolders')"
+      :description="t('settings.globalSearch.watchUserFoldersDescription')"
+      :icon="FolderSyncIcon"
+    >
+      <Switch
+        :model-value="watchUserFolders"
+        @update:model-value="setWatchUserFolders"
+      />
     </SettingsItem>
 
     <SettingsItem
@@ -1040,6 +1053,9 @@ onUnmounted(() => {
   min-width: 0;
   flex: 1;
   padding-right: 16px;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875rem;
+  line-height: 1.4;
   text-overflow: ellipsis;
 }
 
@@ -1075,6 +1091,9 @@ onUnmounted(() => {
   min-width: 0;
   flex: 1;
   padding-right: 16px;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875rem;
+  line-height: 1.4;
   text-overflow: ellipsis;
 }
 
@@ -1121,6 +1140,9 @@ onUnmounted(() => {
   min-width: 0;
   flex: 1;
   padding-right: 16px;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875rem;
+  line-height: 1.4;
   text-overflow: ellipsis;
 }
 

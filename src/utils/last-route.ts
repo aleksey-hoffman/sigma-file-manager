@@ -116,7 +116,7 @@ export async function persistLastRoute(route: RouteLocationNormalized) {
     return;
   }
 
-  await userSettingsStore.set('lastRoute', nextRoute);
+  await userSettingsStore.setWithDelayedSave('lastRoute', nextRoute);
 }
 
 export function startLastRoutePersistence(router: {
