@@ -1364,7 +1364,6 @@ onUnmounted(() => {
         >
           <ResizablePanel
             :order="1"
-            :default-size="100"
             :min-size="infoPanelLayout.MAIN_MIN_WIDTH_PERCENT"
           >
             <div class="navigator-page__panes-wrapper">
