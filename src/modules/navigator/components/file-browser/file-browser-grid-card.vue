@@ -457,7 +457,7 @@ watch(imagePreviewPlaceholderSrc, () => {
         :size="24"
         class="file-browser-grid-card__icon file-browser-grid-card__icon--folder file-browser-grid-card__folder-meter-icon"
       />
-      <span class="file-browser-grid-card__name">{{ entry.name }}</span>
+      <span class="file-browser-grid-card__name"><bdi>{{ entry.name }}</bdi></span>
       <div class="file-browser-grid-card__meta">
         <LoaderCircleIcon
           v-if="props.variant === 'dir' && !showFolderMeter && isDirLoadingWithProgress(props.entry)"

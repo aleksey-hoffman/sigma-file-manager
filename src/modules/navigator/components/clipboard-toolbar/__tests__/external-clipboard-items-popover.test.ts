@@ -210,7 +210,7 @@ describe('external clipboard items popover', () => {
 
     expect(cards).toHaveLength(2);
     expect(cards[0].find('.external-clipboard-card__name').text()).toBe('infusion-demo.mp4');
-    expect(cards[0].find('.external-clipboard-card__details').text()).toBe('Videos · 100 B');
+    expect(cards[0].find('.external-clipboard-card__details').text()).toBe('Videos · \u2066100 B\u2069');
     expect(cards[0].attributes('title')).toBeUndefined();
     expect(cards[0].findAll('button')).toHaveLength(1);
     expect(cards[0].find('button').text()).toBe('fileBrowser.actions.paste');
@@ -314,7 +314,7 @@ describe('external clipboard items popover', () => {
     const wrapper = mountPopover(context);
 
     expect(wrapper.find('.external-clipboard-card__name').text()).toBe('Image');
-    expect(wrapper.find('.external-clipboard-card__details').text()).toBe('252 x 358 · 7.5 MB');
+    expect(wrapper.find('.external-clipboard-card__details').text()).toBe('252 x 358 · \u20667.5 MB\u2069');
     expect(wrapper.find('.external-clipboard-card__preview-image').attributes('src')).toBe('asset://C:/Temp/clipboard-image.png?v=42');
 
     await wrapper.find('.external-clipboard-paste-button').trigger('click');
@@ -344,7 +344,7 @@ describe('external clipboard items popover', () => {
     const wrapper = mountPopover(createContext(singlePaneTargets));
 
     expect(wrapper.find('.external-clipboard-card__source-icon').attributes('src')).toBe('data:image/png;base64,chrome');
-    expect(wrapper.find('.external-clipboard-card__details').text()).toBe('Chrome\u00A0· 252 x 358 · 7.5 MB');
+    expect(wrapper.find('.external-clipboard-card__details').text()).toBe('Chrome\u00A0· 252 x 358 · \u20667.5 MB\u2069');
   });
 
   it('saves a new clipboard image preview while the popover stays open', async () => {
@@ -386,7 +386,7 @@ describe('external clipboard items popover', () => {
     await flushPromises();
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.find('.external-clipboard-card__details').text()).toBe('252 x 358 · 7.5 MB');
+    expect(wrapper.find('.external-clipboard-card__details').text()).toBe('252 x 358 · \u20667.5 MB\u2069');
     expect(wrapper.find('.external-clipboard-card__preview-image').attributes('src')).toContain(
       'asset://C:/Temp/clipboard-image.png',
     );

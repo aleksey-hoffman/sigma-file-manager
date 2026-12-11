@@ -34,7 +34,6 @@ import type { DirEntry } from '@/types/dir-entry';
 import type { DriveInfo } from '@/types/drive-info';
 import FileBrowser from '@/modules/navigator/components/file-browser/file-browser.vue';
 import { SEARCH_CONSTANTS } from '@/constants';
-import { useTextDirection } from '@/composables/use-text-direction';
 
 type FileBrowserInstance = InstanceType<typeof FileBrowser>;
 
@@ -48,7 +47,6 @@ const route = useRoute();
 const globalSearchStore = useGlobalSearchStore();
 const userSettingsStore = useUserSettingsStore();
 const { t } = useI18n();
-const { textDirection } = useTextDirection();
 
 const inputRef = ref<InstanceType<typeof Input> | null>(null);
 const showOptions = ref(false);
@@ -497,10 +495,7 @@ onMounted(() => {
             <span class="global-search-view__empty-title">
               {{ t('globalSearch.title') }}
             </span>
-            <span
-              class="global-search-view__empty-description"
-              :dir="textDirection"
-            >
+            <span class="global-search-view__empty-description">
               {{ t('globalSearch.searchStats.itemsIndexed', { count: globalSearchStore.indexedItemCount.toLocaleString() }, globalSearchStore.indexedItemCount) }}
               ({{ t('globalSearch.searchStats.searchingLevelsDeep', scanDepth) }}<template v-if="lastScanRelative">, {{ t('globalSearch.searchStats.indexed', { time: lastScanRelative }).toLowerCase() }}</template>)
             </span>

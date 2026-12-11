@@ -6,11 +6,14 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
+import { ConfigProvider } from 'reka-ui';
 import { useInit } from '@/composables/use-init';
+import { useTextDirection } from '@/composables/use-text-direction';
 import { WindowAppLayout, WindowFileDialogLayout, WindowQuickViewLayout } from '@/layouts';
 
 const route = useRoute();
 const { init } = useInit();
+const { textDirection } = useTextDirection();
 
 const layoutComponent = computed(() => {
   if (route.meta.layout === 'quick-view') {
@@ -28,7 +31,9 @@ init();
 </script>
 
 <template>
-  <component :is="layoutComponent" />
+  <ConfigProvider :dir="textDirection">
+    <component :is="layoutComponent" />
+  </ConfigProvider>
 </template>
 
 <style>

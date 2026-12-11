@@ -648,7 +648,13 @@
     "deleteTag": "ٹیگ حذف کریں",
     "renameTag": "ٹیگ کا نام بدلیں",
     "tagColor": "ٹیگ کا رنگ",
-    "recoveredTag": "نامعلوم ٹیگ ({id})"
+    "recoveredTag": "نامعلوم ٹیگ ({id})",
+    "defaults": {
+      "important": "اہم",
+      "work": "کام",
+      "personal": "ذاتی",
+      "archive": "آرکائیو"
+    }
   },
   "dashboard": {
     "subtitle": "پسندیدہ، ٹیگ والی اور اکثر استعمال ہونے والی اشیاء تک فوری رسائی",

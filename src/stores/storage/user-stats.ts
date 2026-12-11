@@ -16,7 +16,7 @@ import type {
   ItemTag,
   TaggedItem,
 } from '@/types/user-stats';
-import { DEFAULT_USER_STATS } from '@/types/user-stats';
+import { DEFAULT_TAG_NAME_KEYS, DEFAULT_USER_STATS } from '@/types/user-stats';
 import {
   canUseStartupStorageFastPath,
   getStartupStorageFile,
@@ -40,6 +40,17 @@ const PATH_EXISTS_BATCH_SIZE = 4;
 
 type StoredPathItems = Pick<UserStats, 'favorites' | 'taggedItems' | 'history' | 'frequentItems'>;
 
+function getTagDisplayName(tag: ItemTag): string {
+  const nameKey = DEFAULT_TAG_NAME_KEYS[tag.id];
+  const defaultTag = DEFAULT_USER_STATS.tags.find(candidate => candidate.id === tag.id);
+
+  if (!nameKey || tag.name !== defaultTag?.name) {
+    return tag.name;
+  }
+
+  return String(i18n.global.t(nameKey));
+}
+
 export const useUserStatsStore = defineStore('userStats', () => {
   const userPathsStore = useUserPathsStore();
   const userStatsStorage = ref<LazyStore | null>(null);
@@ -47,7 +58,15 @@ export const useUserStatsStore = defineStore('userStats', () => {
   let deferredMaintenancePromise: Promise<void> | null = null;
 
   const favorites = computed(() => userStats.value.favorites);
-  const tags = computed(() => userStats.value.tags);
+  const tags = computed(() => userStats.value.tags.map((tag) => {
+    const displayName = getTagDisplayName(tag);
+    return displayName === tag.name
+      ? tag
+      : {
+          ...tag,
+          name: displayName,
+        };
+  }));
   const taggedItems = computed(() => userStats.value.taggedItems);
   const history = computed(() => userStats.value.history);
   const frequentItems = computed(() => userStats.value.frequentItems);
@@ -213,7 +232,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
 
     if (!taggedItem) return [];
 
-    return getTagsByIdsInListOrder(userStats.value.tags, taggedItem.tagIds);
+    return getTagsByIdsInListOrder(tags.value, taggedItem.tagIds);
   }
 
   async function addTagToItem(path: string, tagId: string, isFile = false) {
@@ -328,7 +347,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
       return;
     }
 
-    const hasConflict = userStats.value.tags.some(
+    const hasConflict = tags.value.some(
       (tag, index) =>
         index !== tagIndex && tag.name.toLowerCase() === trimmed.toLowerCase(),
     );
@@ -382,9 +401,11 @@ export const useUserStatsStore = defineStore('userStats', () => {
   }
 
   async function setTags(nextTags: ItemTag[]) {
+    const storedTagsById = new Map(userStats.value.tags.map(tag => [tag.id, tag]));
+
     await replaceListIfMembershipMatches(
       userStats.value.tags,
-      nextTags,
+      nextTags.map(tag => storedTagsById.get(tag.id) ?? tag),
       tag => tag.id,
       (items) => {
         userStats.value.tags = items;

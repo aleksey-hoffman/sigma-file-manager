@@ -648,7 +648,13 @@
     "deleteTag": "टैग हटाएँ",
     "renameTag": "टैग का नाम बदलें",
     "tagColor": "टैग रंग",
-    "recoveredTag": "अज्ञात टैग ({id})"
+    "recoveredTag": "अज्ञात टैग ({id})",
+    "defaults": {
+      "important": "महत्वपूर्ण",
+      "work": "काम",
+      "personal": "व्यक्तिगत",
+      "archive": "संग्रह"
+    }
   },
   "dashboard": {
     "subtitle": "आपके पसंदीदा, टैग किए गए और अक्सर उपयोग किए जाने वाले आइटम तक त्वरित पहुंच",

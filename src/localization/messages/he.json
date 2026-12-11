@@ -648,7 +648,13 @@
     "deleteTag": "מחק תגית",
     "renameTag": "שנה שם לתגית",
     "tagColor": "צבע התגית",
-    "recoveredTag": "תגית לא ידועה ({id})"
+    "recoveredTag": "תגית לא ידועה ({id})",
+    "defaults": {
+      "important": "חשוב",
+      "work": "עבודה",
+      "personal": "אישי",
+      "archive": "ארכיון"
+    }
   },
   "dashboard": {
     "subtitle": "גישה מהירה לפריטים המועדפים, המתויגים והנפוצים שלך",

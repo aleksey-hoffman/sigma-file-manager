@@ -512,9 +512,7 @@ watch(
             :reference-now="relativeDateClock"
             :relative-display="item.relativeDisplay ?? true"
           />
-          <template v-else>
-            {{ item.value }}
-          </template>
+          <bdi v-else>{{ item.value }}</bdi>
         </div>
       </div>
     </div>

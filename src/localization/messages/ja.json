@@ -648,7 +648,13 @@
     "deleteTag": "タグを削除",
     "renameTag": "タグの名前を変更",
     "tagColor": "タグの色",
-    "recoveredTag": "不明なタグ（{id}）"
+    "recoveredTag": "不明なタグ（{id}）",
+    "defaults": {
+      "important": "重要",
+      "work": "仕事",
+      "personal": "個人",
+      "archive": "アーカイブ"
+    }
   },
   "dashboard": {
     "subtitle": "お気に入り、タグ付け、よく使うアイテムへのクイックアクセス",
