@@ -460,3 +460,70 @@ describe('user stats path rename', () => {
     expect(store.frequentItems.map(item => item.path)).toEqual(['C:/notes']);
   });
 });
+
+describe('user stats default tag names', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    storedValues.clear();
+    lazyStoreSaveMock.mockReset();
+    lazyStoreSetMock.mockReset();
+  });
+
+  async function initStoreWithTags(tags: ItemTag[]) {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      tags,
+      taggedItems: [createTaggedItem('C:/notes', ['tag-work', 'tag-custom'])],
+    }));
+    lazyStoreSetMock.mockClear();
+    lazyStoreSaveMock.mockClear();
+    return store;
+  }
+
+  it('shows untouched default tags in the UI language and keeps other names as typed', async () => {
+    const store = await initStoreWithTags([
+      createTag('tag-important', 'Important'),
+      createTag('tag-work', 'Work'),
+      createTag('tag-personal', 'Family'),
+      createTag('tag-custom', 'Archive'),
+    ]);
+
+    expect(store.tags.map(tag => tag.name)).toEqual([
+      'tags.defaults.important',
+      'tags.defaults.work',
+      'Family',
+      'Archive',
+    ]);
+    expect(store.getItemTags('C:/notes').map(tag => tag.name)).toEqual([
+      'tags.defaults.work',
+      'Archive',
+    ]);
+  });
+
+  it('saves the stored names when tags are reordered from the displayed list', async () => {
+    const store = await initStoreWithTags([
+      createTag('tag-work', 'Work'),
+      createTag('tag-custom', 'Clients'),
+    ]);
+
+    await store.setTags([...store.tags].reverse());
+
+    expect(lazyStoreSetMock).toHaveBeenCalledWith('tags', [
+      createTag('tag-custom', 'Clients'),
+      createTag('tag-work', 'Work'),
+    ]);
+  });
+
+  it('does not rename a tag to the displayed name of a default tag', async () => {
+    const store = await initStoreWithTags([
+      createTag('tag-work', 'Work'),
+      createTag('tag-custom', 'Clients'),
+    ]);
+
+    await store.renameTag('tag-custom', 'tags.defaults.work');
+
+    expect(store.tags.map(tag => tag.name)).toEqual(['tags.defaults.work', 'Clients']);
+    expect(lazyStoreSaveMock).not.toHaveBeenCalled();
+  });
+});

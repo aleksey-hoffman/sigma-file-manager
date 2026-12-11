@@ -648,7 +648,13 @@
     "deleteTag": "Izbriši oznako",
     "renameTag": "Preimenuj oznako",
     "tagColor": "Barva oznake",
-    "recoveredTag": "Neznana oznaka ({id})"
+    "recoveredTag": "Neznana oznaka ({id})",
+    "defaults": {
+      "important": "Pomembno",
+      "work": "Delo",
+      "personal": "Osebno",
+      "archive": "Arhiv"
+    }
   },
   "dashboard": {
     "subtitle": "Hiter dostop do vaših priljubljenih, označenih in pogosto uporabljenih predmetov",

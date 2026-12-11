@@ -648,7 +648,13 @@
     "deleteTag": "Ջնջել թեգը",
     "renameTag": "Վերանվանել թեգը",
     "tagColor": "Թեգի գույնը",
-    "recoveredTag": "Անհայտ թեգ ({id})"
+    "recoveredTag": "Անհայտ թեգ ({id})",
+    "defaults": {
+      "important": "Կարևոր",
+      "work": "Աշխատանք",
+      "personal": "Անձնական",
+      "archive": "Արխիվ"
+    }
   },
   "dashboard": {
     "subtitle": "Արագ մուտք ձեր սիրված, թեգված և հաճախ օգտագործվող իրերին",

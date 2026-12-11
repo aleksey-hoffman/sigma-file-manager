@@ -648,7 +648,13 @@
     "deleteTag": "Elimina tag",
     "renameTag": "Rinomina tag",
     "tagColor": "Colore tag",
-    "recoveredTag": "Tag sconosciuto ({id})"
+    "recoveredTag": "Tag sconosciuto ({id})",
+    "defaults": {
+      "important": "Importante",
+      "work": "Lavoro",
+      "personal": "Personale",
+      "archive": "Archivio"
+    }
   },
   "dashboard": {
     "subtitle": "Accesso rapido ai tuoi elementi preferiti, taggati e usati frequentemente",

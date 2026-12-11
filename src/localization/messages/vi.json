@@ -648,7 +648,13 @@
     "deleteTag": "Xóa thẻ",
     "renameTag": "Đổi tên thẻ",
     "tagColor": "Màu thẻ",
-    "recoveredTag": "Thẻ không xác định ({id})"
+    "recoveredTag": "Thẻ không xác định ({id})",
+    "defaults": {
+      "important": "Quan trọng",
+      "work": "Công việc",
+      "personal": "Cá nhân",
+      "archive": "Lưu trữ"
+    }
   },
   "dashboard": {
     "subtitle": "Truy cập nhanh các mục yêu thích, được gắn thẻ và thường dùng",
