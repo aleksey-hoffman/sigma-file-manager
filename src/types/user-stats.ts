@@ -41,6 +41,13 @@ export interface UserStats {
   frequentItems: FrequentItem[];
 }
 
+export const DEFAULT_TAG_NAME_KEYS: Record<string, string> = {
+  'tag-important': 'tags.defaults.important',
+  'tag-work': 'tags.defaults.work',
+  'tag-personal': 'tags.defaults.personal',
+  'tag-archive': 'tags.defaults.archive',
+};
+
 export const DEFAULT_USER_STATS: UserStats = {
   favorites: [],
   tags: [

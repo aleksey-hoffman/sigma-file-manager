@@ -648,7 +648,13 @@
     "deleteTag": "删除标签",
     "renameTag": "重命名标签",
     "tagColor": "标签颜色",
-    "recoveredTag": "未知标签（{id}）"
+    "recoveredTag": "未知标签（{id}）",
+    "defaults": {
+      "important": "重要",
+      "work": "工作",
+      "personal": "个人",
+      "archive": "归档"
+    }
   },
   "dashboard": {
     "subtitle": "快速访问您的收藏、带标签和常用的项目",

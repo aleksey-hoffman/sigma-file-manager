@@ -648,7 +648,13 @@
     "deleteTag": "Etiketi sil",
     "renameTag": "Etiketi yeniden adlandır",
     "tagColor": "Etiket rengi",
-    "recoveredTag": "Bilinmeyen etiket ({id})"
+    "recoveredTag": "Bilinmeyen etiket ({id})",
+    "defaults": {
+      "important": "Önemli",
+      "work": "İş",
+      "personal": "Kişisel",
+      "archive": "Arşiv"
+    }
   },
   "dashboard": {
     "subtitle": "Favorilerinize, etiketli ve sık kullanılan öğelerinize hızlı erişim",

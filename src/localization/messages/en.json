@@ -648,7 +648,13 @@
     "deleteTag": "Delete tag",
     "renameTag": "Rename tag",
     "tagColor": "Tag color",
-    "recoveredTag": "Unknown tag ({id})"
+    "recoveredTag": "Unknown tag ({id})",
+    "defaults": {
+      "important": "Important",
+      "work": "Work",
+      "personal": "Personal",
+      "archive": "Archive"
+    }
   },
   "dashboard": {
     "subtitle": "Quick access to your favorite, tagged, and frequently used items",

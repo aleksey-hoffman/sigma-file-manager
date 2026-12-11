@@ -648,7 +648,13 @@
     "deleteTag": "Eliminar etiqueta",
     "renameTag": "Renombrar etiqueta",
     "tagColor": "Color de la etiqueta",
-    "recoveredTag": "Etiqueta desconocida ({id})"
+    "recoveredTag": "Etiqueta desconocida ({id})",
+    "defaults": {
+      "important": "Importante",
+      "work": "Trabajo",
+      "personal": "Personal",
+      "archive": "Archivo"
+    }
   },
   "dashboard": {
     "subtitle": "Acceso rápido a tus elementos favoritos, etiquetados y más utilizados",
