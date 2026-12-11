@@ -255,9 +255,7 @@ onUnmounted(() => {
                 :size="14"
                 class="address-bar__part-icon"
               />
-              <template v-else>
-                {{ part.name }}
-              </template>
+              <bdi v-else>{{ part.name }}</bdi>
             </button>
           </DirEntryInteractive>
           <DropdownMenu
@@ -301,7 +299,7 @@ onUnmounted(() => {
                     :size="14"
                     class="address-bar__separator-menu-icon"
                   />
-                  <span class="address-bar__separator-menu-path">{{ getPathDisplayName(dirPath) || dirPath }}</span>
+                  <span class="address-bar__separator-menu-path"><bdi>{{ getPathDisplayName(dirPath) || dirPath }}</bdi></span>
                 </DropdownMenuItem>
               </ScrollArea>
             </DropdownMenuContent>

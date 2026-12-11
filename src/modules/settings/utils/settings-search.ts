@@ -9,6 +9,17 @@ export const SHORTCUTS_SECTION_SEARCH_KEYS = [
   'settings.searchTags.shortcuts',
 ] as const;
 
+const GLOBAL_SEARCH_SECTION_ITEM_TITLE_KEYS = [
+  'settings.globalSearch.searchData',
+  'drives.title',
+  'settings.globalSearch.ignoredPaths',
+  'settings.globalSearch.parallelScanning',
+  'settings.globalSearch.autoReindexWhenIdle',
+  'settings.globalSearch.watchUserFolders',
+  'settings.globalSearch.scanDepth',
+  'settings.globalSearch.resultLimit',
+] as const;
+
 export type SettingsSectionSearchFields = {
   key: string;
   titleKey: string;
@@ -66,6 +77,10 @@ export function getAllTranslations(key: string): string[] {
   }
 
   return translations;
+}
+
+export function globalSearchSectionMatchesSearch(searchTerm: string): boolean {
+  return GLOBAL_SEARCH_SECTION_ITEM_TITLE_KEYS.some(key => matchesAnyLocale(key, searchTerm));
 }
 
 export function normalizeSettingsSearchTerm(searchTerm: string): string {

@@ -7,6 +7,7 @@ import { loadAllLocaleMessages } from '@/localization/data';
 import {
   filterItemsForSettingsSearch,
   filterSettingsSections,
+  globalSearchSectionMatchesSearch,
   matchesAnyLocale,
   matchesShortcutCombination,
   shortcutSearchItemMatches,
@@ -99,6 +100,14 @@ describe('settings search', () => {
     expect(filterSettingsSections(sections, 'ctrl+c', 'appearance', {
       shortcuts: () => false,
     })).toEqual([]);
+  });
+
+  it('matches the search section by the titles of its settings in any locale', () => {
+    expect(globalSearchSectionMatchesSearch('scan depth')).toBe(true);
+    expect(globalSearchSectionMatchesSearch('индекс')).toBe(true);
+    expect(globalSearchSectionMatchesSearch('drives')).toBe(true);
+    expect(globalSearchSectionMatchesSearch('watch user folders')).toBe(true);
+    expect(globalSearchSectionMatchesSearch('theme')).toBe(false);
   });
 
   it('filters shortcut rows unless the query matches the shortcuts section itself', () => {

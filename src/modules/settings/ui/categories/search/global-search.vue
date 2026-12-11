@@ -1053,6 +1053,9 @@ onUnmounted(() => {
   min-width: 0;
   flex: 1;
   padding-right: 16px;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875rem;
+  line-height: 1.4;
   text-overflow: ellipsis;
 }
 
@@ -1088,6 +1091,9 @@ onUnmounted(() => {
   min-width: 0;
   flex: 1;
   padding-right: 16px;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875rem;
+  line-height: 1.4;
   text-overflow: ellipsis;
 }
 
@@ -1134,6 +1140,9 @@ onUnmounted(() => {
   min-width: 0;
   flex: 1;
   padding-right: 16px;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875rem;
+  line-height: 1.4;
   text-overflow: ellipsis;
 }
 
