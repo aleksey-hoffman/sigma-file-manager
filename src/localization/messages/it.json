@@ -813,6 +813,7 @@
     "transferPreparedToPane2": "Trasferisci gli elementi preparati per la copia / spostamento nel pannello 2",
     "moveSelectedItemsToTrash": "Sposta nel cestino",
     "deleteSelectedItemsFromDrive": "Elimina dall'unità",
+    "undoLastFileOperation": "Annulla l'ultima operazione sui file",
     "moveCurrentDirectoryToTrash": "Sposta la directory corrente nel cestino",
     "deleteCurrentDirectoryFromDrive": "Elimina la directory corrente dall'unità"
   },

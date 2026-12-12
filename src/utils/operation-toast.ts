@@ -13,9 +13,23 @@ export type OperationToastPaths = {
   destination?: string;
 };
 
+type LastUndo = {
+  undo: UndoAction;
+  toastId: string | number;
+};
+
 const UNDO_TOAST_DURATION_MS = 8000;
 
+let lastUndo: LastUndo | null = null;
+let runningUndoCount = 0;
+
 async function runUndo(undo: UndoAction) {
+  if (lastUndo?.undo === undo) {
+    lastUndo = null;
+  }
+
+  runningUndoCount += 1;
+
   try {
     await undo();
   }
@@ -30,6 +44,20 @@ async function runUndo(undo: UndoAction) {
       duration: 5000,
     });
   }
+  finally {
+    runningUndoCount -= 1;
+  }
+}
+
+export function undoLastOperation(): boolean {
+  if (!lastUndo) {
+    return false;
+  }
+
+  const { undo, toastId } = lastUndo;
+  toast.dismiss(toastId);
+  void runUndo(undo);
+  return true;
 }
 
 export function showOperationToast(options: {
@@ -58,4 +86,11 @@ export function showOperationToast(options: {
     },
     duration: undo ? UNDO_TOAST_DURATION_MS : options.duration,
   });
+
+  if (undo && runningUndoCount === 0) {
+    lastUndo = {
+      undo,
+      toastId,
+    };
+  }
 }

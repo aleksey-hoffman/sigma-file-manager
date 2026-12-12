@@ -813,6 +813,7 @@
     "transferPreparedToPane2": "Transferir itens preparados para copiar / mover para o painel 2",
     "moveSelectedItemsToTrash": "Mover para a lixeira",
     "deleteSelectedItemsFromDrive": "Excluir da unidade",
+    "undoLastFileOperation": "Desfazer a última operação de arquivo",
     "moveCurrentDirectoryToTrash": "Mover diretório atual para a lixeira",
     "deleteCurrentDirectoryFromDrive": "Excluir diretório atual da unidade"
   },

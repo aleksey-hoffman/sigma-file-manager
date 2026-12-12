@@ -86,6 +86,7 @@ import {
 } from '@/modules/navigator/utils/linked-split-sync';
 import { getNavigatorPaneSwitchTarget } from '@/modules/navigator/utils/navigator-pane-switch';
 import { getPathDisplayName } from '@/utils/normalize-path';
+import { undoLastOperation } from '@/utils/operation-toast';
 
 type FileBrowserInstance = InstanceType<typeof FileBrowser> & {
   rootElement?: HTMLElement | null;
@@ -1259,6 +1260,7 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('selectAll', handleSelectAllShortcut);
   shortcutsStore.registerHandler('delete', handleDeleteShortcut);
   shortcutsStore.registerHandler('deletePermanently', handleDeletePermanentlyShortcut);
+  shortcutsStore.registerHandler('undo', undoLastOperation);
   shortcutsStore.registerHandler('rename', () => {
     const pane = getActivePaneRef();
     const activePaneSelection = getActivePaneSelectedEntries();

@@ -813,6 +813,7 @@
     "transferPreparedToPane2": "انتقال موارد آماده‌شده برای کپی / جابه‌جایی به پنل ۲",
     "moveSelectedItemsToTrash": "انتقال به سطل زباله",
     "deleteSelectedItemsFromDrive": "حذف از درایو",
+    "undoLastFileOperation": "واگرد آخرین عملیات فایل",
     "moveCurrentDirectoryToTrash": "انتقال پوشه فعلی به سطل زباله",
     "deleteCurrentDirectoryFromDrive": "حذف پوشه فعلی از درایو"
   },

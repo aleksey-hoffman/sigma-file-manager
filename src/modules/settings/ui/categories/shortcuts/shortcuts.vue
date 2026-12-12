@@ -34,6 +34,7 @@ import {
 import {
   KeyboardIcon,
   RotateCcwIcon,
+  Undo2Icon,
   AlertTriangleIcon,
   SearchIcon,
   TextSearchIcon,
@@ -132,6 +133,7 @@ const shortcutIcons: Record<ShortcutId, Component> = {
   selectAll: CheckCheckIcon,
   delete: Trash2Icon,
   deletePermanently: Trash2Icon,
+  undo: Undo2Icon,
   rename: PencilIcon,
   escape: XIcon,
   quickView: EyeIcon,
