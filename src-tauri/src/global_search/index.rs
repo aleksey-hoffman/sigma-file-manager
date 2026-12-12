@@ -6,12 +6,13 @@ use super::state::GlobalSearchIndexFields;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tantivy::directory::error::LockError;
 use tantivy::indexer::IndexWriter;
 use tantivy::schema::{
     IndexRecordOption, Schema, TextFieldIndexing, TextOptions, FAST, STORED, STRING,
 };
-use tantivy::{Index, IndexReader, ReloadPolicy};
+use tantivy::{Index, IndexReader, ReloadPolicy, TantivyError};
 
 pub(super) fn build_schema() -> (Schema, GlobalSearchIndexFields) {
     let mut schema_builder = Schema::builder();
@@ -106,6 +107,8 @@ pub(super) struct GlobalSearchMeta {
 
 pub(super) const SCHEMA_VERSION: u32 = 2;
 const INDEX_WRITER_MEMORY_BUDGET_BYTES: usize = 50_000_000;
+const INDEX_WRITER_LOCK_ATTEMPTS: u32 = 20;
+const INDEX_WRITER_LOCK_RETRY_DELAY: Duration = Duration::from_millis(50);
 
 pub(super) fn read_meta(base_dir: &Path) -> Option<GlobalSearchMeta> {
     let path = meta_file(base_dir);
@@ -242,10 +245,22 @@ pub(super) fn clear_index(index_path: &Path) -> Result<(), String> {
     remove_dir_force(index_path)
 }
 
+/// Every writer is created under `INDEX_WRITE_LOCK`, so a busy lock file is only a stale
+/// moment: on Linux and macOS a process another thread is starting holds a copy of the
+/// dropped writer's lock file until it execs, and tantivy does not retry the writer lock.
 pub(super) fn create_index_writer(index: &Index) -> Result<IndexWriter, String> {
-    index
-        .writer_with_num_threads(1, INDEX_WRITER_MEMORY_BUDGET_BYTES)
-        .map_err(|error| error.to_string())
+    let mut attempt = 1;
+    loop {
+        match index.writer_with_num_threads(1, INDEX_WRITER_MEMORY_BUDGET_BYTES) {
+            Err(TantivyError::LockFailure(LockError::LockBusy, _))
+                if attempt < INDEX_WRITER_LOCK_ATTEMPTS =>
+            {
+                attempt += 1;
+                std::thread::sleep(INDEX_WRITER_LOCK_RETRY_DELAY);
+            }
+            result => return result.map_err(|error| error.to_string()),
+        }
+    }
 }
 
 pub(super) fn open_or_create_index(
@@ -282,6 +297,25 @@ pub(super) fn open_or_create_index(
 mod tests {
     use super::*;
     use tempfile::TempDir;
+
+    #[test]
+    fn a_writer_opens_once_a_briefly_held_lock_file_is_released() {
+        let temp = TempDir::new().unwrap();
+        let (index, _reader, _fields) = open_or_create_index(&index_dir(temp.path())).unwrap();
+        drop(create_index_writer(&index).unwrap());
+        let lock_file = fs::OpenOptions::new()
+            .write(true)
+            .open(index_dir(temp.path()).join(".tantivy-writer.lock"))
+            .unwrap();
+        lock_file.try_lock().unwrap();
+        let release = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(150));
+            drop(lock_file);
+        });
+
+        assert!(create_index_writer(&index).is_ok());
+        release.join().unwrap();
+    }
 
     #[test]
     fn cleanup_orphan_index_dirs_removes_leftover_staging_and_backup_dirs() {
