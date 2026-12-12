@@ -406,6 +406,10 @@ function getImplicitAddressBarAbsoluteDirectoryBrowsePath(normalizedQuery: strin
     return null;
   }
 
+  if (segments.length === 1) {
+    return trim;
+  }
+
   return trim.endsWith('/') ? trim : `${trim}/`;
 }
 
