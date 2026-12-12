@@ -34,6 +34,7 @@ import type { DirEntry } from '@/types/dir-entry';
 import type { DriveInfo } from '@/types/drive-info';
 import FileBrowser from '@/modules/navigator/components/file-browser/file-browser.vue';
 import { SEARCH_CONSTANTS } from '@/constants';
+import { createGlobalSearchMatchRank, getBestGlobalSearchMatchRank } from './global-search-match-rank';
 
 type FileBrowserInstance = InstanceType<typeof FileBrowser>;
 
@@ -159,6 +160,8 @@ const filteredResults = computed(() => {
   });
 });
 
+const getEntryMatchRank = computed(() => createGlobalSearchMatchRank(globalSearchStore.resultsQuery));
+
 const groupedResults = computed<GroupedResults[]>(() => {
   const groups = new Map<string, DirEntry[]>();
 
@@ -174,9 +177,16 @@ const groupedResults = computed<GroupedResults[]>(() => {
     }
   }
 
+  const getEntryRank = getEntryMatchRank.value;
+
   return Array.from(groups.entries())
-    .sort(([driveRootA], [driveRootB]) => driveRootA.localeCompare(driveRootB))
     .map(([driveRoot, entries]) => ({
+      driveRoot,
+      entries,
+      bestRank: getBestGlobalSearchMatchRank(entries, getEntryRank),
+    }))
+    .sort((groupA, groupB) => groupA.bestRank - groupB.bestRank || groupA.driveRoot.localeCompare(groupB.driveRoot))
+    .map(({ driveRoot, entries }) => ({
       driveRoot,
       driveInfo: getDriveByPath(driveRoot),
       entries,
@@ -570,6 +580,7 @@ onMounted(() => {
                   :hide-status-bar="true"
                   :track-relative-time="false"
                   :entry-description="getEntryDescription"
+                  :entry-rank="getEntryMatchRank"
                   @open-entry="handleSearchEntryOpen"
                   @update:selected-entries="(entries: DirEntry[]) => handleSearchSelectionChange(entries, group.driveRoot)"
                 />

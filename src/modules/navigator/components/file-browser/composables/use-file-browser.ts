@@ -46,7 +46,7 @@ import { useFileBrowserVirtualLayout } from './use-file-browser-virtual-layout';
 import { useFileBrowserBoxSelection } from './use-file-browser-box-selection';
 import { useNavigatorImageThumbnails } from '@/modules/navigator/composables/use-navigator-image-thumbnails';
 import { useVideoThumbnails } from './use-video-thumbnails';
-import { getFileBrowserEntryOrder } from '../file-browser-entry-groups';
+import { getFileBrowserEntryOrder, type FileBrowserEntryRank } from '../file-browser-entry-groups';
 import { findNearestRectIndex } from '../utils/nearest-rect';
 import { getVirtualRowEntries } from '../utils/file-browser-virtual-rows';
 import {
@@ -78,6 +78,7 @@ export interface UseFileBrowserOptions {
   isDefaultPane?: boolean;
   isActivePane?: () => boolean;
   entryDescription?: (entry: DirEntry) => string | undefined;
+  entryRank?: () => FileBrowserEntryRank | undefined;
   scrollStateKey?: () => string | undefined;
   entryFilter?: () => ((entry: DirEntry) => boolean) | undefined;
   interceptFileOpen?: boolean;
@@ -357,6 +358,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     },
     dataSource.silentRefresh,
     () => grouping.value,
+    options.entryRank,
   );
 
   const virtualLayout = useFileBrowserVirtualLayout({
@@ -365,6 +367,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     entryDescription: options.entryDescription,
     increaseFileViewGaps: () => increaseFileViewGaps.value,
     grouping: () => grouping.value,
+    entryRank: options.entryRank,
   });
   const scrollStateKey = computed(() => options.scrollStateKey?.());
 
@@ -506,6 +509,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     focusedEntry: selection.focusedEntry,
     layout: options.layout,
     grouping: () => grouping.value,
+    entryRank: options.entryRank,
     selectEntryByPath: selection.selectEntryByPath,
     selectRange: selection.selectRange,
     scrollToPath: virtualLayout.scrollToPath,
@@ -517,7 +521,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   });
 
   function getFirstEntry(entries: DirEntry[]): DirEntry | undefined {
-    return getFileBrowserEntryOrder(entries, grouping.value)[0];
+    return getFileBrowserEntryOrder(entries, grouping.value, { getEntryRank: options.entryRank?.() })[0];
   }
 
   function getFocusedEntryRect(): DOMRect | null {

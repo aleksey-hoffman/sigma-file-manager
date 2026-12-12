@@ -22,6 +22,13 @@ export type FileBrowserModifiedSectionId = 'today' | 'yesterday' | 'thisWeek' | 
 
 export type FileBrowserSectionId = 'all' | FileBrowserKindSectionId | FileBrowserModifiedSectionId;
 
+export type FileBrowserEntryRank = (entry: DirEntry) => number;
+
+export interface FileBrowserEntrySectionOptions {
+  now?: number;
+  getEntryRank?: FileBrowserEntryRank;
+}
+
 export interface FileBrowserEntrySection {
   id: FileBrowserSectionId;
   showHeader: boolean;
@@ -254,10 +261,10 @@ function createUngroupedSection(entries: readonly DirEntry[]): FileBrowserEntryS
   }];
 }
 
-export function getFileBrowserEntrySections(
+function createSections(
   entries: readonly DirEntry[],
   grouping: NavigatorGrouping,
-  now = Date.now(),
+  now: number,
 ): FileBrowserEntrySection[] {
   switch (grouping) {
     case 'none':
@@ -274,10 +281,50 @@ export function getFileBrowserEntrySections(
   }
 }
 
+function orderSectionsByEntryRank(
+  sections: FileBrowserEntrySection[],
+  getEntryRank: FileBrowserEntryRank,
+): FileBrowserEntrySection[] {
+  const rankByEntry = new Map<DirEntry, number>();
+
+  for (const section of sections) {
+    for (const entry of section.entries) {
+      rankByEntry.set(entry, getEntryRank(entry));
+    }
+  }
+
+  function getRank(entry: DirEntry): number {
+    return rankByEntry.get(entry) ?? 0;
+  }
+
+  return sections
+    .map((section) => {
+      const rankedEntries = [...section.entries].sort((entryA, entryB) => getRank(entryA) - getRank(entryB));
+      return {
+        section: {
+          ...section,
+          entries: rankedEntries,
+        },
+        bestRank: getRank(rankedEntries[0]),
+      };
+    })
+    .sort((sectionA, sectionB) => sectionA.bestRank - sectionB.bestRank)
+    .map(({ section }) => section);
+}
+
+export function getFileBrowserEntrySections(
+  entries: readonly DirEntry[],
+  grouping: NavigatorGrouping,
+  options: FileBrowserEntrySectionOptions = {},
+): FileBrowserEntrySection[] {
+  const sections = createSections(entries, grouping, options.now ?? Date.now());
+  return options.getEntryRank ? orderSectionsByEntryRank(sections, options.getEntryRank) : sections;
+}
+
 export function getFileBrowserEntryOrder(
   entries: readonly DirEntry[],
   grouping: NavigatorGrouping,
-  now = Date.now(),
+  options: FileBrowserEntrySectionOptions = {},
 ): DirEntry[] {
-  return getFileBrowserEntrySections(entries, grouping, now).flatMap(section => section.entries);
+  return getFileBrowserEntrySections(entries, grouping, options).flatMap(section => section.entries);
 }

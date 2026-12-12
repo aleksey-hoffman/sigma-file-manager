@@ -178,7 +178,7 @@ describe('file browser entry groups', () => {
       createEntry('photo.png', { ext: 'png' }),
     ];
 
-    expect(getFileBrowserEntrySections(entries, 'modified', now).map(section => ({
+    expect(getFileBrowserEntrySections(entries, 'modified', { now }).map(section => ({
       id: section.id,
       names: section.entries.map(entry => entry.name),
     }))).toEqual([

@@ -24,6 +24,7 @@ import FileBrowserTopLevelConflictDialog from './file-browser-top-level-conflict
 import PermanentDeleteConfirmDialog from './permanent-delete-confirm-dialog.vue';
 import AddressBarEditorDialog from './address-bar-editor-dialog.vue';
 import type { AddressBarEditorMode } from './address-bar-editor-utils';
+import type { FileBrowserEntryRank } from './file-browser-entry-groups';
 import ArchiveOptionsDialog, { type ArchiveOptions } from './archive-options-dialog.vue';
 
 const props = withDefaults(defineProps<{
@@ -39,6 +40,7 @@ const props = withDefaults(defineProps<{
   isActivePane?: boolean;
   isSplitView?: boolean;
   entryFilter?: (entry: DirEntry) => boolean;
+  entryRank?: FileBrowserEntryRank;
   interceptFileOpen?: boolean;
 }>(), {
   tab: undefined,
@@ -51,6 +53,7 @@ const props = withDefaults(defineProps<{
   isActivePane: undefined,
   isSplitView: false,
   entryFilter: undefined,
+  entryRank: undefined,
   interceptFileOpen: false,
 });
 
@@ -81,6 +84,7 @@ const fb = useFileBrowser({
   entryDescription: props.entryDescription,
   scrollStateKey: getScrollStateKey,
   entryFilter: () => props.entryFilter,
+  entryRank: () => props.entryRank,
   interceptFileOpen: props.interceptFileOpen,
 });
 
