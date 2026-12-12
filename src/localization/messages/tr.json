@@ -219,7 +219,8 @@
       "yesterday": "Dün",
       "thisWeek": "Bu hafta",
       "thisMonth": "Bu ay",
-      "older": "Daha eski"
+      "older": "Daha eski",
+      "pinned": "Sabitlenmiş"
     }
   },
   "addressBar": {

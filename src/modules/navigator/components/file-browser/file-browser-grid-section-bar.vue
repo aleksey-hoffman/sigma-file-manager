@@ -9,6 +9,7 @@ import {
   FileImageIcon,
   FileVideoIcon,
   FolderIcon,
+  PinIcon,
 } from '@lucide/vue';
 import type { FileBrowserSectionIcon } from './file-browser-entry-groups';
 
@@ -35,6 +36,10 @@ defineProps<{
     />
     <FileIcon
       v-else-if="icon === 'file'"
+      :size="14"
+    />
+    <PinIcon
+      v-else-if="icon === 'pin'"
       :size="14"
     />
     <span>{{ label }}</span>

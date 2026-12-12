@@ -219,7 +219,8 @@
       "yesterday": "אתמול",
       "thisWeek": "השבוע",
       "thisMonth": "החודש",
-      "older": "ישן יותר"
+      "older": "ישן יותר",
+      "pinned": "מוצמד"
     }
   },
   "addressBar": {

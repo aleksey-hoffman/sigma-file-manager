@@ -219,7 +219,8 @@
       "yesterday": "Ayer",
       "thisWeek": "Esta semana",
       "thisMonth": "Este mes",
-      "older": "Más antiguo"
+      "older": "Más antiguo",
+      "pinned": "Fijado"
     }
   },
   "addressBar": {

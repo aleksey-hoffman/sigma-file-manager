@@ -219,7 +219,8 @@
       "yesterday": "昨日",
       "thisWeek": "今週",
       "thisMonth": "今月",
-      "older": "それ以前"
+      "older": "それ以前",
+      "pinned": "ピン留め"
     }
   },
   "addressBar": {

@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import {
+  createPinnedEntryPredicate,
   getFileBrowserEntryOrder,
   getFileBrowserEntrySections,
   groupFileBrowserEntries,
@@ -191,5 +192,133 @@ describe('file browser entry groups', () => {
         names: ['clips', 'archive.zip', '1-readme.txt', 'photo.png'],
       },
     ]);
+  });
+
+  it('puts favorites from the current folder in a pinned section at the top', () => {
+    const entries = [
+      createEntry('photo.png', { ext: 'png' }),
+      createEntry('BuildProject.bat', { ext: 'bat' }),
+      createEntry('clips', {
+        is_dir: true,
+        is_file: false,
+      }),
+      createEntry('notes.txt', { ext: 'txt' }),
+    ];
+    const isPinnedEntry = createPinnedEntryPredicate(['C:/items/BuildProject.bat', 'C:/items/clips']);
+
+    const sections = getFileBrowserEntrySections(entries, 'kind', { isPinnedEntry });
+
+    expect(sections.map(section => ({
+      id: section.id,
+      labelKey: section.labelKey,
+      icon: section.icon,
+      showHeader: section.showHeader,
+      names: section.entries.map(entry => entry.name),
+    }))).toEqual([
+      {
+        id: 'pinned',
+        labelKey: 'navigator.grouping.pinned',
+        icon: 'pin',
+        showHeader: true,
+        names: ['BuildProject.bat', 'clips'],
+      },
+      {
+        id: 'images',
+        labelKey: 'common.images',
+        icon: 'image',
+        showHeader: true,
+        names: ['photo.png'],
+      },
+      {
+        id: 'others',
+        labelKey: 'fileBrowser.otherFiles',
+        icon: 'file',
+        showHeader: true,
+        names: ['notes.txt'],
+      },
+    ]);
+    expect(getFileBrowserEntryOrder(entries, 'kind', { isPinnedEntry }).map(entry => entry.name)).toEqual([
+      'BuildProject.bat',
+      'clips',
+      'photo.png',
+      'notes.txt',
+    ]);
+  });
+
+  it('shows a pinned section when grouping is none and only pinned entries remain', () => {
+    const entries = [
+      createEntry('a.txt', { ext: 'txt' }),
+      createEntry('b.txt', { ext: 'txt' }),
+    ];
+    const isPinnedEntry = createPinnedEntryPredicate(['C:/items/b.txt']);
+
+    expect(getFileBrowserEntrySections(entries, 'none', { isPinnedEntry }).map(section => ({
+      id: section.id,
+      names: section.entries.map(entry => entry.name),
+    }))).toEqual([
+      {
+        id: 'pinned',
+        names: ['b.txt'],
+      },
+      {
+        id: 'all',
+        names: ['a.txt'],
+      },
+    ]);
+
+    expect(getFileBrowserEntrySections([entries[1]], 'none', { isPinnedEntry }).map(section => section.id))
+      .toEqual(['pinned']);
+  });
+
+  it('keeps the pinned section first for modified grouping regardless of entry rank', () => {
+    const now = new Date(2026, 5, 10, 15).getTime();
+    const entries = [
+      createEntry('old.txt', {
+        ext: 'txt',
+        modified_time: new Date(2026, 4, 2, 8).getTime(),
+      }),
+      createEntry('pinned.txt', {
+        ext: 'txt',
+        modified_time: new Date(2026, 4, 2, 8).getTime(),
+      }),
+      createEntry('today.txt', {
+        ext: 'txt',
+        modified_time: new Date(2026, 5, 10, 9).getTime(),
+      }),
+    ];
+    const rankByName: Record<string, number> = {
+      'today.txt': 0,
+      'old.txt': 1,
+      'pinned.txt': 99,
+    };
+
+    const sections = getFileBrowserEntrySections(entries, 'modified', {
+      now,
+      isPinnedEntry: createPinnedEntryPredicate(['C:/items/pinned.txt']),
+      getEntryRank: entry => rankByName[entry.name] ?? 0,
+    });
+
+    expect(sections.map(section => section.id)).toEqual(['pinned', 'today', 'older']);
+  });
+
+  it('does not create a pinned section when no current entry is a favorite', () => {
+    const entries = [
+      createEntry('notes.txt', { ext: 'txt' }),
+      createEntry('photo.png', { ext: 'png' }),
+    ];
+    // A favorite from another folder is not among the current entries.
+    const isPinnedEntry = createPinnedEntryPredicate(['C:/other-folder/BuildProject.bat']);
+
+    expect(getFileBrowserEntrySections(entries, 'kind', { isPinnedEntry }).map(section => section.id))
+      .toEqual(['images', 'others']);
+    expect(getFileBrowserEntrySections(entries, 'kind').map(section => section.id))
+      .toEqual(['images', 'others']);
+  });
+
+  it('matches pinned favorites across path separators and case on Windows-style paths', () => {
+    const isPinnedEntry = createPinnedEntryPredicate(['c:\\Items\\BuildProject.bat']);
+
+    expect(isPinnedEntry(createEntry('BuildProject.bat', { path: 'C:/items/buildproject.bat' }))).toBe(true);
+    expect(isPinnedEntry(createEntry('other.txt', { path: 'C:/items/other.txt' }))).toBe(false);
   });
 });

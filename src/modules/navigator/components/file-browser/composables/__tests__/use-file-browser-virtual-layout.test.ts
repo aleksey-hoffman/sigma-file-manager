@@ -137,6 +137,83 @@ describe('createFileBrowserVirtualRows', () => {
     expect(itemRows.map(row => row.size)).toEqual([148, 132]);
   });
 
+  it('creates a pinned list section above the grouped sections', () => {
+    const entries = [
+      createEntry('photo.png', { ext: 'png' }),
+      createEntry('BuildProject.bat', { ext: 'bat' }),
+      createEntry('clips', {
+        is_dir: true,
+        is_file: false,
+      }),
+    ];
+
+    const rows = createFileBrowserVirtualRows({
+      entries,
+      layout: 'list',
+      viewportWidth: 500,
+      grouping: 'kind',
+      isPinnedEntry: entry => entry.path === '/BuildProject.bat',
+    });
+
+    expect(rows.map(row => row.type)).toEqual([
+      'list-section',
+      'list-entry',
+      'list-section',
+      'list-entry',
+      'list-section',
+      'list-entry',
+    ]);
+    expect(rows.map(row => row.start)).toEqual([0, 42, 84, 126, 168, 210]);
+
+    expect(rows[0]).toMatchObject({
+      type: 'list-section',
+      sectionKey: 'pinned',
+      labelKey: 'navigator.grouping.pinned',
+      count: 1,
+    });
+  });
+
+  it('creates a pinned grid section above the grouped sections', () => {
+    const entries = [
+      createEntry('image-1', { ext: 'jpg' }),
+      createEntry('pinned.txt', { ext: 'txt' }),
+      createEntry('dir-1', {
+        is_dir: true,
+        is_file: false,
+      }),
+    ];
+
+    const rows = createFileBrowserVirtualRows({
+      entries,
+      layout: 'grid',
+      viewportWidth: 500,
+      grouping: 'kind',
+      isPinnedEntry: entry => entry.path === '/pinned.txt',
+    });
+
+    expect(rows.map(row => row.type)).toEqual([
+      'grid-section',
+      'grid-items',
+      'grid-section',
+      'grid-items',
+      'grid-section',
+      'grid-items',
+    ]);
+    expect(rows.map(row => row.start)).toEqual([0, 54, 186, 240, 304, 358]);
+
+    expect(rows[0]).toMatchObject({
+      type: 'grid-section',
+      sectionKey: 'pinned',
+      count: 1,
+    });
+    expect(rows[1]).toMatchObject({
+      type: 'grid-items',
+      sectionKey: 'pinned',
+    });
+    expect([rows[1]].flatMap(row => (row.type === 'grid-items' ? row.entries.map(entry => entry.name) : [])))
+      .toEqual(['pinned.txt']);
+  });
+
   it('uses the file card height for directory rows when grouping is none', () => {
     const entries = [
       createEntry('clips', {

@@ -219,7 +219,8 @@
       "yesterday": "دیروز",
       "thisWeek": "این هفته",
       "thisMonth": "این ماه",
-      "older": "قدیمی‌تر"
+      "older": "قدیمی‌تر",
+      "pinned": "سنجاق‌شده"
     }
   },
   "addressBar": {
