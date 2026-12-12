@@ -10,6 +10,7 @@ type ToastOptions = {
   componentProps: {
     data: {
       title: string;
+      actionText?: string;
       onAction?: () => void;
     };
   };
@@ -18,7 +19,14 @@ type ToastOptions = {
 const mocks = vi.hoisted(() => ({
   shownToasts: [] as ToastOptions[],
   dismiss: vi.fn(),
+  invoke: vi.fn(),
+  openUnlock: vi.fn(),
+  platform: { isWindows: true },
 }));
+
+vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }));
+vi.mock('@/stores/runtime/platform', () => ({ usePlatformStore: () => mocks.platform }));
+vi.mock('@/stores/runtime/file-unlock', () => ({ useFileUnlockStore: () => ({ open: mocks.openUnlock }) }));
 
 vi.mock('@/components/ui/toaster', () => ({
   ToastStatic: {},
@@ -43,6 +51,7 @@ function flushPromises() {
 
 beforeEach(() => {
   mocks.shownToasts.length = 0;
+  mocks.platform.isWindows = true;
   vi.clearAllMocks();
 });
 
@@ -180,5 +189,76 @@ describe('undoLastOperation', () => {
     expect(undoLastOperation()).toBe(false);
     expect(redo).not.toHaveBeenCalled();
     expect(mocks.shownToasts.at(-1)?.componentProps.data.onAction).toBeTypeOf('function');
+  });
+});
+
+describe('showOperationErrorToast', () => {
+  it('offers to show what holds the items and opens the ones that still exist', async () => {
+    const { showOperationErrorToast } = await loadOperationToast();
+    mocks.invoke.mockImplementation((_command: string, args: { path: string }) => Promise.resolve(args.path !== 'C:/data/deleted.txt'));
+
+    showOperationErrorToast({
+      title: 'Failed to delete items',
+      error: 'The process cannot access the file because it is being used by another process. (os error 32)',
+      paths: ['C:/data/deleted.txt', 'C:/data/report.docx'],
+    });
+
+    const data = mocks.shownToasts[0].componentProps.data;
+    expect(data.actionText).toBe('fileUnlock.showProcesses');
+    data.onAction?.();
+    await flushPromises();
+    expect(mocks.openUnlock).toHaveBeenCalledWith(['C:/data/report.docx']);
+    expect(mocks.dismiss).toHaveBeenCalledWith('toast-1');
+  });
+
+  it('offers it when Windows denies access to a folder', async () => {
+    const { showOperationErrorToast } = await loadOperationToast();
+    mocks.invoke.mockResolvedValue([false, true]);
+
+    showOperationErrorToast({
+      title: 'Move failed',
+      error: 'Access is denied. (os error 5)',
+      paths: ['C:/data/report.docx', 'C:/data/Assets'],
+    });
+    await flushPromises();
+
+    expect(mocks.invoke).toHaveBeenCalledWith('paths_are_directories', { paths: ['C:/data/report.docx', 'C:/data/Assets'] });
+    expect(mocks.shownToasts[0].componentProps.data.actionText).toBe('fileUnlock.showProcesses');
+  });
+
+  it('shows a plain error when access to a file is denied or the folder check fails', async () => {
+    const { showOperationErrorToast } = await loadOperationToast();
+    mocks.invoke.mockResolvedValueOnce([false]);
+    showOperationErrorToast({
+      title: 'Move failed',
+      error: 'Access is denied. (os error 5)',
+      paths: ['C:/data/report.docx'],
+    });
+    await flushPromises();
+    expect(mocks.shownToasts[0].componentProps.data.actionText).toBeUndefined();
+
+    mocks.invoke.mockRejectedValueOnce(new Error('ipc failed'));
+    showOperationErrorToast({
+      title: 'Move failed',
+      error: 'Access is denied. (os error 5)',
+      paths: ['C:/data/Assets'],
+    });
+    await flushPromises();
+    expect(mocks.shownToasts[1].componentProps.data.actionText).toBeUndefined();
+  });
+
+  it('treats os error 5 as an I/O error outside Windows', async () => {
+    const { showOperationErrorToast } = await loadOperationToast();
+    mocks.platform.isWindows = false;
+
+    showOperationErrorToast({
+      title: 'Move failed',
+      error: 'Input/output error (os error 5)',
+      paths: ['/home/user/Assets'],
+    });
+    await flushPromises();
+
+    expect(mocks.invoke).not.toHaveBeenCalled();
+    expect(mocks.shownToasts[0].componentProps.data.actionText).toBeUndefined();
   });
 });

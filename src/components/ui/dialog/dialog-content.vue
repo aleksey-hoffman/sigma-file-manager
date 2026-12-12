@@ -92,8 +92,8 @@ const { t } = useI18n();
 .sigma-ui-dialog-close {
   position: absolute;
   top: 1rem;
-  right: 1rem;
   border-radius: var(--radius-sm);
+  inset-inline-end: 1rem;
   opacity: 0.7;
   transition-duration: 150ms;
   transition-property: opacity;
@@ -138,12 +138,12 @@ const { t } = useI18n();
 @keyframes sigma-ui-dialog-show {
   from {
     opacity: 0;
-    transform: translate(-50%, -48%) scale(0.95);
+    transform: translate(-50%, -48%);
   }
 
   to {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translate(-50%, -50%);
   }
 }
 

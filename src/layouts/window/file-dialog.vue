@@ -6,6 +6,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/toaster';
+import { FileUnlockDialog } from '@/modules/file-unlock';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 
 const userSettingsStore = useUserSettingsStore();
@@ -19,6 +20,7 @@ const userSettingsStore = useUserSettingsStore();
     <Toaster />
     <TooltipProvider :delay-duration="userSettingsStore.userSettings.tooltipDelayMs">
       <RouterView />
+      <FileUnlockDialog />
     </TooltipProvider>
   </div>
 </template>

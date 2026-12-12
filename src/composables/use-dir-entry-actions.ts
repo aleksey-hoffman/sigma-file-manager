@@ -21,6 +21,8 @@ import { useQuickViewStore } from '@/stores/runtime/quick-view';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { recordRenamedPath, recordStrandedRename } from '@/composables/record-renamed-path';
 import { createTrashUndo, showRenamedToast } from '@/composables/file-operation-undo';
+import { showOperationErrorToast } from '@/utils/operation-toast';
+import { useFileUnlockStore } from '@/stores/runtime/file-unlock';
 import { useLanShare } from '@/composables/use-lan-share';
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
 import { getParentDirectory, joinPath } from '@/utils/normalize-path';
@@ -32,6 +34,7 @@ import { openNavigatorNavigablePath } from '@/utils/open-navigator-directory';
 import { usePermanentDeleteConfirm } from '@/composables/use-permanent-delete-confirm';
 import { planDeleteJobs } from '@/utils/recycle-bin-delete';
 import { usePlatformStore } from '@/stores/runtime/platform';
+import { isActionBlockedByEntryPolicy } from '@/utils/entry-action-policy';
 import { openNativeProperties } from '@/utils/open-native-properties';
 import { disconnectDriveForEntry } from '@/utils/disconnect-drive';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
@@ -322,25 +325,19 @@ export function useDirEntryActions() {
       }
       else {
         await recordStrandedRename(result);
-        toast.custom(markRaw(ToastStatic), {
-          componentProps: {
-            data: {
-              title: t('notifications.failedToRenameItem'),
-              description: result.error || '',
-            },
-          },
+        showOperationErrorToast({
+          title: t('notifications.failedToRenameItem'),
+          error: result.error,
+          paths: [entry.path],
         });
         return false;
       }
     }
     catch (error) {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: t('notifications.failedToRenameItem'),
-            description: String(error),
-          },
-        },
+      showOperationErrorToast({
+        title: t('notifications.failedToRenameItem'),
+        error: String(error),
+        paths: [entry.path],
       });
       return false;
     }
@@ -557,6 +554,12 @@ export function useDirEntryActions() {
       case 'disconnect':
         if (entries.length === 1) {
           void disconnectDriveEntry(entries[0]);
+        }
+
+        break;
+      case 'unlock':
+        if (!isActionBlockedByEntryPolicy('unlock', entries, platformStore.currentPlatform)) {
+          useFileUnlockStore().open(entries.map(entry => entry.path));
         }
 
         break;

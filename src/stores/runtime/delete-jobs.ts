@@ -3,12 +3,11 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { defineStore } from 'pinia';
-import { markRaw, shallowRef } from 'vue';
+import { shallowRef } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
-import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
-import { showOperationToast, type UndoAction } from '@/utils/operation-toast';
+import { showOperationErrorToast, showOperationToast, type UndoAction } from '@/utils/operation-toast';
 import uniqueId from '@/utils/unique-id';
 import { sourceDisplayNameFromPaths } from '@/utils/source-display-name';
 import { useStatusCenterStore } from './status-center';
@@ -67,6 +66,7 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
     {
       resolve: (result: DeleteJobResult) => void;
       getUndo: StartDeleteJobOptions['getUndo'];
+      paths: string[];
     }
   >();
 
@@ -149,13 +149,10 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
             'error',
             errorText,
           );
-          toast.custom(markRaw(ToastStatic), {
-            componentProps: {
-              data: {
-                title: fallbackError,
-                description: payload.error ?? '',
-              },
-            },
+          showOperationErrorToast({
+            title: fallbackError,
+            error: payload.error,
+            paths: handlers.paths,
             duration: 5000,
           });
           handlers.resolve({
@@ -184,6 +181,7 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
       completionHandlers.set(jobId, {
         resolve,
         getUndo: options.getUndo,
+        paths,
       });
       statusCenterStore.addOperation({
         id: jobId,
