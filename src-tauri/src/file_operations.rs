@@ -221,8 +221,8 @@ fn copy_file_cancellable(
         }
     }
 
-    let source_wide = wide_path(source);
-    let dest_wide = wide_path(dest);
+    let source_wide = crate::utils::windows_api_path(source);
+    let dest_wide = crate::utils::windows_api_path(dest);
     let cancel_pointer: *const AtomicBool = Arc::as_ptr(cancel);
     let copied = unsafe {
         CopyFileExW(
@@ -2357,21 +2357,14 @@ extern "C" {
 }
 
 #[cfg(windows)]
-fn wide_path(path: &Path) -> Vec<u16> {
-    use std::os::windows::ffi::OsStrExt;
-
-    path.as_os_str().encode_wide().chain(Some(0)).collect()
-}
-
-#[cfg(windows)]
 fn invalid_handle(handle: *mut std::ffi::c_void) -> bool {
     handle.is_null() || handle == -1isize as *mut std::ffi::c_void
 }
 
 #[cfg(windows)]
 fn rename_exclusive_windows(from: &Path, to: &Path) -> std::io::Result<()> {
-    let from_wide = wide_path(from);
-    let to_wide = wide_path(to);
+    let from_wide = crate::utils::windows_api_path(from);
+    let to_wide = crate::utils::windows_api_path(to);
     let moved = unsafe {
         MoveFileExW(from_wide.as_ptr(), to_wide.as_ptr(), 0)
     };
@@ -2393,7 +2386,7 @@ fn rename_case_in_place(source: &Path, dest: &Path) -> std::io::Result<()> {
     const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
     const FILE_RENAME_INFO_EX: i32 = 22;
 
-    let source_wide = wide_path(source);
+    let source_wide = crate::utils::windows_api_path(source);
     let handle = unsafe {
         CreateFileW(
             source_wide.as_ptr(),
@@ -2432,7 +2425,7 @@ fn rename_case_in_place(source: &Path, dest: &Path) -> std::io::Result<()> {
 
 #[cfg(windows)]
 fn file_rename_info_ex_buffer(destination: &Path) -> Vec<u8> {
-    let wide = wide_path(destination);
+    let wide = crate::utils::windows_api_path(destination);
     let name_bytes = ((wide.len() - 1) * 2) as u32;
     let header = if cfg!(target_pointer_width = "64") {
         20

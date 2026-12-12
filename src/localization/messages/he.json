@@ -333,7 +333,8 @@
       "share": "שתף ברשת המקומית",
       "openInNewTab": "פתח בלשונית חדשה",
       "addToFavorites": "הוסף למועדפים",
-      "removeFromFavorites": "הסר מהמועדפים"
+      "removeFromFavorites": "הסר מהמועדפים",
+      "unlock": "ביטול נעילה"
     },
     "linkTypes": {
       "symlink": "קישור סימבולי",
@@ -461,6 +462,46 @@
     "partial": "ספירה חלקית",
     "unreadable": "לא ניתן לקריאה",
     "skipped": "חלק מהפריטים אינם קריאים"
+  },
+  "fileUnlock": {
+    "title": "ביטול נעילה",
+    "selectedItems": "פריטים שנבחרו: {count}",
+    "scanning": "מחפש תהליכים…",
+    "processCount": "תהליכים שמשתמשים בו: {count}",
+    "refresh": "רענון",
+    "scanFailed": "לא ניתן היה לבדוק מה משתמש בו",
+    "notInUse": "שום דבר לא משתמש בו",
+    "notInUseDescription": "עכשיו אפשר לשנות את שמו, להעביר או למחוק אותו",
+    "incompleteNotice": "חלק מהתהליכים פועלים כמשתמש אחר או כמנהל ולא ניתן היה לבדוק אותם במלואם, ולכן הרשימה עשויה להיות חלקית.",
+    "incompleteEmptyNotice": "לא נמצא תהליך, אך חלק מהתהליכים פועלים כמשתמש אחר או כמנהל ולא ניתן היה לבדוק אותם במלואם.",
+    "endAll": "סיום הכל ({count})",
+    "confirm": "אישור",
+    "endProcess": "סיום תהליך",
+    "endProcessHint": "שינויים שלא נשמרו בתוכנה זו יאבדו",
+    "endProcessElevatedHint": "תוכנה זו פועלת כמנהל. סיום שלה דורש הרשאת מנהל. שינויים שלא נשמרו יאבדו.",
+    "closeHandles": "סגירת ידיות",
+    "closeHandlesHint": "מבטל את נעילת הפריט בלי לסיים את התוכנה. התוכנה עלולה לאבד שינויים שלא נשמרו או להפסיק לעבוד כראוי.",
+    "showAll": "הצג הכל ({count})",
+    "showLess": "הצג פחות",
+    "thisAppHint": "Sigma File Manager משתמש בו, למשל לתצוגה מקדימה. סגרו את התצוגה המקדימה או את הכרטיסייה שמשתמשת בו.",
+    "showProcesses": "הצג מה משתמש בו",
+    "needsElevation": "{name} פועל כמנהל",
+    "needsElevationDescription": "סיום שלו דורש הרשאת מנהל",
+    "protectedProcess": "{name} הוא תהליך מערכת ולא ניתן לסיים אותו",
+    "nothingToClose": "ל-{name} אין ידיות פתוחות לסגירה",
+    "nothingToCloseDescription": "הפריט טעון בזיכרון של התהליך. סיימו את התהליך כדי לבטל את הנעילה.",
+    "endFailed": "לא ניתן היה לסיים את {name}",
+    "closeHandlesFailed": "לא ניתן היה לסגור ידיות ב-{name}",
+    "kinds": {
+      "handle": "פתוח",
+      "mapped": "טעון",
+      "workingDirectory": "תיקיית עבודה"
+    },
+    "badges": {
+      "thisApp": "האפליקציה הזו",
+      "system": "מערכת",
+      "administrator": "מנהל"
+    }
   },
   "quickView": {
     "unsupportedFileType": "סוג קובץ זה אינו נתמך בתצוגה מהירה",

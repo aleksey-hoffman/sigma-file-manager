@@ -9,9 +9,14 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
 import uniqueId from '@/utils/unique-id';
-import { sourceDisplayNameFromPaths } from '@/utils/source-display-name';
-import { getParentDirectory } from '@/utils/normalize-path';
-import { showOperationToast, type OperationToastPaths, type UndoAction } from '@/utils/operation-toast';
+import { basenameFromPath, sourceDisplayNameFromPaths } from '@/utils/source-display-name';
+import { getParentDirectory, joinPath } from '@/utils/normalize-path';
+import {
+  showOperationErrorToast,
+  showOperationToast,
+  type OperationToastPaths,
+  type UndoAction,
+} from '@/utils/operation-toast';
 import type {
   ConflictResolution,
   FileOperationResult,
@@ -129,6 +134,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
     {
       resolve: (result: FileOperationResult) => void;
       getUndo: StartCopyMoveJobOptions['getUndo'];
+      involvedPaths: string[];
     }
   >();
 
@@ -205,13 +211,10 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
             'error',
             errorText,
           );
-          toast.custom(markRaw(ToastStatic), {
-            componentProps: {
-              data: {
-                title: fallbackTitle,
-                description: payload.error ?? '',
-              },
-            },
+          showOperationErrorToast({
+            title: fallbackTitle,
+            error: payload.error,
+            paths: handlers.involvedPaths,
             duration: 5000,
           });
           handlers.resolve(finishedPayloadToResult(payload));
@@ -238,6 +241,10 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
       completionHandlers.set(jobId, {
         resolve,
         getUndo: options.getUndo,
+        involvedPaths: [
+          ...sourcePaths,
+          ...sourcePaths.map(sourcePath => joinPath(destinationPath, basenameFromPath(sourcePath))),
+        ],
       });
       statusCenterStore.addOperation({
         id: jobId,

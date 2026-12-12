@@ -23,6 +23,7 @@ import {
   StarIcon,
   UnplugIcon,
   InfoIcon,
+  LockOpenIcon,
 } from '@lucide/vue';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { usePlatformStore } from '@/stores/runtime/platform';
@@ -424,6 +425,14 @@ function handleCreateLink(linkKind: LinkCreationKind) {
   >
     <Share2Icon :size="16" />
     <span>{{ t('fileBrowser.actions.share') }}</span>
+  </component>
+  <component
+    :is="menuItemComponent"
+    v-if="isActionVisible('unlock')"
+    @select="emitAction('unlock')"
+  >
+    <LockOpenIcon :size="16" />
+    <span>{{ t('fileBrowser.actions.unlock') }}</span>
   </component>
   <component
     :is="menuItemComponent"
