@@ -219,7 +219,8 @@
       "yesterday": "昨天",
       "thisWeek": "本周",
       "thisMonth": "本月",
-      "older": "更早"
+      "older": "更早",
+      "pinned": "已固定"
     }
   },
   "addressBar": {

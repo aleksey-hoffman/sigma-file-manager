@@ -5,7 +5,11 @@
 import { nextTick, type Ref } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
 import type { NavigatorGrouping } from '@/types/user-settings';
-import { getFileBrowserEntryOrder, type FileBrowserEntryRank } from '../file-browser-entry-groups';
+import {
+  getFileBrowserEntryOrder,
+  type FileBrowserEntryPredicate,
+  type FileBrowserEntryRank,
+} from '../file-browser-entry-groups';
 
 const ROW_TOLERANCE_PX = 30;
 const OVERLAP_TOLERANCE_PX = 2;
@@ -18,6 +22,7 @@ export function useFileBrowserKeyboardNavigation(options: {
   layout: () => 'list' | 'grid' | undefined;
   grouping: () => NavigatorGrouping;
   entryRank?: () => FileBrowserEntryRank | undefined;
+  isPinnedEntry?: () => FileBrowserEntryPredicate | undefined;
   selectEntryByPath: (path: string) => boolean;
   selectRange: (fromEntry: DirEntry, toEntry: DirEntry, additive?: boolean) => void;
   scrollToPath?: (path: string, align?: ScrollLogicalPosition) => Promise<boolean>;
@@ -69,6 +74,7 @@ export function useFileBrowserKeyboardNavigation(options: {
   function getNavigationEntries(): DirEntry[] {
     return getFileBrowserEntryOrder(options.entries.value, options.grouping(), {
       getEntryRank: options.entryRank?.(),
+      isPinnedEntry: options.isPinnedEntry?.(),
     });
   }
 

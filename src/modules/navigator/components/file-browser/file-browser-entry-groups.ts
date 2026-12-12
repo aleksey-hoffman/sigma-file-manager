@@ -5,6 +5,7 @@
 import { FILE_EXTENSIONS } from '@/constants';
 import type { DirEntry } from '@/types/dir-entry';
 import type { NavigatorGrouping } from '@/types/user-settings';
+import { normalizePathForComparison } from '@/utils/file-operation-paths';
 import type { GroupedEntries } from './types';
 
 export type { NavigatorGrouping };
@@ -12,7 +13,7 @@ export type { NavigatorGrouping };
 export const FILE_BROWSER_SECTION_HEADER_PADDING_TOP = 8;
 export const FILE_BROWSER_UNGROUPED_GRID_PADDING_TOP = 16;
 
-export type FileBrowserSectionIcon = 'folder' | 'image' | 'video' | 'file' | 'none';
+export type FileBrowserSectionIcon = 'folder' | 'image' | 'video' | 'file' | 'pin' | 'none';
 
 export type FileBrowserSectionCardHeight = 'dir' | 'file' | 'split';
 
@@ -20,13 +21,26 @@ export type FileBrowserKindSectionId = 'dirs' | 'images' | 'videos' | 'others';
 
 export type FileBrowserModifiedSectionId = 'today' | 'yesterday' | 'thisWeek' | 'thisMonth' | 'older';
 
-export type FileBrowserSectionId = 'all' | FileBrowserKindSectionId | FileBrowserModifiedSectionId;
+export type FileBrowserPinnedSectionId = 'pinned';
+
+export type FileBrowserSectionId = 'all' | FileBrowserPinnedSectionId | FileBrowserKindSectionId | FileBrowserModifiedSectionId;
 
 export type FileBrowserEntryRank = (entry: DirEntry) => number;
+
+export type FileBrowserEntryPredicate = (entry: DirEntry) => boolean;
 
 export interface FileBrowserEntrySectionOptions {
   now?: number;
   getEntryRank?: FileBrowserEntryRank;
+  isPinnedEntry?: FileBrowserEntryPredicate;
+}
+
+export function createPinnedEntryPredicate(pinnedPaths: Iterable<string>): FileBrowserEntryPredicate {
+  const normalizedPinnedPaths = new Set(
+    [...pinnedPaths].map(path => normalizePathForComparison(path)),
+  );
+
+  return entry => normalizedPinnedPaths.has(normalizePathForComparison(entry.path));
 }
 
 export interface FileBrowserEntrySection {
@@ -187,7 +201,7 @@ function putDirectoriesFirst(entries: readonly DirEntry[]): DirEntry[] {
 }
 
 function createGroupedSection(
-  id: FileBrowserKindSectionId | FileBrowserModifiedSectionId,
+  id: FileBrowserKindSectionId | FileBrowserModifiedSectionId | FileBrowserPinnedSectionId,
   labelKey: string,
   icon: FileBrowserSectionIcon,
   entries: DirEntry[],
@@ -312,13 +326,50 @@ function orderSectionsByEntryRank(
     .map(({ section }) => section);
 }
 
+function createPinnedSection(entries: DirEntry[]): FileBrowserEntrySection {
+  return createGroupedSection(
+    'pinned',
+    'navigator.grouping.pinned',
+    'pin',
+    entries,
+    'split',
+  );
+}
+
 export function getFileBrowserEntrySections(
   entries: readonly DirEntry[],
   grouping: NavigatorGrouping,
   options: FileBrowserEntrySectionOptions = {},
 ): FileBrowserEntrySection[] {
-  const sections = createSections(entries, grouping, options.now ?? Date.now());
-  return options.getEntryRank ? orderSectionsByEntryRank(sections, options.getEntryRank) : sections;
+  const { isPinnedEntry } = options;
+
+  if (!isPinnedEntry) {
+    const sections = createSections(entries, grouping, options.now ?? Date.now());
+    return options.getEntryRank ? orderSectionsByEntryRank(sections, options.getEntryRank) : sections;
+  }
+
+  const pinnedEntries: DirEntry[] = [];
+  const unpinnedEntries: DirEntry[] = [];
+
+  for (const entry of entries) {
+    if (isPinnedEntry(entry)) {
+      pinnedEntries.push(entry);
+    }
+    else {
+      unpinnedEntries.push(entry);
+    }
+  }
+
+  const sections = createSections(unpinnedEntries, grouping, options.now ?? Date.now());
+  const orderedSections = options.getEntryRank
+    ? orderSectionsByEntryRank(sections, options.getEntryRank)
+    : sections;
+
+  if (pinnedEntries.length === 0) {
+    return orderedSections;
+  }
+
+  return [createPinnedSection(pinnedEntries), ...orderedSections];
 }
 
 export function getFileBrowserEntryOrder(

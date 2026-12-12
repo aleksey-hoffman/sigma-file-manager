@@ -219,7 +219,8 @@
       "yesterday": "Hôm qua",
       "thisWeek": "Tuần này",
       "thisMonth": "Tháng này",
-      "older": "Cũ hơn"
+      "older": "Cũ hơn",
+      "pinned": "Đã ghim"
     }
   },
   "addressBar": {

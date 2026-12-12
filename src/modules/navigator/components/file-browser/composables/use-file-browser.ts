@@ -7,6 +7,7 @@ import {
 } from 'vue';
 import type { Ref, ComputedRef, ComponentPublicInstance } from 'vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { useQuickViewStore } from '@/stores/runtime/quick-view';
 import { useGlobalSearchStore } from '@/stores/runtime/global-search';
@@ -46,7 +47,12 @@ import { useFileBrowserVirtualLayout } from './use-file-browser-virtual-layout';
 import { useFileBrowserBoxSelection } from './use-file-browser-box-selection';
 import { useNavigatorImageThumbnails } from '@/modules/navigator/composables/use-navigator-image-thumbnails';
 import { useVideoThumbnails } from './use-video-thumbnails';
-import { getFileBrowserEntryOrder, type FileBrowserEntryRank } from '../file-browser-entry-groups';
+import {
+  createPinnedEntryPredicate,
+  getFileBrowserEntryOrder,
+  type FileBrowserEntryPredicate,
+  type FileBrowserEntryRank,
+} from '../file-browser-entry-groups';
 import { findNearestRectIndex } from '../utils/nearest-rect';
 import { getVirtualRowEntries } from '../utils/file-browser-virtual-rows';
 import {
@@ -79,6 +85,7 @@ export interface UseFileBrowserOptions {
   isActivePane?: () => boolean;
   entryDescription?: (entry: DirEntry) => string | undefined;
   entryRank?: () => FileBrowserEntryRank | undefined;
+  isPinnedEntry?: () => FileBrowserEntryPredicate | undefined;
   scrollStateKey?: () => string | undefined;
   entryFilter?: () => ((entry: DirEntry) => boolean) | undefined;
   interceptFileOpen?: boolean;
@@ -295,6 +302,31 @@ function setupExternalDataSource(options: UseFileBrowserOptions): DataSource {
 
 export function useFileBrowser(options: UseFileBrowserOptions) {
   const isExternalMode = !!options.externalEntries;
+  const userStatsStore = useUserStatsStore();
+  const pinnedFavoritePaths = computed(() => {
+    return userStatsStore.favorites.map(favorite => favorite.path);
+  });
+
+  function getIsPinnedEntry(): FileBrowserEntryPredicate | undefined {
+    const callerPredicate = options.isPinnedEntry?.();
+
+    if (callerPredicate) {
+      return callerPredicate;
+    }
+
+    if (isExternalMode) {
+      return undefined;
+    }
+
+    const pinnedPaths = pinnedFavoritePaths.value;
+
+    if (pinnedPaths.length === 0) {
+      return undefined;
+    }
+
+    return createPinnedEntryPredicate(pinnedPaths);
+  }
+
   const quickViewStore = useQuickViewStore();
   const internalDropHandler = useFileBrowserInternalDropHandler();
   const userSettingsStore = useUserSettingsStore();
@@ -359,6 +391,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     dataSource.silentRefresh,
     () => grouping.value,
     options.entryRank,
+    getIsPinnedEntry,
   );
 
   const virtualLayout = useFileBrowserVirtualLayout({
@@ -368,6 +401,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     increaseFileViewGaps: () => increaseFileViewGaps.value,
     grouping: () => grouping.value,
     entryRank: options.entryRank,
+    isPinnedEntry: getIsPinnedEntry,
   });
   const scrollStateKey = computed(() => options.scrollStateKey?.());
 
@@ -510,6 +544,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     layout: options.layout,
     grouping: () => grouping.value,
     entryRank: options.entryRank,
+    isPinnedEntry: getIsPinnedEntry,
     selectEntryByPath: selection.selectEntryByPath,
     selectRange: selection.selectRange,
     scrollToPath: virtualLayout.scrollToPath,
@@ -521,7 +556,10 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   });
 
   function getFirstEntry(entries: DirEntry[]): DirEntry | undefined {
-    return getFileBrowserEntryOrder(entries, grouping.value, { getEntryRank: options.entryRank?.() })[0];
+    return getFileBrowserEntryOrder(entries, grouping.value, {
+      getEntryRank: options.entryRank?.(),
+      isPinnedEntry: getIsPinnedEntry(),
+    })[0];
   }
 
   function getFocusedEntryRect(): DOMRect | null {
