@@ -182,7 +182,7 @@ jobs:
         run: script -qfec "npm run tauri:linux-cef -- build --bundles appimage" /dev/null
 
       - name: Upload Linux Chromium AppImage
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-chromium-appimage
           path: src-tauri/target/release/bundle/appimage/*.AppImage
@@ -247,7 +247,7 @@ jobs:
         run: npm run tauri:build -- --target aarch64-apple-darwin --bundles app,dmg
 
       - name: Upload macOS dmg
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-aarch64-dmg
           path: src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
@@ -373,7 +373,7 @@ jobs:
 
       - name: Upload e2e artifacts
         if: failure()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-windows-artifacts
           path: e2e-webdriver/artifacts

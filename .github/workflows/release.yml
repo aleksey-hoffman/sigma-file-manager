@@ -263,7 +263,7 @@ jobs:
 
       - name: Upload unsigned Windows installer artifact
         if: matrix.platform == 'windows'
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned-windows-setup
           path: staged/Sigma-File-Manager-${{ needs.prepare.outputs.version }}-windows-setup.exe
@@ -285,7 +285,7 @@ jobs:
 
       - name: Upload unsigned Windows portable artifact
         if: matrix.platform == 'windows'
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned-windows-portable
           path: staged-portable/Sigma-File-Manager-${{ needs.prepare.outputs.version }}-windows-portable.exe
@@ -419,7 +419,7 @@ jobs:
           "path=signed/$env:INSTALLER" >> $env:GITHUB_OUTPUT
 
       - name: Upload signed installer artifact
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signed-windows-setup
           path: ${{ steps.verify.outputs.path }}
