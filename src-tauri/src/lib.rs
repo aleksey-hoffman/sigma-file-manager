@@ -16,9 +16,11 @@ mod delete_job;
 mod dir_reader;
 mod dir_size;
 mod dir_watcher;
+mod elevated_process;
 mod extensions;
 mod file_dialog;
 mod file_operations;
+mod file_unlock;
 mod global_search;
 mod image_thumbnails;
 mod input_simulation;
@@ -313,6 +315,11 @@ fn handle_second_instance(app: &tauri::AppHandle, argv: Vec<String>, cwd: String
     tauri_runtime_cef::cef_entry_point
 )]
 pub fn run() {
+    #[cfg(windows)]
+    if let Some(exit_code) = file_unlock::run_helper_if_requested() {
+        std::process::exit(exit_code);
+    }
+
     #[cfg(all(feature = "cef", target_os = "linux"))]
     if let Err(message) = check_cef_display() {
         eprintln!("{message}");
@@ -423,6 +430,9 @@ pub fn run() {
             file_operations::rename_item,
             file_operations::delete_items,
             file_operations::create_item,
+            file_unlock::find_locking_processes,
+            file_unlock::end_locking_processes,
+            file_unlock::close_locking_handles,
             link_operations::create_links,
             archive::jobs::start_archive_job,
             archive::jobs::cancel_archive_job,

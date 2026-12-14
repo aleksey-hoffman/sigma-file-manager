@@ -23,6 +23,8 @@ import { useDeleteJobsStore } from '@/stores/runtime/delete-jobs';
 import { toast, ToastProgress, ToastStatic } from '@/components/ui/toaster';
 import { recordRenamedPath, recordStrandedRename } from '@/composables/record-renamed-path';
 import { createTrashUndo, showRenamedToast } from '@/composables/file-operation-undo';
+import { showOperationErrorToast } from '@/utils/operation-toast';
+import { useFileUnlockStore } from '@/stores/runtime/file-unlock';
 import { useLanShare } from '@/composables/use-lan-share';
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
 import normalizePath, { getParentDirectory, joinPath } from '@/utils/normalize-path';
@@ -865,25 +867,19 @@ export function useFileBrowserSelection(
       }
       else {
         await recordStrandedRename(result);
-        toast.custom(markRaw(ToastStatic), {
-          componentProps: {
-            data: {
-              title: t('notifications.failedToRenameItem'),
-              description: result.error || '',
-            },
-          },
+        showOperationErrorToast({
+          title: t('notifications.failedToRenameItem'),
+          error: result.error,
+          paths: [entry.path],
         });
         return false;
       }
     }
     catch (error) {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: t('notifications.failedToRenameItem'),
-            description: String(error),
-          },
-        },
+      showOperationErrorToast({
+        title: t('notifications.failedToRenameItem'),
+        error: String(error),
+        paths: [entry.path],
       });
       return false;
     }
@@ -1051,6 +1047,12 @@ export function useFileBrowserSelection(
       case 'disconnect':
         if (entries.length === 1 && canPerformAction('disconnect', entries)) {
           void disconnectDriveEntry(entries[0]);
+        }
+
+        break;
+      case 'unlock':
+        if (entries.length > 0 && canPerformAction('unlock', entries)) {
+          useFileUnlockStore().open(entries.map(entry => entry.path));
         }
 
         break;

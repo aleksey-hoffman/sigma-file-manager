@@ -3,8 +3,12 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { markRaw } from 'vue';
+import { invoke } from '@tauri-apps/api/core';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
+import { useFileUnlockStore } from '@/stores/runtime/file-unlock';
+import { usePlatformStore } from '@/stores/runtime/platform';
+import { isAccessDeniedError, isFileInUseError } from '@/modules/file-unlock/utils/file-in-use-error';
 
 export type UndoAction = () => Promise<void>;
 
@@ -19,6 +23,7 @@ type LastUndo = {
 };
 
 const UNDO_TOAST_DURATION_MS = 8000;
+const IN_USE_TOAST_DURATION_MS = 10000;
 
 let lastUndo: LastUndo | null = null;
 let runningUndoCount = 0;
@@ -93,4 +98,66 @@ export function showOperationToast(options: {
       toastId,
     };
   }
+}
+
+type OperationErrorToastOptions = {
+  title: string;
+  error?: string | null;
+  paths: string[];
+  duration?: number;
+};
+
+export function showOperationErrorToast(options: OperationErrorToastOptions) {
+  const { error, paths } = options;
+
+  if (paths.length === 0) {
+    showErrorToast(options, false);
+    return;
+  }
+
+  if (isFileInUseError(error)) {
+    showErrorToast(options, true);
+    return;
+  }
+
+  // Windows reports renaming or moving a folder with an open file inside as access denied
+  if (usePlatformStore().isWindows && isAccessDeniedError(error)) {
+    invoke<boolean[]>('paths_are_directories', { paths })
+      .then(directoryFlags => directoryFlags.some(Boolean))
+      .catch(() => false)
+      .then(hasDirectory => showErrorToast(options, hasDirectory));
+    return;
+  }
+
+  showErrorToast(options, false);
+}
+
+async function openExistingPathsInUnlockDialog(paths: string[]) {
+  const existenceFlags = await Promise.all(
+    paths.map(path => invoke<boolean>('path_exists', { path }).catch(() => true)),
+  );
+  const existingPaths = paths.filter((_path, index) => existenceFlags[index]);
+
+  useFileUnlockStore().open(existingPaths.length > 0 ? existingPaths : paths);
+}
+
+function showErrorToast(options: OperationErrorToastOptions, canUnlock: boolean) {
+  const { title, error, paths } = options;
+
+  const toastId = toast.custom(markRaw(ToastStatic), {
+    componentProps: {
+      data: {
+        title,
+        description: error ?? '',
+        ...(canUnlock && {
+          actionText: i18n.global.t('fileUnlock.showProcesses'),
+          onAction: () => {
+            toast.dismiss(toastId);
+            void openExistingPathsInUnlockDialog(paths);
+          },
+        }),
+      },
+    },
+    duration: canUnlock ? IN_USE_TOAST_DURATION_MS : options.duration,
+  });
 }

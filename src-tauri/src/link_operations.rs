@@ -264,69 +264,30 @@ fn create_elevated_symlink(
     link_path: &Path,
     source_is_directory: bool,
 ) -> std::io::Result<()> {
-    use std::ffi::OsStr;
-    use std::os::windows::ffi::OsStrExt;
-    use windows::core::PCWSTR;
-    use windows::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0};
-    use windows::Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject, INFINITE};
-    use windows::Win32::UI::Shell::{
-        ShellExecuteExW, SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW,
-    };
-    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    use crate::elevated_process::{run_elevated_and_wait, ElevatedRunError};
 
-    let verb_wide: Vec<u16> = OsStr::new("runas")
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
-    let file_wide: Vec<u16> = OsStr::new("cmd.exe")
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
     let parameters = elevated_symlink_command(source_path, link_path, source_is_directory);
-    let parameters_wide: Vec<u16> = OsStr::new(&parameters)
-        .encode_wide()
-        .chain(std::iter::once(0))
-        .collect();
-
-    unsafe {
-        let mut shell_execute_info: SHELLEXECUTEINFOW = std::mem::zeroed();
-        shell_execute_info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
-        shell_execute_info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
-        shell_execute_info.lpVerb = PCWSTR(verb_wide.as_ptr());
-        shell_execute_info.lpFile = PCWSTR(file_wide.as_ptr());
-        shell_execute_info.lpParameters = PCWSTR(parameters_wide.as_ptr());
-        shell_execute_info.nShow = SW_SHOWNORMAL.0;
-
-        if let Err(error) = ShellExecuteExW(&mut shell_execute_info) {
-            return Err(std::io::Error::other(format!(
-                "Administrator approval was cancelled or failed: {error}"
-            )));
-        }
-
-        let wait_result = WaitForSingleObject(shell_execute_info.hProcess, INFINITE);
-        if wait_result != WAIT_OBJECT_0 {
-            _ = CloseHandle(shell_execute_info.hProcess);
-            return Err(std::io::Error::other(
-                "Failed waiting for elevated symbolic link creation",
-            ));
-        }
-
-        let mut exit_code = 1u32;
-        GetExitCodeProcess(shell_execute_info.hProcess, &mut exit_code)
-            .map_err(|error| std::io::Error::other(error.to_string()))?;
-        _ = CloseHandle(shell_execute_info.hProcess);
-
-        if exit_code == 0 && link_path.exists() {
-            Ok(())
-        } else if exit_code == 0 {
-            Err(std::io::Error::other(
-                "Elevated symbolic link command finished but the link was not created",
+    let exit_code = run_elevated_and_wait(std::ffi::OsStr::new("cmd.exe"), &parameters, true)
+        .map_err(|error| {
+            let reason = match error {
+                ElevatedRunError::Cancelled => "The operation was canceled by the user.".to_string(),
+                ElevatedRunError::Failed(message) => message,
+            };
+            std::io::Error::other(format!(
+                "Administrator approval was cancelled or failed: {reason}"
             ))
-        } else {
-            Err(std::io::Error::other(format!(
-                "Elevated symbolic link command failed with exit code {exit_code}"
-            )))
-        }
+        })?;
+
+    if exit_code == 0 && link_path.exists() {
+        Ok(())
+    } else if exit_code == 0 {
+        Err(std::io::Error::other(
+            "Elevated symbolic link command finished but the link was not created",
+        ))
+    } else {
+        Err(std::io::Error::other(format!(
+            "Elevated symbolic link command failed with exit code {exit_code}"
+        )))
     }
 }
 

@@ -408,7 +408,7 @@ fn start_elevated(launch: &CustomTerminalLaunch) -> Result<(), StartError> {
 
         match ShellExecuteExW(&mut shell_execute_info) {
             Ok(()) => Ok(()),
-            Err(error) if is_elevation_cancelled(&error) => Err(StartError::cancelled()),
+            Err(error) if crate::elevated_process::is_elevation_cancelled(&error) => Err(StartError::cancelled()),
             Err(error) => Err(StartError::failed(format!(
                 "Failed to open terminal: {error}"
             ))),
@@ -425,12 +425,6 @@ fn wide_string(value: &str) -> Vec<u16> {
         .encode_wide()
         .chain(std::iter::once(0))
         .collect()
-}
-
-#[cfg(target_os = "windows")]
-fn is_elevation_cancelled(error: &windows::core::Error) -> bool {
-    let code = error.code().0;
-    code == 1223 || code == 0x8007_04C7u32 as i32
 }
 
 #[cfg(target_os = "macos")]
@@ -465,16 +459,6 @@ fn resolve_executable(program: &str) -> Result<String, StartError> {
     Err(StartError::not_found())
 }
 
-#[cfg(any(test, target_os = "macos"))]
-fn osascript_was_cancelled(stderr: &[u8], stdout: &[u8]) -> bool {
-    let details = format!(
-        "{}{}",
-        String::from_utf8_lossy(stderr),
-        String::from_utf8_lossy(stdout)
-    );
-    details.contains("(-128)")
-}
-
 #[cfg(target_os = "macos")]
 fn start_elevated(launch: &CustomTerminalLaunch) -> Result<(), StartError> {
     let program = resolve_executable(&launch.program)?;
@@ -493,7 +477,7 @@ fn start_elevated(launch: &CustomTerminalLaunch) -> Result<(), StartError> {
         return Ok(());
     }
 
-    if osascript_was_cancelled(&output.stderr, &output.stdout) {
+    if crate::elevated_process::osascript_was_cancelled(&output.stderr, &output.stdout) {
         return Err(StartError::cancelled());
     }
 
@@ -514,10 +498,11 @@ fn start_elevated(_launch: &CustomTerminalLaunch) -> Result<(), StartError> {
 #[cfg(test)]
 mod tests {
     use super::{
-        custom_terminal_program_is_available, join_windows_command_args, osascript_was_cancelled,
+        custom_terminal_program_is_available, join_windows_command_args,
         prepare_custom_terminal_launch, quote_windows_command_arg, windows_custom_command_line,
         PrepareError, TerminalErrorCode, CUSTOM_TERMINAL_ADMIN_APPLESCRIPT,
     };
+    use crate::elevated_process::osascript_was_cancelled;
     use std::fs;
 
     #[test]

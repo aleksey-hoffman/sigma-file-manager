@@ -333,7 +333,8 @@
       "share": "Share over LAN",
       "openInNewTab": "Open in new tab",
       "addToFavorites": "Add to favorites",
-      "removeFromFavorites": "Remove from favorites"
+      "removeFromFavorites": "Remove from favorites",
+      "unlock": "Unlock"
     },
     "linkTypes": {
       "symlink": "Symbolic link",
@@ -461,6 +462,46 @@
     "partial": "Partial count",
     "unreadable": "Can't be read",
     "skipped": "Some items can't be read"
+  },
+  "fileUnlock": {
+    "title": "Unlock",
+    "selectedItems": "Selected items: {count}",
+    "scanning": "Looking for processes…",
+    "processCount": "Processes using it: {count}",
+    "refresh": "Refresh",
+    "scanFailed": "Could not check what is using it",
+    "notInUse": "Nothing is using it",
+    "notInUseDescription": "You can rename, move or delete it now",
+    "incompleteNotice": "Some processes run as another user or as administrator and could not be checked fully, so the list may be incomplete.",
+    "incompleteEmptyNotice": "No process was found, but some processes run as another user or as administrator and could not be checked fully.",
+    "endAll": "End all ({count})",
+    "confirm": "Confirm",
+    "endProcess": "End process",
+    "endProcessHint": "Unsaved changes in this program will be lost",
+    "endProcessElevatedHint": "This program runs as administrator. Ending it asks for administrator permission. Unsaved changes will be lost.",
+    "closeHandles": "Close handles",
+    "closeHandlesHint": "Unlocks the item without ending the program. The program may lose unsaved changes or stop working correctly.",
+    "showAll": "Show all ({count})",
+    "showLess": "Show less",
+    "thisAppHint": "Sigma File Manager is using it, for example to show a preview. Close the preview or the tab that uses it.",
+    "showProcesses": "Show what is using it",
+    "needsElevation": "{name} runs as administrator",
+    "needsElevationDescription": "Ending it needs administrator permission",
+    "protectedProcess": "{name} is a system process and cannot be ended",
+    "nothingToClose": "{name} has no open handles to close",
+    "nothingToCloseDescription": "It has the item loaded in memory. End the process to unlock it.",
+    "endFailed": "Could not end {name}",
+    "closeHandlesFailed": "Could not close handles in {name}",
+    "kinds": {
+      "handle": "Open",
+      "mapped": "Loaded",
+      "workingDirectory": "Working folder"
+    },
+    "badges": {
+      "thisApp": "This app",
+      "system": "System",
+      "administrator": "Administrator"
+    }
   },
   "quickView": {
     "unsupportedFileType": "This file type is not supported for quick view",

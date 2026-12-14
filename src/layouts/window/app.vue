@@ -9,6 +9,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/toaster';
 import { InfusionWrapper } from '@/components/ui/infusion';
 import { ChangelogDialog } from '@/modules/changelog';
+import { FileUnlockDialog } from '@/modules/file-unlock';
 import { PageIframeLayout } from '@/layouts';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useEmbedPages } from '@/modules/extensions/composables/use-embed-pages';
@@ -68,6 +69,7 @@ const { activeEmbedPageId, visitedEmbedPages } = useEmbedPages();
           </RouterView>
         </div>
       </div>
+      <FileUnlockDialog />
     </TooltipProvider>
   </div>
 </template>

@@ -22,6 +22,7 @@ const VIRTUAL_LOCATION_BLOCKED_ACTIONS = new Set<ContextMenuAction>([
   'quick-view',
   'print',
   'share',
+  'unlock',
 ]);
 
 const SYSTEM_MOUNT_ROOT_BLOCKED_ACTIONS = new Set<ContextMenuAction>([

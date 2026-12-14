@@ -83,6 +83,11 @@ const CONTEXT_MENU_ITEMS: ContextMenuItemConfig[] = [
     selectionTypes: ['single', 'multiple'],
     entryTypes: ['file', 'directory'],
   },
+  {
+    action: 'unlock',
+    selectionTypes: ['single', 'multiple'],
+    entryTypes: ['file', 'directory'],
+  },
 ];
 
 const WINDOWS_ONLY_ACTIONS = new Set<ContextMenuAction>(['properties']);

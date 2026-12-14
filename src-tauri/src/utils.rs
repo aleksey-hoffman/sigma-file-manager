@@ -342,6 +342,58 @@ fn has_extended_unc_prefix(lower: &str) -> bool {
     false
 }
 
+#[cfg(any(windows, test))]
+const LONG_PATH_THRESHOLD: usize = 248;
+
+#[cfg(any(windows, test))]
+fn with_long_path_prefix(path: &[u16]) -> Vec<u16> {
+    let backslash = u16::from(b'\\');
+    let units: Vec<u16> = path
+        .iter()
+        .map(|unit| if *unit == u16::from(b'/') { backslash } else { *unit })
+        .collect();
+    let starts_with = |prefix: &str| units.starts_with(&prefix.encode_utf16().collect::<Vec<_>>());
+    let has_dot_segment = units.split(|unit| *unit == backslash).any(|segment| {
+        segment == [u16::from(b'.')] || segment == [u16::from(b'.'), u16::from(b'.')]
+    });
+
+    if units.len() < LONG_PATH_THRESHOLD
+        || starts_with(r"\\?\")
+        || starts_with(r"\\.\")
+        || has_dot_segment
+    {
+        return units;
+    }
+
+    let is_drive_path = units.len() > 2
+        && units[1] == u16::from(b':')
+        && units[2] == backslash
+        && char::from_u32(u32::from(units[0])).is_some_and(|letter| letter.is_ascii_alphabetic());
+
+    if starts_with(r"\\") {
+        return r"\\?\UNC\"
+            .encode_utf16()
+            .chain(units[2..].iter().copied())
+            .collect();
+    }
+
+    if is_drive_path {
+        return r"\\?\".encode_utf16().chain(units).collect();
+    }
+
+    units
+}
+
+#[cfg(windows)]
+pub fn windows_api_path(path: &Path) -> Vec<u16> {
+    use std::os::windows::ffi::OsStrExt;
+
+    let units: Vec<u16> = path.as_os_str().encode_wide().collect();
+    let mut prefixed = with_long_path_prefix(&units);
+    prefixed.push(0);
+    prefixed
+}
+
 pub fn windows_drive_letter(path: &str) -> Option<char> {
     if is_unc_recycle_path(path) {
         return None;
@@ -499,6 +551,45 @@ mod path_minimize_tests {
     fn minimize_dedupes() {
         let result = minimize_delete_paths(vec!["/x".to_string(), "/x".to_string()]);
         assert_eq!(result, vec!["/x"]);
+    }
+}
+
+#[cfg(test)]
+mod long_path_tests {
+    use super::with_long_path_prefix;
+
+    fn prefixed(path: &str) -> String {
+        String::from_utf16(&with_long_path_prefix(&path.encode_utf16().collect::<Vec<_>>())).unwrap()
+    }
+
+    #[test]
+    fn long_paths_get_the_extended_length_prefix() {
+        let folder = "a".repeat(250);
+
+        assert_eq!(
+            prefixed(&format!("C:/Users/{folder}/report.xlsx")),
+            format!(r"\\?\C:\Users\{folder}\report.xlsx")
+        );
+        assert_eq!(
+            prefixed(&format!(r"\\server\share\{folder}\report.xlsx")),
+            format!(r"\\?\UNC\server\share\{folder}\report.xlsx")
+        );
+    }
+
+    #[test]
+    fn short_prefixed_and_relative_paths_are_left_as_they_are() {
+        let folder = "a".repeat(250);
+
+        assert_eq!(prefixed("C:/Users/report.xlsx"), r"C:\Users\report.xlsx");
+        assert_eq!(
+            prefixed(&format!(r"\\?\C:\{folder}")),
+            format!(r"\\?\C:\{folder}")
+        );
+        assert_eq!(prefixed(&format!("{folder}/report.xlsx")), format!(r"{folder}\report.xlsx"));
+        assert_eq!(
+            prefixed(&format!(r"C:\{folder}\..\report.xlsx")),
+            format!(r"C:\{folder}\..\report.xlsx")
+        );
     }
 }
 
