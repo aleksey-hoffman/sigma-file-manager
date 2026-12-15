@@ -178,6 +178,10 @@ export function useFileBrowserFilter(options: {
   }
 
   function handleKeydownForFilter(event: KeyboardEvent) {
+    if (!shouldApplyKeyToFilterQuery(event)) {
+      return;
+    }
+
     if (isCursorInsideTextField()) {
       return;
     }
@@ -186,9 +190,7 @@ export function useFileBrowserFilter(options: {
       return;
     }
 
-    const extendOpenFilter = isFilterOpen.value && shouldApplyKeyToFilterQuery(event);
-
-    if (extendOpenFilter) {
+    if (isFilterOpen.value) {
       if (hasBlockingRekaDismissableLayers()) {
         return;
       }
@@ -209,14 +211,12 @@ export function useFileBrowserFilter(options: {
       return;
     }
 
-    if (shouldApplyKeyToFilterQuery(event)) {
-      if (!isActiveInThisFileBrowserPane()) {
-        return;
-      }
-
-      openFilter();
-      appendToFilterQuery(event);
+    if (!isActiveInThisFileBrowserPane()) {
+      return;
     }
+
+    openFilter();
+    appendToFilterQuery(event);
   }
 
   watch(isFilterOpen, (isOpen) => {
