@@ -51,7 +51,7 @@ const STALE_SIZE_RECHECK_MS = 30_000;
 export const useDirSizesStore = defineStore('dir-sizes', () => {
   const sizes = ref<Map<string, DirSizeInfo>>(new Map());
   const pendingPaths = ref<Set<string>>(new Set());
-  const completionIntervals = ref<Map<string, ReturnType<typeof setInterval>>>(new Map());
+  const completionIntervals = new Map<string, ReturnType<typeof setInterval>>();
   const renamedPaths = new Map<string, string>();
   const directoryPins = new Map<string, number>();
   const batchRequestIds = new Map<string, Set<number>>();
@@ -89,7 +89,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
 
   function isFullScanRunning(path: string): boolean {
     return pendingPaths.value.has(path)
-      && (explicitRequestIds.has(path) || completionIntervals.value.has(path));
+      && (explicitRequestIds.has(path) || completionIntervals.has(path));
   }
 
   function rememberRenamedPath(from: string, to: string) {
@@ -290,7 +290,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     const showInStatusCenter = options?.showInStatusCenter ?? true;
     const statusCenterStore = useStatusCenterStore();
 
-    if (explicitPaths.has(path) || completionIntervals.value.has(path)) {
+    if (explicitPaths.has(path) || completionIntervals.has(path)) {
       return null;
     }
 
@@ -758,7 +758,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     for (const path of [
       ...sizes.value.keys(),
       ...pendingPaths.value,
-      ...completionIntervals.value.keys(),
+      ...completionIntervals.keys(),
     ]) {
       const nextPath = replacePathPrefix(path, oldPath, newPath);
 
@@ -777,7 +777,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     quickScanGaveUpPaths = remapPathSet(quickScanGaveUpPaths, oldPath, newPath);
     stalePaths = remapPathSet(stalePaths, oldPath, newPath);
 
-    for (const path of [...completionIntervals.value.keys()]) {
+    for (const path of [...completionIntervals.keys()]) {
       const nextPath = replacePathPrefix(path, oldPath, newPath);
 
       if (!nextPath || nextPath === path) {
@@ -875,11 +875,11 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
   }
 
   function stopCompletionWatch(path: string) {
-    const interval = completionIntervals.value.get(path);
+    const interval = completionIntervals.get(path);
 
     if (interval) {
       clearInterval(interval);
-      completionIntervals.value.delete(path);
+      completionIntervals.delete(path);
     }
   }
 
@@ -892,7 +892,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     stopCompletionWatch(path);
 
     const checkInterval = setInterval(async () => {
-      if (completionIntervals.value.get(path) !== checkInterval) {
+      if (completionIntervals.get(path) !== checkInterval) {
         return;
       }
 
@@ -904,7 +904,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
         }
 
         clearInterval(checkInterval);
-        completionIntervals.value.delete(path);
+        completionIntervals.delete(path);
         pendingPaths.value.delete(path);
 
         const result = await invoke<DirSizeResult[]>('get_dir_sizes_batch', {
@@ -927,13 +927,13 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
       }
       catch {
         clearInterval(checkInterval);
-        completionIntervals.value.delete(path);
+        completionIntervals.delete(path);
         pendingPaths.value.delete(path);
         statusCenterStore.completeOperation(operationId, 'error');
       }
     }, 1000);
 
-    completionIntervals.value.set(path, checkInterval);
+    completionIntervals.set(path, checkInterval);
   }
 
   return {
