@@ -43,8 +43,11 @@ const SHORTCUT_DISPLAY_ALIASES: Array<[string, string]> = [
   ['Mouse Button 5', 'MouseButton5'],
 ];
 
-function getNestedValue(obj: Record<string, unknown>, path: string): string | undefined {
-  const keys = path.split('.');
+let cachedLocaleMessagesRef: Record<string, unknown> | undefined;
+let cachedLocaleMessageObjects: Array<Record<string, unknown>> = [];
+let translationsCache = new Map<string, string[]>();
+
+function getNestedValue(obj: Record<string, unknown>, keys: readonly string[]): string | undefined {
   let current: unknown = obj;
 
   for (const key of keys) {
@@ -66,16 +69,32 @@ export function getAllTranslations(key: string): string[] {
     void loadAllLocaleMessages();
   }
 
+  const currentLocaleMessages = loadedLocaleMessages.value;
+
+  if (currentLocaleMessages !== cachedLocaleMessagesRef) {
+    cachedLocaleMessagesRef = currentLocaleMessages;
+    cachedLocaleMessageObjects = Object.values(currentLocaleMessages) as Array<Record<string, unknown>>;
+    translationsCache = new Map();
+  }
+
+  const cached = translationsCache.get(key);
+
+  if (cached) {
+    return cached;
+  }
+
+  const keys = key.split('.');
   const translations: string[] = [];
 
-  for (const localeMessages of Object.values(loadedLocaleMessages.value)) {
-    const value = getNestedValue(localeMessages as Record<string, unknown>, key);
+  for (const localeMessages of cachedLocaleMessageObjects) {
+    const value = getNestedValue(localeMessages, keys);
 
     if (value) {
       translations.push(value.toLowerCase());
     }
   }
 
+  translationsCache.set(key, translations);
   return translations;
 }
 
