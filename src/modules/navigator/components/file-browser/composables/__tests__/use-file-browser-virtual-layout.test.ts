@@ -10,6 +10,8 @@ import {
 } from 'vue';
 import { mount } from '@vue/test-utils';
 import type { DirEntry } from '@/types/dir-entry';
+import { getVirtualRowEntries } from '../../utils/file-browser-virtual-rows';
+import { getEntriesInInclusiveRange } from '../../utils/file-browser-range-selection';
 import {
   createFileBrowserVirtualRows,
   getFileBrowserGridNavigationEntry,
@@ -40,6 +42,35 @@ function createEntry(name: string, options: Partial<DirEntry> = {}): DirEntry {
 }
 
 describe('createFileBrowserVirtualRows', () => {
+  it.each(['list', 'grid'] as const)('keeps mixed favorites in visible range order in %s', (layout) => {
+    const file = createEntry('a.txt');
+    const folder = createEntry('b', { is_dir: true });
+    const other = createEntry('c.txt');
+    const favorites = new Set([file.path, folder.path]);
+    const options = {
+      layout,
+      viewportWidth: 500,
+      grouping: 'none' as const,
+      isPinned: (path: string) => favorites.has(path),
+    };
+    const rows = createFileBrowserVirtualRows({
+      ...options,
+      entries: [file, other, folder],
+    });
+    const order = getVirtualRowEntries(rows);
+
+    expect(order).toEqual([file, folder, other]);
+    expect(getEntriesInInclusiveRange(order, folder, other)).toEqual([folder, other]);
+    expect(rows.filter(row => row.type.endsWith('-section'))).toHaveLength(2);
+
+    const filteredRows = createFileBrowserVirtualRows({
+      ...options,
+      entries: [other],
+    });
+    expect(filteredRows).toHaveLength(1);
+    expect(getVirtualRowEntries(filteredRows)).toEqual([other]);
+  });
+
   it('creates fixed list rows with larger rows for descriptions', () => {
     const entries = [
       createEntry('first'),

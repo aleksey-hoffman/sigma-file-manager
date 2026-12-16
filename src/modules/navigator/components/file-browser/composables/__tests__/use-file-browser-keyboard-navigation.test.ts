@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import { useFileBrowserKeyboardNavigation } from '../use-file-browser-keyboard-navigation';
@@ -42,7 +42,7 @@ function createKeyboardNavigationHarness(options: {
   getGridNavigationEntry?: (path: string, direction: 'up' | 'down') => DirEntry | null;
 }) {
   const layout = options.layout ?? (() => 'grid');
-  const entries = ref(options.entries);
+  const entries = computed(() => getFileBrowserEntryOrder(options.entries, options.grouping?.() ?? 'kind'));
   const selectedEntries = ref<DirEntry[]>(
     options.initialSelection ? [options.initialSelection] : [],
   );
@@ -64,7 +64,7 @@ function createKeyboardNavigationHarness(options: {
 
   const selectRange = vi.fn((fromEntry: DirEntry, toEntry: DirEntry, additive = false) => {
     const rangeEntries = getEntriesInInclusiveRange(
-      getFileBrowserEntryOrder(entries.value, options.grouping?.() ?? 'kind'),
+      entries.value,
       fromEntry,
       toEntry,
     );
@@ -88,7 +88,6 @@ function createKeyboardNavigationHarness(options: {
     lastSelectedEntry,
     focusedEntry,
     layout,
-    grouping: options.grouping ?? (() => 'kind'),
     selectEntryByPath,
     selectRange,
     scrollToPath: vi.fn(async () => true),

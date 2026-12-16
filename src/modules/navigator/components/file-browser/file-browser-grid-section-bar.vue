@@ -9,6 +9,7 @@ import {
   FileImageIcon,
   FileVideoIcon,
   FolderIcon,
+  PinIcon,
 } from '@lucide/vue';
 import type { FileBrowserSectionIcon } from './file-browser-entry-groups';
 
@@ -21,8 +22,12 @@ defineProps<{
 
 <template>
   <div class="file-browser-grid-section-bar">
+    <PinIcon
+      v-if="icon === 'pin'"
+      :size="14"
+    />
     <FolderIcon
-      v-if="icon === 'folder'"
+      v-else-if="icon === 'folder'"
       :size="14"
     />
     <FileImageIcon

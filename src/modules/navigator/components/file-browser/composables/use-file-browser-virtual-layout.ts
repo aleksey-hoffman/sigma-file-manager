@@ -180,16 +180,14 @@ function appendListEntryRow(
 }
 
 function createListRows(
-  entries: readonly DirEntry[],
-  grouping: NavigatorGrouping,
+  sections: FileBrowserEntrySection[],
   entryDescription?: (entry: DirEntry) => string | undefined,
-  getEntryRank?: FileBrowserEntryRank,
 ): FileBrowserVirtualRow[] {
   const rows: FileBrowserVirtualRow[] = [];
   let offset = 0;
   let entryIndex = 0;
 
-  for (const section of getFileBrowserEntrySections(entries, grouping, { getEntryRank })) {
+  for (const section of sections) {
     if (section.showHeader) {
       rows.push({
         type: 'list-section',
@@ -362,18 +360,14 @@ function toGridSectionDefinition(section: FileBrowserEntrySection, sectionIndex:
 }
 
 function createGridRows(
-  entries: readonly DirEntry[],
+  sections: FileBrowserEntrySection[],
   columnCount: number,
   gridGap: number,
-  grouping: NavigatorGrouping,
-  getEntryRank?: FileBrowserEntryRank,
 ): FileBrowserVirtualRow[] {
-  const sections = getFileBrowserEntrySections(entries, grouping, { getEntryRank }).map(toGridSectionDefinition);
-
   let offset = 0;
   const rows: FileBrowserVirtualRow[] = [];
 
-  for (const section of sections) {
+  for (const section of sections.map(toGridSectionDefinition)) {
     const result = createGridSectionRows(
       section,
       columnCount,
@@ -396,21 +390,23 @@ export function createFileBrowserVirtualRows(options: {
   increaseFileViewGaps?: boolean;
   grouping: NavigatorGrouping;
   getEntryRank?: FileBrowserEntryRank;
+  isPinned?: (path: string) => boolean;
 }): FileBrowserVirtualRow[] {
-  const grouping = options.grouping;
+  const sections = getFileBrowserEntrySections(options.entries, options.grouping, {
+    getEntryRank: options.getEntryRank,
+    isPinned: options.isPinned,
+  });
 
   if (options.layout === 'grid') {
     const gridGap = getFileBrowserGridGap(!!options.increaseFileViewGaps);
     return createGridRows(
-      options.entries,
+      sections,
       getGridColumnCount(options.viewportWidth, gridGap),
       gridGap,
-      grouping,
-      options.getEntryRank,
     );
   }
 
-  return createListRows(options.entries, grouping, options.entryDescription, options.getEntryRank);
+  return createListRows(sections, options.entryDescription);
 }
 
 export function getFileBrowserGridNavigationEntry(
@@ -446,6 +442,7 @@ export function useFileBrowserVirtualLayout(options: {
   increaseFileViewGaps?: () => boolean;
   grouping: () => NavigatorGrouping;
   entryRank?: () => FileBrowserEntryRank | undefined;
+  pinnedMatcher?: ComputedRef<((path: string) => boolean) | undefined>;
 }) {
   const scrollViewportRef = ref<HTMLElement | null>(null);
   const viewportHeight = ref(0);
@@ -467,6 +464,7 @@ export function useFileBrowserVirtualLayout(options: {
       increaseFileViewGaps: options.increaseFileViewGaps?.(),
       grouping: options.grouping(),
       getEntryRank: options.entryRank?.(),
+      isPinned: options.pinnedMatcher?.value,
     });
   });
 

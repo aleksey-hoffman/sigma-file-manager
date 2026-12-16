@@ -416,6 +416,7 @@ export type UserSettingsNavigator = {
   gridSortColumn: ListSortColumn | null;
   gridSortDirection: ListSortDirection;
   enableBoxSelection: boolean;
+  pinFavorites: boolean;
   increaseFileViewGaps: boolean;
   grouping: NavigatorGrouping;
 };

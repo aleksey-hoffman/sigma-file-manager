@@ -6,6 +6,7 @@ import {
   ref, computed, nextTick, toRef, onMounted, onUnmounted, watch,
 } from 'vue';
 import type { Ref, ComputedRef, ComponentPublicInstance } from 'vue';
+import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { useQuickViewStore } from '@/stores/runtime/quick-view';
@@ -46,7 +47,7 @@ import { useFileBrowserVirtualLayout } from './use-file-browser-virtual-layout';
 import { useFileBrowserBoxSelection } from './use-file-browser-box-selection';
 import { useNavigatorImageThumbnails } from '@/modules/navigator/composables/use-navigator-image-thumbnails';
 import { useVideoThumbnails } from './use-video-thumbnails';
-import { getFileBrowserEntryOrder, type FileBrowserEntryRank } from '../file-browser-entry-groups';
+import type { FileBrowserEntryRank } from '../file-browser-entry-groups';
 import { findNearestRectIndex } from '../utils/nearest-rect';
 import { getVirtualRowEntries } from '../utils/file-browser-virtual-rows';
 import {
@@ -312,7 +313,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
         selection.resetMouseState();
         boxSelection.stopBoxSelection();
       });
-  const visualEntries = computed(() => dataSource.entries.value);
+  const userStatsStore = useUserStatsStore();
   const grouping = dataSource.grouping;
 
   let openPropertiesForSelection: (entries: DirEntry[]) => void = () => {};
@@ -348,6 +349,21 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     }
   }
 
+  const pinnedMatcher = computed(() => {
+    if (isExternalMode || !userSettingsStore.userSettings.navigator.pinFavorites) return undefined;
+    return userStatsStore.getFolderFavoriteMatcher(dataSource.currentPath.value);
+  });
+  const virtualLayout = useFileBrowserVirtualLayout({
+    entries: dataSource.entries,
+    layout: options.layout,
+    entryDescription: options.entryDescription,
+    increaseFileViewGaps: () => increaseFileViewGaps.value,
+    grouping: () => grouping.value,
+    entryRank: options.entryRank,
+    pinnedMatcher,
+  });
+  // Use the entire layout, including offscreen rows, for focus, ranges and Quick View.
+  const visualEntries = computed(() => getVirtualRowEntries(virtualLayout.rows.value));
   const selection = useFileBrowserSelection(
     visualEntries,
     dataSource.currentPath,
@@ -357,18 +373,8 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
       openPropertiesForSelection(entries);
     },
     dataSource.silentRefresh,
-    () => grouping.value,
-    options.entryRank,
   );
 
-  const virtualLayout = useFileBrowserVirtualLayout({
-    entries: visualEntries,
-    layout: options.layout,
-    entryDescription: options.entryDescription,
-    increaseFileViewGaps: () => increaseFileViewGaps.value,
-    grouping: () => grouping.value,
-    entryRank: options.entryRank,
-  });
   const scrollStateKey = computed(() => options.scrollStateKey?.());
 
   useScrollRestoration({
@@ -396,12 +402,12 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     enabled: !isExternalMode,
     currentPath: dataSource.currentPath,
     dirContents: dataSource.dirContents,
-    displayEntries: visualEntries,
+    displayEntries: dataSource.entries,
     visibleRows: virtualLayout.visibleRows,
   });
 
   const { entriesContainerRef, setEntriesContainerRef: setFocusEntriesContainerRef } = useFileBrowserFocus({
-    entries: visualEntries,
+    entries: dataSource.entries,
     pendingFocusRequest: selection.pendingFocusRequest,
     currentPath: dataSource.currentPath,
     selectEntryByPath: selection.selectEntryByPath,
@@ -508,8 +514,6 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     lastSelectedEntry: selection.lastSelectedEntry,
     focusedEntry: selection.focusedEntry,
     layout: options.layout,
-    grouping: () => grouping.value,
-    entryRank: options.entryRank,
     selectEntryByPath: selection.selectEntryByPath,
     selectRange: selection.selectRange,
     scrollToPath: virtualLayout.scrollToPath,
@@ -519,10 +523,6 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     openEntries,
     entriesContainerRef,
   });
-
-  function getFirstEntry(entries: DirEntry[]): DirEntry | undefined {
-    return getFileBrowserEntryOrder(entries, grouping.value, { getEntryRank: options.entryRank?.() })[0];
-  }
 
   function getFocusedEntryRect(): DOMRect | null {
     const focusedEntry = keyboardNav.getFocusedEntry();
@@ -567,7 +567,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
       }
     }
 
-    return getFirstEntry(visualEntries.value);
+    return visualEntries.value[0];
   }
 
   async function selectEntryNearestTo(sourceRect: DOMRect | null) {
@@ -594,14 +594,14 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     }
   }
 
-  async function applyFilteredFirstEntrySelection(entries: DirEntry[], isCancelled: () => boolean) {
+  async function applyFilteredFirstEntrySelection(isCancelled: () => boolean) {
     await nextTick();
 
     if (isCancelled()) {
       return;
     }
 
-    const firstEntry = getFirstEntry(entries);
+    const firstEntry = visualEntries.value[0];
 
     if (!firstEntry) {
       selection.clearSelection();
@@ -612,7 +612,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     await virtualLayout.scrollToPath(firstEntry.path);
   }
 
-  watch([dataSource.filterQuery, visualEntries], ([filterQuery, entries], _oldValue, onCleanup) => {
+  watch([dataSource.filterQuery, dataSource.entries], ([filterQuery], _oldValue, onCleanup) => {
     let isCancelled = false;
 
     onCleanup(() => {
@@ -627,7 +627,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
       return;
     }
 
-    applyFilteredFirstEntrySelection(entries, () => isCancelled);
+    applyFilteredFirstEntrySelection(() => isCancelled);
   });
 
   if (!isExternalMode) {

@@ -219,6 +219,8 @@
       "yesterday": "Včeraj",
       "thisWeek": "Ta teden",
       "thisMonth": "Ta mesec",
+      "pinned": "Pripeto",
+      "otherItems": "Drugi elementi",
       "older": "Starejše"
     }
   },
@@ -912,6 +914,8 @@
       },
       "fileView": {
         "title": "Pogled datotek",
+        "pinFavorites": "Pripni priljubljene na vrh",
+        "pinFavoritesDescription": "Prikaže priljubljene datoteke in mape v ločenem razdelku na vrhu nadrejene mape.",
         "enableBoxSelection": "Omogoči izbiro z okvirjem",
         "enableBoxSelectionDescription": "Povlecite po praznem prostoru, da izberete več elementov s kvadratom izbire. Za dodajanje k izbiri držite Ctrl ali Shift, za obrnitev izbire pa Alt.",
         "increaseFileViewGaps": "Povečaj razmike v pogledu datotek",

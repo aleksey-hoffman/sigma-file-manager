@@ -103,6 +103,36 @@ describe('user stats reorder setters', () => {
     lazyStoreSetMock.mockReset();
   });
 
+  it('keeps folder pins and favorite actions in sync after a case change or removal', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      favorites: [null, {}, createFavorite('C:/Items/File.txt')],
+    }));
+
+    expect(store.getFolderFavoriteMatcher('C:/Other')).toBeUndefined();
+    expect(store.getFolderFavoriteMatcher('C:/items/')?.('C:/items/file.txt')).toBe(true);
+    await store.addToFavorites('C:/items/file.txt');
+    expect(store.favorites).toHaveLength(1);
+    await store.removeFromFavorites('C:/items/file.txt');
+    expect(store.getFolderFavoriteMatcher('C:/Items')).toBeUndefined();
+    expect(store.favorites).toEqual([]);
+  });
+
+  it('does not pin a different WSL file that varies only in case', async () => {
+    vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(true);
+    const store = useUserStatsStore();
+    const parent = '//wsl.localhost/Ubuntu/home';
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      favorites: [createFavorite(parent + '/Readme')],
+    }));
+
+    const matches = store.getFolderFavoriteMatcher(parent);
+    expect(matches?.(parent + '/Readme')).toBe(true);
+    expect(matches?.(parent + '/README')).toBe(false);
+  });
+
   it('saves favorites in the UI order', async () => {
     const favorites = [
       createFavorite('/a'),

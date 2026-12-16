@@ -219,6 +219,8 @@
       "yesterday": "昨天",
       "thisWeek": "本周",
       "thisMonth": "本月",
+      "pinned": "已固定",
+      "otherItems": "其他项目",
       "older": "更早"
     }
   },
@@ -912,6 +914,8 @@
       },
       "fileView": {
         "title": "文件视图",
+        "pinFavorites": "置顶收藏项",
+        "pinFavoritesDescription": "在每个文件夹顶部单独显示收藏的文件和文件夹。",
         "enableBoxSelection": "启用框选",
         "enableBoxSelectionDescription": "在空白区域拖动即可用选择框选中多个项目。按住 Ctrl 或 Shift 可添加到选择；按住 Alt 可反选。",
         "increaseFileViewGaps": "增大文件视图间距",

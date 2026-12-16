@@ -219,6 +219,8 @@
       "yesterday": "Hôm qua",
       "thisWeek": "Tuần này",
       "thisMonth": "Tháng này",
+      "pinned": "Đã ghim",
+      "otherItems": "Các mục khác",
       "older": "Cũ hơn"
     }
   },
@@ -912,6 +914,8 @@
       },
       "fileView": {
         "title": "Chế độ xem tệp",
+        "pinFavorites": "Ghim mục yêu thích lên đầu",
+        "pinFavoritesDescription": "Hiển thị tệp và thư mục yêu thích trong một phần riêng ở đầu thư mục mẹ.",
         "enableBoxSelection": "Bật chọn bằng khung kéo",
         "enableBoxSelectionDescription": "Kéo trên vùng trống để chọn nhiều mục bằng khung chọn. Giữ Ctrl hoặc Shift để thêm vào vùng chọn; giữ Alt để đảo ngược.",
         "increaseFileViewGaps": "Tăng khoảng cách trong chế độ xem tệp",

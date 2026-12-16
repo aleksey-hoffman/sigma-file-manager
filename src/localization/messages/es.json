@@ -219,6 +219,8 @@
       "yesterday": "Ayer",
       "thisWeek": "Esta semana",
       "thisMonth": "Este mes",
+      "pinned": "Fijados",
+      "otherItems": "Otros elementos",
       "older": "Más antiguo"
     }
   },
@@ -912,6 +914,8 @@
       },
       "fileView": {
         "title": "Vista de archivos",
+        "pinFavorites": "Fijar favoritos al principio",
+        "pinFavoritesDescription": "Muestra los archivos y carpetas favoritos en una sección al principio de la carpeta que los contiene.",
         "enableBoxSelection": "Activar selección con cuadro",
         "enableBoxSelectionDescription": "Arrastre en un espacio vacío para seleccionar varios elementos con un cuadro de selección. Mantenga Ctrl o Mayús para añadir a la selección; Alt para invertir.",
         "increaseFileViewGaps": "Aumentar espacios en la vista de archivos",

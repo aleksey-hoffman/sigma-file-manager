@@ -46,9 +46,7 @@ import { usePlatformStore } from '@/stores/runtime/platform';
 import { isContextMenuActionVisible } from '@/modules/navigator/components/file-browser/utils/context-menu-action-visibility';
 import { applyBackgroundContextMenu } from '@/modules/navigator/components/file-browser/utils/file-browser-background-context-menu';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
-import type { NavigatorGrouping } from '@/types/user-settings';
 import type { CreateLinksResult, LinkCreationKind } from '@/utils/link-operations';
-import { getFileBrowserEntryOrder, type FileBrowserEntryRank } from '../file-browser-entry-groups';
 import {
   applyRangeSelection,
   getEntriesInInclusiveRange,
@@ -67,8 +65,6 @@ export function useFileBrowserSelection(
   onOpen: (entry: DirEntry) => void,
   onOpenProperties: (entries: DirEntry[]) => void,
   onRefresh: () => void,
-  grouping: () => NavigatorGrouping,
-  entryRank?: () => FileBrowserEntryRank | undefined,
 ) {
   const { t } = useI18n();
   const route = useRoute();
@@ -211,12 +207,8 @@ export function useFileBrowserSelection(
     return selectedEntries.value.some(selectedEntry => arePathsEquivalent(selectedEntry.path, entry.path));
   }
 
-  function getOrderedEntries(): DirEntry[] {
-    return getFileBrowserEntryOrder(entriesRef.value, grouping(), { getEntryRank: entryRank?.() });
-  }
-
   function selectRange(fromEntry: DirEntry, toEntry: DirEntry, additive = false) {
-    const rangeEntries = getEntriesInInclusiveRange(getOrderedEntries(), fromEntry, toEntry);
+    const rangeEntries = getEntriesInInclusiveRange(entriesRef.value, fromEntry, toEntry);
 
     if (rangeEntries.length === 0) {
       return;

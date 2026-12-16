@@ -219,6 +219,8 @@
       "yesterday": "אתמול",
       "thisWeek": "השבוע",
       "thisMonth": "החודש",
+      "pinned": "נעוצים",
+      "otherItems": "פריטים אחרים",
       "older": "ישן יותר"
     }
   },
@@ -912,6 +914,8 @@
       },
       "fileView": {
         "title": "תצוגת קבצים",
+        "pinFavorites": "נעיצת מועדפים בראש התיקייה",
+        "pinFavoritesDescription": "הצגת קבצים ותיקיות מועדפים באזור נפרד בראש התיקייה המכילה אותם.",
         "enableBoxSelection": "הפעל בחירה במלבן",
         "enableBoxSelectionDescription": "גרור על שטח ריק כדי לבחור מספר פריטים עם תיבת בחירה. החזק Ctrl או Shift כדי להוסיף לבחירה; Alt כדי להפוך.",
         "increaseFileViewGaps": "הגדל רווחים בתצוגת קבצים",
