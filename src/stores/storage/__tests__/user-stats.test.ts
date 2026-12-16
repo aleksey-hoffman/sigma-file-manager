@@ -13,6 +13,7 @@ import type { FavoriteItem, ItemTag, TaggedItem } from '@/types/user-stats';
 import { reorderMatchingItems } from '@/utils/reorder-matching-items';
 import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
 
+let pinsListener: (value: unknown) => void;
 let favoritesListener: (value: unknown) => void;
 
 const {
@@ -29,6 +30,7 @@ vi.mock('@tauri-apps/plugin-store', () => ({
   LazyStore: class {
     async onKeyChange(key: string, callback: (value: unknown) => void) {
       if (key === 'favorites') favoritesListener = callback;
+      if (key === 'pins') pinsListener = callback;
       return vi.fn();
     }
 
@@ -117,12 +119,12 @@ describe('user stats reorder setters', () => {
       favorites: [null, {}, createFavorite('C:/Items/File.txt')],
     }));
 
-    expect(store.getFolderFavoriteMatcher('C:/Other')).toBeUndefined();
-    expect(store.getFolderFavoriteMatcher('C:/items/')?.('C:/items/file.txt')).toBe(true);
+    expect(store.getFolderPinMatcher('C:/Other', true)).toBeUndefined();
+    expect(store.getFolderPinMatcher('C:/items/', true)?.('C:/items/file.txt')).toBe(true);
     await store.addToFavorites('C:/items/file.txt');
     expect(store.favorites).toHaveLength(1);
     await store.removeFromFavorites('C:/items/file.txt');
-    expect(store.getFolderFavoriteMatcher('C:/Items')).toBeUndefined();
+    expect(store.getFolderPinMatcher('C:/Items', true)).toBeUndefined();
     expect(store.favorites).toEqual([]);
   });
 
@@ -135,7 +137,7 @@ describe('user stats reorder setters', () => {
       favorites: [createFavorite(parent + '/Readme')],
     }));
 
-    const matches = store.getFolderFavoriteMatcher(parent);
+    const matches = store.getFolderPinMatcher(parent, true);
     expect(matches?.(parent + '/Readme')).toBe(true);
     expect(matches?.(parent + '/README')).toBe(false);
   });
@@ -149,9 +151,52 @@ describe('user stats reorder setters', () => {
     await store.recordItemOpen('/items', false);
     expect(storedValues.get('favorites')).toEqual(saved);
     favoritesListener(saved);
-    expect(store.getFolderFavoriteMatcher('/items')?.('/items/photo.jpg')).toBe(true);
+    expect(store.getFolderPinMatcher('/items', true)?.('/items/photo.jpg')).toBe(true);
     await store.removeFromFavorites('/items/photo.jpg');
     expect(storedValues.get('favorites')).toEqual([]);
+  });
+
+  it('pins only missing items in a mixed selection and keeps favorites independent', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      favorites: [createFavorite('C:/docs/a')],
+      pins: [null, {}, { path: 'C:/docs/b' }],
+    }));
+
+    expect(store.getFolderPinMatcher('C:/docs', false)?.('C:/docs/a')).toBe(false);
+    expect(store.getFolderPinMatcher('C:/docs', true)?.('C:/docs/a')).toBe(true);
+    await store.togglePins(['C:/docs/a', 'C:/docs/b', 'C:/docs/a']);
+    expect(storedValues.get('pins')).toEqual([{ path: 'C:/docs/b' }, { path: 'C:/docs/a' }]);
+    expect(store.isFavorite('C:/docs/b')).toBe(false);
+    expect(store.getFolderPinMatcher('C:/other', true)).toBeUndefined();
+
+    await store.togglePins(['C:/docs/a', 'C:/docs/b']);
+    expect(store.getFolderPinMatcher('C:/docs', false)).toBeUndefined();
+    expect(store.isFavorite('C:/docs/a')).toBe(true);
+    expect(storedValues.get('pins')).toEqual([]);
+  });
+
+  it('keeps pins from another window through history writes, move, rename and trash undo', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({ ...DEFAULT_USER_STATS }));
+    const saved = [{ path: '/folder/child' }];
+    storedValues.set('pins', saved);
+    await store.recordItemOpen('/folder', false);
+    expect(storedValues.get('pins')).toEqual(saved);
+    pinsListener(saved);
+    expect(store.isPinned('/folder/child')).toBe(true);
+    await store.handlePathRenamed('/folder/child', '/folder/new');
+    await store.handlePathsMoved([{
+      from: '/folder',
+      to: '/moved',
+    }]);
+    expect(storedValues.get('pins')).toEqual([{ path: '/moved/new' }]);
+    const snapshot = store.getItemsUnderPaths(['/moved']);
+    await store.handlePathsDeleted(['/moved']);
+    expect(storedValues.get('pins')).toEqual([]);
+    await store.restoreItems(snapshot);
+    expect(store.isPinned('/moved/new')).toBe(true);
+    expect(store.isPinned('/folder/child')).toBe(false);
   });
 
   it('saves favorites in the UI order', async () => {

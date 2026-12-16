@@ -335,6 +335,8 @@
       "print": "Yazdır",
       "share": "Yerel ağda paylaş",
       "openInNewTab": "Yeni sekmede aç",
+      "pinToTop": "En üste sabitle",
+      "unpin": "Sabitlemeyi kaldır",
       "addToFavorites": "Favorilere ekle",
       "removeFromFavorites": "Favorilerden kaldır"
     },

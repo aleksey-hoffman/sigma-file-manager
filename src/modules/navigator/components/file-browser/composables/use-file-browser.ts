@@ -350,8 +350,8 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   }
 
   const pinnedMatcher = computed(() => {
-    if (isExternalMode || !userSettingsStore.userSettings.navigator.pinFavorites) return undefined;
-    return userStatsStore.getFolderFavoriteMatcher(dataSource.currentPath.value);
+    if (isExternalMode) return undefined;
+    return userStatsStore.getFolderPinMatcher(dataSource.currentPath.value, userSettingsStore.userSettings.navigator.pinFavorites);
   });
   const virtualLayout = useFileBrowserVirtualLayout({
     entries: dataSource.entries,

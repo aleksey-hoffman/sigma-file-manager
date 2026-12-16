@@ -20,6 +20,8 @@ import {
   PrinterIcon,
   Share2Icon,
   SquarePlusIcon,
+  PinIcon,
+  PinOffIcon,
   StarIcon,
   UnplugIcon,
   InfoIcon,
@@ -106,6 +108,7 @@ const { isActionVisible, selectionStats } = useContextMenuItems(
   { disableDestructiveActions: toRef(props, 'disableDestructiveActions') },
 );
 
+const allSelectedArePinned = computed(() => props.selectedEntries.every(entry => userStatsStore.isPinned(entry.path)));
 const allSelectedAreFavorites = computed(() => {
   return props.selectedEntries.every(entry => userStatsStore.isFavorite(entry.path));
 });
@@ -447,6 +450,21 @@ function handleCreateLink(linkKind: LinkCreationKind) {
     </ContextMenuShortcut>
   </component>
   <component :is="menuSeparatorComponent" />
+  <component
+    :is="menuItemComponent"
+    v-if="isActionVisible('toggle-pin')"
+    @select="emitAction('toggle-pin')"
+  >
+    <PinOffIcon
+      v-if="allSelectedArePinned"
+      :size="16"
+    />
+    <PinIcon
+      v-else
+      :size="16"
+    />
+    <span>{{ allSelectedArePinned ? t('fileBrowser.actions.unpin') : t('fileBrowser.actions.pinToTop') }}</span>
+  </component>
   <component
     :is="menuItemComponent"
     v-if="isActionVisible('toggle-favorite')"

@@ -39,9 +39,9 @@ export const HISTORY_MAX_ITEMS = 100;
 export const FREQUENT_ITEMS_MAX = 100;
 const PATH_EXISTS_BATCH_SIZE = 4;
 
-type StoredPathItems = Pick<UserStats, 'favorites' | 'taggedItems' | 'history' | 'frequentItems'>;
+type StoredPathItems = Pick<UserStats, 'pins' | 'favorites' | 'taggedItems' | 'history' | 'frequentItems'>;
 
-function favoriteKey(path: string): string {
+function itemPathKey(path: string): string {
   return isWslPath(path) ? canonicalizePath(path) : normalizePathForComparison(path);
 }
 
@@ -60,29 +60,67 @@ export const useUserStatsStore = defineStore('userStats', () => {
   const userPathsStore = useUserPathsStore();
   const userStatsStorage = ref<LazyStore | null>(null);
   const userStats = ref<UserStats>(structuredClone(DEFAULT_USER_STATS));
-  let listeningForFavorites = false;
+  let listeningForSavedItems = false;
   let deferredMaintenancePromise: Promise<void> | null = null;
 
   const favorites = computed(() => userStats.value.favorites);
-  const favoritePathsByFolder = computed(() => {
+  const pins = computed(() => userStats.value.pins);
+  const favoritePathsByFolder = computed(() => indexByParent(favorites.value));
+  const pinPathsByFolder = computed(() => indexByParent(pins.value));
+
+  function indexByParent(items: { path: string }[]) {
     const index = new Map<string, Set<string>>();
 
-    for (const { path } of favorites.value) {
+    for (const { path } of items) {
       const parent = getParentPath(path);
       if (!parent) continue;
 
-      const key = favoriteKey(parent);
+      const key = itemPathKey(parent);
       const paths = index.get(key) ?? new Set<string>();
-      paths.add(favoriteKey(path));
+      paths.add(itemPathKey(path));
       index.set(key, paths);
     }
 
     return index;
-  });
+  }
 
-  function getFolderFavoriteMatcher(path: string) {
-    const paths = favoritePathsByFolder.value.get(favoriteKey(path));
-    return paths ? (entryPath: string) => paths.has(favoriteKey(entryPath)) : undefined;
+  function getFolderPinMatcher(path: string, includeFavorites: boolean) {
+    const parentKey = itemPathKey(path);
+    const pinned = pinPathsByFolder.value.get(parentKey);
+    const starred = includeFavorites ? favoritePathsByFolder.value.get(parentKey) : undefined;
+
+    if (!pinned && !starred) return undefined;
+
+    return (entryPath: string) => {
+      const key = itemPathKey(entryPath);
+      return pinned?.has(key) || starred?.has(key) || false;
+    };
+  }
+
+  function isPinned(path: string): boolean {
+    const parent = getParentPath(path);
+    return parent !== null && (pinPathsByFolder.value.get(itemPathKey(parent))?.has(itemPathKey(path)) ?? false);
+  }
+
+  async function togglePins(paths: string[]) {
+    const selected = new Map<string, string>();
+
+    for (const path of paths) {
+      if (getParentPath(path)) selected.set(itemPathKey(path), path);
+    }
+
+    if (!selected.size) return;
+
+    const missing = [...selected.values()].filter(path => !isPinned(path));
+
+    if (missing.length) {
+      userStats.value.pins.push(...missing.map(path => ({ path })));
+    }
+    else {
+      userStats.value.pins = pins.value.filter(item => !selected.has(itemPathKey(item.path)));
+    }
+
+    await saveStats({ pinsChanged: true });
   }
 
   const tags = computed(() => userStats.value.tags.map((tag) => {
@@ -135,8 +173,8 @@ export const useUserStatsStore = defineStore('userStats', () => {
     }
 
     for (const [key, value] of Object.entries(statsRecord)) {
-      if (key === 'favorites') {
-        userStats.value.favorites = Array.isArray(value)
+      if (key === 'favorites' || key === 'pins') {
+        userStats.value[key] = Array.isArray(value)
           ? value.filter(item => typeof item?.path === 'string' && item.path.length > 0)
           : [];
       }
@@ -205,12 +243,16 @@ export const useUserStatsStore = defineStore('userStats', () => {
     }
   }
 
-  async function saveStats({ favoritesChanged = false } = {}) {
+  async function saveStats({ favoritesChanged = false, pinsChanged = false } = {}) {
     try {
       enforceUserStatsListLimits();
 
       if (userStatsStorage.value) {
         // A preloaded picker can still have an older snapshot when it records history.
+        if (pinsChanged) {
+          await userStatsStorage.value.set('pins', userStats.value.pins);
+        }
+
         if (favoritesChanged) {
           await userStatsStorage.value.set('favorites', userStats.value.favorites);
         }
@@ -229,13 +271,13 @@ export const useUserStatsStore = defineStore('userStats', () => {
 
   function isFavorite(path: string): boolean {
     const parent = getParentPath(path);
-    const key = favoriteKey(path);
+    const key = itemPathKey(path);
 
     if (parent) {
-      return favoritePathsByFolder.value.get(favoriteKey(parent))?.has(key) ?? false;
+      return favoritePathsByFolder.value.get(itemPathKey(parent))?.has(key) ?? false;
     }
 
-    return favorites.value.some(item => favoriteKey(item.path) === key);
+    return favorites.value.some(item => itemPathKey(item.path) === key);
   }
 
   async function addToFavorites(path: string) {
@@ -251,8 +293,8 @@ export const useUserStatsStore = defineStore('userStats', () => {
   }
 
   async function removeFromFavorites(path: string) {
-    const key = favoriteKey(path);
-    const remaining = favorites.value.filter(item => favoriteKey(item.path) !== key);
+    const key = itemPathKey(path);
+    const remaining = favorites.value.filter(item => itemPathKey(item.path) !== key);
 
     if (remaining.length !== favorites.value.length) {
       userStats.value.favorites = remaining;
@@ -544,13 +586,16 @@ export const useUserStatsStore = defineStore('userStats', () => {
   }
 
   async function remapStoredPaths(resolvePath: (path: string) => string | null) {
-    const { favorites, taggedItems, history, frequentItems } = userStats.value;
-    const results = [favorites, taggedItems, history, frequentItems].map(
+    const { favorites, pins, taggedItems, history, frequentItems } = userStats.value;
+    const results = [favorites, pins, taggedItems, history, frequentItems].map(
       items => remapItemPaths(items, resolvePath),
     );
 
     if (results.includes(true)) {
-      await saveStats({ favoritesChanged: results[0] });
+      await saveStats({
+        favoritesChanged: results[0],
+        pinsChanged: results[1],
+      });
     }
   }
 
@@ -573,12 +618,12 @@ export const useUserStatsStore = defineStore('userStats', () => {
       return false;
     }
 
-    const remappedPaths = new Set([...remappedItems].map(item => normalizePathForComparison(item.path)));
+    const remappedPaths = new Set([...remappedItems].map(item => itemPathKey(item.path)));
 
     for (let itemIndex = items.length - 1; itemIndex >= 0; itemIndex--) {
       const item = items[itemIndex];
 
-      if (!remappedItems.has(item) && remappedPaths.has(normalizePathForComparison(item.path))) {
+      if (!remappedItems.has(item) && remappedPaths.has(itemPathKey(item.path))) {
         items.splice(itemIndex, 1);
       }
     }
@@ -586,19 +631,26 @@ export const useUserStatsStore = defineStore('userStats', () => {
     return true;
   }
 
-  function isPathAffectedByDeletion(path: string | null, deletedPaths: string[]): boolean {
-    if (path == null) return true;
-    return deletedPaths.some(deletedPath =>
-      path === deletedPath || path.startsWith(deletedPath + '/'),
-    );
+  function matchDeletedPaths(paths: string[]) {
+    const roots = new Set(paths.map(itemPathKey));
+
+    return (item: { path: string }) => {
+      let path: string | null = item.path;
+
+      while (path) {
+        if (roots.has(itemPathKey(path))) return true;
+        path = getParentPath(path);
+      }
+
+      return false;
+    };
   }
 
   function getItemsUnderPaths(paths: string[]): StoredPathItems {
-    function isAffected(item: { path: string }) {
-      return isPathAffectedByDeletion(item.path, paths);
-    }
+    const isAffected = matchDeletedPaths(paths);
 
     return {
+      pins: userStats.value.pins.filter(isAffected),
       favorites: userStats.value.favorites.filter(isAffected),
       taggedItems: userStats.value.taggedItems.filter(isAffected),
       history: userStats.value.history.filter(isAffected),
@@ -607,58 +659,59 @@ export const useUserStatsStore = defineStore('userStats', () => {
   }
 
   function restoreMissingItems<Item extends { path: string }>(currentItems: Item[], items: Item[]): Item[] {
-    const currentPaths = new Set(currentItems.map(item => item.path));
-    return [...currentItems, ...items.filter(item => !currentPaths.has(item.path))];
+    const currentPaths = new Set(currentItems.map(item => itemPathKey(item.path)));
+    return [...currentItems, ...items.filter(item => !currentPaths.has(itemPathKey(item.path)))];
   }
 
   async function restoreItems(items: StoredPathItems) {
     const stats = userStats.value;
     const previousCount = stats.favorites.length;
+    const previousPinCount = stats.pins.length;
+    stats.pins = restoreMissingItems(stats.pins, items.pins);
     stats.favorites = restoreMissingItems(stats.favorites, items.favorites);
     stats.taggedItems = restoreMissingItems(stats.taggedItems, items.taggedItems);
     stats.history = restoreMissingItems(stats.history, items.history);
     stats.frequentItems = restoreMissingItems(stats.frequentItems, items.frequentItems);
-    await saveStats({ favoritesChanged: stats.favorites.length !== previousCount });
+    await saveStats({
+      favoritesChanged: stats.favorites.length !== previousCount,
+      pinsChanged: stats.pins.length !== previousPinCount,
+    });
   }
 
   async function handlePathsDeleted(paths: string[]) {
-    const originalCounts = {
-      favorites: userStats.value.favorites.length,
-      taggedItems: userStats.value.taggedItems.length,
-      history: userStats.value.history.length,
-      frequentItems: userStats.value.frequentItems.length,
-    };
+    const isAffected = matchDeletedPaths(paths);
+    const stats = userStats.value;
 
-    userStats.value.favorites = userStats.value.favorites.filter(
-      item => !isPathAffectedByDeletion(item.path, paths),
-    );
+    function keep(item: { path: string }) {
+      return !isAffected(item);
+    }
 
-    userStats.value.taggedItems = userStats.value.taggedItems.filter(
-      item => !isPathAffectedByDeletion(item.path, paths),
-    );
+    const favorites = stats.favorites.filter(keep);
+    const pins = stats.pins.filter(keep);
+    const taggedItems = stats.taggedItems.filter(keep);
+    const history = stats.history.filter(keep);
+    const frequentItems = stats.frequentItems.filter(keep);
+    const favoritesChanged = favorites.length !== stats.favorites.length;
+    const pinsChanged = pins.length !== stats.pins.length;
 
-    userStats.value.history = userStats.value.history.filter(
-      item => !isPathAffectedByDeletion(item.path, paths),
-    );
-
-    userStats.value.frequentItems = userStats.value.frequentItems.filter(
-      item => !isPathAffectedByDeletion(item.path, paths),
-    );
-
-    const hasChanges
-      = userStats.value.favorites.length !== originalCounts.favorites
-        || userStats.value.taggedItems.length !== originalCounts.taggedItems
-        || userStats.value.history.length !== originalCounts.history
-        || userStats.value.frequentItems.length !== originalCounts.frequentItems;
-
-    if (hasChanges) {
-      await saveStats({ favoritesChanged: userStats.value.favorites.length !== originalCounts.favorites });
+    if (favoritesChanged || pinsChanged || taggedItems.length !== stats.taggedItems.length
+      || history.length !== stats.history.length || frequentItems.length !== stats.frequentItems.length) {
+      if (favoritesChanged) stats.favorites = favorites;
+      if (pinsChanged) stats.pins = pins;
+      stats.taggedItems = taggedItems;
+      stats.history = history;
+      stats.frequentItems = frequentItems;
+      await saveStats({
+        favoritesChanged,
+        pinsChanged,
+      });
     }
   }
 
   async function removeNonExistentPaths() {
     const allPaths = new Set<string>();
 
+    for (const item of userStats.value.pins) allPaths.add(item.path);
     for (const item of userStats.value.favorites) allPaths.add(item.path);
     for (const item of userStats.value.taggedItems) allPaths.add(item.path);
     for (const item of userStats.value.history) allPaths.add(item.path);
@@ -710,6 +763,8 @@ export const useUserStatsStore = defineStore('userStats', () => {
     }
 
     const previousCount = favorites.value.length;
+    const previousPinCount = pins.value.length;
+    userStats.value.pins = pins.value.filter(item => !nonExistentPaths.has(item.path));
     userStats.value.favorites = userStats.value.favorites.filter(
       item => !nonExistentPaths.has(item.path),
     );
@@ -726,7 +781,10 @@ export const useUserStatsStore = defineStore('userStats', () => {
       item => !nonExistentPaths.has(item.path),
     );
 
-    await saveStats({ favoritesChanged: favorites.value.length !== previousCount });
+    await saveStats({
+      favoritesChanged: favorites.value.length !== previousCount,
+      pinsChanged: pins.value.length !== previousPinCount,
+    });
   }
 
   async function init(bootstrapFile?: StartupStorageFileBootstrap) {
@@ -740,11 +798,14 @@ export const useUserStatsStore = defineStore('userStats', () => {
 
     await reconcileMissingTagDefinitions();
 
-    if (userStatsStorage.value && !listeningForFavorites) {
-      await userStatsStorage.value.onKeyChange('favorites', (value) => {
-        applyStatsRecord({ favorites: value });
-      });
-      listeningForFavorites = true;
+    if (userStatsStorage.value && !listeningForSavedItems) {
+      for (const key of ['favorites', 'pins']) {
+        await userStatsStorage.value.onKeyChange(key, (value) => {
+          applyStatsRecord({ [key]: value });
+        });
+      }
+
+      listeningForSavedItems = true;
     }
   }
 
@@ -770,7 +831,9 @@ export const useUserStatsStore = defineStore('userStats', () => {
     init,
     runDeferredMaintenance,
     isFavorite,
-    getFolderFavoriteMatcher,
+    getFolderPinMatcher,
+    isPinned,
+    togglePins,
     addToFavorites,
     removeFromFavorites,
     toggleFavorite,

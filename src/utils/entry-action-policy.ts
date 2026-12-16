@@ -11,6 +11,7 @@ import { getUncServerName, isVirtualDirectoryPath } from '@/utils/virtual-path-c
 export type EntryActionPolicy = 'virtual-location' | 'system-mount-root' | 'normal';
 
 const VIRTUAL_LOCATION_BLOCKED_ACTIONS = new Set<ContextMenuAction>([
+  'toggle-pin',
   'rename',
   'copy',
   'cut',
@@ -27,6 +28,7 @@ const VIRTUAL_LOCATION_BLOCKED_ACTIONS = new Set<ContextMenuAction>([
 ]);
 
 const SYSTEM_MOUNT_ROOT_BLOCKED_ACTIONS = new Set<ContextMenuAction>([
+  'toggle-pin',
   'rename',
   'cut',
   'link',

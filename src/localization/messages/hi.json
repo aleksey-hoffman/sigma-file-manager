@@ -335,6 +335,8 @@
       "print": "प्रिंट",
       "share": "LAN पर साझा करें",
       "openInNewTab": "नए टैब में खोलें",
+      "pinToTop": "सबसे ऊपर पिन करें",
+      "unpin": "पिन हटाएँ",
       "addToFavorites": "पसंदीदा में जोड़ें",
       "removeFromFavorites": "पसंदीदा से हटाएँ"
     },
