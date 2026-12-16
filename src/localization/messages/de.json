@@ -335,6 +335,8 @@
       "print": "Drucken",
       "share": "Im Netzwerk teilen",
       "openInNewTab": "In neuem Tab öffnen",
+      "pinToTop": "Oben anheften",
+      "unpin": "Loslösen",
       "addToFavorites": "Zu Favoriten hinzufügen",
       "removeFromFavorites": "Aus Favoriten entfernen"
     },

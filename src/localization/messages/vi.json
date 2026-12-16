@@ -335,6 +335,8 @@
       "print": "In",
       "share": "Chia sẻ qua mạng LAN",
       "openInNewTab": "Mở trong thẻ mới",
+      "pinToTop": "Ghim lên đầu",
+      "unpin": "Bỏ ghim",
       "addToFavorites": "Thêm vào yêu thích",
       "removeFromFavorites": "Bỏ khỏi yêu thích"
     },

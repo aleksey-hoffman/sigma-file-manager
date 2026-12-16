@@ -334,6 +334,8 @@
       "print": "Print",
       "share": "Share over LAN",
       "openInNewTab": "Open in new tab",
+      "pinToTop": "Pin to top",
+      "unpin": "Unpin",
       "addToFavorites": "Add to favorites",
       "removeFromFavorites": "Remove from favorites",
       "unlock": "Unlock"

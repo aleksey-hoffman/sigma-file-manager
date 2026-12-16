@@ -335,6 +335,8 @@
       "print": "打印",
       "share": "局域网共享",
       "openInNewTab": "在新标签页中打开",
+      "pinToTop": "置顶",
+      "unpin": "取消置顶",
       "addToFavorites": "添加到收藏",
       "removeFromFavorites": "从收藏中移除"
     },

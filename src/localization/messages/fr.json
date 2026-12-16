@@ -335,6 +335,8 @@
       "print": "Imprimer",
       "share": "Partager en réseau local",
       "openInNewTab": "Ouvrir dans un nouvel onglet",
+      "pinToTop": "Épingler en haut",
+      "unpin": "Désépingler",
       "addToFavorites": "Ajouter aux favoris",
       "removeFromFavorites": "Retirer des favoris"
     },

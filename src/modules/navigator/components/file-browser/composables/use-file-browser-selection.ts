@@ -1005,6 +1005,9 @@ export function useFileBrowserSelection(
         }
 
         break;
+      case 'toggle-pin':
+        void userStatsStore.togglePins(entries.map(entry => entry.path));
+        break;
       case 'toggle-favorite':
         if (entries.length > 0) {
           toggleFavorites(entries);

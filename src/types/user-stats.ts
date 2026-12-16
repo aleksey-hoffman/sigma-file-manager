@@ -15,6 +15,10 @@ export interface TaggedItem {
   isFile: boolean;
 }
 
+export interface PinnedItem {
+  path: string;
+}
+
 export interface FavoriteItem {
   path: string;
   addedAt: number;
@@ -34,6 +38,7 @@ export interface FrequentItem {
 }
 
 export interface UserStats {
+  pins: PinnedItem[];
   favorites: FavoriteItem[];
   tags: ItemTag[];
   taggedItems: TaggedItem[];
@@ -49,6 +54,7 @@ export const DEFAULT_TAG_NAME_KEYS: Record<string, string> = {
 };
 
 export const DEFAULT_USER_STATS: UserStats = {
+  pins: [],
   favorites: [],
   tags: [
     {

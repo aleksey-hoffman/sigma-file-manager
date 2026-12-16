@@ -69,6 +69,11 @@ const CONTEXT_MENU_ITEMS: ContextMenuItemConfig[] = [
     entryTypes: ['directory'],
   },
   {
+    action: 'toggle-pin',
+    selectionTypes: ['single', 'multiple'],
+    entryTypes: ['file', 'directory'],
+  },
+  {
     action: 'toggle-favorite',
     selectionTypes: ['single', 'multiple'],
     entryTypes: ['file', 'directory'],

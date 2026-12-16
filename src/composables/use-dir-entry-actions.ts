@@ -533,6 +533,9 @@ export function useDirEntryActions() {
       case 'open-in-new-tab':
         openEntriesInNewTabs(entries);
         break;
+      case 'toggle-pin':
+        void userStatsStore.togglePins(entries.map(entry => entry.path));
+        break;
       case 'toggle-favorite':
         toggleFavorites(entries);
         break;
