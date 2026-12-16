@@ -219,6 +219,8 @@
       "yesterday": "کل",
       "thisWeek": "اس ہفتے",
       "thisMonth": "اس مہینے",
+      "pinned": "پن کیے گئے",
+      "otherItems": "دیگر آئٹمز",
       "older": "پرانا"
     }
   },
@@ -912,6 +914,8 @@
       },
       "fileView": {
         "title": "فائل منظر",
+        "pinFavorites": "پسندیدہ آئٹمز اوپر پن کریں",
+        "pinFavoritesDescription": "پسندیدہ فائلیں اور فولڈرز ان کے اصل فولڈر میں سب سے اوپر ایک الگ حصے میں دکھائیں۔",
         "enableBoxSelection": "باکس انتخاب فعال کریں",
         "enableBoxSelectionDescription": "خالی جگہ پر گھسیٹ کر انتخاب باکس سے متعدد آئٹمز منتخب کریں۔ انتخاب میں شامل کرنے کے لیے Ctrl یا Shift دبائے رکھیں؛ الٹنے کے لیے Alt۔",
         "increaseFileViewGaps": "فائل منظر کے فاصلے بڑھائیں",

@@ -186,6 +186,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       gridSortColumn: 'name',
       gridSortDirection: 'asc',
       enableBoxSelection: false,
+      pinFavorites: false,
       increaseFileViewGaps: false,
       grouping: 'kind',
     },
@@ -778,6 +779,8 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     return true;
   }
 
+  let listeningForPinFavorites = false;
+
   async function init(bootstrapFile?: StartupStorageFileBootstrap) {
     const resolvedBootstrapFile = bootstrapFile ?? await getStartupStorageFile('userSettings');
     await initUserSettings();
@@ -800,6 +803,14 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     themeTransitionsEnabled.value = !usePlatformStore().webviewCompositingDisabled;
     await ensureThemeChangeListener();
     await ensureInfoPanelShowChangeListener();
+
+    if (userSettingsStorage.value && !listeningForPinFavorites) {
+      await userSettingsStorage.value.onKeyChange('navigator.pinFavorites', (value) => {
+        userSettings.value.navigator.pinFavorites = value === true;
+      });
+      listeningForPinFavorites = true;
+    }
+
     saveDelayedChangesOnBlur();
     await initLanguage();
     await initZoom();

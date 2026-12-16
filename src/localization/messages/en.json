@@ -219,6 +219,8 @@
       "yesterday": "Yesterday",
       "thisWeek": "This week",
       "thisMonth": "This month",
+      "pinned": "Pinned",
+      "otherItems": "Other items",
       "older": "Older"
     }
   },
@@ -912,6 +914,8 @@
       },
       "fileView": {
         "title": "File view",
+        "pinFavorites": "Pin favorites to the top",
+        "pinFavoritesDescription": "Show favorite files and folders in a separate section at the top of their parent folder.",
         "enableBoxSelection": "Enable box selection",
         "enableBoxSelectionDescription": "Drag on empty space to select multiple items with a selection box. Hold Ctrl or Shift to add to the selection; hold Alt to invert.",
         "increaseFileViewGaps": "Increase file view gaps",

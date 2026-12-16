@@ -50,6 +50,10 @@ vi.mock('@tauri-apps/plugin-store', () => ({
       lazyStoreConstructorMock(path, options);
     }
 
+    async onKeyChange() {
+      return vi.fn();
+    }
+
     async save(): Promise<void> {
       await lazyStoreSaveMock();
     }

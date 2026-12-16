@@ -12,7 +12,7 @@ export type { NavigatorGrouping };
 export const FILE_BROWSER_SECTION_HEADER_PADDING_TOP = 8;
 export const FILE_BROWSER_UNGROUPED_GRID_PADDING_TOP = 16;
 
-export type FileBrowserSectionIcon = 'folder' | 'image' | 'video' | 'file' | 'none';
+export type FileBrowserSectionIcon = 'pin' | 'folder' | 'image' | 'video' | 'file' | 'none';
 
 export type FileBrowserSectionCardHeight = 'dir' | 'file' | 'split';
 
@@ -20,13 +20,14 @@ export type FileBrowserKindSectionId = 'dirs' | 'images' | 'videos' | 'others';
 
 export type FileBrowserModifiedSectionId = 'today' | 'yesterday' | 'thisWeek' | 'thisMonth' | 'older';
 
-export type FileBrowserSectionId = 'all' | FileBrowserKindSectionId | FileBrowserModifiedSectionId;
+export type FileBrowserSectionId = 'pinned' | 'all' | FileBrowserKindSectionId | FileBrowserModifiedSectionId;
 
 export type FileBrowserEntryRank = (entry: DirEntry) => number;
 
 export interface FileBrowserEntrySectionOptions {
   now?: number;
   getEntryRank?: FileBrowserEntryRank;
+  isPinned?: (path: string) => boolean;
 }
 
 export interface FileBrowserEntrySection {
@@ -187,7 +188,7 @@ function putDirectoriesFirst(entries: readonly DirEntry[]): DirEntry[] {
 }
 
 function createGroupedSection(
-  id: FileBrowserKindSectionId | FileBrowserModifiedSectionId,
+  id: FileBrowserSectionId,
   labelKey: string,
   icon: FileBrowserSectionIcon,
   entries: DirEntry[],
@@ -317,8 +318,31 @@ export function getFileBrowserEntrySections(
   grouping: NavigatorGrouping,
   options: FileBrowserEntrySectionOptions = {},
 ): FileBrowserEntrySection[] {
-  const sections = createSections(entries, grouping, options.now ?? Date.now());
-  return options.getEntryRank ? orderSectionsByEntryRank(sections, options.getEntryRank) : sections;
+  const pinned: DirEntry[] = [];
+  let remaining = entries;
+
+  if (options.isPinned) {
+    const { isPinned } = options;
+    remaining = entries.filter((entry) => {
+      if (!isPinned(entry.path)) return true;
+
+      pinned.push(entry);
+      return false;
+    });
+  }
+
+  const sections = createSections(remaining, grouping, options.now ?? Date.now());
+  const ordered = options.getEntryRank ? orderSectionsByEntryRank(sections, options.getEntryRank) : sections;
+
+  if (pinned.length === 0) return ordered;
+
+  // Mixed cards use a uniform height so their sort order survives grid layout.
+  if (grouping === 'none' && ordered.length > 0) {
+    ordered[0] = createGroupedSection('all', 'navigator.grouping.otherItems', 'none', ordered[0].entries, 'file');
+  }
+
+  ordered.unshift(createGroupedSection('pinned', 'navigator.grouping.pinned', 'pin', pinned, 'file'));
+  return ordered;
 }
 
 export function getFileBrowserEntryOrder(

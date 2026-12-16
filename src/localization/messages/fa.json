@@ -219,6 +219,8 @@
       "yesterday": "دیروز",
       "thisWeek": "این هفته",
       "thisMonth": "این ماه",
+      "pinned": "سنجاق‌شده‌ها",
+      "otherItems": "سایر موارد",
       "older": "قدیمی‌تر"
     }
   },
@@ -912,6 +914,8 @@
       },
       "fileView": {
         "title": "نمای فایل",
+        "pinFavorites": "سنجاق کردن موارد دلخواه در بالا",
+        "pinFavoritesDescription": "فایل‌ها و پوشه‌های دلخواه را در بخشی جداگانه در بالای پوشهٔ والد نشان می‌دهد.",
         "enableBoxSelection": "فعال‌سازی انتخاب با کادر",
         "enableBoxSelectionDescription": "روی فضای خالی بکشید تا چند مورد را با کادر انتخاب کنید. Ctrl یا Shift را نگه دارید تا به انتخاب اضافه شود؛ Alt برای معکوس کردن.",
         "increaseFileViewGaps": "افزایش فاصله‌ها در نمای فایل",

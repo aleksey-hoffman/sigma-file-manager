@@ -13,6 +13,8 @@ import type { FavoriteItem, ItemTag, TaggedItem } from '@/types/user-stats';
 import { reorderMatchingItems } from '@/utils/reorder-matching-items';
 import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
 
+let favoritesListener: (value: unknown) => void;
+
 const {
   lazyStoreSaveMock,
   lazyStoreSetMock,
@@ -25,6 +27,11 @@ const {
 
 vi.mock('@tauri-apps/plugin-store', () => ({
   LazyStore: class {
+    async onKeyChange(key: string, callback: (value: unknown) => void) {
+      if (key === 'favorites') favoritesListener = callback;
+      return vi.fn();
+    }
+
     async save(): Promise<void> {
       await lazyStoreSaveMock();
     }
@@ -101,6 +108,50 @@ describe('user stats reorder setters', () => {
     storedValues.clear();
     lazyStoreSaveMock.mockReset();
     lazyStoreSetMock.mockReset();
+  });
+
+  it('keeps folder pins and favorite actions in sync after a case change or removal', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      favorites: [null, {}, createFavorite('C:/Items/File.txt')],
+    }));
+
+    expect(store.getFolderFavoriteMatcher('C:/Other')).toBeUndefined();
+    expect(store.getFolderFavoriteMatcher('C:/items/')?.('C:/items/file.txt')).toBe(true);
+    await store.addToFavorites('C:/items/file.txt');
+    expect(store.favorites).toHaveLength(1);
+    await store.removeFromFavorites('C:/items/file.txt');
+    expect(store.getFolderFavoriteMatcher('C:/Items')).toBeUndefined();
+    expect(store.favorites).toEqual([]);
+  });
+
+  it('does not pin a different WSL file that varies only in case', async () => {
+    vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(true);
+    const store = useUserStatsStore();
+    const parent = '//wsl.localhost/Ubuntu/home';
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      favorites: [createFavorite(parent + '/Readme')],
+    }));
+
+    const matches = store.getFolderFavoriteMatcher(parent);
+    expect(matches?.(parent + '/Readme')).toBe(true);
+    expect(matches?.(parent + '/README')).toBe(false);
+  });
+
+  it('does not overwrite a newer favorite when another window records history before the change event', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({ ...DEFAULT_USER_STATS }));
+    const saved = [createFavorite('/items/photo.jpg')];
+    storedValues.set('favorites', saved);
+
+    await store.recordItemOpen('/items', false);
+    expect(storedValues.get('favorites')).toEqual(saved);
+    favoritesListener(saved);
+    expect(store.getFolderFavoriteMatcher('/items')?.('/items/photo.jpg')).toBe(true);
+    await store.removeFromFavorites('/items/photo.jpg');
+    expect(storedValues.get('favorites')).toEqual([]);
   });
 
   it('saves favorites in the UI order', async () => {

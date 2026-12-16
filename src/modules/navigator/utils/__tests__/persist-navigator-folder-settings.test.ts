@@ -101,6 +101,7 @@ function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSe
     gridSortColumn: 'name',
     gridSortDirection: 'asc',
     enableBoxSelection: false,
+    pinFavorites: false,
     increaseFileViewGaps: false,
     grouping: 'kind',
     ...overrides,

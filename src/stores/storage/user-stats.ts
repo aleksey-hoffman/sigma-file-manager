@@ -32,6 +32,7 @@ import {
 import { getTagsByIdsInListOrder } from '@/utils/item-tag-order';
 import { reconcileMissingTagDefinitions as mergeTagDefinitionsFromTaggedItems } from '@/utils/reconcile-user-stats-tags';
 import { haveSameKeyOrder, haveSameKeys } from '@/utils/reorder-matching-items';
+import { canonicalizePath, getParentPath, isWslPath } from '@/utils/normalize-path';
 import { isVirtualLocationPath } from '@/utils/virtual-path-constants';
 
 export const HISTORY_MAX_ITEMS = 100;
@@ -39,6 +40,10 @@ export const FREQUENT_ITEMS_MAX = 100;
 const PATH_EXISTS_BATCH_SIZE = 4;
 
 type StoredPathItems = Pick<UserStats, 'favorites' | 'taggedItems' | 'history' | 'frequentItems'>;
+
+function favoriteKey(path: string): string {
+  return isWslPath(path) ? canonicalizePath(path) : normalizePathForComparison(path);
+}
 
 function getTagDisplayName(tag: ItemTag): string {
   const nameKey = DEFAULT_TAG_NAME_KEYS[tag.id];
@@ -55,9 +60,31 @@ export const useUserStatsStore = defineStore('userStats', () => {
   const userPathsStore = useUserPathsStore();
   const userStatsStorage = ref<LazyStore | null>(null);
   const userStats = ref<UserStats>(structuredClone(DEFAULT_USER_STATS));
+  let listeningForFavorites = false;
   let deferredMaintenancePromise: Promise<void> | null = null;
 
   const favorites = computed(() => userStats.value.favorites);
+  const favoritePathsByFolder = computed(() => {
+    const index = new Map<string, Set<string>>();
+
+    for (const { path } of favorites.value) {
+      const parent = getParentPath(path);
+      if (!parent) continue;
+
+      const key = favoriteKey(parent);
+      const paths = index.get(key) ?? new Set<string>();
+      paths.add(favoriteKey(path));
+      index.set(key, paths);
+    }
+
+    return index;
+  });
+
+  function getFolderFavoriteMatcher(path: string) {
+    const paths = favoritePathsByFolder.value.get(favoriteKey(path));
+    return paths ? (entryPath: string) => paths.has(favoriteKey(entryPath)) : undefined;
+  }
+
   const tags = computed(() => userStats.value.tags.map((tag) => {
     const displayName = getTagDisplayName(tag);
     return displayName === tag.name
@@ -108,7 +135,12 @@ export const useUserStatsStore = defineStore('userStats', () => {
     }
 
     for (const [key, value] of Object.entries(statsRecord)) {
-      if (key in userStats.value) {
+      if (key === 'favorites') {
+        userStats.value.favorites = Array.isArray(value)
+          ? value.filter(item => typeof item?.path === 'string' && item.path.length > 0)
+          : [];
+      }
+      else if (key in userStats.value) {
         (userStats.value as Record<string, unknown>)[key] = value;
       }
     }
@@ -173,12 +205,16 @@ export const useUserStatsStore = defineStore('userStats', () => {
     }
   }
 
-  async function saveStats() {
+  async function saveStats({ favoritesChanged = false } = {}) {
     try {
       enforceUserStatsListLimits();
 
       if (userStatsStorage.value) {
-        await userStatsStorage.value.set('favorites', userStats.value.favorites);
+        // A preloaded picker can still have an older snapshot when it records history.
+        if (favoritesChanged) {
+          await userStatsStorage.value.set('favorites', userStats.value.favorites);
+        }
+
         await userStatsStorage.value.set('tags', userStats.value.tags);
         await userStatsStorage.value.set('taggedItems', userStats.value.taggedItems);
         await userStatsStorage.value.set('history', userStats.value.history);
@@ -192,7 +228,14 @@ export const useUserStatsStore = defineStore('userStats', () => {
   }
 
   function isFavorite(path: string): boolean {
-    return userStats.value.favorites.some(item => item.path === path);
+    const parent = getParentPath(path);
+    const key = favoriteKey(path);
+
+    if (parent) {
+      return favoritePathsByFolder.value.get(favoriteKey(parent))?.has(key) ?? false;
+    }
+
+    return favorites.value.some(item => favoriteKey(item.path) === key);
   }
 
   async function addToFavorites(path: string) {
@@ -204,15 +247,16 @@ export const useUserStatsStore = defineStore('userStats', () => {
     };
 
     userStats.value.favorites.push(newFavorite);
-    await saveStats();
+    await saveStats({ favoritesChanged: true });
   }
 
   async function removeFromFavorites(path: string) {
-    const favoriteIndex = userStats.value.favorites.findIndex(item => item.path === path);
+    const key = favoriteKey(path);
+    const remaining = favorites.value.filter(item => favoriteKey(item.path) !== key);
 
-    if (favoriteIndex !== -1) {
-      userStats.value.favorites.splice(favoriteIndex, 1);
-      await saveStats();
+    if (remaining.length !== favorites.value.length) {
+      userStats.value.favorites = remaining;
+      await saveStats({ favoritesChanged: true });
     }
   }
 
@@ -365,6 +409,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
     nextItems: T[],
     getKey: (item: T) => string,
     assign: (items: T[]) => void,
+    favoritesChanged = false,
   ) {
     if (!haveSameKeys(currentItems, nextItems, getKey)) {
       return;
@@ -375,7 +420,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
     }
 
     assign(nextItems);
-    await saveStats();
+    await saveStats({ favoritesChanged });
   }
 
   async function setFavorites(nextFavorites: FavoriteItem[]) {
@@ -386,6 +431,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
       (items) => {
         userStats.value.favorites = items;
       },
+      true,
     );
   }
 
@@ -476,7 +522,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
 
   async function clearAllFavorites() {
     userStats.value.favorites = [];
-    await saveStats();
+    await saveStats({ favoritesChanged: true });
   }
 
   async function clearAllTagged() {
@@ -504,7 +550,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
     );
 
     if (results.includes(true)) {
-      await saveStats();
+      await saveStats({ favoritesChanged: results[0] });
     }
   }
 
@@ -567,11 +613,12 @@ export const useUserStatsStore = defineStore('userStats', () => {
 
   async function restoreItems(items: StoredPathItems) {
     const stats = userStats.value;
+    const previousCount = stats.favorites.length;
     stats.favorites = restoreMissingItems(stats.favorites, items.favorites);
     stats.taggedItems = restoreMissingItems(stats.taggedItems, items.taggedItems);
     stats.history = restoreMissingItems(stats.history, items.history);
     stats.frequentItems = restoreMissingItems(stats.frequentItems, items.frequentItems);
-    await saveStats();
+    await saveStats({ favoritesChanged: stats.favorites.length !== previousCount });
   }
 
   async function handlePathsDeleted(paths: string[]) {
@@ -605,7 +652,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
         || userStats.value.frequentItems.length !== originalCounts.frequentItems;
 
     if (hasChanges) {
-      await saveStats();
+      await saveStats({ favoritesChanged: userStats.value.favorites.length !== originalCounts.favorites });
     }
   }
 
@@ -662,6 +709,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
       return;
     }
 
+    const previousCount = favorites.value.length;
     userStats.value.favorites = userStats.value.favorites.filter(
       item => !nonExistentPaths.has(item.path),
     );
@@ -678,7 +726,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
       item => !nonExistentPaths.has(item.path),
     );
 
-    await saveStats();
+    await saveStats({ favoritesChanged: favorites.value.length !== previousCount });
   }
 
   async function init(bootstrapFile?: StartupStorageFileBootstrap) {
@@ -691,6 +739,13 @@ export const useUserStatsStore = defineStore('userStats', () => {
     }
 
     await reconcileMissingTagDefinitions();
+
+    if (userStatsStorage.value && !listeningForFavorites) {
+      await userStatsStorage.value.onKeyChange('favorites', (value) => {
+        applyStatsRecord({ favorites: value });
+      });
+      listeningForFavorites = true;
+    }
   }
 
   async function runDeferredMaintenance() {
@@ -715,6 +770,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
     init,
     runDeferredMaintenance,
     isFavorite,
+    getFolderFavoriteMatcher,
     addToFavorites,
     removeFromFavorites,
     toggleFavorite,

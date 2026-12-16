@@ -219,6 +219,8 @@
       "yesterday": "कल",
       "thisWeek": "इस सप्ताह",
       "thisMonth": "इस महीने",
+      "pinned": "पिन किए गए",
+      "otherItems": "अन्य आइटम",
       "older": "पुराना"
     }
   },
@@ -912,6 +914,8 @@
       },
       "fileView": {
         "title": "फ़ाइल दृश्य",
+        "pinFavorites": "पसंदीदा आइटम ऊपर पिन करें",
+        "pinFavoritesDescription": "पसंदीदा फ़ाइलें और फ़ोल्डर उनके मूल फ़ोल्डर में सबसे ऊपर एक अलग खंड में दिखाएँ।",
         "enableBoxSelection": "बॉक्स चयन सक्षम करें",
         "enableBoxSelectionDescription": "खाली जगह पर खींचकर चयन बॉक्स से कई आइटम चुनें। चयन में जोड़ने के लिए Ctrl या Shift दबाए रखें; उलटने के लिए Alt।",
         "increaseFileViewGaps": "फ़ाइल दृश्य में अंतर बढ़ाएँ",

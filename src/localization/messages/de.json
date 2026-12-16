@@ -219,6 +219,8 @@
       "yesterday": "Gestern",
       "thisWeek": "Diese Woche",
       "thisMonth": "Dieser Monat",
+      "pinned": "Angeheftet",
+      "otherItems": "Weitere Elemente",
       "older": "Älter"
     }
   },
@@ -912,6 +914,8 @@
       },
       "fileView": {
         "title": "Dateiansicht",
+        "pinFavorites": "Favoriten oben anheften",
+        "pinFavoritesDescription": "Zeigt favorisierte Dateien und Ordner oben in ihrem jeweiligen Ordner in einem eigenen Abschnitt an.",
         "enableBoxSelection": "Auswahlrahmen aktivieren",
         "enableBoxSelectionDescription": "Ziehen Sie auf leerem Bereich, um mehrere Elemente mit einem Auswahlrahmen auszuwählen. Halten Sie Strg oder Umschalttaste gedrückt, um zur Auswahl hinzuzufügen; Alt zum Invertieren.",
         "increaseFileViewGaps": "Abstände in der Dateiansicht vergrößern",
