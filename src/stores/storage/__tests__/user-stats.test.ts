@@ -13,6 +13,8 @@ import type { FavoriteItem, ItemTag, TaggedItem } from '@/types/user-stats';
 import { reorderMatchingItems } from '@/utils/reorder-matching-items';
 import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
 
+let favoritesListener: (value: unknown) => void;
+
 const {
   lazyStoreSaveMock,
   lazyStoreSetMock,
@@ -25,6 +27,11 @@ const {
 
 vi.mock('@tauri-apps/plugin-store', () => ({
   LazyStore: class {
+    async onKeyChange(key: string, callback: (value: unknown) => void) {
+      if (key === 'favorites') favoritesListener = callback;
+      return vi.fn();
+    }
+
     async save(): Promise<void> {
       await lazyStoreSaveMock();
     }
@@ -131,6 +138,20 @@ describe('user stats reorder setters', () => {
     const matches = store.getFolderFavoriteMatcher(parent);
     expect(matches?.(parent + '/Readme')).toBe(true);
     expect(matches?.(parent + '/README')).toBe(false);
+  });
+
+  it('does not overwrite a newer favorite when another window records history before the change event', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({ ...DEFAULT_USER_STATS }));
+    const saved = [createFavorite('/items/photo.jpg')];
+    storedValues.set('favorites', saved);
+
+    await store.recordItemOpen('/items', false);
+    expect(storedValues.get('favorites')).toEqual(saved);
+    favoritesListener(saved);
+    expect(store.getFolderFavoriteMatcher('/items')?.('/items/photo.jpg')).toBe(true);
+    await store.removeFromFavorites('/items/photo.jpg');
+    expect(storedValues.get('favorites')).toEqual([]);
   });
 
   it('saves favorites in the UI order', async () => {
