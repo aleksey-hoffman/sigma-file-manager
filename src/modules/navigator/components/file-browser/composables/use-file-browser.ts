@@ -723,7 +723,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     handleTopLevelNameConflictRename: selection.handleTopLevelNameConflictRename,
     handleTopLevelNameConflictMerge: selection.handleTopLevelNameConflictMerge,
     handleTopLevelNameConflictCancel: selection.handleTopLevelNameConflictCancel,
-    permanentDeleteConfirm: selection.permanentDeleteConfirm,
+    deleteConfirm: selection.deleteConfirm,
 
     getImageThumbnail: imageThumbnails.getImageThumbnail,
     getImageThumbnailPlaceholder: imageThumbnails.getImageThumbnailPlaceholder,

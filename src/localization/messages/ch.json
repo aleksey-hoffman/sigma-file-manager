@@ -282,6 +282,8 @@
     },
     "deleteDialog": {
       "title": "永久删除",
+      "protectedTitle": "删除置顶项或收藏项？",
+      "protectedDescription": "所选内容包括以下置顶项或收藏项。要删除所有选中的项目吗？",
       "descriptionSingle": "{path} 将被永久删除。",
       "description": "此操作将从您的计算机中永久删除 0 项。 | 此操作将从您的计算机中永久删除 1 项。 | 此操作将从您的计算机中永久删除 {count} 项。 | 此操作将从您的计算机中永久删除 {count} 项。",
       "confirm": "如果您了解此操作无法撤消，请确认。"

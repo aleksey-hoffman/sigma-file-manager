@@ -282,6 +282,8 @@
     },
     "deleteDialog": {
       "title": "Excluir permanentemente",
+      "protectedTitle": "Excluir itens fixados ou favoritos?",
+      "protectedDescription": "A seleção inclui os itens fixados ou favoritos abaixo. Excluir todos os itens selecionados?",
       "descriptionSingle": "{path} será excluído permanentemente.",
       "description": "Esta operação excluirá permanentemente 0 itens do seu computador. | Esta operação excluirá permanentemente 1 item do seu computador. | Esta operação excluirá permanentemente {count} itens do seu computador. | Esta operação excluirá permanentemente {count} itens do seu computador.",
       "confirm": "Confirme apenas se entender que isso não pode ser desfeito."

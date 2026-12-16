@@ -282,6 +282,8 @@
     },
     "deleteDialog": {
       "title": "Suppression définitive",
+      "protectedTitle": "Supprimer des éléments épinglés ou favoris ?",
+      "protectedDescription": "La sélection comprend les éléments épinglés ou favoris ci-dessous. Supprimer toute la sélection ?",
       "descriptionSingle": "{path} sera définitivement supprimé.",
       "description": "Cette opération supprimera définitivement 0 élément de votre ordinateur. | Cette opération supprimera définitivement 1 élément de votre ordinateur. | Cette opération supprimera définitivement {count} éléments de votre ordinateur. | Cette opération supprimera définitivement {count} éléments de votre ordinateur.",
       "confirm": "Confirmez uniquement si vous comprenez que cette action est irréversible."

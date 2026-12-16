@@ -282,6 +282,8 @@
     },
     "deleteDialog": {
       "title": "Elimina definitivamente",
+      "protectedTitle": "Eliminare elementi fissati o preferiti?",
+      "protectedDescription": "La selezione include gli elementi fissati o preferiti elencati qui sotto. Eliminare tutta la selezione?",
       "descriptionSingle": "{path} verrà eliminato definitivamente.",
       "description": "Questa operazione eliminerà definitivamente 0 elementi dal tuo computer. | Questa operazione eliminerà definitivamente 1 elemento dal tuo computer. | Questa operazione eliminerà definitivamente {count} elementi dal tuo computer. | Questa operazione eliminerà definitivamente {count} elementi dal tuo computer.",
       "confirm": "Conferma, se capisci che questa operazione non può essere annullata."

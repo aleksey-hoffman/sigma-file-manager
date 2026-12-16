@@ -21,7 +21,7 @@ import FileBrowserOpenWithDialog from './file-browser-open-with-dialog.vue';
 import FileBrowserInboundDragOverlay from './file-browser-inbound-drag-overlay.vue';
 import FileBrowserConflictDialog from './file-browser-conflict-dialog.vue';
 import FileBrowserTopLevelConflictDialog from './file-browser-top-level-conflict-dialog.vue';
-import PermanentDeleteConfirmDialog from './permanent-delete-confirm-dialog.vue';
+import DeleteConfirmDialog from './delete-confirm-dialog.vue';
 import AddressBarEditorDialog from './address-bar-editor-dialog.vue';
 import type { AddressBarEditorMode } from './address-bar-editor-utils';
 import type { FileBrowserEntryRank } from './file-browser-entry-groups';
@@ -112,8 +112,8 @@ const footerStyle = computed(() => {
     : undefined;
 });
 
-const permanentDeleteIsOpen = fb.permanentDeleteConfirm.isOpen;
-const permanentDeletePendingEntries = fb.permanentDeleteConfirm.pendingEntries;
+const deleteIsOpen = fb.deleteConfirm.isOpen;
+const deletePendingPaths = fb.deleteConfirm.pendingPaths;
 
 const showArchiveOptions = ref(false);
 const archiveNeedsPassword = ref(false);
@@ -373,11 +373,12 @@ defineExpose({
       @cancel="fb.handleTopLevelNameConflictCancel"
     />
 
-    <PermanentDeleteConfirmDialog
-      :open="permanentDeleteIsOpen"
-      :entries="permanentDeletePendingEntries"
-      @update:open="fb.permanentDeleteConfirm.handleOpenChange"
-      @confirm="fb.permanentDeleteConfirm.handleConfirm"
+    <DeleteConfirmDialog
+      :open="deleteIsOpen"
+      :paths="deletePendingPaths"
+      :protected-items="fb.deleteConfirm.isProtected.value"
+      @update:open="fb.deleteConfirm.handleOpenChange"
+      @confirm="fb.deleteConfirm.handleConfirm"
     />
 
     <ArchiveOptionsDialog

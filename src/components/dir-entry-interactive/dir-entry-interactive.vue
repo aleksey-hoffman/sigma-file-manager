@@ -13,7 +13,7 @@ import FileBrowserRenameDialog from '@/modules/navigator/components/file-browser
 import FileBrowserNewItemDialog from '@/modules/navigator/components/file-browser/file-browser-new-item-dialog.vue';
 import FileBrowserConflictDialog from '@/modules/navigator/components/file-browser/file-browser-conflict-dialog.vue';
 import FileBrowserTopLevelConflictDialog from '@/modules/navigator/components/file-browser/file-browser-top-level-conflict-dialog.vue';
-import PermanentDeleteConfirmDialog from '@/modules/navigator/components/file-browser/permanent-delete-confirm-dialog.vue';
+import DeleteConfirmDialog from '@/modules/navigator/components/file-browser/delete-confirm-dialog.vue';
 import { useDirEntryActions } from '@/composables/use-dir-entry-actions';
 import { CONTEXT_MENU_OPEN_COUNT_KEY } from './index';
 import type { DirEntry } from '@/types/dir-entry';
@@ -47,11 +47,11 @@ const {
   handleTopLevelNameConflictRename,
   handleTopLevelNameConflictMerge,
   handleTopLevelNameConflictCancel,
-  permanentDeleteConfirm,
+  deleteConfirm,
 } = useDirEntryActions();
 
-const permanentDeleteIsOpen = permanentDeleteConfirm.isOpen;
-const permanentDeletePendingEntries = permanentDeleteConfirm.pendingEntries;
+const deleteIsOpen = deleteConfirm.isOpen;
+const deletePendingPaths = deleteConfirm.pendingPaths;
 
 const contextMenuOpenCount = inject(CONTEXT_MENU_OPEN_COUNT_KEY, null);
 const showContextMenuContent = ref(false);
@@ -65,7 +65,7 @@ const newItemDialogType = ref<'file' | 'directory'>('directory');
 const newItemTargetPaths = ref<string[]>([]);
 const isConflictDialogMounted = useMountedOnceOpened(() => conflictDialogState.value.isOpen);
 const isTopLevelConflictDialogMounted = useMountedOnceOpened(() => topLevelNameConflictDialogState.value.isOpen);
-const isPermanentDeleteDialogMounted = useMountedOnceOpened(() => permanentDeleteIsOpen.value);
+const isDeleteDialogMounted = useMountedOnceOpened(() => deleteIsOpen.value);
 
 function useMountedOnceOpened(isOpen: () => boolean) {
   const isMounted = ref(false);
@@ -278,12 +278,13 @@ function handleNewItemCancel() {
     @cancel="handleTopLevelNameConflictCancel"
   />
 
-  <PermanentDeleteConfirmDialog
-    v-if="isPermanentDeleteDialogMounted"
-    :open="permanentDeleteIsOpen"
-    :entries="permanentDeletePendingEntries"
-    @update:open="permanentDeleteConfirm.handleOpenChange"
-    @confirm="permanentDeleteConfirm.handleConfirm"
+  <DeleteConfirmDialog
+    v-if="isDeleteDialogMounted"
+    :open="deleteIsOpen"
+    :paths="deletePendingPaths"
+    :protected-items="deleteConfirm.isProtected.value"
+    @update:open="deleteConfirm.handleOpenChange"
+    @confirm="deleteConfirm.handleConfirm"
   />
 </template>
 

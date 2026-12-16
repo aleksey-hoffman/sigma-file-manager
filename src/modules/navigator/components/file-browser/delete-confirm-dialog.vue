@@ -6,7 +6,6 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { DirEntry } from '@/types/dir-entry';
 import {
   Dialog,
   DialogContent,
@@ -20,7 +19,8 @@ import { getPathDisplayValue } from '@/utils/normalize-path';
 
 const props = defineProps<{
   open: boolean;
-  entries: DirEntry[];
+  paths: string[];
+  protectedItems: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -30,21 +30,23 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
+const MAX_VISIBLE_PATHS = 4;
+
 const singlePathDisplay = computed(() => {
-  if (props.entries.length !== 1) {
+  if (props.paths.length !== 1) {
     return '';
   }
 
-  return getPathDisplayValue(props.entries[0].path);
+  return getPathDisplayValue(props.paths[0]);
 });
 
 const bodyPrimaryMultiple = computed(() => {
-  if (props.entries.length <= 1) {
+  if (props.paths.length <= 1) {
     return '';
   }
 
   return t('fileBrowser.deleteDialog.description', {
-    count: props.entries.length,
+    count: props.paths.length,
   });
 });
 
@@ -62,31 +64,51 @@ function onConfirm() {
     :open="props.open"
     @update:open="emit('update:open', $event)"
   >
-    <DialogContent class="permanent-delete-confirm-dialog">
+    <DialogContent
+      :key="String(protectedItems)"
+      class="delete-confirm-dialog"
+    >
       <DialogHeader>
-        <DialogTitle>{{ t('fileBrowser.deleteDialog.title') }}</DialogTitle>
-        <DialogDescription class="permanent-delete-confirm-dialog__body">
+        <DialogTitle>{{ protectedItems ? t('fileBrowser.deleteDialog.protectedTitle') : t('fileBrowser.deleteDialog.title') }}</DialogTitle>
+        <DialogDescription
+          v-if="protectedItems"
+          class="delete-confirm-dialog__body"
+        >
+          <span>{{ t('fileBrowser.deleteDialog.protectedDescription') }}</span>
+          <code
+            v-for="path in paths.slice(0, MAX_VISIBLE_PATHS)"
+            :key="path"
+            class="delete-confirm-dialog__path"
+          >{{ getPathDisplayValue(path) }}</code>
+          <span v-if="paths.length > MAX_VISIBLE_PATHS">
+            {{ t('topLevelConflictDialog.moreItems', paths.length - MAX_VISIBLE_PATHS) }}
+          </span>
+        </DialogDescription>
+        <DialogDescription
+          v-else
+          class="delete-confirm-dialog__body"
+        >
           <span
-            v-if="props.entries.length === 1"
-            class="permanent-delete-confirm-dialog__primary"
+            v-if="props.paths.length === 1"
+            class="delete-confirm-dialog__primary"
           >
             <i18n-t
               keypath="fileBrowser.deleteDialog.descriptionSingle"
               tag="span"
             >
               <template #path>
-                <code class="permanent-delete-confirm-dialog__path">{{ singlePathDisplay }}</code>
+                <code class="delete-confirm-dialog__path">{{ singlePathDisplay }}</code>
               </template>
             </i18n-t>
           </span>
           <span
             v-else
-            class="permanent-delete-confirm-dialog__primary"
+            class="delete-confirm-dialog__primary"
           >{{ bodyPrimaryMultiple }}</span>
-          <span class="permanent-delete-confirm-dialog__secondary">{{ t('fileBrowser.deleteDialog.confirm') }}</span>
+          <span class="delete-confirm-dialog__secondary">{{ t('fileBrowser.deleteDialog.confirm') }}</span>
         </DialogDescription>
       </DialogHeader>
-      <DialogFooter class="permanent-delete-confirm-dialog__footer">
+      <DialogFooter class="delete-confirm-dialog__footer">
         <Button
           variant="outline"
           @click="onRequestClose"
@@ -105,17 +127,19 @@ function onConfirm() {
 </template>
 
 <style scoped>
-.permanent-delete-confirm-dialog__body {
+.delete-confirm-dialog__body {
   display: flex;
+  max-height: 50vh;
   flex-direction: column;
   gap: 0.75rem;
+  overflow-y: auto;
 }
 
-.permanent-delete-confirm-dialog__primary {
+.delete-confirm-dialog__primary {
   color: hsl(var(--foreground));
 }
 
-.permanent-delete-confirm-dialog__path {
+.delete-confirm-dialog__path {
   padding: 0.125rem 0.375rem;
   border-radius: var(--radius-sm);
   background-color: hsl(var(--muted));
@@ -124,12 +148,12 @@ function onConfirm() {
   overflow-wrap: anywhere;
 }
 
-.permanent-delete-confirm-dialog__secondary {
+.delete-confirm-dialog__secondary {
   color: hsl(var(--muted-foreground));
   font-size: 0.875rem;
 }
 
-.permanent-delete-confirm-dialog :deep(.permanent-delete-confirm-dialog__footer) {
+.delete-confirm-dialog :deep(.delete-confirm-dialog__footer) {
   width: 100%;
   align-items: flex-end;
   gap: 0.5rem;
