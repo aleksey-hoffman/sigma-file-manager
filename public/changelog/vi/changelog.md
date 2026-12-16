@@ -1,13 +1,5 @@
 # Nhật ký thay đổi
 
-## Chưa phát hành
-
-### Đóng góp
-
-Chúng tôi không còn nhận pull request từ bên ngoài dự án. Việc kiểm tra xem thay đổi có làm hỏng các tính năng hiện có trên các nền tảng khác nhau hay không thường mất nhiều thời gian hơn so với việc tự thực hiện thay đổi đó. Chúng tôi vẫn hoan nghênh [đề xuất tính năng và báo lỗi](https://github.com/aleksey-hoffman/sigma-file-manager/issues/new/choose). Vui lòng [báo cáo riêng các lỗ hổng bảo mật](../../../SECURITY.md#reporting-a-vulnerability).
-
----
-
 ## [2.3.0] - November 2026
 
 **Tóm tắt:** Bảng điều hướng với cây thư mục, tùy chọn hiển thị và nhóm riêng cho từng thư mục, hoàn tác thao tác tệp, bản di động và bản có chữ ký cho Windows, bản Chromium thử nghiệm cho Linux, thiết kế mới cho thẻ, thẻ thư mục và bảng điều khiển, tính dung lượng thư mục nhanh hơn, thao tác tệp an toàn hơn và bảo mật tiện ích chặt chẽ hơn.
