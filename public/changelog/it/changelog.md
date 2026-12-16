@@ -1,5 +1,13 @@
 # Registro delle modifiche
 
+## Non ancora pubblicato
+
+### Come contribuire
+
+Non accettiamo più pull request da collaboratori esterni. Verificare che una modifica non introduca regressioni sulle diverse piattaforme richiede spesso più tempo che implementarla direttamente. Continuiamo ad apprezzare le [richieste di nuove funzionalità e le segnalazioni di bug](https://github.com/aleksey-hoffman/sigma-file-manager/issues/new/choose). Vi invitiamo a [segnalare le vulnerabilità di sicurezza in privato](../../../SECURITY.md#reporting-a-vulnerability).
+
+---
+
 ## [2.3.0] - November 2026
 
 **Riepilogo:** Pannello di navigazione con albero delle cartelle, opzioni di visualizzazione e raggruppamento per cartella, annullamento delle operazioni sui file, versioni portatile e firmata per Windows, una versione sperimentale con Chromium per Linux, nuovo design di schede, riquadri delle cartelle e dashboard, calcolo più rapido delle dimensioni delle cartelle, operazioni sui file più sicure e maggiore sicurezza delle estensioni.

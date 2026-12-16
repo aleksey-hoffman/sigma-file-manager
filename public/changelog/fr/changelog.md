@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## À paraître
+
+### Contribuer
+
+Nous n’acceptons plus les pull requests externes. Vérifier qu’une modification n’entraîne aucune régression sur les différentes plateformes nous prend souvent plus de temps que de la réaliser nous-mêmes. Vos [suggestions de fonctionnalités et signalements de bugs](https://github.com/aleksey-hoffman/sigma-file-manager/issues/new/choose) restent les bienvenus. Merci de [signaler les failles de sécurité en privé](../../../SECURITY.md#reporting-a-vulnerability).
+
+---
+
 ## [2.3.0] - November 2026
 
 **Résumé :** Panneau de navigation avec arborescence, options d'affichage et groupement propres à chaque dossier, annulation des opérations sur les fichiers, versions portable et signée pour Windows, version expérimentale avec Chromium pour Linux, nouveau design des onglets, des cartes de dossiers et du tableau de bord, calcul plus rapide de la taille des dossiers, opérations sur les fichiers plus sûres et sécurité renforcée des extensions.

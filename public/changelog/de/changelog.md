@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## Noch nicht veröffentlicht
+
+### Mitwirken
+
+Wir nehmen keine externen Pull Requests mehr an. Zu prüfen, ob eine Änderung auf einer der unterstützten Plattformen bestehende Funktionen beeinträchtigt, dauert oft länger, als die Änderung selbst umzusetzen. Wir freuen uns weiterhin über [Funktionswünsche und Fehlerberichte](https://github.com/aleksey-hoffman/sigma-file-manager/issues/new/choose) sowie [vertrauliche Hinweise auf Sicherheitslücken](../../../SECURITY.md#reporting-a-vulnerability).
+
+---
+
 ## [2.3.0] - November 2026
 
 **Zusammenfassung:** Navigationsbereich mit Ordnerbaum, eigene Ansichtsoptionen und Gruppierung pro Ordner, Rückgängigmachen von Dateivorgängen, portable und signierte Windows-Builds, ein experimenteller Chromium-Build für Linux, neu gestaltete Tabs, Ordnerkarten und Dashboard-Seite, schnellere Ordnergrößen, sicherere Dateivorgänge und strengere Sicherheit für Erweiterungen.

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Contributing
+
+We no longer accept external pull requests. Checking for regressions across platforms often takes longer than making the change ourselves. We still welcome [feature requests and bug reports](https://github.com/aleksey-hoffman/sigma-file-manager/issues/new/choose) and [private security reports](./SECURITY.md#reporting-a-vulnerability).
+
+---
+
 ## [2.3.0] - November 2026
 
 **Summary:** Navigation panel with a folder tree, per-folder view options and grouping, undo for file operations, portable and signed Windows builds, an experimental Chromium build for Linux, redesigned tabs, folder cards and dashboard, faster folder sizes, safer file operations, and stricter extension security.
