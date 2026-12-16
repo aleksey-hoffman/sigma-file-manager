@@ -1,5 +1,13 @@
 # Registro de alterações
 
+## Ainda não lançado
+
+### Como contribuir
+
+Não aceitamos mais pull requests de colaboradores externos. Verificar se uma alteração causa regressões nas diferentes plataformas costuma levar mais tempo do que fazer a alteração por conta própria. Continuamos recebendo [sugestões de recursos e relatos de erros](https://github.com/aleksey-hoffman/sigma-file-manager/issues/new/choose). Pedimos que [vulnerabilidades de segurança sejam relatadas em particular](../../../SECURITY.md#reporting-a-vulnerability).
+
+---
+
 ## [2.3.0] - November 2026
 
 **Resumo:** Painel de navegação com árvore de pastas, opções de exibição e agrupamento por pasta, desfazer operações de arquivos, versões portátil e assinada para Windows, uma versão experimental com Chromium para Linux, novo design das abas, dos cartões de pastas e do painel inicial, cálculo mais rápido do tamanho das pastas, operações de arquivos mais seguras e maior segurança das extensões.

@@ -212,12 +212,10 @@ The funding will be used for funding the development of this and my other big pr
       </td>
     </tr>
     <tr>
-      <td>If there's no compiled binary for your Linux distro, you can build the app from the source code yourself
-      </td>
+      <td>Linux | Build from source</td>
       <td>
-        <a target="_blank" href="https://github.com/aleksey-hoffman/sigma-file-manager/blob/main/CONTRIBUTING.md">
-          See this guide
-        </a>
+        Install the <a href="https://v2.tauri.app/start/prerequisites/">Tauri prerequisites</a> and the Node.js version listed in <a href="./package.json">package.json</a>.
+        From the repository root, run <code>npm ci</code> and then <code>npm run tauri:build:linux</code>.
       </td>
     </tr>
     <tr>
@@ -239,6 +237,10 @@ The funding will be used for funding the development of this and my other big pr
 - **Ubuntu 24.04 and later** - On systems that restrict unprivileged user namespaces, the Chromium AppImage may run without its sandbox.
 - **Rendering options** - Set `SFM_CEF_DISABLE_GPU=1` to use software rendering or `SFM_CEF_ARGS` to pass extra Chromium flags.
 
-## For developers
+## Contributing
 
-If you'd like to contribute your skills to improve this project, follow this guide: [CONTRIBUTING.md](./CONTRIBUTING.md)
+We no longer accept pull requests from external contributors. Even small changes can break file operations on another platform. We've found that reviewing and testing patches for regressions often takes longer than implementing the changes ourselves.
+
+We still welcome [feature requests](https://github.com/aleksey-hoffman/sigma-file-manager/issues/new?template=feature_request.yml) and [bug reports](https://github.com/aleksey-hoffman/sigma-file-manager/issues/new?template=problem_report.yml). If you've found a bug, steps to reproduce it on your system are especially helpful.
+
+Please [report security vulnerabilities privately](./SECURITY.md#reporting-a-vulnerability).

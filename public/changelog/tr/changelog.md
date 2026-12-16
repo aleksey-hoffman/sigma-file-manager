@@ -1,5 +1,13 @@
 # Değişiklik Günlüğü
 
+## Henüz yayımlanmadı
+
+### Katkıda bulunma
+
+Artık proje dışından gelen çekme isteklerini kabul etmiyoruz. Değişikliklerin farklı platformlarda mevcut işlevleri bozup bozmadığını kontrol etmek çoğu zaman değişiklikleri kendimiz yapmaktan daha uzun sürüyor. [Özellik isteklerinizi ve hata bildirimlerinizi](https://github.com/aleksey-hoffman/sigma-file-manager/issues/new/choose) beklemeye devam ediyoruz. Lütfen [güvenlik açıklarını gizli olarak bildirin](../../../SECURITY.md#reporting-a-vulnerability).
+
+---
+
 ## [2.3.0] - November 2026
 
 **Özet:** Klasör ağaçlı gezinme paneli, klasöre özel görünüm seçenekleri ve gruplama, dosya işlemlerini geri alma, Windows için taşınabilir ve imzalı sürümler, Linux için deneysel Chromium sürümü, yenilenen sekmeler, klasör kartları ve gösterge tablosu, daha hızlı klasör boyutu hesaplama, daha güvenli dosya işlemleri ve daha sıkı eklenti güvenliği.
