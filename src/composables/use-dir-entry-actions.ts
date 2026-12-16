@@ -31,8 +31,7 @@ import { getRenameConflictError } from '@/utils/rename-conflict';
 import { basenameFromPath } from '@/utils/source-display-name';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import { openNavigatorNavigablePath } from '@/utils/open-navigator-directory';
-import { usePermanentDeleteConfirm } from '@/composables/use-permanent-delete-confirm';
-import { planDeleteJobs } from '@/utils/recycle-bin-delete';
+import { useDeleteConfirm } from '@/composables/use-delete-confirm';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { isActionBlockedByEntryPolicy } from '@/utils/entry-action-policy';
 import { openNativeProperties } from '@/utils/open-native-properties';
@@ -53,7 +52,7 @@ export function useDirEntryActions() {
   const deleteJobsStore = useDeleteJobsStore();
   const quickViewStore = useQuickViewStore();
   const { startShare } = useLanShare();
-  const permanentDeleteConfirm = usePermanentDeleteConfirm();
+  const deleteConfirm = useDeleteConfirm();
   const {
     performCopyMoveWithConflicts,
     conflictDialogState,
@@ -217,11 +216,7 @@ export function useDirEntryActions() {
       return false;
     }
 
-    const jobs = await planDeleteJobs({
-      entries,
-      useTrash,
-      requestPermanentConfirm: pendingEntries => permanentDeleteConfirm.requestConfirm(pendingEntries),
-    });
+    const jobs = await deleteConfirm.planDeletion(entries, useTrash);
 
     if (!jobs) {
       return false;
@@ -594,6 +589,6 @@ export function useDirEntryActions() {
     handleTopLevelNameConflictRename,
     handleTopLevelNameConflictMerge,
     handleTopLevelNameConflictCancel,
-    permanentDeleteConfirm,
+    deleteConfirm,
   };
 }

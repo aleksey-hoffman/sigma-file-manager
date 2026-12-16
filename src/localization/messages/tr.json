@@ -282,6 +282,8 @@
     },
     "deleteDialog": {
       "title": "Kalıcı silme",
+      "protectedTitle": "Sabitlenmiş öğeler veya favoriler silinsin mi?",
+      "protectedDescription": "Seçim, aşağıdaki sabitlenmiş öğeleri veya favorileri içeriyor. Seçilenlerin tümü silinsin mi?",
       "descriptionSingle": "{path} kalıcı olarak silinecek.",
       "description": "Bu işlem 0 öğeyi bilgisayarınızdan kalıcı olarak siler. | Bu işlem 1 öğeyi bilgisayarınızdan kalıcı olarak siler. | Bu işlem {count} öğeyi bilgisayarınızdan kalıcı olarak siler. | Bu işlem {count} öğeyi bilgisayarınızdan kalıcı olarak siler.",
       "confirm": "Yalnızca bunun geri alınamayacağını anlıyorsanız onaylayın."

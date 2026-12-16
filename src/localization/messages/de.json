@@ -282,6 +282,8 @@
     },
     "deleteDialog": {
       "title": "Endgültig löschen",
+      "protectedTitle": "Angeheftete Elemente oder Favoriten löschen?",
+      "protectedDescription": "Die Auswahl enthält die folgenden angehefteten Elemente oder Favoriten. Die gesamte Auswahl löschen?",
       "descriptionSingle": "{path} wird dauerhaft gelöscht.",
       "description": "Dadurch werden 0 Elemente endgültig von Ihrem Computer gelöscht. | Dadurch wird 1 Element endgültig von Ihrem Computer gelöscht. | Dadurch werden {count} Elemente endgültig von Ihrem Computer gelöscht. | Dadurch werden {count} Elemente endgültig von Ihrem Computer gelöscht.",
       "confirm": "Bestätigen Sie, wenn Sie verstehen, dass dies nicht rückgängig gemacht werden kann."

@@ -5,6 +5,9 @@
 import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
+import { effectScope } from 'vue';
+import { invoke } from '@tauri-apps/api/core';
+import { useDeleteConfirm } from '@/composables/use-delete-confirm';
 import { createPinia, setActivePinia } from 'pinia';
 import type { StartupStorageFileBootstrap } from '@/stores/storage/utils/startup-storage-bootstrap';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
@@ -410,6 +413,70 @@ describe('user stats tagged item removal', () => {
 
     expect(store.taggedItems.map(item => item.path)).toEqual(['/personal-1']);
     expect(lazyStoreSetMock).toHaveBeenCalledWith('taggedItems', store.taggedItems);
+  });
+});
+
+describe('deleting pinned items and favorites', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    storedValues.clear();
+    vi.mocked(invoke).mockResolvedValue([]);
+  });
+
+  it('cancels the whole selection when a folder contains a protected descendant', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      pins: [{ path: 'C:/docs/sub/a' }],
+      favorites: [createFavorite('C:/docs/sub/a'), createFavorite('C:/docs/b')],
+    }));
+    const scope = effectScope();
+    const dialog = scope.run(() => useDeleteConfirm())!;
+    const result = dialog.planDeletion([{ path: 'C:/DOCS/' }, { path: 'C:/other' }], true);
+    expect(dialog.pendingPaths.value).toEqual(['C:/docs/sub/a', 'C:/docs/b']);
+    expect(await dialog.planDeletion([{ path: 'C:/other' }], true)).toBeNull();
+    dialog.handleOpenChange(false);
+    expect(await result).toBeNull();
+
+    expect(await dialog.planDeletion([{ path: 'C:/docs-old' }], true)).toEqual([{
+      paths: ['C:/docs-old'],
+      useTrash: true,
+    }]);
+    scope.stop();
+  });
+
+  it('still requires permanent confirmation after approving deletion of a favorite', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({ favorites: [createFavorite('/docs/favorite')] }));
+    const scope = effectScope();
+    const dialog = scope.run(() => useDeleteConfirm())!;
+    const entries = [{ path: '/docs/favorite' }];
+    const result = dialog.planDeletion(entries, false);
+    expect(dialog.isProtected.value).toBe(true);
+    entries[0].path = '/other';
+    dialog.handleConfirm();
+    await vi.waitFor(() => expect(dialog.isProtected.value).toBe(false));
+    expect(dialog.pendingPaths.value).toEqual(['/docs/favorite']);
+    dialog.handleOpenChange(false);
+    expect(await result).toBeNull();
+    scope.stop();
+  });
+
+  it('trashes the original selection only after confirmation and cancels on unmount', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({ pins: [{ path: '/pinned' }] }));
+    const scope = effectScope();
+    const dialog = scope.run(() => useDeleteConfirm())!;
+    const entries = [{ path: '/pinned' }, { path: '/other' }];
+    const result = dialog.planDeletion(entries, true);
+    expect(dialog.isOpen.value).toBe(true);
+    dialog.handleConfirm();
+    expect(await result).toEqual([{
+      paths: ['/pinned', '/other'],
+      useTrash: true,
+    }]);
+    const pending = dialog.planDeletion(entries, true);
+    scope.stop();
+    expect(await pending).toBeNull();
   });
 });
 

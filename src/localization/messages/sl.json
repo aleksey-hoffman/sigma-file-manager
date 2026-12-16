@@ -282,6 +282,8 @@
     },
     "deleteDialog": {
       "title": "Trajno izbriši",
+      "protectedTitle": "Izbrišem pripete ali priljubljene elemente?",
+      "protectedDescription": "Izbor vključuje spodnje pripete ali priljubljene elemente. Izbrišem vse izbrane elemente?",
       "descriptionSingle": "{path} bo trajno izbrisan.",
       "description": "Ta operacija bo trajno izbrisala 0 predmetov z vašega računalnika. | Ta operacija bo trajno izbrisala {count} predmet z vašega računalnika. | Ta operacija bo trajno izbrisala {count} predmeta z vašega računalnika. | Ta operacija bo trajno izbrisala {count} predmete z vašega računalnika. | Ta operacija bo trajno izbrisala {count} predmetov z vašega računalnika.",
       "confirm": "Potrdite, če razumete, da tega ni mogoče razveljaviti."

@@ -40,8 +40,7 @@ import { useFileBrowserClickSelection } from '@/modules/navigator/components/fil
 import { blurFocusedDirEntry } from '@/modules/navigator/utils/blur-focused-dir-entry';
 import { createIndexedFileName, safeFileNameFromUrl } from '@/utils/remote-file';
 import { basenameFromPath } from '@/utils/source-display-name';
-import { usePermanentDeleteConfirm } from '@/composables/use-permanent-delete-confirm';
-import { planDeleteJobs } from '@/utils/recycle-bin-delete';
+import { useDeleteConfirm } from '@/composables/use-delete-confirm';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { isContextMenuActionVisible } from '@/modules/navigator/components/file-browser/utils/context-menu-action-visibility';
 import { applyBackgroundContextMenu } from '@/modules/navigator/components/file-browser/utils/file-browser-background-context-menu';
@@ -77,7 +76,7 @@ export function useFileBrowserSelection(
   const linkMetadataStore = useLinkMetadataStore();
   const deleteJobsStore = useDeleteJobsStore();
   const { startShare } = useLanShare();
-  const permanentDeleteConfirm = usePermanentDeleteConfirm();
+  const deleteConfirm = useDeleteConfirm();
   const {
     performCopyMoveWithConflicts,
     conflictDialogState,
@@ -1105,11 +1104,7 @@ export function useFileBrowserSelection(
       return false;
     }
 
-    const jobs = await planDeleteJobs({
-      entries,
-      useTrash,
-      requestPermanentConfirm: pendingEntries => permanentDeleteConfirm.requestConfirm(pendingEntries),
-    });
+    const jobs = await deleteConfirm.planDeletion(entries, useTrash);
 
     if (!jobs) {
       return false;
@@ -1222,6 +1217,6 @@ export function useFileBrowserSelection(
     handleTopLevelNameConflictRename,
     handleTopLevelNameConflictMerge,
     handleTopLevelNameConflictCancel,
-    permanentDeleteConfirm,
+    deleteConfirm,
   };
 }

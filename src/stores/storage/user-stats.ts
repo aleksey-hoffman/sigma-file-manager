@@ -646,6 +646,21 @@ export const useUserStatsStore = defineStore('userStats', () => {
     };
   }
 
+  function getProtectedPaths(paths: string[]): string[] {
+    if (!favorites.value.length && !pins.value.length) return [];
+
+    const isAffected = matchDeletedPaths(paths);
+    const matches = new Map<string, string>();
+
+    for (const items of [pins.value, favorites.value]) {
+      for (const item of items) {
+        if (isAffected(item)) matches.set(itemPathKey(item.path), item.path);
+      }
+    }
+
+    return [...matches.values()];
+  }
+
   function getItemsUnderPaths(paths: string[]): StoredPathItems {
     const isAffected = matchDeletedPaths(paths);
 
@@ -857,6 +872,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
     clearAllFrequent,
     handlePathRenamed,
     handlePathsMoved,
+    getProtectedPaths,
     getItemsUnderPaths,
     restoreItems,
     handlePathsDeleted,
