@@ -1,13 +1,5 @@
 # Dnevnik sprememb
 
-## Še ni izdano
-
-### Sodelovanje
-
-Zahtevkov za združitev kode zunanjih sodelavcev ne sprejemamo več. Preverjanje, ali sprememba na različnih platformah povzroča težave v obstoječih funkcijah, nam pogosto vzame več časa, kot če spremembo izvedemo sami. Še vedno z veseljem sprejemamo [predloge za nove funkcije in prijave napak](https://github.com/aleksey-hoffman/sigma-file-manager/issues/new/choose) ter [zasebne prijave varnostnih ranljivosti](../../../SECURITY.md#reporting-a-vulnerability).
-
----
-
 ## [2.3.0] - November 2026
 
 **Povzetek:** Navigacijski panel z drevesom map, možnosti pogleda in združevanje za vsako mapo posebej, razveljavitev operacij z datotekami, prenosna in podpisana različica za Windows, poskusna različica s Chromiumom za Linux, prenovljeni zavihki, kartice map in nadzorna plošča, hitrejši izračun velikosti map, varnejše operacije z datotekami in strožja varnost razširitev.
