@@ -2,12 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { invoke } from '@tauri-apps/api/core';
 import { useI18n } from 'vue-i18n';
 import { toast } from '@/components/ui/toaster';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { expandCopiedPath } from '@/utils/expand-leading-tilde';
-import type { DirEntry } from '@/types/dir-entry';
+import { resolveDirEntry } from '@/utils/virtual-locations';
 
 const PATH_LOOKUP_TIMEOUT_MS = 750;
 
@@ -19,18 +18,6 @@ type OpenCopiedPathOptions = {
 export function useOpenCopiedPath(options: OpenCopiedPathOptions) {
   const { t } = useI18n();
   const userPathsStore = useUserPathsStore();
-
-  async function getClipboardPathEntry(path: string): Promise<DirEntry | null> {
-    try {
-      return await invoke<DirEntry>('get_dir_entry_with_timeout', {
-        path,
-        timeoutMs: PATH_LOOKUP_TIMEOUT_MS,
-      });
-    }
-    catch {
-      return null;
-    }
-  }
 
   function showInvalidClipboardPathToast() {
     toast.error(t('addressBar.clipboardDoesntHaveValidPath'));
@@ -55,7 +42,7 @@ export function useOpenCopiedPath(options: OpenCopiedPathOptions) {
         return false;
       }
 
-      const entry = await getClipboardPathEntry(clipboardPath);
+      const entry = await resolveDirEntry(clipboardPath, PATH_LOOKUP_TIMEOUT_MS);
 
       if (!entry) {
         showInvalidClipboardPathToast();

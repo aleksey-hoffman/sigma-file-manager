@@ -16,6 +16,7 @@ import {
   formatRelativeTime,
 } from '@/modules/navigator/components/file-browser/utils';
 import { useRelativeDateDisplayClock } from '@/composables/use-relative-date-display';
+import { getUncServerName } from '@/utils/virtual-path-constants';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -302,7 +303,7 @@ const compactItems = computed<string[]>(() => {
 watch(
   () => props.selectedEntry?.path,
   (path) => {
-    if (!path) {
+    if (!path || getUncServerName(path)) {
       return;
     }
 
@@ -352,7 +353,7 @@ watch(
       class="info-panel-properties__list"
     >
       <div
-        v-if="selectedEntryWithMetadata?.is_file || selectedEntry?.is_dir"
+        v-if="selectedEntryWithMetadata?.is_file || (selectedEntry?.is_dir && !getUncServerName(selectedEntry.path))"
         class="info-panel-properties__item info-panel-properties__item--size"
       >
         <div class="info-panel-properties__title">

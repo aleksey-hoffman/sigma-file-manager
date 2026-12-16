@@ -2,7 +2,8 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { invoke } from '@tauri-apps/api/core';
 import {
   LOCATIONS_VIRTUAL_PATH,
   WSL_HOST_VIRTUAL_PATH,
@@ -17,12 +18,42 @@ import {
   getVirtualLocationDisplayName,
   isVirtualDirectoryPath,
   isWslHostVirtualPath,
+  resolveDirectoryContents,
+  resolveDirEntry,
   shouldPrependLocationsCrumb,
   virtualLocationPathExists,
 } from '@/utils/virtual-locations';
 import type { DriveInfo } from '@/types/drive-info';
 
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
+
 describe('virtual-locations', () => {
+  it('lists shares at a server root and reads the share itself as a normal directory', async () => {
+    const server = await resolveDirEntry('\\\\files.example\\');
+    expect(server?.path).toBe('//files.example');
+    expect(invoke).not.toHaveBeenCalled();
+
+    vi.mocked(invoke).mockResolvedValueOnce(['Team Files', 'Projects']);
+    const contents = await resolveDirectoryContents('//files.example/');
+    expect(contents.path).toBe(server?.path);
+    expect(contents.dir_count).toBe(2);
+    expect(contents.entries.map(item => item.path)).toEqual(['//files.example/Team Files', '//files.example/Projects']);
+    expect(invoke).toHaveBeenCalledWith('list_server_shares', { host: 'files.example' });
+
+    const sharePath = contents.entries[0]!.path;
+    expect(isVirtualDirectoryPath(sharePath)).toBe(false);
+    await resolveDirectoryContents(sharePath);
+    expect(invoke).toHaveBeenLastCalledWith('read_dir', expect.objectContaining({ path: sharePath }));
+  });
+
+  it('keeps WSL and device paths out of Windows share enumeration', async () => {
+    vi.mocked(invoke).mockResolvedValueOnce([]);
+    const contents = await resolveDirectoryContents('//wsl$/');
+    expect(contents.path).toBe(WSL_HOST_VIRTUAL_PATH);
+    expect(isVirtualDirectoryPath('//?/')).toBe(false);
+    expect(isVirtualDirectoryPath('//./')).toBe(false);
+  });
+
   it('detects the wsl host virtual path', () => {
     expect(isWslHostVirtualPath('//wsl.localhost')).toBe(true);
     expect(isWslHostVirtualPath('//wsl.localhost/')).toBe(true);
