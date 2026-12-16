@@ -14,6 +14,19 @@ use super::types::{
 };
 
 #[tauri::command]
+pub async fn list_server_shares(host: String) -> Result<Vec<String>, String> {
+    #[cfg(windows)]
+    {
+        super::server_shares::list(host).await
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = host;
+        Err("Browsing UNC servers is only supported on Windows".into())
+    }
+}
+
+#[tauri::command]
 pub async fn read_dir(
     path: String,
     options: Option<ReadDirOptions>,

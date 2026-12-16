@@ -5,6 +5,7 @@
 import { computed, nextTick, watch, type ComputedRef } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
 import { useItemCountsStore } from '@/stores/runtime/item-counts';
+import { getUncServerName } from '@/utils/virtual-path-constants';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { FileBrowserVirtualRow } from './use-file-browser-virtual-layout';
 import { getVirtualRowEntries } from '../utils/file-browser-virtual-rows';
@@ -34,6 +35,10 @@ export function useFileBrowserItemCounts(options: UseFileBrowserItemCountsOption
     options.currentPath.value,
   ));
   const shouldHydrateItemCounts = computed(() => {
+    if (getUncServerName(options.currentPath.value)) {
+      return false;
+    }
+
     const navigatorSettings = userSettingsStore.userSettings.navigator;
     const activeSortColumn = getNavigatorSortSettingsForLayout(
       appliedFolderSettings.value,

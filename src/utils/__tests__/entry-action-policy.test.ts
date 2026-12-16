@@ -57,6 +57,11 @@ describe('entry-action-policy', () => {
       expect(isActionBlockedByEntryPolicy('open-in-new-tab', entries, 'windows')).toBe(false);
     });
 
+    it('protects the share root without blocking edits inside the share', () => {
+      expect(isActionBlockedByEntryPolicy('delete', [createEntry('//server/docs')], 'windows')).toBe(true);
+      expect(isActionBlockedByEntryPolicy('delete', [createEntry('//server/docs/folder')], 'windows')).toBe(false);
+    });
+
     it('blocks most actions for the virtual locations path itself', () => {
       const entries = [createEntry(LOCATIONS_VIRTUAL_PATH)];
 

@@ -204,6 +204,30 @@ describe('address bar editor utils', () => {
     expect(state.groups[0].items.map(item => item.path)).toEqual(['C:/Windows']);
   });
 
+  it.each(['//files', '\\\\files\\'])('offers %s itself without looking up shares while typing', async (query) => {
+    const lookup = {
+      readDir: vi.fn(),
+      getDirEntry: vi.fn(),
+    };
+    const state = await resolveAddressBarSuggestions({
+      query,
+      mode: 'path',
+      currentPath: 'C:/',
+      directoryGroupLabel: 'Directory entries',
+      exactGroupLabel: 'Exact match',
+      resultsGroupLabel: 'Results',
+      entryModeGroups: [],
+      lastDirectoryEntries: [],
+      lookup,
+      createSearchMatcher: searchMatcher,
+    });
+
+    expect(state.kind).toBe('exact');
+    expect(state.exactEntry?.path).toBe('//files');
+    expect(lookup.readDir).not.toHaveBeenCalled();
+    expect(lookup.getDirEntry).not.toHaveBeenCalled();
+  });
+
   it('lists a WSL UNC directory when the path has no trailing separator', async () => {
     const distroContents = [
       entry('//wsl.localhost/Ubuntu-24.04/home'),

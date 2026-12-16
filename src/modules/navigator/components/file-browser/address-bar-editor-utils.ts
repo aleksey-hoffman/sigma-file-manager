@@ -15,6 +15,7 @@ import normalizePath, {
 } from '@/utils/normalize-path';
 import {
   driveInfoToDirEntry,
+  getUncServerName,
   isVirtualLocationPath,
   LOCATIONS_VIRTUAL_PATH,
 } from '@/utils/virtual-locations';
@@ -538,6 +539,19 @@ export async function resolveAddressBarSuggestions(
       groups: options.mode === 'entry' ? options.entryModeGroups : [],
       exactEntry: null,
       directoryPath: null,
+    };
+  }
+
+  // A partial host name must not trigger a network request on every keystroke.
+  const host = getUncServerName(normalizedQuery);
+
+  if (host) {
+    const exactEntry = createAddressBarFallbackEntry(`//${host}`, false);
+    return {
+      kind: 'exact',
+      groups: [createDirectorySuggestionGroup([exactEntry], options.exactGroupLabel, 'exact')],
+      exactEntry,
+      directoryPath: exactEntry.path,
     };
   }
 
