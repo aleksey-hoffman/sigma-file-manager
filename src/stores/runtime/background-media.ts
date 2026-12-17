@@ -18,6 +18,12 @@ export type CustomBackgroundEntry = {
   fileName: string;
 };
 
+const fileNameCollator = new Intl.Collator(undefined, { sensitivity: 'base' });
+
+function compareFileNames(left: CustomBackgroundEntry, right: CustomBackgroundEntry): number {
+  return fileNameCollator.compare(left.fileName, right.fileName);
+}
+
 const mediaExtensions = new Set([
   'jpg', 'jpeg', 'png', 'gif', 'webp',
   'mp4', 'webm', 'ogg', 'mov', 'avi', 'mkv',
@@ -59,13 +65,7 @@ async function readCustomBackgroundEntries(
       path: entry.path,
       fileName: entry.name,
     }))
-    .sort((firstEntry, secondEntry) => firstEntry.fileName.localeCompare(secondEntry.fileName, undefined, { sensitivity: 'base' }));
-}
-
-function sortEntries(entries: CustomBackgroundEntry[]): CustomBackgroundEntry[] {
-  return [...entries].sort((firstEntry, secondEntry) => {
-    return firstEntry.fileName.localeCompare(secondEntry.fileName, undefined, { sensitivity: 'base' });
-  });
+    .sort(compareFileNames);
 }
 
 function mergeEntries(
@@ -78,7 +78,7 @@ function mergeEntries(
     entriesByPath.set(entry.path, entry);
   }
 
-  return sortEntries([...entriesByPath.values()]);
+  return [...entriesByPath.values()].sort(compareFileNames);
 }
 
 export const useBackgroundMediaStore = defineStore('backgroundMedia', () => {
