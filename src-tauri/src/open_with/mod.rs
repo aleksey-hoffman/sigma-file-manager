@@ -233,14 +233,14 @@ pub fn open_native_open_with_dialog(file_path: String) -> OpenWithResult {
 }
 
 #[tauri::command]
-pub fn get_shell_context_menu(file_path: String) -> GetShellContextMenuResult {
+pub fn get_shell_context_menu(file_paths: Vec<String>) -> GetShellContextMenuResult {
     #[cfg(target_os = "windows")]
     {
-        windows::get_shell_context_menu_impl(&file_path)
+        windows::get_shell_context_menu_impl(&file_paths)
     }
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = file_path;
+        let _ = file_paths;
         GetShellContextMenuResult {
             success: false,
             items: vec![],
@@ -251,17 +251,17 @@ pub fn get_shell_context_menu(file_path: String) -> GetShellContextMenuResult {
 
 #[tauri::command]
 pub fn invoke_shell_context_menu_item(
-    file_path: String,
-    command_id: u32,
+    file_paths: Vec<String>,
+    command_path: Vec<String>,
     command_verb: Option<String>,
 ) -> OpenWithResult {
     #[cfg(target_os = "windows")]
     {
-        windows::invoke_shell_command(&file_path, command_id, command_verb.as_deref())
+        windows::invoke_shell_command(&file_paths, &command_path, command_verb.as_deref())
     }
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = (file_path, command_id, command_verb);
+        let _ = (file_paths, command_path, command_verb);
         OpenWithResult {
             success: false,
             error: Some("Shell context menu is only supported on Windows".to_string()),
