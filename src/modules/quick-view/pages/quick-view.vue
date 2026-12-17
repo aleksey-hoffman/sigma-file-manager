@@ -1675,9 +1675,9 @@ onUnmounted(() => {
   background: hsl(var(--muted, 0 0% 96%));
   cursor: pointer;
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease,
-    opacity 0.15s ease;
+    border-color var(--motion-quick) var(--motion-ease),
+    box-shadow var(--motion-quick) var(--motion-ease),
+    opacity var(--motion-quick) var(--motion-ease);
 }
 
 .quick-view__thumb-unsaved-badge {

@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { motion } from '@/utils/motion';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { FoldHorizontalIcon, GripVerticalIcon, TriangleAlertIcon } from '@lucide/vue';
@@ -107,6 +108,7 @@ async function compactColumnWidths() {
       />
     </div>
     <Container
+      :animation-duration="motion.standard"
       class="file-browser-list-view__columns-editor-list"
       drag-class="file-browser-list-view__columns-option--drag-active"
       :get-ghost-parent="getColumnEditorGhostParent"

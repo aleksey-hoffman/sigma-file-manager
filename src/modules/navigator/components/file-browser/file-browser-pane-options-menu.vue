@@ -389,7 +389,7 @@ async function handleUseGlobalSettings() {
   gap: 8px;
   grid-area: 1 / 1;
   opacity: 1;
-  transition: opacity 0.18s ease;
+  transition: opacity var(--motion-standard) var(--motion-ease);
 }
 
 .file-browser-pane-options-menu__action-face.is-hidden {
@@ -427,7 +427,7 @@ async function handleUseGlobalSettings() {
   overflow: hidden;
   grid-template-rows: 1fr;
   opacity: 1;
-  transition: grid-template-rows 0.2s ease-out, opacity 0.2s ease-out;
+  transition: grid-template-rows var(--motion-layout) var(--motion-ease), opacity var(--motion-standard) var(--motion-ease);
 }
 
 .file-browser-pane-options-menu__reset.is-collapsed {

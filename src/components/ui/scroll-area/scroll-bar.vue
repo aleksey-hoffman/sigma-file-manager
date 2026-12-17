@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { motion } from '@/utils/motion';
 import { ScrollAreaScrollbar, type ScrollAreaScrollbarProps, ScrollAreaThumb } from 'reka-ui';
 
 const props = withDefaults(defineProps<ScrollAreaScrollbarProps>(), {
@@ -12,7 +13,10 @@ const props = withDefaults(defineProps<ScrollAreaScrollbarProps>(), {
 </script>
 
 <template>
-  <Transition name="transition-fade-in-200">
+  <Transition
+    name="scroll-bar-fade"
+    :css="!!motion.standard"
+  >
     <ScrollAreaScrollbar
       v-bind="props"
       class="sigma-ui-scroll-area-scrollbar"
@@ -27,9 +31,9 @@ const props = withDefaults(defineProps<ScrollAreaScrollbarProps>(), {
   display: flex;
   padding: 6px;
   touch-action: none;
-  transition-duration: 150ms;
+  transition-duration: var(--motion-quick);
   transition-property: color, background-color, border-color;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-timing-function: var(--motion-ease);
   user-select: none;
 }
 
@@ -50,16 +54,16 @@ const props = withDefaults(defineProps<ScrollAreaScrollbarProps>(), {
   flex: 1;
   border-radius: var(--radius-full);
   background-color: hsl(var(--border));
-  transition: background-color 1s ease;
+  transition: background-color var(--motion-quick) var(--motion-ease);
 }
 
-.transition-fade-in-200-enter-active,
-.transition-fade-in-200-leave-active {
-  transition: all 0.2s ease;
+.scroll-bar-fade-enter-active,
+.scroll-bar-fade-leave-active {
+  transition: opacity var(--motion-quick) var(--motion-ease);
 }
 
-.transition-fade-in-200-enter-from,
-.transition-fade-in-200-leave-to {
+.scroll-bar-fade-enter-from,
+.scroll-bar-fade-leave-to {
   opacity: 0;
 }
 </style>

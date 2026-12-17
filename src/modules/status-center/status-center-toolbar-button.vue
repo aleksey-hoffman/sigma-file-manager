@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { motion } from '@/utils/motion';
 import {
   computed,
   nextTick,
@@ -108,21 +109,20 @@ watch(hasActiveOperations, async (active) => {
 
   expandedPillMaxWidthPx.value = 28;
   await nextTick();
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      measureExpandedPillMaxWidthPx();
-      const inner = pillInnerRef.value;
 
-      if (!inner) {
-        return;
-      }
+  if (motion.value.layout) {
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+  }
 
-      pillResizeObserver = new ResizeObserver(() => {
-        measureExpandedPillMaxWidthPx();
-      });
-      pillResizeObserver.observe(inner);
-    });
-  });
+  const inner = pillInnerRef.value;
+
+  if (!inner || !hasActiveOperations.value || pillResizeObserver) {
+    return;
+  }
+
+  measureExpandedPillMaxWidthPx();
+  pillResizeObserver = new ResizeObserver(measureExpandedPillMaxWidthPx);
+  pillResizeObserver.observe(inner);
 });
 
 watch(activeOperationsToolbarLabel, async () => {
@@ -353,10 +353,10 @@ function handleClearCompleted() {
   padding: 0;
   border-radius: var(--radius);
   transition:
-    max-width 0.4s cubic-bezier(0.4, 0, 0.2, 1),
-    border-radius 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-    background-color 0.25s ease,
-    color 0.25s ease;
+    max-width var(--motion-layout) var(--motion-ease),
+    border-radius var(--motion-layout) var(--motion-ease),
+    background-color var(--motion-quick) var(--motion-ease),
+    color var(--motion-quick) var(--motion-ease);
 }
 
 .status-center-toolbar-button :deep(.sigma-ui-button.status-center-toolbar-button__button--open-idle) {
@@ -384,7 +384,7 @@ function handleClearCompleted() {
   max-width: 100%;
   align-items: center;
   gap: 0;
-  transition: gap 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: gap var(--motion-layout) var(--motion-ease);
 }
 
 .status-center-toolbar-button :deep(.sigma-ui-button.status-center-toolbar-button__button--expanded) .status-center-toolbar-button__inner {
@@ -403,7 +403,7 @@ function handleClearCompleted() {
 .status-center-toolbar-button__icon {
   flex-shrink: 0;
   stroke: hsl(var(--foreground) / 50%);
-  transition: stroke 0.25s ease;
+  transition: stroke var(--motion-quick) var(--motion-ease);
 }
 
 .status-center-toolbar-button__icon--active {
@@ -415,7 +415,7 @@ function handleClearCompleted() {
   animation: spin 1s linear infinite;
   opacity: 0;
   stroke: hsl(var(--primary));
-  transition: opacity 0.28s ease;
+  transition: opacity var(--motion-standard) var(--motion-ease);
 }
 
 .status-center-toolbar-button__button--expanded .status-center-toolbar-button__loader {
@@ -431,7 +431,7 @@ function handleClearCompleted() {
   letter-spacing: 0.01em;
   line-height: 1;
   opacity: 0;
-  transition: opacity 0.28s ease, margin-left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity var(--motion-standard) var(--motion-ease), margin-left var(--motion-layout) var(--motion-ease);
 }
 
 .status-center-toolbar-button__button--expanded .status-center-toolbar-button__label {
@@ -470,7 +470,7 @@ function handleClearCompleted() {
   height: 22px;
   padding: 0 8px;
   font-size: 11px;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--motion-quick) var(--motion-ease);
 }
 
 .status-center__clear-btn--hidden {

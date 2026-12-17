@@ -94,7 +94,7 @@ defineProps<{
   border-radius: var(--radius-sm);
   gap: 2px;
   padding-inline-start: 4px;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--motion-quick) var(--motion-ease);
 }
 
 .quick-access-panel__section-header:hover {

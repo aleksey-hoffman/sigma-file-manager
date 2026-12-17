@@ -993,6 +993,13 @@
       "pauseBannerVideoWhenIdle": "Metti in pausa il video del banner quando l'app è inattiva o ridotta a icona",
       "resetToDefaults": "Ripristina gli effetti visivi predefiniti"
     },
+    "animations": {
+      "title": "Animazioni",
+      "none": "Nessuna",
+      "short": "Brevi",
+      "long": "Lunghe",
+      "reducedMotion": "Le animazioni sono disattivate perché il sistema riduce il movimento."
+    },
     "theme": {
       "title": "Tema",
       "extensionThemes": "Temi delle estensioni",
@@ -1145,6 +1152,7 @@
       "uiScaling": "ui, ridimensionamento, scala, dimensione, zoom, interfaccia, font, ingrandimento",
       "updates": "aggiornamenti, versione, app",
       "visualEffects": "visivo, effetti, sfocatura, opacità, parallasse, sovrimpressione, sfondo, trasparenza, media, colore, tema, pagina, iniziale",
+      "animations": "animazioni, movimento, transizioni, velocità, riduci movimento",
       "theme": "tema, stile, chiaro, scuro, colore",
       "systemIcons": "icone, tema, predefinito, sistema, file, cartella, directory, estensione, explorer, finder",
       "driveCard": "unità, scheda, spazio, indicatore, archiviazione, progresso, circolare, lineare",

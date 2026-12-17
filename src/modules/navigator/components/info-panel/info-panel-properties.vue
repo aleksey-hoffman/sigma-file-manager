@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { motion } from '@/utils/motion';
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { LoaderCircleIcon, XIcon, RefreshCwIcon, TriangleAlertIcon } from '@lucide/vue';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -123,7 +124,6 @@ const calculatedAgo = computed(() => {
 
 // A small folder finishes in a few milliseconds. Without a minimum, the calculating
 // state flashes and the click looks like it did nothing.
-const MINIMUM_SIZE_CALCULATION_DISPLAY_MS = 500;
 const heldCalculationPath = ref<string | null>(null);
 let heldCalculationTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -153,7 +153,7 @@ async function handleGetSize() {
   await dirSizesStore.requestSizeForce(path);
 
   if (heldCalculationPath.value !== path) return;
-  const remainingMs = MINIMUM_SIZE_CALCULATION_DISPLAY_MS - (Date.now() - startedAt);
+  const remainingMs = motion.value.standard - (Date.now() - startedAt);
 
   if (remainingMs <= 0) {
     releaseHeldCalculation();
@@ -368,6 +368,7 @@ watch(
             class="info-panel-properties__size-states"
           >
             <Transition
+              :css="!!motion.standard"
               name="info-panel-size-state"
               mode="out-in"
             >
@@ -629,31 +630,24 @@ watch(
 
 .info-panel-size-state-enter-active {
   transition:
-    transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.18s ease-out;
+    transform var(--motion-standard) var(--motion-ease),
+    opacity var(--motion-standard) var(--motion-ease);
 }
 
 .info-panel-size-state-leave-active {
   transition:
-    transform 0.14s cubic-bezier(0.4, 0, 1, 1),
-    opacity 0.12s ease-in;
+    transform var(--motion-quick) var(--motion-ease),
+    opacity var(--motion-quick) ease-in;
 }
 
 .info-panel-size-state-enter-from {
   opacity: 0;
-  transform: translateY(60%);
+  transform: translateY(4px);
 }
 
 .info-panel-size-state-leave-to {
   opacity: 0;
-  transform: translateY(-60%);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .info-panel-size-state-enter-active,
-  .info-panel-size-state-leave-active {
-    transition-duration: 0.01ms;
-  }
+  transform: translateY(-4px);
 }
 
 .info-panel-properties__size-value-line {
@@ -719,7 +713,7 @@ watch(
   margin-left: auto;
   color: hsl(var(--muted-foreground));
   opacity: 0.5;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--motion-quick) var(--motion-ease);
 }
 
 .info-panel-properties__recalculate-btn--prominent {

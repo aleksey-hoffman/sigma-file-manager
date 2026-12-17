@@ -1927,7 +1927,7 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
   border-bottom: 1px solid hsl(var(--border) / 50%);
   cursor: pointer;
   grid-template-columns: minmax(140px, 1fr) 140px 160px 136px;
-  transition: background-color 0.1s ease;
+  transition: background-color var(--motion-quick) var(--motion-ease);
 }
 
 .shortcuts-table__row:hover {
@@ -2121,7 +2121,9 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
   font-family: monospace;
   font-size: 0.875rem;
   outline: none;
-  transition: all 0.15s ease;
+  transition-duration: var(--motion-quick);
+  transition-property: background-color, border-color, box-shadow, color;
+  transition-timing-function: var(--motion-ease);
 }
 
 .shortcut-editor__record-button:hover {

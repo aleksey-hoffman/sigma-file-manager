@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { motion } from '@/utils/motion';
 import { MODULE_LOAD_RECOVERY_MESSAGE } from '@/utils/module-load-recovery.constants';
 
 const SPLASH_ELEMENT_ID = 'app-splash';
@@ -39,6 +40,11 @@ export function removeAppSplash(): void {
   const splashElement = document.getElementById(SPLASH_ELEMENT_ID);
 
   if (!splashElement) {
+    return;
+  }
+
+  if (!motion.value.standard) {
+    splashElement.remove();
     return;
   }
 

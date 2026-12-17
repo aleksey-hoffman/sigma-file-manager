@@ -993,6 +993,13 @@
       "pauseBannerVideoWhenIdle": "Zaustavi video pasice, ko je aplikacija nedejavna ali pomanjšana",
       "resetToDefaults": "Ponastavi vizualne učinke na privzete vrednosti"
     },
+    "animations": {
+      "title": "Animacije",
+      "none": "Brez",
+      "short": "Kratke",
+      "long": "Dolge",
+      "reducedMotion": "Animacije so izklopljene, ker je v sistemu vklopljeno zmanjšanje gibanja."
+    },
     "theme": {
       "title": "Tema",
       "extensionThemes": "Teme razširitev",
@@ -1145,6 +1152,7 @@
       "uiScaling": "vmesnik, povečava, merilo, velikost, zoom, pisava, povečaj",
       "updates": "posodobitve, različica, aplikacija",
       "visualEffects": "vizualno, učinki, zameglitev, prosojnost, paralaksa, prekrivanje, ozadje, mediji, barva, tema, domača stran",
+      "animations": "animacije, gibanje, prehodi, hitrost, zmanjšaj gibanje",
       "theme": "tema, slog, svetla, temna, barva",
       "systemIcons": "ikone, tema, privzeto, sistem, datoteka, mapa, razširitev, explorer, finder",
       "driveCard": "pogon, kartica, prostor, indikator, shramba, disk, napredek, vrstica, krožni, linearni, navpični, vodoravni",

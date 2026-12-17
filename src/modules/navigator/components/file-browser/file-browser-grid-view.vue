@@ -204,7 +204,7 @@ function getSectionRowStyle(row: FileBrowserGridSectionVirtualRow): Record<strin
 }
 
 .file-browser-grid-view--animate {
-  animation: sigma-ui-fade-in 0.2s ease-out;
+  animation: sigma-ui-fade-in var(--motion-standard) var(--motion-ease);
 }
 
 .file-browser-grid-view__virtual-window {

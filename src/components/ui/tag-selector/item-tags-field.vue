@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { motion } from '@/utils/motion';
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { TagIcon } from '@lucide/vue';
@@ -13,8 +14,6 @@ import { getTagsByIdsInListOrder } from '@/utils/item-tag-order';
 import TagOverflowList from './tag-overflow-list.vue';
 import TagSelector from './tag-selector.vue';
 import type { TagOverflowItem } from './tag-overflow-list';
-
-const EDITOR_MOTION_MS = 220;
 
 const props = withDefaults(defineProps<{
   tags: ItemTag[];
@@ -77,10 +76,6 @@ const resolvedTagSummary = computed(() => {
   return t('tags.title');
 });
 
-function prefersReducedMotion() {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-}
-
 function cancelPendingMotion() {
   window.clearTimeout(collapseTimeoutId);
   window.cancelAnimationFrame(expandFrameId);
@@ -102,7 +97,7 @@ watch(() => props.isSelectorMounted, (mounted) => {
   if (mounted) {
     showEditor.value = true;
 
-    if (prefersReducedMotion()) {
+    if (!motion.value.standard) {
       isExpanded.value = true;
       return;
     }
@@ -113,7 +108,7 @@ watch(() => props.isSelectorMounted, (mounted) => {
 
   isExpanded.value = false;
 
-  if (!showEditor.value || prefersReducedMotion()) {
+  if (!showEditor.value || !motion.value.standard) {
     showEditor.value = false;
     return;
   }
@@ -122,7 +117,7 @@ watch(() => props.isSelectorMounted, (mounted) => {
     if (!props.isSelectorMounted) {
       showEditor.value = false;
     }
-  }, EDITOR_MOTION_MS);
+  }, motion.value.standard);
 }, { immediate: true });
 
 onUnmounted(() => {
@@ -178,7 +173,7 @@ onUnmounted(() => {
 
 <style>
 .item-tags-field {
-  --item-tags-field-motion: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  --item-tags-field-motion: var(--motion-standard) var(--motion-ease);
 
   position: relative;
   display: flex;
@@ -197,7 +192,7 @@ onUnmounted(() => {
   align-items: center;
 }
 
-.item-tags-field :deep(.tag-selector__trigger) {
+.item-tags-field .tag-selector__trigger {
   min-width: 0;
   max-width: 100%;
   height: 100%;
@@ -209,7 +204,7 @@ onUnmounted(() => {
     border-color var(--item-tags-field-motion);
 }
 
-.item-tags-field--editing :deep(.tag-selector__trigger) {
+.item-tags-field--editing .tag-selector__trigger {
   border-color: hsl(var(--border));
   padding-inline: 0.5rem;
 }
@@ -229,11 +224,5 @@ onUnmounted(() => {
   gap: 4px;
   padding-block: 0;
   padding-inline: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .item-tags-field {
-    --item-tags-field-motion: 0ms;
-  }
 }
 </style>

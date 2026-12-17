@@ -73,85 +73,11 @@ function handleCloseAutoFocus(event: Event) {
   transform-origin: var(--reka-popover-content-transform-origin);
 }
 
-.sigma-ui-popover-content[data-state="open"][data-side="bottom"] {
-  animation: sigma-ui-slide-from-top 150ms ease-out;
-}
-
-.sigma-ui-popover-content[data-state="open"][data-side="top"] {
-  animation: sigma-ui-slide-from-bottom 150ms ease-out;
-}
-
-.sigma-ui-popover-content[data-state="open"][data-side="left"] {
-  animation: sigma-ui-slide-from-right 150ms ease-out;
-}
-
-.sigma-ui-popover-content[data-state="open"][data-side="right"] {
-  animation: sigma-ui-slide-from-left 150ms ease-out;
+.sigma-ui-popover-content[data-state="open"] {
+  animation: sigma-ui-fade-in-scale var(--motion-standard) var(--motion-ease);
 }
 
 .sigma-ui-popover-content[data-state="closed"] {
-  animation: sigma-ui-popover-out 150ms ease-in;
-}
-
-@keyframes sigma-ui-popover-out {
-  from {
-    filter: blur(0);
-    opacity: 1;
-    transform: scaleY(1);
-  }
-
-  to {
-    filter: blur(4px);
-    opacity: 0;
-    transform: scaleY(0.98);
-  }
-}
-
-@keyframes sigma-ui-slide-from-top {
-  from {
-    filter: blur(4px);
-    transform: translateY(-1rem) scaleY(0.98);
-  }
-
-  to {
-    filter: blur(0);
-    transform: translateY(0) scaleY(1);
-  }
-}
-
-@keyframes sigma-ui-slide-from-bottom {
-  from {
-    filter: blur(4px);
-    transform: translateY(1rem) scaleY(0.98);
-  }
-
-  to {
-    filter: blur(0);
-    transform: translateY(0) scaleY(1);
-  }
-}
-
-@keyframes sigma-ui-slide-from-left {
-  from {
-    filter: blur(4px);
-    transform: translateX(-1rem) scaleY(0.98);
-  }
-
-  to {
-    filter: blur(0);
-    transform: translateX(0) scaleY(1);
-  }
-}
-
-@keyframes sigma-ui-slide-from-right {
-  from {
-    filter: blur(4px);
-    transform: translateX(1rem) scaleY(0.98);
-  }
-
-  to {
-    filter: blur(0);
-    transform: translateX(0) scaleY(1);
-  }
+  animation: sigma-ui-fade-out-scale var(--motion-quick) ease-in forwards;
 }
 </style>

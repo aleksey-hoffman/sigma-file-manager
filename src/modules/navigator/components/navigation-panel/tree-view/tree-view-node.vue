@@ -226,7 +226,7 @@ onBeforeUnmount(() => {
 }
 
 .tree-view-node__chevron-icon {
-  transition: transform 0.15s ease;
+  transition: transform var(--motion-quick) var(--motion-ease);
 }
 
 .tree-view-node__chevron-icon--expanded {

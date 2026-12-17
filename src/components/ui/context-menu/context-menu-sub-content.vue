@@ -55,34 +55,10 @@ const forwarded = useForwardPropsEmits(props, emits);
 }
 
 .sigma-ui-context-menu-sub-content[data-state="open"] {
-  animation: sigma-ui-context-menu-sub-fade-in 200ms ease-out;
+  animation: sigma-ui-fade-in-scale var(--motion-standard) var(--motion-ease);
 }
 
 .sigma-ui-context-menu-sub-content[data-state="closed"] {
-  animation: sigma-ui-context-menu-sub-fade-out 100ms ease-in forwards;
-}
-
-@keyframes sigma-ui-context-menu-sub-fade-in {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes sigma-ui-context-menu-sub-fade-out {
-  from {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  to {
-    opacity: 0;
-    transform: scale(0.95);
-  }
+  animation: sigma-ui-fade-out-scale var(--motion-quick) ease-in forwards;
 }
 </style>

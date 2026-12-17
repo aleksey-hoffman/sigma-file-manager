@@ -33,7 +33,7 @@ defineProps<{
   border-radius: 2px;
   background-color: var(--drive-progress-bg-green);
   box-shadow: var(--drive-progress-glow-green);
-  transition: width 0.3s ease;
+  transition: width var(--motion-layout) var(--motion-ease);
 }
 
 .linear-bar__fill--low {

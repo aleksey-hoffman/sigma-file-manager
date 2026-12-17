@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { motion } from '@/utils/motion';
 import { ref } from 'vue';
 import { CheckIcon } from '@lucide/vue';
 import { Button } from '.';
@@ -60,7 +61,10 @@ async function handleClick(event: MouseEvent) {
     >
       <slot />
     </span>
-    <Transition name="confirm-button-check">
+    <Transition
+      name="confirm-button-check"
+      :css="!!motion.standard"
+    >
       <span
         v-if="isConfirmed"
         class="confirm-button__check-wrapper"
@@ -85,7 +89,7 @@ async function handleClick(event: MouseEvent) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--motion-quick) var(--motion-ease);
 }
 
 .confirm-button__content--hidden {
@@ -113,8 +117,8 @@ async function handleClick(event: MouseEvent) {
 .confirm-button-check-enter-active,
 .confirm-button-check-leave-active {
   transition:
-    opacity 0.15s ease,
-    transform 0.15s ease;
+    opacity var(--motion-quick) var(--motion-ease),
+    transform var(--motion-quick) var(--motion-ease);
 }
 
 .confirm-button-check-enter-from {

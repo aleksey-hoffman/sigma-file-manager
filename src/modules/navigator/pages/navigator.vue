@@ -266,10 +266,6 @@ const isInfoPanelHandleCollapsed = computed(() => {
   return !showInfoPanel.value;
 });
 
-const infoPanelTransitionStyle = {
-  '--info-panel-visibility-transition-ms': `${infoPanelLayout.SIZE_TRANSITION_MS}ms`,
-  '--info-panel-visibility-transition-easing': infoPanelLayout.VISIBILITY_TRANSITION_EASING,
-};
 const selectedEntries = ref<DirEntry[]>([]);
 
 watch(selectedEntries, (entries) => {
@@ -1349,7 +1345,6 @@ onUnmounted(() => {
       <div
         v-if="!isSmallScreen"
         class="navigator-page__workspace"
-        :style="infoPanelTransitionStyle"
       >
         <NavigationPanelFrame
           ref="navigationPanelFrameRef"
@@ -1499,7 +1494,6 @@ onUnmounted(() => {
               class="navigator-page__info-panel-slide"
               :class="{ 'navigator-page__info-panel-slide--visible': infoPanelSlideVisible }"
               :style="{
-                ...infoPanelTransitionStyle,
                 '--info-panel-content-min-width': `${infoPanelLayout.MIN_WIDTH_PX}px`,
               }"
             >
@@ -1669,7 +1663,7 @@ onUnmounted(() => {
   min-height: 0;
   flex: 1;
   gap: var(--navigator-workspace-gap);
-  transition: gap var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing);
+  transition: gap var(--motion-layout) var(--motion-ease);
 }
 
 .navigator-page__main-resizable--info-panel-closed :deep(.navigator-page__info-panel),
@@ -1684,9 +1678,9 @@ onUnmounted(() => {
   flex-shrink: 0;
   opacity: 1;
   transition:
-    max-width var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing),
-    margin-inline var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing),
-    opacity var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing);
+    max-width var(--motion-layout) var(--motion-ease),
+    margin-inline var(--motion-layout) var(--motion-ease),
+    opacity var(--motion-layout) var(--motion-ease);
 }
 
 .navigator-page__main-resizable :deep(.navigator-page__info-panel-handle--collapsed) {
@@ -1697,7 +1691,7 @@ onUnmounted(() => {
 }
 
 .navigator-page__main-resizable :deep(.navigator-page__info-panel) {
-  transition: margin-inline var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing);
+  transition: margin-inline var(--motion-layout) var(--motion-ease);
 }
 
 .navigator-page__main-resizable :deep([data-panel]) {
@@ -1714,7 +1708,7 @@ onUnmounted(() => {
   min-width: 0;
   height: 100%;
   transform: translateX(100%);
-  transition: transform var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing);
+  transition: transform var(--motion-layout) var(--motion-ease);
 }
 
 .navigator-page__info-panel-slide--visible {

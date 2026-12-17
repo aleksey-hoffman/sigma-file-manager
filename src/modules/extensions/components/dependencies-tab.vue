@@ -435,7 +435,7 @@ watch(
   border-radius: var(--radius);
   background-color: hsl(var(--card));
   gap: 16px;
-  transition: border-color 0.2s;
+  transition: border-color var(--motion-quick) var(--motion-ease);
 }
 
 .dependencies-tab__item:hover {

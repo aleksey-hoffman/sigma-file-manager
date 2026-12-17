@@ -342,7 +342,7 @@ onUnmounted(() => {
   border-radius: var(--radius-md);
   background-color: hsl(var(--background) / 50%);
   gap: 2px;
-  transition: background-color 0.15s, border-color 0.15s;
+  transition: background-color var(--motion-quick) var(--motion-ease), border-color var(--motion-quick) var(--motion-ease);
 }
 
 .address-bar:hover {
@@ -400,7 +400,7 @@ onUnmounted(() => {
   cursor: pointer;
   font-size: 13px;
   line-height: 18px;
-  transition: background-color 0.1s, color 0.1s;
+  transition: background-color var(--motion-quick) var(--motion-ease), color var(--motion-quick) var(--motion-ease);
   white-space: nowrap;
 }
 
@@ -430,7 +430,7 @@ onUnmounted(() => {
   color: hsl(var(--muted-foreground) / 60%);
   cursor: pointer;
   font-size: 13px;
-  transition: background-color 0.1s, color 0.1s;
+  transition: background-color var(--motion-quick) var(--motion-ease), color var(--motion-quick) var(--motion-ease);
 }
 
 .address-bar__separator:hover {
@@ -448,7 +448,7 @@ onUnmounted(() => {
 }
 
 .address-bar__separator svg {
-  transition: transform 0.1s ease-in-out;
+  transition: transform var(--motion-quick) var(--motion-ease);
 }
 </style>
 

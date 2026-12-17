@@ -532,7 +532,7 @@ const canSaveCommand = computed(() => {
   background: transparent;
   cursor: pointer;
   gap: 8px;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--motion-quick) var(--motion-ease);
 }
 
 .custom-command-dialog__command:hover {
@@ -586,7 +586,7 @@ const canSaveCommand = computed(() => {
   flex-shrink: 0;
   gap: 2px;
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--motion-quick) var(--motion-ease);
 }
 
 .custom-command-dialog__command:hover .custom-command-dialog__command-actions {

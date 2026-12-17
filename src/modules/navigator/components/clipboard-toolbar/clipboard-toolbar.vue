@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { motion } from '@/utils/motion';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -114,7 +115,10 @@ watch(() => clipboardStore.itemCount, (count) => {
 </script>
 
 <template>
-  <Transition name="clipboard-slide">
+  <Transition
+    name="clipboard-slide"
+    :css="!!motion.standard"
+  >
     <div
       v-if="clipboardStore.showClipboardToolbar"
       class="clipboard-toolbar-container"
@@ -359,14 +363,14 @@ watch(() => clipboardStore.itemCount, (count) => {
 
 .clipboard-slide-enter-active {
   transition:
-    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.2s ease-out;
+    transform var(--motion-standard) var(--motion-ease),
+    opacity var(--motion-standard) var(--motion-ease);
 }
 
 .clipboard-slide-leave-active {
   transition:
-    transform 0.2s cubic-bezier(0.4, 0, 1, 1),
-    opacity 0.15s ease-in;
+    transform var(--motion-standard) var(--motion-ease),
+    opacity var(--motion-quick) ease-in;
 }
 
 .clipboard-slide-enter-from {
@@ -453,8 +457,8 @@ watch(() => clipboardStore.itemCount, (count) => {
   font-weight: 500;
   gap: 6px;
   transition:
-    background-color 0.15s ease,
-    transform 0.1s ease;
+    background-color var(--motion-quick) var(--motion-ease),
+    transform var(--motion-quick) var(--motion-ease);
 }
 
 .clipboard-toolbar__button:not(:disabled, .clipboard-toolbar__button--disabled):hover {

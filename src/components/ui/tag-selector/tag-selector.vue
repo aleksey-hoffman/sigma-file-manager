@@ -516,7 +516,7 @@ function clearSearch() {
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  transition: background-color 0.15s;
+  transition: background-color var(--motion-quick) var(--motion-ease);
 }
 
 .tag-selector__color-dot-hitbox:hover,
@@ -550,7 +550,7 @@ function clearSearch() {
   white-space: nowrap;
 }
 
-.tag-selector__sortable :deep(.sortable-list__items) {
+.tag-selector__sortable .sortable-list__items {
   display: flex;
   flex-direction: column;
 }
@@ -619,7 +619,7 @@ function clearSearch() {
   color: hsl(var(--muted-foreground));
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.15s, color 0.15s, background-color 0.15s;
+  transition: opacity var(--motion-quick) var(--motion-ease), color var(--motion-quick) var(--motion-ease), background-color var(--motion-quick) var(--motion-ease);
 }
 
 .tag-selector__item:hover .tag-selector__edit {

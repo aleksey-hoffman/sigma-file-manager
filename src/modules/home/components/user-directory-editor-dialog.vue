@@ -334,9 +334,9 @@ async function handleBrowse() {
   color: hsl(var(--muted-foreground));
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+    background-color var(--motion-quick) var(--motion-ease),
+    border-color var(--motion-quick) var(--motion-ease),
+    color var(--motion-quick) var(--motion-ease);
 }
 
 .user-directory-editor-dialog__icon-button:focus-visible {

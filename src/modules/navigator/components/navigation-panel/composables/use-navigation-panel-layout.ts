@@ -9,7 +9,7 @@ import {
   type InjectionKey,
 } from 'vue';
 import { useIsSmallScreen } from '@/composables/use-responsive-query';
-import { INFO_PANEL_LAYOUT } from '@/modules/navigator/constants/info-panel';
+import { motion } from '@/utils/motion';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import {
   clampNavigationPanelWidthPx,
@@ -103,7 +103,7 @@ export function useNavigationPanelLayout(options: { alwaysOpen?: boolean } = {})
     const targetWidth = nextOpen ? navigationPanelWidthDefault.value : 0;
     persistNavigationPanelOpen(nextOpen);
 
-    if (isSmallScreen.value || navigationPanelWidthPx.value === targetWidth) {
+    if (!motion.value.layout || isSmallScreen.value || navigationPanelWidthPx.value === targetWidth) {
       phase.value = nextOpen ? 'open' : 'closed';
       navigationPanelWidthPx.value = targetWidth;
       return;
@@ -114,7 +114,7 @@ export function useNavigationPanelLayout(options: { alwaysOpen?: boolean } = {})
     clearTransitionFallback();
     transitionFallbackTimeoutId = window.setTimeout(
       finishNavigationPanelTransition,
-      INFO_PANEL_LAYOUT.SIZE_TRANSITION_MS + NAVIGATION_PANEL_LAYOUT.TRANSITION_END_GRACE_MS,
+      motion.value.layout + NAVIGATION_PANEL_LAYOUT.TRANSITION_END_GRACE_MS,
     );
   }
 

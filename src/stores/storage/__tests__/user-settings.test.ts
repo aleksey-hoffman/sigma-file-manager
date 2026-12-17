@@ -169,10 +169,22 @@ describe('user settings theme sync', () => {
       Reflect.deleteProperty(document.documentElement, 'animate');
     });
 
-    it('animates theme changes after startup', async () => {
+    it('applies theme changes immediately for existing settings without a motion preference', async () => {
       const userSettingsStore = useUserSettingsStore();
 
       await userSettingsStore.init(createUserSettingsBootstrap('dark'));
+      await userSettingsStore.set('theme', 'light');
+      await nextTick();
+
+      expect(startViewTransitionMock).not.toHaveBeenCalled();
+      expect(document.documentElement.classList.contains('dark')).toBe(false);
+    });
+
+    it('animates theme changes after opting in', async () => {
+      const userSettingsStore = useUserSettingsStore();
+
+      await userSettingsStore.init(createUserSettingsBootstrap('dark'));
+      await userSettingsStore.set('animations', 'short');
       await userSettingsStore.set('theme', 'light');
       await nextTick();
 
@@ -184,6 +196,7 @@ describe('user settings theme sync', () => {
       const userSettingsStore = useUserSettingsStore();
 
       await userSettingsStore.init(createUserSettingsBootstrap('dark'));
+      await userSettingsStore.set('animations', 'short');
       await userSettingsStore.set('theme', 'light');
       await nextTick();
 

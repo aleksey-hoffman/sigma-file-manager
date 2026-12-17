@@ -5,6 +5,7 @@
 import {
   ref, computed, type Ref, type ComputedRef, watchEffect,
 } from 'vue';
+import { motion, motionEase } from '@/utils/motion';
 import type { Theme } from '@/types/user-settings';
 import { findThemeOption, parseThemeId } from '@/modules/themes/registry';
 import { useExtensionsStorageStore } from '@/stores/storage/extensions';
@@ -21,7 +22,6 @@ type ViewTransitionDocument = Document & {
   };
 };
 
-const THEME_TRANSITION_DURATION_MS = 500;
 let activeViewTransition: ReturnType<NonNullable<ViewTransitionDocument['startViewTransition']>> | null = null;
 let activeViewTransitionAnimation: Animation | null = null;
 let activeViewTransitionId = 0;
@@ -89,8 +89,8 @@ export function useTheme(
         ],
       },
       {
-        duration: THEME_TRANSITION_DURATION_MS,
-        easing: 'ease-in-out',
+        duration: motion.value.layout,
+        easing: motionEase,
         pseudoElement: '::view-transition-new(root)',
       },
     );
@@ -112,10 +112,9 @@ export function useTheme(
 
     const viewTransitionDocument = document as ViewTransitionDocument;
 
-    return typeof window.matchMedia === 'function'
+    return motion.value.layout > 0
       && typeof viewTransitionDocument.startViewTransition === 'function'
-      && typeof document.documentElement.animate === 'function'
-      && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      && typeof document.documentElement.animate === 'function';
   }
 
   function cancelActiveViewTransition() {

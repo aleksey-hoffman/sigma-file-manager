@@ -265,7 +265,7 @@ watch(isWindowFocused, (isFocused) => {
   overflow: hidden auto;
   scrollbar-color: hsl(var(--border)) transparent;
   scrollbar-width: thin;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--motion-quick) var(--motion-ease);
 }
 
 .file-unlock-dialog__body--refreshing {

@@ -993,6 +993,13 @@
       "pauseBannerVideoWhenIdle": "Tạm dừng video banner khi ứng dụng nhàn rỗi hoặc thu nhỏ",
       "resetToDefaults": "Đặt lại hiệu ứng hình ảnh về mặc định"
     },
+    "animations": {
+      "title": "Hiệu ứng chuyển động",
+      "none": "Không",
+      "short": "Ngắn",
+      "long": "Dài",
+      "reducedMotion": "Hiệu ứng chuyển động bị tắt vì hệ thống đang bật chế độ giảm chuyển động."
+    },
     "theme": {
       "title": "Chủ đề",
       "extensionThemes": "Chủ đề tiện ích mở rộng",
@@ -1145,6 +1152,7 @@
       "uiScaling": "ui, tỷ lệ, tỷ lệ, kích thước, thu phóng, giao diện, phông chữ, phóng đại",
       "updates": "cập nhật, phiên bản, ứng dụng",
       "visualEffects": "hình ảnh, hiệu ứng, làm mờ, độ mờ, thị sai, lớp phủ, nền, độ trong suốt, phương tiện, màu sắc, chủ đề, trang chủ, trang",
+      "animations": "hoạt ảnh, chuyển động, chuyển cảnh, tốc độ, giảm chuyển động",
       "theme": "chủ đề, phong cách, ánh sáng, bóng tối, màu sắc",
       "systemIcons": "biểu tượng, chủ đề, mặc định, hệ thống, tệp, thư mục, tiện ích mở rộng, explorer, finder",
       "driveCard": "ổ đĩa, thẻ, không gian, chỉ báo, lưu trữ, tiến trình, hình tròn, tuyến tính",

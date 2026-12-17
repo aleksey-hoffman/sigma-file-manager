@@ -2,17 +2,16 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { motion } from '@/utils/motion';
 import { computed, onUnmounted, ref, type Ref } from 'vue';
 import { useEventListener, useResizeObserver } from '@vueuse/core';
 
 interface HorizontalScrollFadeOptions {
-  animationDurationMs?: number;
   edgeThreshold?: number;
   fadeWidth?: number;
   scrollContentRef?: Ref<HTMLElement | null>;
 }
 
-const DEFAULT_ANIMATION_DURATION_MS = 150;
 const DEFAULT_EDGE_THRESHOLD = 1;
 export const DEFAULT_HORIZONTAL_SCROLL_FADE_WIDTH = 24;
 const HORIZONTAL_SCROLL_FADE_CLASS = 'horizontal-scroll-fade';
@@ -25,7 +24,6 @@ export function useHorizontalScrollFade(
   const canScrollRight = ref(false);
   const leftFadeWidth = ref(0);
   const rightFadeWidth = ref(0);
-  const animationDurationMs = options.animationDurationMs ?? DEFAULT_ANIMATION_DURATION_MS;
   const edgeThreshold = options.edgeThreshold ?? DEFAULT_EDGE_THRESHOLD;
   const fadeWidth = options.fadeWidth ?? DEFAULT_HORIZONTAL_SCROLL_FADE_WIDTH;
   let animationFrameId: number | null = null;
@@ -69,6 +67,8 @@ export function useHorizontalScrollFade(
     startRightFadeWidth = rightFadeWidth.value;
     targetLeftFadeWidth = leftWidth;
     targetRightFadeWidth = rightWidth;
+
+    const animationDurationMs = motion.value.quick;
 
     if (
       animationDurationMs <= 0

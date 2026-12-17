@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { motion } from '@/utils/motion';
 import { createApp, onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ExtensionIcon from '@/modules/extensions/components/extension-icon.vue';
@@ -249,7 +250,10 @@ onUnmounted(() => {
         :sandbox="EXTENSION_PAGE_SANDBOX"
         title=""
       />
-      <Transition name="extension-embed-loader">
+      <Transition
+        name="extension-embed-loader"
+        :css="!!motion.standard"
+      >
         <div
           v-if="!isReady"
           class="extension-embed__loader"
@@ -342,7 +346,7 @@ onUnmounted(() => {
 }
 
 .extension-embed-loader-leave-active {
-  transition: opacity 0.2s ease;
+  transition: opacity var(--motion-standard) var(--motion-ease);
 }
 
 .extension-embed-loader-leave-to {

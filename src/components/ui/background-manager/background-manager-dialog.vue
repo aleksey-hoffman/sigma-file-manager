@@ -74,9 +74,7 @@ watch(
   async (isOpen) => {
     if (isOpen) {
       await backgroundMediaStore.refreshCustomBackgrounds();
-      setTimeout(() => {
-        isContentReady.value = true;
-      }, 350);
+      isContentReady.value = props.open;
     }
     else {
       isContentReady.value = false;
@@ -426,7 +424,10 @@ onUnmounted(() => {
   aspect-ratio: 4 / 3;
   background: hsl(var(--muted) / 30%);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    background-color var(--motion-quick) var(--motion-ease),
+    border-color var(--motion-quick) var(--motion-ease),
+    opacity var(--motion-quick) var(--motion-ease);
 }
 
 .background-manager__drop-zone:hover {
@@ -498,7 +499,7 @@ onUnmounted(() => {
   aspect-ratio: 4 / 3;
   cursor: pointer;
   -webkit-mask-image: radial-gradient(white, black);
-  transition: box-shadow 0.2s ease;
+  transition: box-shadow var(--motion-quick) var(--motion-ease);
 }
 
 .background-manager__item:hover {
@@ -540,7 +541,6 @@ onUnmounted(() => {
   backdrop-filter: blur(8px);
   background: linear-gradient(to top, hsl(0deg 0% 0% / 70%), hsl(0deg 0% 0% / 20%));
   gap: 8px;
-  transition: all 0.2s ease;
 }
 
 .background-manager__item:hover .background-manager__item-overlay {

@@ -648,7 +648,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 }
 
 .file-browser-list-view__list--animate {
-  animation: sigma-ui-fade-in 0.2s ease-out;
+  animation: sigma-ui-fade-in var(--motion-standard) var(--motion-ease);
 }
 
 .file-browser-list-view__entry {
@@ -852,7 +852,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   grid-area: 1 / 1;
   place-self: start;
   pointer-events: none;
-  transition: opacity 0.22s ease-out;
+  transition: opacity var(--motion-standard) var(--motion-ease);
 }
 
 :deep(.file-browser-list-view__date-hover-primary) {
@@ -967,13 +967,6 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   outline: var(--drop-target-outline);
   outline-offset: var(--drop-target-outline-offset);
   transition: opacity var(--hover-transition-duration-in);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :deep(.file-browser-list-view__date-hover-primary),
-  :deep(.file-browser-list-view__date-hover-absolute) {
-    transition-duration: 0.01ms;
-  }
 }
 
 .file-browser-list-view__header-size--with-info {

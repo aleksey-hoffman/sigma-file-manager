@@ -169,6 +169,6 @@ const descriptionText = computed(() => {
   height: 2px;
   border-radius: var(--rounded-full);
   background-color: hsl(var(--primary));
-  transition: width 200ms ease-out;
+  transition: width var(--motion-layout) var(--motion-ease);
 }
 </style>

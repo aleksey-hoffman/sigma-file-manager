@@ -32,9 +32,9 @@ const forwardedProps = useForwardProps(props);
   font-weight: 500;
   gap: 0.375rem;
   padding-inline: 0.75rem;
-  transition-duration: 150ms;
-  transition-property: all;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: var(--motion-quick);
+  transition-property: background-color, box-shadow, color;
+  transition-timing-function: var(--motion-ease);
   white-space: nowrap;
 }
 

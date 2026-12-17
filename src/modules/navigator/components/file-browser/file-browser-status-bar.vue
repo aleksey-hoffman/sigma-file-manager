@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { motion } from '@/utils/motion';
 import { computed, ref, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
@@ -202,7 +203,7 @@ function openCollapsedPopover() {
   nextTick(() => {
     setTimeout(() => {
       showItemsPopoverOpen.value = true;
-    }, 200);
+    }, motion.value.quick);
   });
 }
 

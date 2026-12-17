@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { INFO_PANEL_LAYOUT, INFO_PANEL_VISIBILITY_EASE } from '@/modules/navigator/constants/info-panel';
+import { motion, motionCurve } from '@/utils/motion';
 
 export type AnimatablePanelInstance = {
   getSize: () => number;
@@ -29,7 +29,7 @@ export function getPanelSizeEaseProgress(progress: number): number {
   let time = clampedProgress;
 
   for (let step = 0; step < 12; step += 1) {
-    const x = sampleCubicBezierCoordinate(time, INFO_PANEL_VISIBILITY_EASE.x1, INFO_PANEL_VISIBILITY_EASE.x2);
+    const x = sampleCubicBezierCoordinate(time, motionCurve.x1, motionCurve.x2);
 
     if (Math.abs(x - clampedProgress) < 0.0001) {
       break;
@@ -45,7 +45,7 @@ export function getPanelSizeEaseProgress(progress: number): number {
     time = (rangeStart + rangeEnd) / 2;
   }
 
-  return sampleCubicBezierCoordinate(time, INFO_PANEL_VISIBILITY_EASE.y1, INFO_PANEL_VISIBILITY_EASE.y2);
+  return sampleCubicBezierCoordinate(time, motionCurve.y1, motionCurve.y2);
 }
 
 function runPanelSizeAnimation(
@@ -56,7 +56,7 @@ function runPanelSizeAnimation(
   const startSize = panel.getSize();
   const roundedTarget = Math.round(targetSize);
 
-  if (Math.abs(startSize - roundedTarget) < 1) {
+  if (durationMs <= 0 || Math.abs(startSize - roundedTarget) < 1) {
     panel.resize(roundedTarget);
     return Promise.resolve();
   }
@@ -88,7 +88,7 @@ function runPanelSizeAnimation(
 export function animatePanelSize(
   panel: AnimatablePanelInstance | null | undefined,
   targetSize: number,
-  durationMs = INFO_PANEL_LAYOUT.SIZE_TRANSITION_MS,
+  durationMs = motion.value.layout,
 ): Promise<void> {
   if (panel == null) {
     return Promise.resolve();
@@ -102,7 +102,7 @@ export function animatePanelSizes(
     panel: AnimatablePanelInstance | null | undefined;
     targetSize: number;
   }>,
-  durationMs = INFO_PANEL_LAYOUT.SIZE_TRANSITION_MS,
+  durationMs = motion.value.layout,
 ): Promise<void> {
   return Promise.all(
     animations.map(({ panel, targetSize }) => animatePanelSize(panel, targetSize, durationMs)),

@@ -496,8 +496,8 @@ function renderMarkdown(text: string): string {
   gap: 0.25rem;
   text-align: left;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
+    background-color var(--motion-quick) var(--motion-ease),
+    border-color var(--motion-quick) var(--motion-ease);
 }
 
 .changelog-dialog__nav-item:hover {
@@ -747,7 +747,7 @@ function renderMarkdown(text: string): string {
   }
 
   .changelog-dialog__mobile-version-icon {
-    transition: transform 0.2s ease;
+    transition: transform var(--motion-standard) var(--motion-ease);
   }
 
   .changelog-dialog__mobile-version-icon--open {
@@ -779,8 +779,8 @@ function renderMarkdown(text: string): string {
     opacity: 0;
     transform: translateX(-100%);
     transition:
-      transform 0.25s ease,
-      opacity 0.25s ease;
+      transform var(--motion-standard) var(--motion-ease),
+      opacity var(--motion-standard) var(--motion-ease);
   }
 
   .changelog-dialog__sidebar--open {

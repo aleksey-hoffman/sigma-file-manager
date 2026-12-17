@@ -26,7 +26,7 @@ withDefaults(defineProps<{
 .drop-target-card {
   position: relative;
   border-radius: var(--radius);
-  transition: outline-color 0.15s ease, background-color 0.15s ease;
+  transition: outline-color var(--motion-quick) var(--motion-ease), background-color var(--motion-quick) var(--motion-ease);
 }
 
 .drop-target-card[data-drag-over] {

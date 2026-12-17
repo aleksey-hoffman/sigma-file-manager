@@ -56,7 +56,7 @@ const { t } = useI18n();
   position: fixed;
   z-index: 50;
   display: grid;
-  animation: sigma-ui-fade-in 0.2s ease-out;
+  animation: sigma-ui-fade-in var(--motion-standard) var(--motion-ease);
   background-color: rgb(0 0 0 / 80%);
   inset: 0;
   overflow-y: auto;
@@ -64,11 +64,11 @@ const { t } = useI18n();
 }
 
 .sigma-ui-dialog-scroll-overlay[data-state="open"] {
-  animation: sigma-ui-fade-in 0.2s ease-out;
+  animation: sigma-ui-fade-in var(--motion-standard) var(--motion-ease);
 }
 
 .sigma-ui-dialog-scroll-overlay[data-state="closed"] {
-  animation: sigma-ui-fade-out 0.2s ease-in;
+  animation: sigma-ui-fade-out var(--motion-quick) ease-in;
 }
 
 .sigma-ui-dialog-scroll-content {
@@ -83,7 +83,7 @@ const { t } = useI18n();
   background-color: hsl(var(--background));
   box-shadow: var(--shadow-lg);
   gap: 1rem;
-  transition-duration: 200ms;
+  transition-duration: var(--motion-quick);
 }
 
 .sigma-ui-dialog-scroll-close {
@@ -92,9 +92,9 @@ const { t } = useI18n();
   right: 0.75rem;
   padding: 0.125rem;
   border-radius: var(--radius-md);
-  transition-duration: 150ms;
+  transition-duration: var(--motion-quick);
   transition-property: background-color;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-timing-function: var(--motion-ease);
 }
 
 .sigma-ui-dialog-scroll-close:hover {
