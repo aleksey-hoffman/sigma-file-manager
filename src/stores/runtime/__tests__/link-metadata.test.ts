@@ -5,6 +5,7 @@
 import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
+import { applyMotion } from '@/utils/motion';
 import { createPinia, setActivePinia } from 'pinia';
 import type { DirEntry } from '@/types/dir-entry';
 
@@ -56,6 +57,7 @@ describe('link metadata store', () => {
   afterEach(() => {
     useLinkMetadataStore().clear();
     vi.useRealTimers();
+    applyMotion('none');
   });
 
   it('loads link metadata once and merges it into entries', async () => {
@@ -380,7 +382,8 @@ describe('link metadata store', () => {
     expect(store.isSkeletonVisible('/item')).toBe(false);
   });
 
-  it('keeps skeletons visible briefly after they appear', async () => {
+  it.each(['none', 'short'] as const)('reveals completed metadata with %s animations', async (mode) => {
+    applyMotion(mode);
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
     const request = createDeferred<unknown[]>();
@@ -414,13 +417,9 @@ describe('link metadata store', () => {
     await requestPromise;
 
     expect(store.isLoading('/item')).toBe(false);
-    expect(store.isSkeletonVisible('/item')).toBe(true);
+    expect(store.isSkeletonVisible('/item')).toBe(mode !== 'none');
 
-    vi.advanceTimersByTime(499);
-
-    expect(store.isSkeletonVisible('/item')).toBe(true);
-
-    vi.advanceTimersByTime(1);
+    vi.runAllTimers();
 
     expect(store.isSkeletonVisible('/item')).toBe(false);
   });

@@ -73,7 +73,7 @@ const strokeOffset = computed(() => {
 .circular-progress__bar {
   filter: drop-shadow(0 2px 6px hsl(var(--drive-progress-color-green)));
   stroke: hsl(var(--drive-progress-color-green) / 25%);
-  transition: stroke-dashoffset 0.3s ease;
+  transition: stroke-dashoffset var(--motion-standard) var(--motion-ease);
 }
 
 .circular-progress__bar--low {

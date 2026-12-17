@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { motion } from '@/utils/motion';
 import {
   ref, onBeforeUnmount, onMounted, computed, watch, nextTick,
 } from 'vue';
@@ -108,7 +109,7 @@ function scrollTabBarToEnd() {
 
     container.scrollTo({
       left: container.scrollWidth - container.clientWidth,
-      behavior: 'smooth',
+      behavior: motion.value.layout ? 'smooth' : 'instant',
     });
 
     updateScrollFade();

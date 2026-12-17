@@ -298,7 +298,7 @@ function selectProperty(property: QuickSearchProperty) {
 }
 
 .file-browser-toolbar-filter__chevron {
-  transition: transform 0.15s ease;
+  transition: transform var(--motion-quick) var(--motion-ease);
 }
 
 .file-browser-toolbar-filter__chevron--open {

@@ -184,7 +184,7 @@ onBeforeUnmount(() => {
       v-if="displayIconUrl && !hasError"
       :src="displayIconUrl"
       alt=""
-      class="extension-icon__image animate-fade-in-x2"
+      class="extension-icon__image animate-fade-in"
       draggable="false"
       @error="handleImageError"
     >

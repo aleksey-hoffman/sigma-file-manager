@@ -278,7 +278,7 @@ function handleCancelClick(event: MouseEvent) {
   background-color: hsl(var(--card));
   cursor: pointer;
   gap: 12px;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color var(--motion-quick) var(--motion-ease), box-shadow var(--motion-quick) var(--motion-ease);
 }
 
 .extension-card:hover {

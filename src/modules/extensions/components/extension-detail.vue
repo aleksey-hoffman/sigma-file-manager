@@ -1306,7 +1306,7 @@ onMounted(() => {
 .extension-detail__meta-item--clickable {
   border-radius: 4px;
   cursor: pointer;
-  transition: color 0.15s ease;
+  transition: color var(--motion-quick) var(--motion-ease);
 }
 
 .extension-detail__meta-item--clickable:hover {

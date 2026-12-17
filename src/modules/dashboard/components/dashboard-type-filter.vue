@@ -206,7 +206,7 @@ function selectFilter(value: unknown) {
   font-size: 0.8125rem;
   font-weight: 500;
   gap: 6px;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color var(--motion-quick) var(--motion-ease), color var(--motion-quick) var(--motion-ease);
   white-space: nowrap;
 }
 

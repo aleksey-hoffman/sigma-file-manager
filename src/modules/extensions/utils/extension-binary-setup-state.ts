@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { motion } from '@/utils/motion';
 import { ref, type Ref } from 'vue';
 import type { BinaryPathPreference, ExtensionManifest, ManifestBinaryDefinition } from '@/types/extension';
 import { ensurePlatformInfo } from '@/modules/extensions/api/platform';
@@ -58,8 +59,6 @@ export const extensionBinarySetupState: Ref<BinarySetupModalState> = ref({
   onSaved: null,
 });
 
-const DIALOG_CLOSE_ANIMATION_MS = 200;
-
 let clearDisplayStateTimeout: ReturnType<typeof setTimeout> | null = null;
 
 function createEmptyBinarySetupState(): BinarySetupModalState {
@@ -95,7 +94,7 @@ function scheduleDisplayStateClear(): void {
     if (!extensionBinarySetupState.value.isOpen) {
       extensionBinarySetupState.value = createEmptyBinarySetupState();
     }
-  }, DIALOG_CLOSE_ANIMATION_MS);
+  }, motion.value.quick);
 }
 
 function getExtensionIconPathFromManifest(manifest: ExtensionManifest): string | undefined {

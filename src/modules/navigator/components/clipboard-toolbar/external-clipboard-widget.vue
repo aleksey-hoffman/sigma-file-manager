@@ -315,8 +315,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .external-clipboard-widget {
   --external-clipboard-accent: var(--warning);
-  --clipboard-morph-duration: 0.4s;
-  --clipboard-morph-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --clipboard-morph-duration: var(--motion-layout);
+  --clipboard-morph-ease: var(--motion-ease);
   --expanded-icon-size: 16px;
 
   position: absolute;
@@ -436,12 +436,12 @@ onBeforeUnmount(() => {
   pointer-events: none;
   text-align: center;
   transform: translateY(-50%);
-  transition: opacity 0.2s ease 0.14s;
+  transition: opacity var(--motion-standard) var(--motion-ease);
 }
 
 .external-clipboard-widget__pill--expanded .external-clipboard-widget__badge {
   opacity: 0;
-  transition: opacity 0.12s ease;
+  transition: opacity var(--motion-quick) var(--motion-ease);
 }
 
 .external-clipboard-widget__summary {
@@ -456,7 +456,7 @@ onBeforeUnmount(() => {
   gap: 9px;
   pointer-events: auto;
   text-align: left;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--motion-quick) var(--motion-ease);
 }
 
 .external-clipboard-widget__summary:hover,
@@ -468,14 +468,14 @@ onBeforeUnmount(() => {
 .external-clipboard-widget__disclosure,
 .external-clipboard-widget__actions {
   opacity: 0;
-  transition: opacity 0.12s ease;
+  transition: opacity var(--motion-quick) var(--motion-ease);
 }
 
 .external-clipboard-widget__pill--expanded .external-clipboard-widget__text,
 .external-clipboard-widget__pill--expanded .external-clipboard-widget__disclosure,
 .external-clipboard-widget__pill--expanded .external-clipboard-widget__actions {
   opacity: 1;
-  transition: opacity 0.28s ease 0.06s;
+  transition: opacity var(--motion-standard) var(--motion-ease);
 }
 
 .external-clipboard-widget__text {
@@ -548,8 +548,8 @@ onBeforeUnmount(() => {
   color: hsl(var(--muted-foreground));
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
+    background-color var(--motion-quick) var(--motion-ease),
+    color var(--motion-quick) var(--motion-ease);
 }
 
 .external-clipboard-widget__discard:hover {
@@ -561,21 +561,5 @@ onBeforeUnmount(() => {
 .external-clipboard-widget__discard:focus-visible {
   outline: 2px solid hsl(var(--ring) / 50%);
   outline-offset: var(--ring-outline-offset);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .external-clipboard-widget__pill,
-  .external-clipboard-widget__icon-plate,
-  .external-clipboard-widget__icon-glyph,
-  .external-clipboard-widget__text,
-  .external-clipboard-widget__disclosure,
-  .external-clipboard-widget__actions,
-  .external-clipboard-widget__badge,
-  .external-clipboard-widget__pill--expanded .external-clipboard-widget__text,
-  .external-clipboard-widget__pill--expanded .external-clipboard-widget__disclosure,
-  .external-clipboard-widget__pill--expanded .external-clipboard-widget__actions,
-  .external-clipboard-widget__pill--expanded .external-clipboard-widget__badge {
-    transition: none;
-  }
 }
 </style>

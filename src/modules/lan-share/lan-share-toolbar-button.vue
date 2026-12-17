@@ -437,7 +437,7 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
   border-radius: 50%;
   color: hsl(var(--muted-foreground));
   cursor: pointer;
-  transition: color 120ms, background 120ms;
+  transition: color var(--motion-quick) var(--motion-ease), background var(--motion-quick) var(--motion-ease);
 }
 
 .lan-share-toolbar__info-icon:hover {
@@ -505,7 +505,7 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
   border-radius: var(--radius-md, 6px);
   cursor: pointer;
   gap: 0.625rem;
-  transition: background 120ms, border-color 120ms;
+  transition: background var(--motion-quick) var(--motion-ease), border-color var(--motion-quick) var(--motion-ease);
 }
 
 .lan-share-toolbar__mode-card:hover {

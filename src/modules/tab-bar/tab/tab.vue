@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { motion } from '@/utils/motion';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useTimeoutFn, useEventListener } from '@vueuse/core';
@@ -269,7 +270,7 @@ onBeforeUnmount(() => {
           <div
             v-if="tabGroup.length"
             ref="tabRef"
-            v-wave
+            v-wave="{ disabled: !motion.layout, duration: motion.layout / 1000, dissolveDuration: motion.quick / 1000 }"
             class="tab"
             :class="{ 'tab--active-title-bold': userSettingsStore.userSettings.navigator.boldActiveTabTitle }"
             :style="{
@@ -407,7 +408,7 @@ onBeforeUnmount(() => {
   color: hsl(var(--muted-foreground));
   cursor: pointer;
   gap: 8px;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color var(--motion-quick) var(--motion-ease), background-color var(--motion-quick) var(--motion-ease);
   user-select: none;
 
   --tab-accent: color-mix(in oklch, hsl(var(--primary)), white 35%);

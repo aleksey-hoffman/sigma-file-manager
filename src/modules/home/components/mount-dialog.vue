@@ -633,7 +633,7 @@ function handleOpenChange(isOpen: boolean) {
   cursor: pointer;
   gap: 12px;
   text-align: start;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--motion-quick) var(--motion-ease);
 }
 
 .mount-dialog__device:hover:not(:disabled) {
@@ -712,7 +712,7 @@ function handleOpenChange(isOpen: boolean) {
   cursor: pointer;
   font-size: 12px;
   font-weight: 500;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: background-color var(--motion-quick) var(--motion-ease), color var(--motion-quick) var(--motion-ease);
 }
 
 .mount-dialog__protocol:hover:not(.mount-dialog__protocol--active) {

@@ -993,6 +993,13 @@
       "pauseBannerVideoWhenIdle": "应用空闲或最小化时暂停横幅视频",
       "resetToDefaults": "将视觉效果重置为默认值"
     },
+    "animations": {
+      "title": "动画",
+      "none": "无",
+      "short": "短",
+      "long": "长",
+      "reducedMotion": "系统已开启“减少动态效果”，因此动画已停用。"
+    },
     "theme": {
       "title": "主题",
       "extensionThemes": "扩展主题",
@@ -1145,6 +1152,7 @@
       "uiScaling": "界面, 缩放, 比例, 大小, 放大, 字体",
       "updates": "更新,版本,应用程序",
       "visualEffects": "视觉、效果、模糊、不透明度、视差、叠加、背景、透明度、媒体、颜色、主题、主页、页面",
+      "animations": "动画, 动效, 过渡, 速度, 减少动态效果",
       "theme": "主题,风格,浅色,深色,颜色",
       "systemIcons": "图标, 主题, 默认, 系统, 文件, 文件夹, 扩展, 资源管理器, finder",
       "driveCard": "驱动器, 卡片, 空间, 指示器, 存储, 进度, 圆形, 线性",

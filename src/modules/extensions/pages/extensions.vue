@@ -23,6 +23,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useRestoredActiveTab } from '@/composables/use-restored-active-tab';
 import { useExtensions } from '@/modules/extensions/composables/use-extensions';
+import { motion } from '@/utils/motion';
 import { useExtensionAnimation } from '@/modules/extensions/composables/use-extension-animation';
 import { useExtensionsStorageStore } from '@/stores/storage/extensions';
 import { isUserCancelledError } from '@/modules/extensions/utils/extension-install-cancellation';
@@ -271,13 +272,15 @@ function getAnimatableElements() {
 async function handleSelectExtension(extension: ExtensionWithManifest, event?: MouseEvent) {
   const target = event?.currentTarget as HTMLElement | undefined;
 
-  if (target) {
+  if (target && motion.value.layout) {
     captureSourceRect(target);
     hideSourceElement();
   }
 
   selectExtension(extension);
   showDetailModal.value = true;
+
+  if (!motion.value.layout) return;
 
   await nextTick();
 
@@ -291,15 +294,15 @@ async function handleSelectExtension(extension: ExtensionWithManifest, event?: M
 async function handleBack() {
   if (isAnimating.value || isClosing.value) return;
 
-  const { sharedCard, contentElements } = getAnimatableElements();
+  if (motion.value.layout) {
+    const { sharedCard, contentElements } = getAnimatableElements();
 
-  if (sharedCard && detailOverlayRef.value) {
-    await animateClose(sharedCard, contentElements, detailOverlayRef.value);
-  }
-  else {
-    showSourceElement();
+    if (sharedCard && detailOverlayRef.value) {
+      await animateClose(sharedCard, contentElements, detailOverlayRef.value);
+    }
   }
 
+  showSourceElement();
   showDetailModal.value = false;
   clearSelection();
 }
@@ -713,20 +716,7 @@ onUnmounted(() => {
 .extensions-page__content {
   min-width: 0;
   max-width: 100%;
-  animation: fade-in 0.2s ease-out;
   outline: none !important;
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 .extension-modal {
@@ -735,12 +725,11 @@ onUnmounted(() => {
   overflow: hidden;
   inset: 0;
   opacity: 1;
-  transition: opacity 0.2s ease-out;
+  transition: opacity var(--motion-standard) var(--motion-ease);
 }
 
 .extension-modal--closing {
   opacity: 0;
-  transition-delay: 0.05s;
 }
 
 .extension-modal__overlay {
@@ -773,16 +762,6 @@ onUnmounted(() => {
 
 .extension-modal__content {
   padding: 64px;
-}
-
-.extension-modal__container [data-animate="shared-card"] {
-  will-change: transform;
-}
-
-.extension-modal__container [data-animate="header-row"],
-.extension-modal__container [data-animate="controls"],
-.extension-modal__container [data-animate="tabs"] {
-  will-change: opacity, transform;
 }
 
 @media (width <= 768px) {

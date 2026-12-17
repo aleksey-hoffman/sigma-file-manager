@@ -67,7 +67,7 @@ const itemName = computed(() => {
   cursor: pointer;
   gap: 8px;
   text-align: start;
-  transition: background-color 0.15s ease;
+  transition: background-color var(--motion-quick) var(--motion-ease);
   user-select: none;
 }
 

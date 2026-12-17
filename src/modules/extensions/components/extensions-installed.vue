@@ -532,7 +532,7 @@ function getLocalReinstallButtonTitle(extensionId: string): string {
   background-color: hsl(var(--card));
   cursor: pointer;
   gap: 16px;
-  transition: border-color 0.2s, opacity 0.2s;
+  transition: border-color var(--motion-quick) var(--motion-ease), opacity var(--motion-standard) var(--motion-ease);
 }
 
 .extensions-installed__item:hover {

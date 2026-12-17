@@ -65,9 +65,9 @@ const forwarded = useForwardPropsEmits(props, emits);
   border: 2px solid hsl(var(--primary));
   border-radius: var(--radius-full);
   background-color: hsl(var(--background));
-  transition-duration: 150ms;
+  transition-duration: var(--motion-quick);
   transition-property: color, background-color, border-color;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-timing-function: var(--motion-ease);
 }
 
 .sigma-ui-slider__thumb:focus-visible {

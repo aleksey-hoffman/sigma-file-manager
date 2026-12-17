@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { motion } from '@/utils/motion';
 import {
   computed, onBeforeUnmount, onMounted, ref, watch,
 } from 'vue';
@@ -219,7 +220,12 @@ function handleImagePreviewLoad(): void {
   const loadedSource = imagePreviewSrc.value;
   cancelImagePreviewLoadFrame();
 
-  if (!loadedSource || typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+  if (
+    !motion.value.standard
+    || !loadedSource
+    || typeof window === 'undefined'
+    || typeof window.requestAnimationFrame !== 'function'
+  ) {
     loadedImagePreviewSrc.value = loadedSource;
     return;
   }
@@ -236,7 +242,12 @@ function handleImagePreviewPlaceholderLoad(): void {
   const loadedSource = imagePreviewPlaceholderSrc.value;
   cancelImagePreviewPlaceholderLoadFrame();
 
-  if (!loadedSource || typeof window === 'undefined' || typeof window.requestAnimationFrame !== 'function') {
+  if (
+    !motion.value.standard
+    || !loadedSource
+    || typeof window === 'undefined'
+    || typeof window.requestAnimationFrame !== 'function'
+  ) {
     loadedImagePreviewPlaceholderSrc.value = loadedSource;
     return;
   }
@@ -428,7 +439,7 @@ watch(imagePreviewPlaceholderSrc, () => {
           v-if="videoThumbnail"
           :src="videoThumbnail"
           :alt="props.entry.name"
-          class="file-browser-grid-card__image animate-fade-in-x2"
+          class="file-browser-grid-card__image animate-fade-in"
         >
         <FileVideoIcon
           v-else
@@ -643,9 +654,7 @@ watch(imagePreviewPlaceholderSrc, () => {
   z-index: 1;
   filter: blur(12px);
   opacity: 0;
-  transition:
-    opacity 3s ease,
-    filter 3s ease;
+  transition: opacity var(--motion-standard) var(--motion-ease);
 }
 
 .file-browser-grid-card__image--placeholder-loaded {
@@ -655,7 +664,7 @@ watch(imagePreviewPlaceholderSrc, () => {
 .file-browser-grid-card__image--final {
   z-index: 2;
   opacity: 0;
-  transition: opacity 0.5s ease-out;
+  transition: opacity var(--motion-standard) var(--motion-ease);
 }
 
 .file-browser-grid-card__image--final-loaded {

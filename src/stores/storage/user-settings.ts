@@ -2,6 +2,8 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { usePreferredReducedMotion } from '@vueuse/core';
+import { applyMotion, normalizeAnimationMode } from '@/utils/motion';
 import cloneDeep from 'lodash.clonedeep';
 import { defineStore } from 'pinia';
 import { LazyStore } from '@tauri-apps/plugin-store';
@@ -98,6 +100,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       isRtl: false,
     },
     theme: 'dark',
+    animations: 'none',
     text: {
       font: 'system-ui',
     },
@@ -355,6 +358,16 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
   const defaultFontFamily = computed(
     () => userSettings.value.text?.font ?? 'system-ui',
   );
+  const reducedMotion = usePreferredReducedMotion();
+  watch(
+    () => reducedMotion.value === 'reduce' ? 'none' : normalizeAnimationMode(userSettings.value.animations),
+    applyMotion,
+    {
+      immediate: true,
+      flush: 'sync',
+    },
+  );
+
   const themeSettingRef = computed(() => userSettings.value.theme);
   const normalizedThemeSelection = computed(() => {
     if (!extensionsStorageStore.isInitialized) {
@@ -407,6 +420,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       setNestedValue(userSettings.value as Record<string, unknown>, normalizedKey, value);
     }
 
+    userSettings.value.animations = normalizeAnimationMode(userSettings.value.animations);
     normalizeInfusionPagesBlendSettings();
   }
 
@@ -779,7 +793,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     return true;
   }
 
-  let listeningForPinFavorites = false;
+  let listeningForSettings = false;
 
   async function init(bootstrapFile?: StartupStorageFileBootstrap) {
     const resolvedBootstrapFile = bootstrapFile ?? await getStartupStorageFile('userSettings');
@@ -804,11 +818,14 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     await ensureThemeChangeListener();
     await ensureInfoPanelShowChangeListener();
 
-    if (userSettingsStorage.value && !listeningForPinFavorites) {
+    if (userSettingsStorage.value && !listeningForSettings) {
       await userSettingsStorage.value.onKeyChange('navigator.pinFavorites', (value) => {
         userSettings.value.navigator.pinFavorites = value === true;
       });
-      listeningForPinFavorites = true;
+      await userSettingsStorage.value.onKeyChange('animations', (value) => {
+        userSettings.value.animations = normalizeAnimationMode(value);
+      });
+      listeningForSettings = true;
     }
 
     saveDelayedChangesOnBlur();

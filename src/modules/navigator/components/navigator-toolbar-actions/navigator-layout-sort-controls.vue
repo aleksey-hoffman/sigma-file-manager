@@ -158,7 +158,7 @@ function toggleSortDirection() {
   background-color: hsl(var(--secondary) / 60%);
   color: hsl(var(--foreground));
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s;
+  transition: background-color var(--motion-quick) var(--motion-ease), color var(--motion-quick) var(--motion-ease);
 }
 
 .navigator-layout-sort-controls__direction:hover {

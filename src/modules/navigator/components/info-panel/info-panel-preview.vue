@@ -167,7 +167,7 @@ watch(
     </div>
     <div
       v-else-if="previewBlockReason"
-      class="info-panel-preview__blocked animate-fade-in-x2"
+      class="info-panel-preview__blocked animate-fade-in"
     >
       <p class="info-panel-preview__blocked-message">
         {{ blockedPreviewMessage }}
@@ -202,12 +202,12 @@ watch(
         v-if="imagePreviewSrc"
         :src="imagePreviewSrc"
         :alt="selectedEntry.name"
-        class="info-panel-preview__image animate-fade-in-x2"
+        class="info-panel-preview__image animate-fade-in"
       >
       <FileImageIcon
         v-else
         :size="48"
-        class="info-panel-preview__image-placeholder animate-fade-in-x2"
+        class="info-panel-preview__image-placeholder animate-fade-in"
       />
     </div>
     <div
@@ -217,7 +217,7 @@ watch(
       <video
         ref="videoPreviewRef"
         :src="mediaSrc"
-        class="info-panel-preview__video animate-fade-in-x2"
+        class="info-panel-preview__video animate-fade-in"
         controls
         preload="metadata"
         :muted="muteVideoPreviewByDefault"
@@ -229,7 +229,7 @@ watch(
     >
       <audio
         :src="mediaSrc"
-        class="info-panel-preview__audio animate-fade-in-x2"
+        class="info-panel-preview__audio animate-fade-in"
         controls
         preload="metadata"
       />
@@ -242,7 +242,7 @@ watch(
         v-if="isPreviewReady"
         :src="mediaSrc"
         :title="t('infoPanel.preview.pdfFrameTitle')"
-        class="info-panel-preview__pdf animate-fade-in-x2"
+        class="info-panel-preview__pdf animate-fade-in"
       />
       <FileTextIcon
         v-else
@@ -252,7 +252,7 @@ watch(
     </div>
     <div
       v-else-if="infoPanelPreviewKind === 'text'"
-      class="info-panel-preview__text-shell animate-fade-in-x2"
+      class="info-panel-preview__text-shell animate-fade-in"
     >
       <div
         v-if="textPreviewLoading"
@@ -280,7 +280,7 @@ watch(
     </div>
     <div
       v-else
-      class="info-panel-preview__placeholder animate-fade-in-x2"
+      class="info-panel-preview__placeholder animate-fade-in"
     >
       <FileIcon :size="48" />
     </div>

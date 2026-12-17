@@ -33,7 +33,7 @@ const forwardedProps = useForwardProps(props);
   gap: 0.625rem;
   line-height: 1.25rem;
   outline: none;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color var(--motion-quick) var(--motion-ease), color var(--motion-quick) var(--motion-ease);
   user-select: none;
 }
 

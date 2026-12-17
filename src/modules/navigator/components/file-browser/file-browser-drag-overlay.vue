@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { motion } from '@/utils/motion';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { CopyIcon, FolderInputIcon } from '@lucide/vue';
@@ -37,7 +38,10 @@ const description = computed(() => {
 
 <template>
   <Teleport to="body">
-    <Transition name="file-browser-drag-overlay">
+    <Transition
+      name="file-browser-drag-overlay"
+      :css="!!motion.standard"
+    >
       <div
         v-if="props.isActive"
         class="file-browser-drag-overlay"
@@ -102,14 +106,14 @@ const description = computed(() => {
 
 .file-browser-drag-overlay-enter-active {
   transition:
-    opacity 0.15s ease-out,
-    transform 0.15s ease-out;
+    opacity var(--motion-quick) var(--motion-ease),
+    transform var(--motion-quick) var(--motion-ease);
 }
 
 .file-browser-drag-overlay-leave-active {
   transition:
-    opacity 0.2s ease-in,
-    transform 0.2s ease-in;
+    opacity var(--motion-quick) ease-in,
+    transform var(--motion-quick) ease-in;
 }
 
 .file-browser-drag-overlay-enter-from {

@@ -1,42 +1,11 @@
 .animate-stagger-slide-up {
-  animation: animate-stagger-slide-up 0.44s ease-out forwards;
-  opacity: 0;
+  animation: animate-stagger-slide-up var(--motion-standard) var(--motion-ease) backwards;
+  animation-delay: calc(var(--stagger-index, 0) * var(--motion-stagger));
 }
 
 @keyframes animate-stagger-slide-up {
   from {
     opacity: 0;
-    transform: translateY(10px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-dashboard-content {
-  animation-fill-mode: both;
-  animation-name: animate-dashboard-content;
-  animation-timing-function: ease-out;
-  opacity: 0;
-}
-
-@keyframes animate-dashboard-content {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-stagger-slide-up,
-  .animate-dashboard-content {
-    animation: none;
-    opacity: 1;
-    transform: none;
+    transform: translateY(4px);
   }
 }

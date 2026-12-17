@@ -879,7 +879,7 @@ onMounted(() => {
 .global-search-view__drive-chevron {
   flex-shrink: 0;
   color: hsl(var(--muted-foreground));
-  transition: transform 0.15s ease-out;
+  transition: transform var(--motion-quick) var(--motion-ease);
 }
 
 .global-search-view__drive-chevron--collapsed {

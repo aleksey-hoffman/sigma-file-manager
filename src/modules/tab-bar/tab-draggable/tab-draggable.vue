@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { motion } from '@/utils/motion';
 import { Container, Draggable, type DropResult } from 'vue3-smooth-dnd';
 import { applyDropResult } from '@/utils/reorder-matching-items';
 import { removeSmoothDndCursorStyleOnRelease } from '@/utils/smooth-dnd-cursor';
@@ -44,7 +45,7 @@ function onDragStart() {
       v-if="props.items.length > 0"
       class="draggable-list--horizontal"
       drag-class="draggable-list__item--drag-active"
-      :animation-duration="250"
+      :animation-duration="motion.standard"
       :get-ghost-parent="getItemGhostParent"
       drag-handle-selector=".item-drag-handle"
       lock-axis="x"
@@ -106,7 +107,7 @@ function onDragStart() {
 .draggable-list__item .tab:active {
   border: 1px solid hsl(var(--primary) / 50%);
   background-color: hsl(var(--background-2) / 50%);
-  transition: border 0.5s ease;
+  transition: border var(--motion-quick) var(--motion-ease);
 }
 
 .draggable-list__item + .draggable-list__item .item-drag-handle::before {

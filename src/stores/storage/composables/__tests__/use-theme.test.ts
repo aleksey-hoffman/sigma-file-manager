@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { applyMotion } from '@/utils/motion';
 import { nextTick, ref } from 'vue';
 import {
   beforeEach, describe, expect, it, vi,
@@ -61,6 +62,7 @@ function createInstalledExtensionData(): InstalledExtensionData {
 
 describe('useTheme', () => {
   beforeEach(() => {
+    applyMotion('short');
     document.documentElement.className = '';
     document.documentElement.style.cssText = '';
     extensionsData.installedExtensions = {};
@@ -149,8 +151,6 @@ describe('useTheme', () => {
         ]),
       }),
       expect.objectContaining({
-        duration: 500,
-        easing: 'ease-in-out',
         pseudoElement: '::view-transition-new(root)',
       }),
     );

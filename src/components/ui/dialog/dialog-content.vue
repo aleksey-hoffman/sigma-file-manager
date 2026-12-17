@@ -46,18 +46,18 @@ const { t } = useI18n();
 .sigma-ui-dialog-overlay {
   position: fixed;
   z-index: 50;
-  animation: sigma-ui-fade-in 0.2s ease-out;
+  animation: sigma-ui-fade-in var(--motion-standard) var(--motion-ease);
   backdrop-filter: blur(var(--sigma-dialog-overlay-backdrop-blur, 8px));
   background-color: rgb(0 0 0 / 60%);
   inset: 0;
 }
 
 .sigma-ui-dialog-overlay[data-state="open"] {
-  animation: sigma-ui-fade-in 0.2s ease-out;
+  animation: sigma-ui-fade-in var(--motion-standard) var(--motion-ease);
 }
 
 .sigma-ui-dialog-overlay[data-state="closed"] {
-  animation: sigma-ui-fade-out 0.2s ease-in forwards;
+  animation: sigma-ui-fade-out var(--motion-quick) ease-in forwards;
   pointer-events: none;
 }
 
@@ -77,15 +77,14 @@ const { t } = useI18n();
   box-shadow: var(--shadow-lg);
   gap: 1rem;
   transform: translate(-50%, -50%);
-  transition-duration: 200ms;
 }
 
 .sigma-ui-dialog-content[data-state="open"] {
-  animation: sigma-ui-dialog-show 0.2s ease-out;
+  animation: sigma-ui-dialog-show var(--motion-standard) var(--motion-ease);
 }
 
 .sigma-ui-dialog-content[data-state="closed"] {
-  animation: sigma-ui-dialog-hide 0.2s ease-in forwards;
+  animation: sigma-ui-dialog-hide var(--motion-quick) ease-in forwards;
   pointer-events: none;
 }
 
@@ -95,9 +94,9 @@ const { t } = useI18n();
   border-radius: var(--radius-sm);
   inset-inline-end: 1rem;
   opacity: 0.7;
-  transition-duration: 150ms;
+  transition-duration: var(--motion-quick);
   transition-property: opacity;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-timing-function: var(--motion-ease);
 }
 
 .sigma-ui-dialog-close:hover {
@@ -138,7 +137,7 @@ const { t } = useI18n();
 @keyframes sigma-ui-dialog-show {
   from {
     opacity: 0;
-    transform: translate(-50%, -48%);
+    transform: translate(-50%, calc(-50% + 4px));
   }
 
   to {
@@ -150,12 +149,12 @@ const { t } = useI18n();
 @keyframes sigma-ui-dialog-hide {
   from {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translate(-50%, -50%);
   }
 
   to {
     opacity: 0;
-    transform: translate(-50%, -48%) scale(0.95);
+    transform: translate(-50%, calc(-50% + 4px));
   }
 }
 </style>

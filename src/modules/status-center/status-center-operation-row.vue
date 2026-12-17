@@ -440,7 +440,7 @@ function handleDismiss() {
   border-radius: 5px;
   background: hsl(var(--muted) / 30%);
   gap: 8px;
-  transition: background 0.15s ease;
+  transition: background var(--motion-quick) var(--motion-ease);
 }
 
 .status-center-operation-row:hover {
@@ -524,7 +524,7 @@ function handleDismiss() {
   height: 100%;
   border-radius: 2px;
   background: hsl(var(--primary));
-  transition: width 0.2s ease;
+  transition: width var(--motion-layout) var(--motion-ease);
 }
 
 .status-center-operation-row__details {

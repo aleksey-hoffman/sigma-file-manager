@@ -245,7 +245,7 @@ watch(() => props.open, (isOpen) => {
   width: 380px;
   max-width: calc(100vw - 24px);
   padding: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--motion-quick) var(--motion-ease);
 }
 
 .sigma-ui-popover-content.external-clipboard-items-popover--move {
@@ -322,8 +322,8 @@ watch(() => props.open, (isOpen) => {
   cursor: grab;
   gap: 10px;
   transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease;
+    border-color var(--motion-quick) var(--motion-ease),
+    background-color var(--motion-quick) var(--motion-ease);
   user-select: none;
 }
 

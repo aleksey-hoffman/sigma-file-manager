@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { motion } from '@/utils/motion';
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
@@ -41,7 +42,6 @@ type LinkMetadataRequestOptions = {
 
 const MAX_LINK_METADATA_CACHE_ENTRIES = 5000;
 const LINK_METADATA_SKELETON_DELAY_MS = 100;
-const MIN_LINK_METADATA_SKELETON_VISIBLE_MS = 500;
 const LINK_METADATA_LOADING_RETRY_MS = 15000;
 
 export const useLinkMetadataStore = defineStore('link-metadata', () => {
@@ -457,7 +457,11 @@ export const useLinkMetadataStore = defineStore('link-metadata', () => {
   }
 
   function showSkeletonForMinimumDuration(path: string): void {
-    const visibleUntil = Date.now() + MIN_LINK_METADATA_SKELETON_VISIBLE_MS;
+    if (!motion.value.standard) {
+      return;
+    }
+
+    const visibleUntil = Date.now() + motion.value.standard;
 
     skeletonVisibleUntilByPath.set(path, visibleUntil);
     scheduleSkeletonVisibilityCleanup(path, visibleUntil);

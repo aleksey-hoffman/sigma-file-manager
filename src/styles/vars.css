@@ -3,8 +3,8 @@
 
   /* Hover transition timings: instant in, animated out */
   --hover-transition-duration-in: 0s;
-  --hover-transition-duration-out: 0.15s;
-  --hover-transition-easing-out: ease-out;
+  --hover-transition-duration-out: var(--motion-quick);
+  --hover-transition-easing-out: var(--motion-ease);
   --drop-target-background: hsl(var(--primary) / 15%);
   --drop-target-subtle-background: hsl(var(--primary) / 8%);
   --drop-target-outline: 2px dashed hsl(var(--primary) / 60%);
@@ -39,7 +39,6 @@
   --tab-rail-padding: 2px;
   --tab-segment-height: calc(var(--tab-height) - 2 * var(--tab-rail-padding) - 2px);
   --control-button-width: 46px;
-  --dir-entry-transition: all 0.3s ease-in-out;
   --ring-outline-offset: -2px;
 
   /* SIGMA-UI */

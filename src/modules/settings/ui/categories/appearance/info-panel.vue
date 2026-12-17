@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { motion } from '@/utils/motion';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { PanelRightIcon } from '@lucide/vue';
@@ -179,7 +180,10 @@ function handleToggleInfoPanelDynamicSize(enabled: boolean) {
             </p>
           </div>
           <div class="info-panel-settings__controls">
-            <Transition name="info-panel-settings-warning-pill">
+            <Transition
+              name="info-panel-settings-warning-pill"
+              :css="!!motion.standard"
+            >
               <span
                 v-if="showFullSizeImagePreview"
                 class="info-panel-settings__warning-pill"
@@ -305,14 +309,14 @@ function handleToggleInfoPanelDynamicSize(enabled: boolean) {
 
 .info-panel-settings-warning-pill-enter-active {
   transition:
-    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.2s ease-out;
+    transform var(--motion-standard) var(--motion-ease),
+    opacity var(--motion-standard) var(--motion-ease);
 }
 
 .info-panel-settings-warning-pill-leave-active {
   transition:
-    transform 0.18s ease-in,
-    opacity 0.15s ease-in;
+    transform var(--motion-quick) ease-in,
+    opacity var(--motion-quick) ease-in;
 }
 
 .info-panel-settings-warning-pill-enter-from,

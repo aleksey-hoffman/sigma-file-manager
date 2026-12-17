@@ -94,7 +94,7 @@ const showHoverSwap = computed(() => {
   grid-area: 1 / 1;
   place-self: start;
   pointer-events: none;
-  transition: opacity 0.22s ease-out;
+  transition: opacity var(--motion-standard) var(--motion-ease);
 }
 
 .sigma-date-hover__primary {
@@ -111,12 +111,5 @@ const showHoverSwap = computed(() => {
 
 .sigma-date-hover--relative:hover .sigma-date-hover__absolute {
   opacity: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sigma-date-hover__primary,
-  .sigma-date-hover__absolute {
-    transition-duration: 0.01ms;
-  }
 }
 </style>

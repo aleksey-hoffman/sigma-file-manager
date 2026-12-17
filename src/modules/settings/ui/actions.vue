@@ -219,7 +219,7 @@ function openReleasesPage() {
 
 .settings-actions-icon {
   stroke: hsl(var(--foreground) / 50%);
-  transition: opacity 0.2s ease;
+  transition: opacity var(--motion-standard) var(--motion-ease);
 }
 
 .settings-actions-icon:hover {

@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { motion, motionEase } from '@/utils/motion';
 import { ref, type Ref } from 'vue';
 
 export interface CardRect {
@@ -32,19 +33,13 @@ export interface ExtensionAnimationState {
   ) => Promise<void>;
 }
 
-const ANIMATION_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
-const ANIMATION_DURATION = 400;
-const OPEN_SCALE_OVERSHOOT = 0.92;
-const CROSSFADE_START = 0.1;
-const SOURCE_CONTENT_FADE_DURATION = 400;
-
 function animateElement(
   element: HTMLElement,
   keyframes: Keyframe[] | PropertyIndexedKeyframes,
   options: KeyframeAnimationOptions,
 ) {
   return element.animate(keyframes, {
-    easing: ANIMATION_EASE,
+    easing: motionEase,
     fill: 'both',
     ...options,
   });
@@ -89,6 +84,7 @@ export function useExtensionAnimation(): ExtensionAnimationState {
     }
 
     sourceElement.value = null;
+    sourceRect.value = null;
   }
 
   async function animateOpen(
@@ -96,23 +92,23 @@ export function useExtensionAnimation(): ExtensionAnimationState {
     contentElements: HTMLElement[],
     overlay: HTMLElement,
   ): Promise<void> {
-    if (isAnimating.value) return;
+    const duration = motion.value.layout;
+    if (isAnimating.value || !duration) return;
 
     isAnimating.value = true;
 
-    animateElement(overlay, { opacity: [0, 1] }, { duration: ANIMATION_DURATION });
+    animateElement(overlay, { opacity: [0, 1] }, { duration });
 
     for (const element of contentElements) {
-      element.style.opacity = '0';
       animateElement(
         element,
         {
           opacity: [0, 1],
-          transform: ['translateY(20px)', 'translateY(0)'],
+          transform: ['translateY(4px)', 'translateY(0)'],
         },
         {
-          duration: ANIMATION_DURATION * 0.8,
-          delay: ANIMATION_DURATION * 0.4,
+          duration: motion.value.standard,
+          delay: duration - motion.value.standard,
         },
       );
     }
@@ -136,7 +132,7 @@ export function useExtensionAnimation(): ExtensionAnimationState {
       const translateX = sourceCenter.x - targetCenter.x;
       const translateY = sourceCenter.y - targetCenter.y;
 
-      const scaleUp = `${scaleX * OPEN_SCALE_OVERSHOOT}, ${scaleY * OPEN_SCALE_OVERSHOOT}`;
+      const scaleUp = `${scaleX}, ${scaleY}`;
       await animateElement(
         sharedCard,
         {
@@ -146,7 +142,7 @@ export function useExtensionAnimation(): ExtensionAnimationState {
           ],
           opacity: [1, 1],
         },
-        { duration: ANIMATION_DURATION },
+        { duration },
       ).finished;
     }
     else {
@@ -154,9 +150,9 @@ export function useExtensionAnimation(): ExtensionAnimationState {
         sharedCard,
         {
           opacity: [0, 1],
-          transform: ['scale(0.9)', 'scale(1)'],
+          transform: ['scale(0.98)', 'scale(1)'],
         },
-        { duration: ANIMATION_DURATION * 0.7 },
+        { duration: motion.value.standard },
       ).finished;
     }
 
@@ -168,7 +164,8 @@ export function useExtensionAnimation(): ExtensionAnimationState {
     contentElements: HTMLElement[],
     overlay: HTMLElement,
   ): Promise<void> {
-    if (isAnimating.value) return;
+    const duration = motion.value.layout;
+    if (isAnimating.value || !duration) return;
 
     isAnimating.value = true;
     isClosing.value = true;
@@ -177,16 +174,16 @@ export function useExtensionAnimation(): ExtensionAnimationState {
       isMorphClose.value = true;
     }
 
-    animateElement(overlay, { opacity: [1, 0] }, { duration: ANIMATION_DURATION });
+    animateElement(overlay, { opacity: [1, 0] }, { duration });
 
     for (const element of contentElements) {
       animateElement(
         element,
         {
           opacity: [1, 0],
-          transform: ['translateY(0)', 'translateY(20px)'],
+          transform: ['translateY(0)', 'translateY(4px)'],
         },
-        { duration: ANIMATION_DURATION * 0.4 },
+        { duration: motion.value.quick },
       );
     }
 
@@ -210,9 +207,6 @@ export function useExtensionAnimation(): ExtensionAnimationState {
       const translateY = targetCenter.y - currentCenter.y;
 
       const scaleDown = `${scaleX}, ${scaleY}`;
-      const crossfadeDelay = ANIMATION_DURATION * CROSSFADE_START;
-      const crossfadeDuration = (ANIMATION_DURATION * (1 - CROSSFADE_START));
-
       const sharedCardContent = sharedCard.querySelector<HTMLElement>('[data-animate="shared-card-content"]');
 
       if (sharedCardContent) {
@@ -220,12 +214,8 @@ export function useExtensionAnimation(): ExtensionAnimationState {
           sharedCardContent,
           {
             opacity: [1, 0],
-            filter: ['blur(0)', 'blur(4px)'],
           },
-          {
-            duration: crossfadeDuration,
-            delay: crossfadeDelay,
-          },
+          { duration },
         );
       }
 
@@ -237,47 +227,25 @@ export function useExtensionAnimation(): ExtensionAnimationState {
             `translate(${translateX}px, ${translateY}px) scale(${scaleDown})`,
           ],
         },
-        { duration: ANIMATION_DURATION },
+        { duration },
       );
       await transformAnimation.finished;
       sharedCard.style.opacity = '0';
-
-      const sourceEl = sourceElement.value;
-
-      if (sourceEl && sourceEl.isConnected) {
-        const saved = sourceEl.getAttribute(SOURCE_VISIBILITY_KEY);
-        sourceEl.style.visibility = saved !== null ? saved : '';
-        sourceEl.removeAttribute(SOURCE_VISIBILITY_KEY);
-
-        const sourceChildren = Array.from(sourceEl.children) as HTMLElement[];
-
-        for (const child of sourceChildren) {
-          animateElement(
-            child,
-            { opacity: [0, 1] },
-            { duration: SOURCE_CONTENT_FADE_DURATION },
-          );
-        }
-
-        sourceElement.value = null;
-      }
     }
     else {
       await animateElement(
         sharedCard,
         {
           opacity: [1, 0],
-          transform: ['scale(1)', 'scale(0.9)'],
+          transform: ['scale(1)', 'scale(0.98)'],
         },
-        { duration: ANIMATION_DURATION * 0.7 },
+        { duration: motion.value.standard },
       ).finished;
     }
 
     isAnimating.value = false;
     isClosing.value = false;
     isMorphClose.value = false;
-    sourceRect.value = null;
-    showSourceElement();
   }
 
   return {

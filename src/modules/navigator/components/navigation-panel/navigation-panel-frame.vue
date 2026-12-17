@@ -262,8 +262,8 @@ defineExpose({
   height: 100%;
   flex: 0 0 auto;
   transition:
-    width var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing),
-    margin-inline var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing);
+    width var(--motion-layout) var(--motion-ease),
+    margin-inline var(--motion-layout) var(--motion-ease);
 }
 
 .navigation-panel-frame__column--closed {
@@ -281,7 +281,7 @@ defineExpose({
   min-width: 0;
   height: 100%;
   transform: translateX(-100%);
-  transition: transform var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing);
+  transition: transform var(--motion-layout) var(--motion-ease);
 }
 
 .navigation-panel-frame__slide--fixed {
@@ -308,9 +308,9 @@ defineExpose({
   opacity: 1;
   touch-action: none;
   transition:
-    max-width var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing),
-    margin-inline var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing),
-    opacity var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing);
+    max-width var(--motion-layout) var(--motion-ease),
+    margin-inline var(--motion-layout) var(--motion-ease),
+    opacity var(--motion-layout) var(--motion-ease);
 }
 
 .navigation-panel-frame__handle--collapsed {

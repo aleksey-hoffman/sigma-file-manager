@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts" generic="T">
+import { motion } from '@/utils/motion';
 import {
   onUnmounted,
   ref,
@@ -260,6 +261,7 @@ onUnmounted(() => {
     }]"
   >
     <TransitionGroup
+      :css="!!motion.standard"
       class="sortable-list__items"
       name="sortable-list"
       tag="div"
@@ -324,7 +326,7 @@ onUnmounted(() => {
 }
 
 .sortable-list--dragging .sortable-list-move {
-  transition: transform 250ms ease;
+  transition: transform var(--motion-standard) var(--motion-ease);
 }
 </style>
 

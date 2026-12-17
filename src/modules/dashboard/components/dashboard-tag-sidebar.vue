@@ -13,7 +13,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { stopSpaceKeyPropagation } from '@/composables/use-tag-inline-editor';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { haveSameKeyOrder, reorderMatchingItems } from '@/utils/reorder-matching-items';
-import { DASHBOARD_CARD_ENTRANCE, getStaggerSlideUpBinding } from '@/utils/stagger-animation';
+import { getStaggerSlideUpBinding } from '@/utils/stagger-animation';
 import { pickRandomTagColor } from '@/utils/tag-colors';
 import { isOrphanedTagId, type TaggedSection } from '@/utils/tagged-sections';
 import DashboardConfirmDialog from '@/modules/dashboard/components/dashboard-confirm-dialog.vue';
@@ -116,7 +116,7 @@ async function confirmDeleteTag() {
 
 <template>
   <aside
-    v-bind="getStaggerSlideUpBinding(0, DASHBOARD_CARD_ENTRANCE)"
+    v-bind="getStaggerSlideUpBinding(0)"
     class="dashboard-tag-sidebar"
   >
     <div class="sigma-ui-command-input dashboard-tag-sidebar__search">
@@ -160,7 +160,7 @@ async function confirmDeleteTag() {
         >
           <template #item="{ item: section, index, ghost }">
             <DashboardTagListItem
-              v-bind="ghost ? {} : getStaggerSlideUpBinding(index, DASHBOARD_CARD_ENTRANCE)"
+              v-bind="ghost ? {} : getStaggerSlideUpBinding(index)"
               :tag="section.tag"
               :count="section.items.length"
               :selected="section.tag.id === selectedTagId"
@@ -173,7 +173,7 @@ async function confirmDeleteTag() {
         </SortableList>
         <DashboardTagListItem
           v-if="orphanedSection"
-          v-bind="getStaggerSlideUpBinding(sortableSections.length, DASHBOARD_CARD_ENTRANCE)"
+          v-bind="getStaggerSlideUpBinding(sortableSections.length)"
           :tag="orphanedSection.tag"
           :count="orphanedSection.items.length"
           :selected="orphanedSection.tag.id === selectedTagId"
@@ -205,30 +205,6 @@ async function confirmDeleteTag() {
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius);
   background-color: hsl(var(--card));
-}
-
-.dashboard-tag-sidebar.animate-stagger-slide-up {
-  animation-name: animate-dashboard-sidebar-slide-up;
-}
-
-@keyframes animate-dashboard-sidebar-slide-up {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dashboard-tag-sidebar.animate-stagger-slide-up {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
 }
 
 .dashboard-tag-sidebar__search.sigma-ui-command-input {

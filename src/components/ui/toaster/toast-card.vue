@@ -22,6 +22,6 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
   background-color: hsl(var(--background) / 50%);
   box-shadow: var(--shadow-md);
   gap: 0.25rem;
-  transition: backdrop-filter 160ms ease, background-color 160ms ease;
+  transition: backdrop-filter var(--motion-quick) var(--motion-ease), background-color var(--motion-quick) var(--motion-ease);
 }
 </style>

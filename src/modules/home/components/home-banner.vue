@@ -479,7 +479,7 @@ function preventPopoverClose(event: Event) {
   border-radius: var(--radius-sm);
   object-fit: cover;
   pointer-events: none;
-  transition: opacity 0.5s ease;
+  transition: opacity var(--motion-standard) var(--motion-ease);
 }
 
 .home-banner__overlay {

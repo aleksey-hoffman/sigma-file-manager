@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { motion } from '@/utils/motion';
 import { computed, ref } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
@@ -339,7 +340,10 @@ defineExpose({
       @close="fb.closeOpenWithDialog"
     />
 
-    <Transition name="cross-pane-drop-overlay">
+    <Transition
+      name="cross-pane-drop-overlay"
+      :css="!!motion.standard"
+    >
       <div
         v-if="fb.isCrossPaneTarget.value && !fb.isExternalMode"
         class="cross-pane-drop-overlay"
@@ -422,11 +426,11 @@ defineExpose({
 }
 
 .cross-pane-drop-overlay-enter-active {
-  transition: opacity 0.15s ease-out;
+  transition: opacity var(--motion-quick) var(--motion-ease);
 }
 
 .cross-pane-drop-overlay-leave-active {
-  transition: opacity 0.1s ease-in;
+  transition: opacity var(--motion-quick) ease-in;
 }
 
 .cross-pane-drop-overlay-enter-from,

@@ -10,7 +10,7 @@ import {
   it,
   vi,
 } from 'vitest';
-import { INFO_PANEL_LAYOUT } from '@/modules/navigator/constants/info-panel';
+import { applyMotion } from '@/utils/motion';
 
 const {
   isSmallScreenMock,
@@ -45,6 +45,7 @@ import { useNavigationPanelLayout } from '../use-navigation-panel-layout';
 describe('useNavigationPanelLayout', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    applyMotion('short');
     isSmallScreenMock.value = false;
     userSettingsMock.navigator.navigationPanel.show = false;
     userSettingsMock.navigator.navigationPanel.widthPx = null;
@@ -52,6 +53,7 @@ describe('useNavigationPanelLayout', () => {
   });
 
   afterEach(() => {
+    applyMotion('none');
     vi.useRealTimers();
   });
 
@@ -93,6 +95,20 @@ describe('useNavigationPanelLayout', () => {
     expect(layout.isNavigationPanelHandleCollapsed.value).toBe(false);
   });
 
+  it('accepts an immediate second toggle when there is no transition to finish', () => {
+    applyMotion('none');
+    userSettingsMock.navigator.navigationPanel.widthPx = 315;
+    const layout = useNavigationPanelLayout();
+
+    layout.toggleNavigationPanel();
+    expect(layout.navigationPanelWidthPx.value).toBe(315);
+    expect(layout.navigationPanelUsesFixedWidth.value).toBe(false);
+
+    layout.toggleNavigationPanel();
+    expect(layout.showNavigationPanel.value).toBe(false);
+    expect(layout.navigationPanelWidthPx.value).toBe(0);
+  });
+
   it('ignores toggles while the panel is animating', () => {
     const layout = useNavigationPanelLayout();
 
@@ -114,7 +130,7 @@ describe('useNavigationPanelLayout', () => {
     expect(layout.navigationPanelSlideVisible.value).toBe(false);
     expect(layout.isNavigationPanelHandleCollapsed.value).toBe(true);
 
-    vi.advanceTimersByTime(INFO_PANEL_LAYOUT.SIZE_TRANSITION_MS + 100);
+    vi.runAllTimers();
 
     expect(layout.showNavigationPanel.value).toBe(false);
     expect(layout.navigationPanelWidthPx.value).toBe(0);

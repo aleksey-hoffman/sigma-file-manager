@@ -95,7 +95,7 @@ const mountButtonLabel = computed(() => (
         :drive-metadata="createDriveEntryMetadata(drive)"
       >
         <DriveCard
-          v-bind="getStaggerSlideUpBinding(itemIndex, {initialDelayMs: 300})"
+          v-bind="getStaggerSlideUpBinding(itemIndex)"
           :drive="drive"
         />
       </DirEntryInteractive>

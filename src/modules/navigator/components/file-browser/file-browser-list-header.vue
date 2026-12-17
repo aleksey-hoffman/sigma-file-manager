@@ -378,7 +378,7 @@ defineExpose({
 .file-browser-list-view__header-info-icon {
   flex-shrink: 0;
   opacity: 0.5;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--motion-quick) var(--motion-ease);
 }
 
 .file-browser-list-view__header-size--with-info:hover .file-browser-list-view__header-info-icon {

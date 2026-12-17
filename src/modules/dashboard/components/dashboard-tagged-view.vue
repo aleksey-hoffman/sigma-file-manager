@@ -30,11 +30,7 @@ import { useRestoredActiveTab, useRestoredChoice } from '@/composables/use-resto
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { getPathDisplayName } from '@/utils/normalize-path';
 import { haveSameKeyOrder, reorderMatchingItems } from '@/utils/reorder-matching-items';
-import {
-  DASHBOARD_CARD_ENTRANCE,
-  getDashboardContentEntranceBinding,
-  getStaggerSlideUpBinding,
-} from '@/utils/stagger-animation';
+import { getStaggerSlideUpBinding } from '@/utils/stagger-animation';
 import { pickRandomTagColor } from '@/utils/tag-colors';
 import { TAGGED_ITEM_SORT_MODES, sortTaggedItems } from '@/utils/tagged-item-sort';
 import { TAGGED_ITEM_TYPE_FILTERS, filterTaggedItemsByType } from '@/utils/tagged-item-type-filter';
@@ -54,7 +50,6 @@ import { useDashboardItemSizes } from '@/modules/dashboard/composables/use-dashb
 const ITEM_LAYOUTS = ['list', 'grid'] as const;
 
 const { t } = useI18n();
-const dashboardContentEntrance = getDashboardContentEntranceBinding();
 const route = useRoute();
 const router = useRouter();
 const userStatsStore = useUserStatsStore();
@@ -243,7 +238,7 @@ async function handleCreateTagForItem(item: TaggedItem, name: string) {
   </DashboardActionBar>
   <DashboardEmptyState
     v-if="!hasAnyTaggedContent"
-    v-bind="dashboardContentEntrance"
+    class="animate-fade-in"
     type="tagged"
     :title="t('dashboard.emptyTagged')"
     :description="t('dashboard.emptyTaggedDescription')"
@@ -260,7 +255,6 @@ async function handleCreateTagForItem(item: TaggedItem, name: string) {
   </DashboardEmptyState>
   <div
     v-else
-    v-bind="dashboardContentEntrance"
     class="dashboard-tagged-view"
   >
     <DashboardTagSidebar
@@ -318,7 +312,7 @@ async function handleCreateTagForItem(item: TaggedItem, name: string) {
             :is-file="item.isFile"
           >
             <EntryCard
-              v-bind="ghost ? {} : getStaggerSlideUpBinding(index, DASHBOARD_CARD_ENTRANCE)"
+              v-bind="ghost ? {} : getStaggerSlideUpBinding(index)"
               :path="item.path"
               :is-file="item.isFile"
               :size-label="getSizeLabel(item.path)"

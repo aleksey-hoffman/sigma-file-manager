@@ -582,7 +582,7 @@ watch(isOpen, (open) => {
   border-radius: var(--radius);
   background-color: hsl(var(--card));
   gap: 14px;
-  transition: border-color 0.2s;
+  transition: border-color var(--motion-quick) var(--motion-ease);
 }
 
 .extension-binary-setup-modal__card-top {

@@ -109,9 +109,9 @@ const iconSize = computed(() => props.size === 'small' ? 13 : 14);
   cursor: pointer;
   font-weight: 500;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+    background-color var(--motion-quick) var(--motion-ease),
+    border-color var(--motion-quick) var(--motion-ease),
+    color var(--motion-quick) var(--motion-ease);
 }
 
 .external-clipboard-paste-button--default {
@@ -150,7 +150,7 @@ const iconSize = computed(() => props.size === 'small' ? 13 : 14);
 .external-clipboard-paste-button__chevron {
   margin-left: -1px;
   opacity: 0.7;
-  transition: transform 0.15s ease;
+  transition: transform var(--motion-quick) var(--motion-ease);
 }
 
 .external-clipboard-paste-button[data-state="open"] .external-clipboard-paste-button__chevron {

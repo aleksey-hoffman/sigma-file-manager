@@ -993,6 +993,13 @@
       "pauseBannerVideoWhenIdle": "Uygulama boştayken veya simge durumundayken banner videosunu duraklat",
       "resetToDefaults": "Görsel efektleri varsayılanlara sıfırla"
     },
+    "animations": {
+      "title": "Animasyonlar",
+      "none": "Yok",
+      "short": "Kısa",
+      "long": "Uzun",
+      "reducedMotion": "Sistemde hareketi azaltma ayarı açık olduğundan animasyonlar devre dışı."
+    },
     "theme": {
       "title": "Tema",
       "extensionThemes": "Uzantı temaları",
@@ -1145,6 +1152,7 @@
       "uiScaling": "ui, ölçekleme, ölçekleme, boyut, yakınlaştırma, arayüz, yazı tipi, büyütme",
       "updates": "güncellemeler, sürüm, uygulama",
       "visualEffects": "görsel, efektler, bulanıklık, opaklık, paralaks, kaplama, arka plan, şeffaflık, medya, renk, tema, ana sayfa, sayfa",
+      "animations": "animasyonlar, hareket, geçişler, hız, hareketi azalt",
       "theme": "tema, stil, açık, koyu, renkli",
       "systemIcons": "simge, tema, varsayılan, sistem, dosya, klasör, uzantı, gezgin, explorer, finder",
       "driveCard": "sürücü, kart, alan, gösterge, depolama, ilerleme, dairesel, doğrusal",

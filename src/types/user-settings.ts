@@ -211,6 +211,7 @@ export type QuickAccessSectionId = 'favorites' | 'tagged';
 export type UserSettings = {
   language: LocalizationLanguage;
   theme: Theme;
+  animations: AnimationMode;
   text: TextSettings;
   transparentToolbars: boolean;
   dateTime: DateTime;
@@ -278,6 +279,7 @@ export type LocalizationLanguage = {
 };
 
 export type BuiltinThemeId = 'light' | 'dark' | 'system';
+export type AnimationMode = 'none' | 'short' | 'long';
 export type Theme = BuiltinThemeId | `extension:${string}:${string}`;
 export type NavigatorIconTheme = string;
 

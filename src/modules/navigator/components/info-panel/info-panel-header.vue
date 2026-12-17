@@ -87,7 +87,7 @@ const rootProps = computed<Record<string, unknown>>(() => {
           <Button
             size="xs"
             variant="ghost"
-            class="info-panel-header__reset-btn animate-fade-in"
+            class="info-panel-header__reset-btn"
             @click="emit('reset-layout')"
           >
             <Minimize2Icon :size="14" />
@@ -143,7 +143,6 @@ const rootProps = computed<Record<string, unknown>>(() => {
 
 .info-panel-header__reset-btn {
   flex-shrink: 0;
-  animation: none;
   color: hsl(var(--muted-foreground));
   opacity: 0;
   pointer-events: none;
@@ -155,7 +154,6 @@ const rootProps = computed<Record<string, unknown>>(() => {
 .info-panel-hover-reveal:hover .info-panel-header__reset-btn,
 .info-panel-hover-reveal:focus-within .info-panel-header__reset-btn,
 .info-panel-header__reset-btn:focus-visible {
-  animation: sigma-ui-fade-in var(--animate-fade-in-duration, 0.5s) ease;
   opacity: 1;
   pointer-events: auto;
   transition: opacity var(--hover-transition-duration-in);

@@ -54,7 +54,7 @@ withDefaults(defineProps<Props>(), {
   font-size: 0.875rem;
   font-weight: 500;
   gap: 8px;
-  transition: background-color 0.1s ease, colors 0.2s;
+  transition: background-color var(--motion-quick) var(--motion-ease), color var(--motion-quick) var(--motion-ease);
   user-select: none;
   white-space: nowrap;
 }

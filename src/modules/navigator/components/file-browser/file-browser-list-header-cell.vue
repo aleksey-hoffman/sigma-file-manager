@@ -115,7 +115,7 @@ function handleResizePointerDown(event: PointerEvent) {
   inset-inline-end: calc((var(--file-browser-list-column-gap) / -2) - 3px);
   opacity: 0;
   touch-action: none;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--motion-quick) var(--motion-ease);
 }
 
 .file-browser-list-view__header-resize-handle--active {
@@ -131,7 +131,7 @@ function handleResizePointerDown(event: PointerEvent) {
   background-color: hsl(var(--border));
   content: '';
   inset-inline-start: calc(50% - 1px);
-  transition: background-color 0.15s ease;
+  transition: background-color var(--motion-quick) var(--motion-ease);
 }
 
 .file-browser-list-view__header-resize-handle:hover::after,

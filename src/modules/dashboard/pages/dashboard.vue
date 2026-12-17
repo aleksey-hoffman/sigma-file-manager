@@ -46,11 +46,7 @@ import { useDashboardItemOpener } from '@/modules/dashboard/composables/use-dash
 import FileBrowserConflictDialog from '@/modules/navigator/components/file-browser/file-browser-conflict-dialog.vue';
 import FileBrowserTopLevelConflictDialog from '@/modules/navigator/components/file-browser/file-browser-top-level-conflict-dialog.vue';
 import type { FavoriteItem } from '@/types/user-stats';
-import {
-  DASHBOARD_CARD_ENTRANCE,
-  getDashboardContentEntranceBinding,
-  getStaggerSlideUpBinding,
-} from '@/utils/stagger-animation';
+import { getStaggerSlideUpBinding } from '@/utils/stagger-animation';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -63,7 +59,6 @@ const DASHBOARD_TABS = ['favorites', 'tagged', 'frequent', 'history'] as const;
 type DashboardTab = typeof DASHBOARD_TABS[number];
 
 const activeTab = useRestoredChoice('dashboard', DASHBOARD_TABS, 'favorites');
-const dashboardContentEntrance = getDashboardContentEntranceBinding();
 const dropContainerRef = ref<HTMLElement | null>(null);
 
 const {
@@ -189,14 +184,13 @@ function formatRelativeTime(timestamp: number): string {
           />
           <DashboardEmptyState
             v-if="favoriteItems.length === 0"
-            v-bind="dashboardContentEntrance"
+            class="animate-fade-in"
             type="favorites"
             :title="t('dashboard.emptyFavorites')"
             :description="t('dashboard.emptyFavoritesDescription')"
           />
           <div
             v-else
-            v-bind="dashboardContentEntrance"
             class="dashboard-page__items-grid"
           >
             <DirEntryInteractive
@@ -206,7 +200,7 @@ function formatRelativeTime(timestamp: number): string {
               :is-file="isFavoriteFile(item)"
             >
               <EntryCard
-                v-bind="getStaggerSlideUpBinding(itemIndex, DASHBOARD_CARD_ENTRANCE)"
+                v-bind="getStaggerSlideUpBinding(itemIndex)"
                 :path="item.path"
                 :is-file="isFavoriteFile(item)"
                 @click="openItem(item.path, isFavoriteFile(item))"
@@ -237,14 +231,13 @@ function formatRelativeTime(timestamp: number): string {
           />
           <DashboardEmptyState
             v-if="frequentItems.length === 0"
-            v-bind="dashboardContentEntrance"
+            class="animate-fade-in"
             type="frequent"
             :title="t('dashboard.emptyFrequent')"
             :description="t('dashboard.emptyFrequentDescription')"
           />
           <div
             v-else
-            v-bind="dashboardContentEntrance"
             class="dashboard-page__items-grid"
           >
             <DirEntryInteractive
@@ -254,7 +247,7 @@ function formatRelativeTime(timestamp: number): string {
               :is-file="item.isFile"
             >
               <EntryCard
-                v-bind="getStaggerSlideUpBinding(itemIndex, DASHBOARD_CARD_ENTRANCE)"
+                v-bind="getStaggerSlideUpBinding(itemIndex)"
                 :path="item.path"
                 :is-file="item.isFile"
                 @click="openItem(item.path, item.isFile)"
@@ -281,14 +274,13 @@ function formatRelativeTime(timestamp: number): string {
           />
           <DashboardEmptyState
             v-if="historyItems.length === 0"
-            v-bind="dashboardContentEntrance"
+            class="animate-fade-in"
             type="history"
             :title="t('dashboard.emptyHistory')"
             :description="t('dashboard.emptyHistoryDescription')"
           />
           <div
             v-else
-            v-bind="dashboardContentEntrance"
             class="dashboard-page__items-grid"
           >
             <DirEntryInteractive
@@ -298,7 +290,7 @@ function formatRelativeTime(timestamp: number): string {
               :is-file="item.isFile"
             >
               <EntryCard
-                v-bind="getStaggerSlideUpBinding(itemIndex, DASHBOARD_CARD_ENTRANCE)"
+                v-bind="getStaggerSlideUpBinding(itemIndex)"
                 :path="item.path"
                 :is-file="item.isFile"
                 @click="openItem(item.path, item.isFile)"

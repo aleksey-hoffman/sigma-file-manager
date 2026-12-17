@@ -129,7 +129,7 @@
   @keyframes sigma-ui-fade-in-scale {
     from {
       opacity: 0;
-      transform: scale(0.95);
+      transform: scale(0.98);
     }
 
     to {
@@ -146,7 +146,7 @@
 
     to {
       opacity: 0;
-      transform: scale(0.95);
+      transform: scale(0.98);
     }
   }
 
@@ -202,21 +202,11 @@
 
   /* CSS animations */
   .animate-fade-in {
-    --animate-fade-in-duration: 0.5s;
-
-    animation: sigma-ui-fade-in var(--animate-fade-in-duration) ease;
+    animation: sigma-ui-fade-in var(--motion-standard) var(--motion-ease);
   }
 
   .animate-fade-in-fast {
-    --animate-fade-in-duration: 0.15s;
-
-    animation: sigma-ui-fade-in var(--animate-fade-in-duration) ease;
-  }
-
-  .animate-fade-in-x2 {
-    --animate-fade-in-duration: 1s;
-
-    animation: sigma-ui-fade-in var(--animate-fade-in-duration) ease;
+    animation: sigma-ui-fade-in var(--motion-quick) var(--motion-ease);
   }
 
   .animate-sigma-ui-spin {
@@ -226,22 +216,39 @@
   /* Vue transitions */
   .fade-slide-top-enter-active,
   .fade-slide-top-leave-active {
-    transition: all 0.3s ease;
+    transition:
+      opacity var(--motion-standard) var(--motion-ease),
+      transform var(--motion-standard) var(--motion-ease);
   }
 
   .fade-slide-top-enter-from,
   .fade-slide-top-leave-to {
-    filter: blur(4px);
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(4px);
   }
 }
 
 /* Skeleton fade-in support (must be unlayered to override the component's base animation rule) */
 .sigma-ui-skeleton.animate-fade-in {
-  animation: sigma-ui-fade-in var(--animate-fade-in-duration, 0.5s) ease forwards, sigma-ui-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) var(--animate-fade-in-duration, 0.5s) infinite;
+  animation:
+    sigma-ui-fade-in var(--motion-standard) var(--motion-ease),
+    sigma-ui-skeleton-pulse 2s ease-in-out var(--motion-standard) infinite;
 }
 
-.sigma-ui-skeleton.animate-fade-in-x2 {
-  animation: sigma-ui-fade-in var(--animate-fade-in-duration, 1s) ease forwards, sigma-ui-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) var(--animate-fade-in-duration, 1s) infinite;
+/* Match the drawer library's entrance and drag release to the panels. */
+:root [data-vaul-drawer],
+:root [data-vaul-overlay] {
+  animation-duration: var(--motion-layout);
+  animation-timing-function: var(--motion-ease);
+  transition-duration: var(--motion-layout);
+  transition-timing-function: var(--motion-ease);
+}
+
+/* Cover portaled content, library styles and inline transitions from drag handlers. */
+:root[data-animations="none"] *,
+:root[data-animations="none"] *::before,
+:root[data-animations="none"] *::after {
+  animation: none !important;
+  scroll-behavior: auto !important;
+  transition: none !important;
 }
