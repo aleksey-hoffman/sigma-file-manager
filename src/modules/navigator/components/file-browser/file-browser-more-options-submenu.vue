@@ -125,7 +125,8 @@ async function loadShellContextMenu() {
   const entries = props.selectedEntries;
   if (entries.length === 0) return;
 
-  const cacheKey = entries.map(entry => entry.path).join('|');
+  const filePaths = entries.map(entry => entry.path);
+  const cacheKey = filePaths.join('|');
   if (cacheKey === hasLoadedForPath.value && menuItems.value.length > 0) return;
 
   isLoading.value = true;
@@ -140,14 +141,14 @@ async function loadShellContextMenu() {
   try {
     const [legacyResult, modernResult] = await Promise.all([
       invoke<GetShellContextMenuResult>('get_shell_context_menu', {
-        filePath: entries[0].path,
+        filePaths,
       }).catch(invokeError => ({
         success: false,
         items: [],
         error: String(invokeError),
       })),
       invoke<GetShellContextMenuResult>('get_modern_context_menu', {
-        filePaths: entries.map(entry => entry.path),
+        filePaths,
       }).catch(invokeError => ({
         success: false,
         items: [],
@@ -189,14 +190,15 @@ onMounted(() => {
   loadShellContextMenu();
 });
 
-async function invokeMenuItem(item: MenuListItem) {
+async function invokeMenuItem(item: MenuListItem, parentName?: string) {
   if (item.isSeparator) return;
-  if (props.selectedEntries.length === 0 || !item.id) return;
+  const filePaths = props.selectedEntries.map(entry => entry.path);
+  if (!item.id || filePaths.length === 0 || filePaths.join('|') !== hasLoadedForPath.value) return;
 
   try {
     if (item.source === 'modern') {
       const result = await invoke<OpenWithResult>('invoke_modern_context_menu_item', {
-        filePaths: props.selectedEntries.map(entry => entry.path),
+        filePaths,
         commandId: item.id,
       });
 
@@ -207,17 +209,14 @@ async function invokeMenuItem(item: MenuListItem) {
       return;
     }
 
-    for (const entry of props.selectedEntries) {
-      const result = await invoke<OpenWithResult>('invoke_shell_context_menu_item', {
-        filePath: entry.path,
-        commandId: item.id,
-        commandVerb: item.verb,
-      });
+    const result = await invoke<OpenWithResult>('invoke_shell_context_menu_item', {
+      filePaths,
+      commandPath: parentName ? [parentName, item.name] : [item.name],
+      commandVerb: item.verb,
+    });
 
-      if (!result.success) {
-        console.error('Failed to invoke shell command:', result.error);
-        return;
-      }
+    if (!result.success) {
+      console.error('Failed to invoke shell command:', result.error);
     }
   }
   catch (invokeError) {
@@ -275,7 +274,7 @@ async function invokeMenuItem(item: MenuListItem) {
                       v-for="child in item.children"
                       :key="child.id"
                       class="more-options-submenu__item"
-                      @select="invokeMenuItem(child)"
+                      @select="invokeMenuItem(child, item.name)"
                     >
                       <span class="more-options-submenu__item-icon">
                         <img

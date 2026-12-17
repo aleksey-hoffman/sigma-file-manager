@@ -425,7 +425,8 @@ fn is_excluded_menu_title(menu_text: &str) -> bool {
 
 unsafe fn extract_menu_items(
     context_menu: &IContextMenu,
-    hmenu: windows::Win32::UI::WindowsAndMessaging::HMENU,
+    hmenu: HMENU,
+    with_icons: bool,
 ) -> Vec<ShellContextMenuItem> {
     let mut items: Vec<ShellContextMenuItem> = Vec::new();
     let menu_count = GetMenuItemCount(hmenu);
@@ -459,9 +460,9 @@ unsafe fn extract_menu_items(
         }
 
         if !mii.hSubMenu.is_invalid() {
-            let children = extract_menu_items(context_menu, mii.hSubMenu);
+            let children = extract_menu_items(context_menu, mii.hSubMenu, with_icons);
             if !children.is_empty() {
-                let icon = if !mii.hbmpItem.is_invalid() {
+                let icon = if with_icons && !mii.hbmpItem.is_invalid() {
                     hbitmap_to_base64_png(mii.hbmpItem)
                 } else {
                     None
@@ -479,6 +480,9 @@ unsafe fn extract_menu_items(
         }
 
         let menu_id = mii.wID;
+        if !(1..=0x7FFF).contains(&menu_id) {
+            continue;
+        }
         let verb = context_menu_command_verb(context_menu, menu_id);
 
         if let Some(ref verb_str) = verb {
@@ -497,7 +501,7 @@ unsafe fn extract_menu_items(
             }
         }
 
-        let icon = if !mii.hbmpItem.is_invalid() {
+        let icon = if with_icons && !mii.hbmpItem.is_invalid() {
             hbitmap_to_base64_png(mii.hbmpItem)
         } else {
             None
@@ -515,74 +519,50 @@ unsafe fn extract_menu_items(
     items
 }
 
-pub fn get_shell_context_menu_impl(file_path: &str) -> GetShellContextMenuResult {
+fn with_shell_context_menu<T>(
+    file_paths: &[String],
+    action: impl FnOnce(&IContextMenu, HMENU) -> Result<T, String>,
+) -> Result<T, String> {
     unsafe {
-        let coinit_result = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-        let needs_uninit = coinit_result.is_ok();
-
-        let result = get_context_menu_items(file_path);
+        let needs_uninit = CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok();
+        let result = (|| {
+            let context = match file_paths {
+                [] => return Err("No paths provided".to_string()),
+                [path] if !Path::new(path).exists() => {
+                    return Err(format!("Path not found: {path}"))
+                }
+                [path] => create_shell_context_menu(path)?,
+                _ => create_shell_context_menu_for_paths(file_paths)?,
+            };
+            let popup = PopupMenu::create()?;
+            context
+                .menu
+                .QueryContextMenu(popup.0, 0, 1, 0x7FFF, CMF_NORMAL | CMF_EXPLORE)
+                .map_err(|error| format!("Failed to query context menu: {error}"))?;
+            action(&context.menu, popup.0)
+        })();
 
         if needs_uninit {
             CoUninitialize();
         }
-
         result
     }
 }
 
-unsafe fn get_context_menu_items(file_path: &str) -> GetShellContextMenuResult {
-    let path = Path::new(file_path);
-    if !path.exists() {
-        return GetShellContextMenuResult {
+pub fn get_shell_context_menu_impl(file_paths: &[String]) -> GetShellContextMenuResult {
+    match with_shell_context_menu(file_paths, |menu, popup| {
+        Ok(unsafe { extract_menu_items(menu, popup, true) })
+    }) {
+        Ok(items) => GetShellContextMenuResult {
+            success: true,
+            items,
+            error: None,
+        },
+        Err(error) => GetShellContextMenuResult {
             success: false,
             items: vec![],
-            error: Some(format!("Path not found: {}", file_path)),
-        };
-    }
-
-    let shell_context_menu = match create_shell_context_menu(file_path) {
-        Ok(shell_context_menu) => shell_context_menu,
-        Err(error) => {
-            return GetShellContextMenuResult {
-                success: false,
-                items: vec![],
-                error: Some(error),
-            };
-        }
-    };
-
-    let hmenu = CreatePopupMenu();
-    if hmenu.is_err() {
-        return GetShellContextMenuResult {
-            success: false,
-            items: vec![],
-            error: Some("Failed to create popup menu".to_string()),
-        };
-    }
-    let hmenu = hmenu.unwrap();
-
-    let query_result =
-        shell_context_menu
-            .menu
-            .QueryContextMenu(hmenu, 0, 1, 0x7FFF, CMF_NORMAL | CMF_EXPLORE);
-
-    if query_result.is_err() {
-        let _ = DestroyMenu(hmenu);
-        return GetShellContextMenuResult {
-            success: false,
-            items: vec![],
-            error: Some("Failed to query context menu".to_string()),
-        };
-    }
-
-    let items = extract_menu_items(&shell_context_menu.menu, hmenu);
-
-    let _ = DestroyMenu(hmenu);
-
-    GetShellContextMenuResult {
-        success: true,
-        items,
-        error: None,
+            error: Some(error),
+        },
     }
 }
 
@@ -830,7 +810,7 @@ pub fn open_native_properties_impl(file_paths: &[String]) -> OpenWithResult {
     }
 }
 
-fn invoke_shell_verb(file_path: &str, command_verb: &str) -> OpenWithResult {
+fn invoke_shell_verb(file_path: &str, command_verb: &str) -> windows::core::Result<()> {
     let absolute_path = canonicalize_path(Path::new(file_path));
     let verb_wide: Vec<u16> = OsStr::new(command_verb)
         .encode_wide()
@@ -848,19 +828,7 @@ fn invoke_shell_verb(file_path: &str, command_verb: &str) -> OpenWithResult {
         shell_execute_info.lpFile = windows::core::PCWSTR(file_wide.as_ptr());
         shell_execute_info.nShow = SW_SHOWNORMAL.0;
 
-        match ShellExecuteExW(&mut shell_execute_info) {
-            Ok(_) => OpenWithResult {
-                success: true,
-                error: None,
-            },
-            Err(execute_error) => OpenWithResult {
-                success: false,
-                error: Some(format!(
-                    "Failed to invoke shell verb '{}': {}",
-                    command_verb, execute_error
-                )),
-            },
-        }
+        ShellExecuteExW(&mut shell_execute_info)
     }
 }
 
@@ -974,116 +942,111 @@ unsafe fn invoke_context_menu_command_by_verb(
     menu.InvokeCommand(&invoke_info as *const _ as *const _)
 }
 
-pub fn invoke_shell_command(
-    file_path: &str,
-    command_id: u32,
+// Windows assigns command IDs per QueryContextMenu call. Resolve the visible
+// command again in the menu we will invoke, including its submenu and verb.
+fn resolve_command_id(
+    items: &[ShellContextMenuItem],
+    command_path: &[String],
     command_verb: Option<&str>,
-) -> OpenWithResult {
-    let path = Path::new(file_path);
-    if !path.exists() {
-        return OpenWithResult {
-            success: false,
-            error: Some(format!("Path not found: {}", file_path)),
-        };
+) -> Option<u32> {
+    let (name, rest) = command_path.split_first()?;
+    let mut matches = items.iter().filter(|item| {
+        if rest.is_empty() {
+            item.name == *name && item.children.is_none() && item.verb.as_deref() == command_verb
+        } else {
+            item.name == *name && item.children.is_some()
+        }
+    });
+    let item = matches.next()?;
+    if matches.next().is_some() {
+        return None;
     }
 
-    unsafe {
-        let coinit_result = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-        let needs_uninit = coinit_result.is_ok();
+    match &item.children {
+        Some(children) => resolve_command_id(children, rest, command_verb),
+        None => Some(item.id),
+    }
+}
 
-        let result = match create_shell_context_menu(file_path) {
-            Ok(shell_context_menu) => {
-                use windows::Win32::UI::WindowsAndMessaging::{CreatePopupMenu, DestroyMenu};
+// Cancelling a dialog must not trigger another attempt through a fallback.
+fn shell_command_result(result: windows::core::Result<()>) -> Result<(), String> {
+    match result {
+        Ok(()) => Ok(()),
+        Err(error) if error.code() == ERROR_CANCELLED.to_hresult() => Ok(()),
+        Err(error) => Err(format!("Failed to invoke shell command: {error}")),
+    }
+}
 
-                let menu = &shell_context_menu.menu;
-                let hmenu = CreatePopupMenu();
-                if hmenu.is_err() {
-                    return OpenWithResult {
-                        success: false,
-                        error: Some("Failed to create popup menu".to_string()),
-                    };
-                }
-                let hmenu = hmenu.unwrap();
+pub fn invoke_shell_command(
+    file_paths: &[String],
+    command_path: &[String],
+    command_verb: Option<&str>,
+) -> OpenWithResult {
+    let result = with_shell_context_menu(file_paths, |menu, popup| unsafe {
+        let items = extract_menu_items(menu, popup, false);
+        let id = resolve_command_id(&items, command_path, command_verb)
+            .ok_or_else(|| "Shell command is missing or ambiguous".to_string())?;
 
-                let query_result =
-                    menu.QueryContextMenu(hmenu, 0, 1, 0x7FFF, CMF_NORMAL | CMF_EXPLORE);
-
-                if query_result.is_err() {
-                    let _ = DestroyMenu(hmenu);
-                    return OpenWithResult {
-                        success: false,
-                        error: Some("Failed to query context menu".to_string()),
-                    };
-                }
-
-                let invoke_result = if command_id == 0 {
-                    if let Some(verb) = command_verb {
-                        invoke_context_menu_command_by_verb(menu, verb)
-                    } else {
-                        Err(windows::core::Error::new(
-                            windows::core::HRESULT(0x80070057u32 as i32),
-                            "Invalid command id",
-                        ))
-                    }
-                } else {
-                    invoke_context_menu_command_by_id(menu, command_id)
-                };
-                let _ = DestroyMenu(hmenu);
-
-                match invoke_result {
-                    Ok(_) => OpenWithResult {
-                        success: true,
-                        error: None,
-                    },
-                    Err(invoke_err) => {
-                        if let Some(verb) = command_verb {
-                            if command_id == 0 && verb == PROPERTIES_VERB {
-                                return open_single_item_properties(file_path);
-                            }
-
-                            match invoke_context_menu_command_by_verb(menu, verb) {
-                                Ok(_) => OpenWithResult {
-                                    success: true,
-                                    error: None,
-                                },
-                                Err(verb_invoke_err) => {
-                                    let fallback_result = invoke_shell_verb(file_path, verb);
-                                    if fallback_result.success {
-                                        fallback_result
-                                    } else {
-                                        OpenWithResult {
-                                            success: false,
-                                            error: Some(format!(
-                                                "Failed to invoke command: {}; verb invoke failed: {}; fallback failed: {}",
-                                                invoke_err,
-                                                verb_invoke_err,
-                                                fallback_result
-                                                    .error
-                                                    .unwrap_or_else(|| "unknown error".to_string())
-                                            )),
-                                        }
-                                    }
-                                }
-                            }
-                        } else {
-                            OpenWithResult {
-                                success: false,
-                                error: Some(format!("Failed to invoke command: {}", invoke_err)),
-                            }
-                        }
-                    }
-                }
-            }
-            Err(error) => OpenWithResult {
-                success: false,
-                error: Some(error),
-            },
+        let result = shell_command_result(invoke_context_menu_command_by_id(menu, id));
+        let Some(verb) = command_verb else {
+            return result;
         };
-
-        if needs_uninit {
-            CoUninitialize();
+        let result = result
+            .or_else(|_| shell_command_result(invoke_context_menu_command_by_verb(menu, verb)));
+        match file_paths {
+            [path] => result.or_else(|_| shell_command_result(invoke_shell_verb(path, verb))),
+            _ => result,
         }
+    });
+    OpenWithResult {
+        success: result.is_ok(),
+        error: result.err(),
+    }
+}
 
-        result
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn command(id: u32, name: &str, verb: Option<&str>) -> ShellContextMenuItem {
+        ShellContextMenuItem {
+            id,
+            name: name.into(),
+            verb: verb.map(String::from),
+            icon: None,
+            children: None,
+        }
+    }
+
+    #[test]
+    fn resolves_the_selected_command_after_windows_reassigns_its_id() {
+        let path = ["Scan".to_string()];
+        let scan = command(117, "Scan", Some("scan"));
+        assert_eq!(resolve_command_id(&[scan], &path, Some("scan")), Some(117));
+
+        let rebuilt = [
+            command(117, "Compress and email", None),
+            command(118, "Scan", Some("other")),
+            command(132, "Scan", Some("scan")),
+        ];
+        assert_eq!(resolve_command_id(&rebuilt, &path, Some("scan")), Some(132));
+        assert_eq!(resolve_command_id(&rebuilt[..2], &path, Some("scan")), None);
+    }
+
+    #[test]
+    fn commands_without_verbs_must_be_unique_in_the_selected_submenu() {
+        let path = ["Archive".to_string(), "Extract".to_string()];
+        let mut submenu = command(0, "Archive", None);
+        submenu.children = Some(vec![command(12, "Extract", None)]);
+        let mut items = [command(5, "Extract", None), submenu];
+        assert_eq!(resolve_command_id(&items, &path, None), Some(12));
+        assert_eq!(resolve_command_id(&items[..1], &path, None), None);
+
+        items[1]
+            .children
+            .as_mut()
+            .unwrap()
+            .push(command(13, "Extract", None));
+        assert_eq!(resolve_command_id(&items, &path, None), None);
     }
 }
