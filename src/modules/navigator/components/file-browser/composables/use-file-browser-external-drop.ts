@@ -2,7 +2,13 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { ref, onMounted, onUnmounted, type Ref } from 'vue';
+import {
+  computed,
+  ref,
+  onMounted,
+  onUnmounted,
+  type Ref,
+} from 'vue';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
@@ -11,6 +17,7 @@ import type { DragOperationType } from './use-file-browser-drag';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { useDropOverlayStore } from '@/stores/runtime/drop-overlay';
 import { getDropTargetRegistry } from '@/composables/use-drop-target-registry';
+import { useVirtualFilesDrag } from '@/composables/use-virtual-files-drag';
 
 interface DropTargetInfo {
   path: string;
@@ -21,19 +28,22 @@ export function useFileBrowserExternalDrop(options: {
   componentRef: Ref<Element | null>;
   currentPath: Ref<string>;
   entriesContainerRef: Ref<Element | null>;
-  onDrop: (sourcePaths: string[], targetPath: string, operation: DragOperationType) => void;
+  onDrop: (sourcePaths: string[], targetPath: string, operation: DragOperationType) => unknown;
   onUrlDrop: (urls: string[], targetPath: string) => void;
   disableBackgroundDrop?: boolean;
 }) {
   const dismissalLayerStore = useDismissalLayerStore();
   const dropOverlayStore = useDropOverlayStore();
   const { isBackgroundManagerOpen } = storeToRefs(dropOverlayStore);
+  const { getVirtualFileCount, claimVirtualFileDrop } = useVirtualFilesDrag();
   const isExternalDragActive = ref(false);
   const externalDragItemCount = ref(0);
   const externalDragOperationType = ref<DragOperationType>('move');
   const isUrlDrop = ref(false);
+  const isVirtualFilesDrop = ref(false);
   const isCurrentDirLocked = ref(false);
   const isTargetingEntry = ref(false);
+  const isCopyOnlyDrop = computed(() => isUrlDrop.value || isVirtualFilesDrop.value);
   let dropTargets: DropTargetInfo[] = [];
   let currentDropTargetPath = '';
   let unlistenDrop: (() => void) | null = null;
@@ -41,6 +51,7 @@ export function useFileBrowserExternalDrop(options: {
   let unlistenUrlDrop: UnlistenFn | null = null;
   let dismissalLayerId: string | null = null;
   let currentDragHasPaths = false;
+  let currentDragHasVirtualFiles = false;
   let latestDragLogicalPosition: {
     x: number;
     y: number;
@@ -180,7 +191,7 @@ export function useFileBrowserExternalDrop(options: {
   }
 
   function handleKeyDown(event: KeyboardEvent) {
-    if (event.key === 'Shift' && !isUrlDrop.value) {
+    if (event.key === 'Shift' && !isCopyOnlyDrop.value) {
       externalDragOperationType.value = 'copy';
     }
 
@@ -193,7 +204,7 @@ export function useFileBrowserExternalDrop(options: {
   }
 
   function handleKeyUp(event: KeyboardEvent) {
-    if (event.key === 'Shift' && !isUrlDrop.value) {
+    if (event.key === 'Shift' && !isCopyOnlyDrop.value) {
       externalDragOperationType.value = 'move';
     }
 
@@ -205,6 +216,7 @@ export function useFileBrowserExternalDrop(options: {
   function deactivatePane() {
     isExternalDragActive.value = false;
     isUrlDrop.value = false;
+    isVirtualFilesDrop.value = false;
     externalDragOperationType.value = 'move';
     isCurrentDirLocked.value = false;
     isTargetingEntry.value = false;
@@ -226,12 +238,14 @@ export function useFileBrowserExternalDrop(options: {
     deactivatePane();
     externalDragItemCount.value = 0;
     currentDragHasPaths = false;
+    currentDragHasVirtualFiles = false;
   }
 
-  function activateDrag(urlDrop = false) {
+  function activateDrag() {
     isExternalDragActive.value = true;
-    isUrlDrop.value = urlDrop;
-    externalDragOperationType.value = urlDrop ? 'copy' : 'move';
+    isVirtualFilesDrop.value = currentDragHasVirtualFiles;
+    isUrlDrop.value = !currentDragHasPaths && !currentDragHasVirtualFiles;
+    externalDragOperationType.value = isCopyOnlyDrop.value ? 'copy' : 'move';
     collectDropTargets();
     getCurrentWindow().setFocus();
     dismissalLayerId = dismissalLayerStore.registerLayer('drag', () => resetState(), 300);
@@ -305,11 +319,14 @@ export function useFileBrowserExternalDrop(options: {
             y: number;
           };
 
+          const virtualFileCount = getVirtualFileCount();
+
           currentDragHasPaths = paths.length > 0;
-          externalDragItemCount.value = currentDragHasPaths ? paths.length : 1;
+          currentDragHasVirtualFiles = virtualFileCount > 0;
+          externalDragItemCount.value = currentDragHasPaths ? paths.length : Math.max(virtualFileCount, 1);
 
           if (isPhysicalPositionWithinComponent(position.x, position.y)) {
-            activateDrag(!currentDragHasPaths);
+            activateDrag();
             updateTargetAtPhysicalPosition(position.x, position.y);
           }
         }
@@ -328,7 +345,7 @@ export function useFileBrowserExternalDrop(options: {
           }
 
           if (!isExternalDragActive.value) {
-            activateDrag(!currentDragHasPaths);
+            activateDrag();
           }
 
           updateTargetAtPhysicalPosition(position.x, position.y);
@@ -343,11 +360,17 @@ export function useFileBrowserExternalDrop(options: {
             const wasActive = isExternalDragActive.value;
             const targetPath = resolveDropTargetPath();
             const operation = externalDragOperationType.value;
+            const hasVirtualFiles = isVirtualFilesDrop.value;
 
             resetState();
 
             if (wasActive && targetPath) {
-              options.onDrop(paths, targetPath, operation);
+              if (hasVirtualFiles) {
+                void claimVirtualFileDrop(paths, () => options.onDrop(paths, targetPath, operation));
+              }
+              else {
+                options.onDrop(paths, targetPath, operation);
+              }
             }
           }
           else if (isUrlDrop.value) {
@@ -385,7 +408,7 @@ export function useFileBrowserExternalDrop(options: {
     isExternalDragActive,
     externalDragItemCount,
     externalDragOperationType,
-    isUrlDrop,
+    isCopyOnlyDrop,
     isCurrentDirLocked,
     isTargetingEntry,
     refreshDropTargets,

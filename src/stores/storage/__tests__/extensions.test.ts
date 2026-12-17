@@ -9,15 +9,21 @@ import { createPinia, setActivePinia } from 'pinia';
 import { useExtensionsStorageStore } from '@/stores/storage/extensions';
 
 const {
+  lazyStoreCreatedMock,
   lazyStoreGetMock,
   lazyStoreSaveMock,
 } = vi.hoisted(() => ({
+  lazyStoreCreatedMock: vi.fn(),
   lazyStoreGetMock: vi.fn(),
   lazyStoreSaveMock: vi.fn(),
 }));
 
 vi.mock('@tauri-apps/plugin-store', () => ({
   LazyStore: class {
+    constructor(path: string) {
+      lazyStoreCreatedMock(path);
+    }
+
     async save(): Promise<void> {
       await lazyStoreSaveMock();
     }
@@ -40,6 +46,7 @@ vi.mock('@/stores/storage/user-paths', () => ({
 describe('extensions storage shared binaries', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+    lazyStoreCreatedMock.mockReset();
     lazyStoreGetMock.mockReset();
     lazyStoreSaveMock.mockReset();
   });
@@ -81,6 +88,27 @@ describe('extensions storage shared binaries', () => {
     });
   });
 
+  it('shares one storage load between concurrent init calls', async () => {
+    const storageStore = useExtensionsStorageStore();
+    const bootstrapFile = {
+      path: '/tmp/user-data/user-extensions.json',
+      status: 'missing' as const,
+      data: null,
+      schemaVersion: null,
+      error: null,
+      recovery: null,
+    };
+
+    await Promise.all([
+      storageStore.init(bootstrapFile),
+      storageStore.init(bootstrapFile),
+    ]);
+
+    expect(lazyStoreCreatedMock).toHaveBeenCalledTimes(1);
+    expect(lazyStoreSaveMock).not.toHaveBeenCalled();
+    expect(storageStore.isInitialized).toBe(true);
+  });
+
   it('hydrates from startup bootstrap without reading from LazyStore', async () => {
     const storageStore = useExtensionsStorageStore();
 
@@ -116,6 +144,7 @@ describe('extensions storage shared binaries', () => {
       },
       schemaVersion: null,
       error: null,
+      recovery: null,
     });
 
     expect(lazyStoreGetMock).not.toHaveBeenCalled();

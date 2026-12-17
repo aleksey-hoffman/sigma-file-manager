@@ -7,8 +7,9 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { invoke } from '@tauri-apps/api/core';
-import { HardDriveIcon, NetworkIcon, UsbIcon, UnplugIcon } from '@lucide/vue';
+import {
+  HardDriveIcon, Loader2Icon, NetworkIcon, UsbIcon, UnplugIcon,
+} from '@lucide/vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { openNavigatorPath, openNavigatorPathInNewTab } from '@/utils/open-navigator-directory';
 import { usePlatformStore } from '@/stores/runtime/platform';
@@ -16,6 +17,9 @@ import toReadableBytes from '@/utils/to-readable-bytes';
 import { getPathDisplayValue } from '@/utils/normalize-path';
 import type { DriveInfo } from '@/types/drive-info';
 import { canDisconnectDriveMetadata } from '@/utils/drive-disconnect-policy';
+import { disconnectDrive } from '@/utils/disconnect-drive';
+import { refreshDrives } from '@/modules/home/composables/use-drives';
+import { mountDevice } from '@/modules/home/utils/mount';
 import { createDriveEntryMetadata } from '@/utils/drive-icon';
 import { CircularProgress, LinearBar, EdgeIndicator } from './indicators';
 import UbuntuWslIcon from '@/components/icons/ubuntu-wsl-icon.vue';
@@ -30,6 +34,7 @@ const userSettingsStore = useUserSettingsStore();
 const platformStore = usePlatformStore();
 
 const isMounting = ref(false);
+const isUnmounting = ref(false);
 
 const LOW_SPACE_THRESHOLD = 15;
 
@@ -41,7 +46,7 @@ const isLowSpace = computed(() => hasSpaceData.value && props.drive.percent_used
 
 const formattedSpaceInfo = computed(() => {
   if (!props.drive.is_mounted) {
-    return t('driveNotMounted');
+    return t('drives.notMounted');
   }
 
   if (!hasSpaceData.value) {
@@ -50,7 +55,10 @@ const formattedSpaceInfo = computed(() => {
 
   const available = toReadableBytes(props.drive.available_space, 1);
   const total = toReadableBytes(props.drive.total_space, 1);
-  return `${available} ${t('freeOf')} ${total}`;
+  return t('drives.freeOf', {
+    available,
+    total,
+  });
 });
 
 const isCircular = computed(() => indicatorStyle.value === 'circular');
@@ -59,6 +67,9 @@ const isLinearHorizontal = computed(() => indicatorStyle.value === 'linearHorizo
 const isLinearHorizontalCentered = computed(() => indicatorStyle.value === 'linearHorizontalCentered');
 
 const isWslDrive = computed(() => props.drive.drive_type === 'WSL');
+const unmountLabel = computed(() => (
+  props.drive.drive_type === 'Network' ? t('drives.disconnect') : t('drives.unmount')
+));
 
 const canUnmount = computed(() => canDisconnectDriveMetadata(
   createDriveEntryMetadata(props.drive),
@@ -96,7 +107,7 @@ async function mountAndNavigate(options?: { newTab?: boolean }) {
   isMounting.value = true;
 
   try {
-    const mountPoint = await invoke<string>('mount_drive', { devicePath: props.drive.device_path });
+    const mountPoint = await mountDevice(props.drive.device_path);
 
     if (mountPoint) {
       navigateToDrive(mountPoint, options);
@@ -122,14 +133,25 @@ function navigateToDrive(drivePath: string, options?: { newTab?: boolean }) {
 async function handleUnmount(clickEvent: MouseEvent) {
   clickEvent.stopPropagation();
 
+  if (isUnmounting.value) {
+    return;
+  }
+
+  isUnmounting.value = true;
+
   try {
-    await invoke('unmount_drive', {
+    await disconnectDrive({
       devicePath: props.drive.device_path,
       mountPoint: props.drive.mount_point,
+      driveType: props.drive.drive_type,
     });
+    await refreshDrives();
   }
-  catch (unmountError) {
-    console.error('Failed to unmount drive:', unmountError);
+  catch (refreshError) {
+    console.error('Failed to refresh drives after disconnect:', refreshError);
+  }
+  finally {
+    isUnmounting.value = false;
   }
 }
 </script>
@@ -200,7 +222,7 @@ async function handleUnmount(clickEvent: MouseEvent) {
 
       <div class="drive-card__space-info">
         <template v-if="isMounting">
-          {{ t('mounting') }}...
+          {{ t('drives.mounting') }}...
         </template>
         <template v-else>
           {{ formattedSpaceInfo }}
@@ -212,11 +234,21 @@ async function handleUnmount(clickEvent: MouseEvent) {
       v-if="canUnmount"
       type="button"
       class="drive-card__eject"
-      :title="t('unmount')"
+      :title="unmountLabel"
+      :aria-label="unmountLabel"
+      :disabled="isUnmounting"
       @click="handleUnmount"
       @mousedown.stop
     >
-      <UnplugIcon :size="14" />
+      <Loader2Icon
+        v-if="isUnmounting"
+        :size="14"
+        class="drive-card__eject-spinner"
+      />
+      <UnplugIcon
+        v-else
+        :size="14"
+      />
     </button>
   </button>
 </template>
@@ -335,9 +367,19 @@ async function handleUnmount(clickEvent: MouseEvent) {
     background-color var(--hover-transition-duration-out) var(--hover-transition-easing-out);
 }
 
-.drive-card:hover .drive-card__eject {
+.drive-card:hover .drive-card__eject,
+.drive-card__eject:focus-visible,
+.drive-card__eject:disabled {
   opacity: 1;
   transition: opacity var(--hover-transition-duration-in);
+}
+
+.drive-card__eject:disabled {
+  cursor: wait;
+}
+
+.drive-card__eject-spinner {
+  animation: sigma-ui-spin 0.8s linear infinite;
 }
 
 .drive-card__eject:hover {

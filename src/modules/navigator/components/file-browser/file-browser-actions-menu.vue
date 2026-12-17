@@ -20,9 +20,12 @@ import {
   PrinterIcon,
   Share2Icon,
   SquarePlusIcon,
+  PinIcon,
+  PinOffIcon,
   StarIcon,
   UnplugIcon,
   InfoIcon,
+  LockOpenIcon,
 } from '@lucide/vue';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { usePlatformStore } from '@/stores/runtime/platform';
@@ -105,6 +108,7 @@ const { isActionVisible, selectionStats } = useContextMenuItems(
   { disableDestructiveActions: toRef(props, 'disableDestructiveActions') },
 );
 
+const allSelectedArePinned = computed(() => props.selectedEntries.every(entry => userStatsStore.isPinned(entry.path)));
 const allSelectedAreFavorites = computed(() => {
   return props.selectedEntries.every(entry => userStatsStore.isFavorite(entry.path));
 });
@@ -403,7 +407,7 @@ function handleCreateLink(linkKind: LinkCreationKind) {
     @select="emitAction('disconnect')"
   >
     <UnplugIcon :size="16" />
-    <span>{{ t('disconnect') }}</span>
+    <span>{{ t('drives.disconnect') }}</span>
   </component>
   <component
     :is="menuItemComponent"
@@ -411,7 +415,7 @@ function handleCreateLink(linkKind: LinkCreationKind) {
     @select="emitAction('copy-path')"
   >
     <CopyIcon :size="16" />
-    <span>{{ t('settings.addressBar.copyPathToClipboard') }}</span>
+    <span>{{ t('addressBar.copyPathToClipboard') }}</span>
   </component>
   <FileBrowserNewSubmenu
     v-if="selectionStats.hasDirectories && !hasVirtualLocationSelection"
@@ -427,6 +431,14 @@ function handleCreateLink(linkKind: LinkCreationKind) {
   </component>
   <component
     :is="menuItemComponent"
+    v-if="isActionVisible('unlock')"
+    @select="emitAction('unlock')"
+  >
+    <LockOpenIcon :size="16" />
+    <span>{{ t('fileBrowser.actions.unlock') }}</span>
+  </component>
+  <component
+    :is="menuItemComponent"
     v-if="isActionVisible('properties')"
     class="file-browser-actions-menu__item-with-shortcut"
     @select="emitAction('properties')"
@@ -438,6 +450,21 @@ function handleCreateLink(linkKind: LinkCreationKind) {
     </ContextMenuShortcut>
   </component>
   <component :is="menuSeparatorComponent" />
+  <component
+    :is="menuItemComponent"
+    v-if="isActionVisible('toggle-pin')"
+    @select="emitAction('toggle-pin')"
+  >
+    <PinOffIcon
+      v-if="allSelectedArePinned"
+      :size="16"
+    />
+    <PinIcon
+      v-else
+      :size="16"
+    />
+    <span>{{ allSelectedArePinned ? t('fileBrowser.actions.unpin') : t('fileBrowser.actions.pinToTop') }}</span>
+  </component>
   <component
     :is="menuItemComponent"
     v-if="isActionVisible('toggle-favorite')"
@@ -458,6 +485,7 @@ function handleCreateLink(linkKind: LinkCreationKind) {
       :selected-tag-ids="selectedItemTagIds"
       :allow-create="true"
       :full-width="true"
+      show-trigger-label
       trigger-variant="default"
       align="end"
       :side="inlineEndSide"

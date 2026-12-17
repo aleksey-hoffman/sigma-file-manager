@@ -2,9 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { invoke } from '@tauri-apps/api/core';
+import { invokeWithStartupPrefetch } from '@/utils/startup-prefetch';
 
 export type StartupStorageFileStatus = 'ready' | 'missing' | 'invalid' | 'error';
+
+export type StartupStorageFileRecovery = 'restoredFromBackup' | 'resetToDefaults';
 
 export interface StartupStorageFileBootstrap {
   path: string;
@@ -12,6 +14,7 @@ export interface StartupStorageFileBootstrap {
   data: Record<string, unknown> | null;
   schemaVersion: number | null;
   error: string | null;
+  recovery: StartupStorageFileRecovery | null;
 }
 
 export interface StartupStorageBootstrap {
@@ -27,7 +30,7 @@ let startupStorageBootstrapPromise: Promise<StartupStorageBootstrap> | null = nu
 
 function getStartupStorageBootstrap(): Promise<StartupStorageBootstrap> {
   if (!startupStorageBootstrapPromise) {
-    startupStorageBootstrapPromise = invoke<StartupStorageBootstrap>('get_startup_storage_bootstrap')
+    startupStorageBootstrapPromise = invokeWithStartupPrefetch<StartupStorageBootstrap>('get_startup_storage_bootstrap')
       .catch((error) => {
         startupStorageBootstrapPromise = null;
         throw error;
@@ -42,6 +45,21 @@ export async function getStartupStorageFile(
 ): Promise<StartupStorageFileBootstrap | undefined> {
   const startupStorageBootstrap = await getStartupStorageBootstrap();
   return startupStorageBootstrap[fileName];
+}
+
+export async function getStartupStorageRecovery(): Promise<StartupStorageFileRecovery | null> {
+  const startupStorageBootstrap = await getStartupStorageBootstrap();
+  const recoveries = Object.values(startupStorageBootstrap).map(bootstrapFile => bootstrapFile?.recovery);
+
+  if (recoveries.includes('resetToDefaults')) {
+    return 'resetToDefaults';
+  }
+
+  if (recoveries.includes('restoredFromBackup')) {
+    return 'restoredFromBackup';
+  }
+
+  return null;
 }
 
 export function getStartupStorageRecord(

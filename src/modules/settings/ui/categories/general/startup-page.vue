@@ -23,23 +23,23 @@ const userSettingsStore = useUserSettingsStore();
 const { t } = useI18n();
 
 const pageOptions: {
-  name: string;
+  labelKey: string;
   value: StartupPage;
 }[] = [
   {
-    name: t('settings.general.startupPage.last'),
+    labelKey: 'settings.general.startupPage.last',
     value: 'last',
   },
   {
-    name: t('pages.home'),
+    labelKey: 'pages.home',
     value: 'home',
   },
   {
-    name: t('pages.dashboard'),
+    labelKey: 'pages.dashboard',
     value: 'dashboard',
   },
   {
-    name: t('pages.navigator'),
+    labelKey: 'pages.navigator',
     value: 'navigator',
   },
 ];
@@ -69,7 +69,7 @@ const selectedPage = computed({
     >
       <SelectTrigger class="startup-page-select-trigger">
         <SelectValue>
-          {{ selectedPage?.name }}
+          {{ t(selectedPage.labelKey) }}
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
@@ -79,7 +79,7 @@ const selectedPage = computed({
           :value="option"
         >
           <SelectItemText>
-            {{ option.name }}
+            {{ t(option.labelKey) }}
           </SelectItemText>
         </SelectItem>
       </SelectContent>

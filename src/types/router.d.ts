@@ -4,7 +4,7 @@
 
 import 'vue-router';
 
-export type LayoutType = 'app' | 'quick-view';
+export type LayoutType = 'app' | 'quick-view' | 'file-dialog';
 
 declare module 'vue-router' {
   interface RouteMeta {

@@ -16,6 +16,7 @@ import { useI18n } from 'vue-i18n';
 import { FullscreenIcon, MinusIcon, PlusIcon } from '@lucide/vue';
 import {
   applyUiZoomStep,
+  formatUiZoomPercent,
   resetUiZoom,
   UI_ZOOM_DEFAULT,
   UI_ZOOM_MAX,
@@ -59,7 +60,7 @@ async function toggleFullscreen() {
 <template>
   <SettingsItem
     :title="t('settings.general.windowScaling')"
-    :description="`${t('settings.general.currentUiZoomLevel')} ${(currentZoomFactor * 100).toFixed(0) }%`"
+    :description="`${t('settings.general.currentUiZoomLevel')} ${formatUiZoomPercent(currentZoomFactor)}`"
     :icon="FullscreenIcon"
   >
     <div class="scaling-section">
@@ -109,7 +110,7 @@ async function toggleFullscreen() {
               @click="resetZoom"
               class="zoom-reset"
             >
-              {{ t('reset') }}
+              {{ t('common.reset') }}
             </Button>
           </TooltipTrigger>
           <TooltipContent>
@@ -129,7 +130,7 @@ async function toggleFullscreen() {
           </TooltipTrigger>
           <TooltipContent>
             <div class="window-scaling__tooltip-row">
-              <span>{{ t('fullScreen') }}</span>
+              <span>{{ t('settings.general.fullScreen') }}</span>
               <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('toggleFullscreen') }}</ContextMenuShortcut>
             </div>
           </TooltipContent>

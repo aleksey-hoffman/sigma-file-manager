@@ -55,8 +55,8 @@ vi.mock('@/localization', () => ({
         value: 'en',
       },
       t: (key: string, params?: Record<string, unknown>) => ({
-        'featureExtension': 'Extension',
-        'openSettings': 'Open settings',
+        'extensions.extension': 'Extension',
+        'common.openSettings': 'Open settings',
         'extensions.themesInstalled': 'Themes were installed',
         'extensions.api.extensionReady': 'Extension is ready',
         'extensions.reusedDependencies': `Reused ${params?.count} existing dependencies`,

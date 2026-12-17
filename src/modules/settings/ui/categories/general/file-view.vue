@@ -40,6 +40,21 @@ async function onIncreaseFileViewGapsChange(enabled: boolean) {
         <div class="file-view-settings__row">
           <div class="file-view-settings__copy">
             <span class="file-view-settings__label">
+              {{ t('settings.general.fileView.pinFavorites') }}
+            </span>
+            <p class="file-view-settings__description">
+              {{ t('settings.general.fileView.pinFavoritesDescription') }}
+            </p>
+          </div>
+          <Switch
+            :model-value="userSettingsStore.userSettings.navigator.pinFavorites"
+            @update:model-value="userSettingsStore.set('navigator.pinFavorites', $event)"
+          />
+        </div>
+
+        <div class="file-view-settings__row">
+          <div class="file-view-settings__copy">
+            <span class="file-view-settings__label">
               {{ t('settings.general.fileView.enableBoxSelection') }}
             </span>
             <p class="file-view-settings__description">

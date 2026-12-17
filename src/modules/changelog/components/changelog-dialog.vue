@@ -321,7 +321,7 @@ function renderMarkdown(text: string): string {
               >
                 <div>
                   <div class="changelog-dialog__nav-item-version">
-                    {{ release.version }}
+                    <bdi>{{ release.version }}</bdi>
                   </div>
                   <div class="changelog-dialog__nav-item-date">
                     {{ release.date }}
@@ -357,7 +357,7 @@ function renderMarkdown(text: string): string {
                 <span class="changelog-dialog__release-label">{{ t('extensions.tabs.changelog') }}</span>
                 <div class="changelog-dialog__release-title-row">
                   <h2 class="changelog-dialog__release-title">
-                    {{ selectedRelease.version }}
+                    <bdi>{{ selectedRelease.version }}</bdi>
                   </h2>
                   <span class="changelog-dialog__release-date">
                     <CalendarIcon :size="14" />

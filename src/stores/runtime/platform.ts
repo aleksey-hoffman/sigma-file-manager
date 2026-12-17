@@ -5,8 +5,9 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import type { Platform } from '@tauri-apps/plugin-os';
-import { invoke } from '@tauri-apps/api/core';
+import { invokeWithStartupPrefetch } from '@/utils/startup-prefetch';
 import { initPlatformInfo as initSharedPlatformInfo } from '@/utils/platform-info';
+import { isPortableDataDir } from '@/utils/app-dirs';
 
 export function canUseDefaultFileManager(
   platform: Platform | null,
@@ -19,6 +20,8 @@ export const usePlatformStore = defineStore('platform', () => {
   const currentPlatform = ref<Platform | null>(null);
   const appUpdatesManagedExternally = ref(false);
   const supportsDefaultFileManager = ref(false);
+  const isPortable = ref(false);
+  const webviewCompositingDisabled = ref(false);
 
   const isWindows = computed(() => currentPlatform.value === 'windows');
   const isMacOS = computed(() => currentPlatform.value === 'macos');
@@ -29,26 +32,28 @@ export const usePlatformStore = defineStore('platform', () => {
   );
 
   async function init() {
-    const platformInfo = await initSharedPlatformInfo();
+    const [
+      platformInfo,
+      updatesManagedExternally,
+      portableDataDir,
+      compositingDisabled,
+      defaultFileManagerAvailable,
+    ] = await Promise.all([
+      initSharedPlatformInfo(),
+      invokeWithStartupPrefetch<boolean>('app_updates_managed_externally').catch(() => false),
+      isPortableDataDir().catch(() => false),
+      invokeWithStartupPrefetch<boolean>('webview_compositing_disabled').catch(() => false),
+      invokeWithStartupPrefetch<boolean>('default_file_manager_available').catch(() => false),
+    ]);
+
     currentPlatform.value = platformInfo.os;
-
-    try {
-      appUpdatesManagedExternally.value = await invoke<boolean>('app_updates_managed_externally');
-    }
-    catch {
-      appUpdatesManagedExternally.value = false;
-    }
-
-    try {
-      const defaultFileManagerAvailable = await invoke<boolean>('default_file_manager_available');
-      supportsDefaultFileManager.value = canUseDefaultFileManager(
-        currentPlatform.value,
-        defaultFileManagerAvailable,
-      );
-    }
-    catch {
-      supportsDefaultFileManager.value = false;
-    }
+    appUpdatesManagedExternally.value = updatesManagedExternally;
+    isPortable.value = portableDataDir;
+    webviewCompositingDisabled.value = compositingDisabled;
+    supportsDefaultFileManager.value = canUseDefaultFileManager(
+      currentPlatform.value,
+      defaultFileManagerAvailable,
+    );
   }
 
   return {
@@ -60,6 +65,8 @@ export const usePlatformStore = defineStore('platform', () => {
     isUnix,
     isMicrosoftStoreInstallation,
     supportsDefaultFileManager,
+    isPortable,
+    webviewCompositingDisabled,
     init,
   };
 });

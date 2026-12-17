@@ -183,6 +183,10 @@ defineProps<{
   padding-inline-start: 20px;
 }
 
+.quick-access-panel__section-content[data-state] {
+  animation: none;
+}
+
 .quick-access-panel__section-content[data-state="open"] {
   overflow: visible;
 }

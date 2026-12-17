@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import {
+  canTransferClipboardItemTo,
   createFileClipboardItem,
   createSystemClipboardImageItem,
   filterClipboardToolbarItems,
@@ -49,7 +50,7 @@ describe('clipboard toolbar items', () => {
     expect(item.name).toBe('infusion-demo.mp4');
     expect(item.path).toBe('C:/Users/aleks/Videos/infusion-demo.mp4');
     expect(item.subtitle).toBe('C:/Users/aleks/Videos');
-    expect(item.sizeLabel).toBe('100 B');
+    expect(item.sizeLabel).toBe('\u2066100 B\u2069');
   });
 
   it('omits size when the clipboard entry has no known file size', () => {
@@ -89,7 +90,7 @@ describe('clipboard toolbar items', () => {
       calculatedAt: 1,
     });
 
-    expect(item.sizeLabel).toBe('1.0 MB');
+    expect(item.sizeLabel).toBe('\u20661.0 MB\u2069');
   });
 
   it('formats system image dimensions and size separately', () => {
@@ -101,7 +102,7 @@ describe('clipboard toolbar items', () => {
 
     expect(item.kind).toBe('system-image');
     expect(item.subtitle).toBe('252 x 358');
-    expect(item.sizeLabel).toBe('7.5 MB');
+    expect(item.sizeLabel).toBe('\u20667.5 MB\u2069');
     expect(getClipboardImageSubtitle({
       width: 100,
       height: 80,
@@ -167,5 +168,23 @@ describe('clipboard toolbar items', () => {
       tempPath: 'C:/Temp/clipboard-image.png',
       tempVersion: 42,
     }, path => `asset://${path}`)).toBe('asset://C:/Temp/clipboard-image.png?v=42');
+  });
+
+  it('blocks moving an item into its own parent folder while allowing copies', () => {
+    const fileItem = createFileClipboardItem(createDirEntry({
+      name: 'report.pdf',
+      path: 'C:/Source/report.pdf',
+    }));
+    const folderItem = createFileClipboardItem(createDirEntry({
+      name: 'Source',
+      path: 'C:/Source',
+      is_dir: true,
+      is_file: false,
+    }));
+
+    expect(canTransferClipboardItemTo(fileItem, 'C:/Source', 'copy')).toBe(true);
+    expect(canTransferClipboardItemTo(fileItem, 'c:/source', 'move')).toBe(false);
+    expect(canTransferClipboardItemTo(fileItem, 'C:/Target', 'move')).toBe(true);
+    expect(canTransferClipboardItemTo(folderItem, 'C:/Source/Subfolder', 'copy')).toBe(false);
   });
 });

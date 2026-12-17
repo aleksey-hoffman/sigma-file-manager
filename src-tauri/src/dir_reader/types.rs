@@ -98,6 +98,7 @@ pub struct MountableDevice {
     pub device_path: String,
     pub file_system: String,
     pub size: u64,
+    pub is_removable: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -108,5 +109,6 @@ pub struct NetworkShareParams {
     pub username: Option<String>,
     pub password: Option<String>,
     pub remote_path: String,
-    pub mount_name: String,
+    #[serde(default)]
+    pub mount_name: Option<String>,
 }

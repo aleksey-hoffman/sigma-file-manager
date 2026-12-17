@@ -4,15 +4,21 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script lang="ts" setup>
+import { computed } from 'vue';
 import { Toaster, type ToasterProps } from 'vue-sonner';
 import 'vue-sonner/style.css';
+import { useTextDirection } from '@/composables/use-text-direction';
 
 const props = defineProps<ToasterProps>();
+const { isRtl, textDirection } = useTextDirection();
+const position = computed(() => props.position ?? (isRtl.value ? 'bottom-left' : 'bottom-right'));
 </script>
 
 <template>
   <Toaster
     v-bind="props"
+    :position="position"
+    :dir="textDirection"
     :expand="true"
     :gap="8"
     :toast-options="{

@@ -22,6 +22,9 @@ const {
   hideWindowMock,
   initAutoCheckMock,
   invokeMock,
+  isIsolatedDataDirMock,
+  isPortableDataDirMock,
+  navigatorIconsPreloadConfiguredThemesMock,
   openOrFocusTabGroupMock,
   platformInitMock,
   quickViewEnsureMainWindowDisplayedPathListenerMock,
@@ -57,6 +60,9 @@ const {
   hideWindowMock: vi.fn(),
   initAutoCheckMock: vi.fn(),
   invokeMock: vi.fn(),
+  isIsolatedDataDirMock: vi.fn(),
+  isPortableDataDirMock: vi.fn(),
+  navigatorIconsPreloadConfiguredThemesMock: vi.fn(),
   openOrFocusTabGroupMock: vi.fn(),
   platformInitMock: vi.fn(),
   quickViewEnsureMainWindowDisplayedPathListenerMock: vi.fn(),
@@ -274,6 +280,12 @@ vi.mock('@/stores/runtime/quick-view', () => ({
   }),
 }));
 
+vi.mock('@/stores/runtime/navigator-icons', () => ({
+  useNavigatorIconsStore: () => ({
+    preloadConfiguredThemes: navigatorIconsPreloadConfiguredThemesMock,
+  }),
+}));
+
 vi.mock('@/utils/disable-web-view-features', () => ({
   disableWebViewFeatures: disableWebViewFeaturesMock,
 }));
@@ -296,6 +308,11 @@ vi.mock('@/composables/use-clipboard-focus-sync', () => ({
 
 vi.mock('@/utils/autostart-sync', () => ({
   applyLaunchAtStartupPreference: applyLaunchAtStartupPreferenceMock,
+}));
+
+vi.mock('@/utils/app-dirs', () => ({
+  isIsolatedDataDir: isIsolatedDataDirMock,
+  isPortableDataDir: isPortableDataDirMock,
 }));
 
 vi.mock('@/utils/auxiliary-windows', () => ({
@@ -324,6 +341,10 @@ vi.mock('@/utils/app-splash', () => ({
   removeAppSplash: removeAppSplashMock,
 }));
 
+vi.mock('@/stores/storage/utils/startup-storage-recovery-notice', () => ({
+  showStartupStorageRecoveryNotice: vi.fn(async () => undefined),
+}));
+
 vi.mock('@/utils/open-navigator-directory', () => ({
   preloadNavigatorRoute: vi.fn(),
 }));
@@ -350,6 +371,9 @@ describe('useInit startup restoration', () => {
     hideWindowMock.mockReset().mockResolvedValue(undefined);
     initAutoCheckMock.mockReset().mockResolvedValue(undefined);
     invokeMock.mockReset();
+    isIsolatedDataDirMock.mockReset().mockResolvedValue(false);
+    isPortableDataDirMock.mockReset().mockResolvedValue(false);
+    navigatorIconsPreloadConfiguredThemesMock.mockReset().mockResolvedValue(undefined);
     openOrFocusTabGroupMock.mockReset().mockResolvedValue(undefined);
     platformInitMock.mockReset().mockResolvedValue(undefined);
     quickViewEnsureMainWindowDisplayedPathListenerMock.mockReset().mockResolvedValue(undefined);
@@ -709,6 +733,59 @@ describe('useInit startup restoration', () => {
     expect(callOrder.indexOf('routerPush')).toBeLessThan(callOrder.indexOf('showMainWindow'));
   });
 
+  it('loads the selected icon theme before opening the startup page', async () => {
+    userSettingsMock.startupPage = 'navigator';
+    const callOrder: string[] = [];
+
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'get_launch_context') {
+        return createLaunchContext({});
+      }
+
+      return null;
+    });
+
+    navigatorIconsPreloadConfiguredThemesMock.mockImplementation(async () => {
+      await new Promise(resolve => setTimeout(resolve, 200));
+      callOrder.push('iconThemeLoaded');
+    });
+
+    routerPushMock.mockImplementation(async () => {
+      callOrder.push('routerPush');
+    });
+
+    const { useInit } = await import('@/composables/use-init');
+    const { init } = useInit();
+    const initPromise = init();
+    await vi.advanceTimersByTimeAsync(300);
+    await initPromise;
+
+    expect(callOrder).toEqual(['iconThemeLoaded', 'routerPush']);
+  });
+
+  it('opens the startup page when the icon theme does not load in time', async () => {
+    userSettingsMock.startupPage = 'navigator';
+
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'get_launch_context') {
+        return createLaunchContext({});
+      }
+
+      return null;
+    });
+
+    navigatorIconsPreloadConfiguredThemesMock.mockImplementation(() => new Promise(() => {}));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const { useInit } = await import('@/composables/use-init');
+    const { init } = useInit();
+    const initPromise = init();
+    await vi.advanceTimersByTimeAsync(1500);
+    await initPromise;
+
+    expect(routerPushMock).toHaveBeenCalledWith({ name: 'navigator' });
+  });
+
   it('does not apply the startup page when launch args open a folder', async () => {
     userSettingsMock.startupPage = 'dashboard';
     userSettingsMock.lastRoute = {
@@ -766,6 +843,46 @@ describe('useInit startup restoration', () => {
     await completeInit(init);
 
     expect(routerPushMock).toHaveBeenCalledWith({ name: 'settings' });
+  });
+
+  it('applies the launch at startup preference on a normal startup', async () => {
+    userSettingsMock.launchAtStartup = true;
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'get_launch_context') {
+        return createLaunchContext({});
+      }
+
+      return null;
+    });
+
+    const { useInit } = await import('@/composables/use-init');
+    const { init, awaitBackgroundTasks } = useInit();
+
+    await completeInit(init, awaitBackgroundTasks);
+
+    expect(applyLaunchAtStartupPreferenceMock).toHaveBeenCalledWith(true);
+  });
+
+  it.each([
+    ['portable', isPortableDataDirMock],
+    ['isolated', isIsolatedDataDirMock],
+  ])('does not touch the OS autostart entry in a %s data folder', async (_dataFolderKind, dataDirMock) => {
+    userSettingsMock.launchAtStartup = true;
+    dataDirMock.mockResolvedValue(true);
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'get_launch_context') {
+        return createLaunchContext({});
+      }
+
+      return null;
+    });
+
+    const { useInit } = await import('@/composables/use-init');
+    const { init, awaitBackgroundTasks } = useInit();
+
+    await completeInit(init, awaitBackgroundTasks);
+
+    expect(applyLaunchAtStartupPreferenceMock).not.toHaveBeenCalled();
   });
 });
 

@@ -26,12 +26,12 @@ describe('binary-path-validation', () => {
     expect(invokeMock).not.toHaveBeenCalled();
   });
 
-  it('returns true when path_is_regular_file succeeds', async () => {
+  it('checks the trimmed path and returns the backend answer', async () => {
     invokeMock.mockResolvedValue(true);
 
     const { validateBinaryPath } = await import('@/modules/extensions/utils/binary-path-validation');
 
-    await expect(validateBinaryPath('C:/tools/ffmpeg.exe')).resolves.toBe(true);
+    await expect(validateBinaryPath('  C:/tools/ffmpeg.exe  ')).resolves.toBe(true);
     expect(invokeMock).toHaveBeenCalledWith('path_is_regular_file', { path: 'C:/tools/ffmpeg.exe' });
   });
 

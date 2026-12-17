@@ -2,11 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { invoke } from '@tauri-apps/api/core';
 import { useI18n } from 'vue-i18n';
 import { toast } from '@/components/ui/toaster';
-import normalizePath from '@/utils/normalize-path';
-import type { DirEntry } from '@/types/dir-entry';
+import { useUserPathsStore } from '@/stores/storage/user-paths';
+import { expandCopiedPath } from '@/utils/expand-leading-tilde';
+import { resolveDirEntry } from '@/utils/virtual-locations';
 
 const PATH_LOOKUP_TIMEOUT_MS = 750;
 
@@ -17,21 +17,10 @@ type OpenCopiedPathOptions = {
 
 export function useOpenCopiedPath(options: OpenCopiedPathOptions) {
   const { t } = useI18n();
-
-  async function getClipboardPathEntry(path: string): Promise<DirEntry | null> {
-    try {
-      return await invoke<DirEntry>('get_dir_entry_with_timeout', {
-        path,
-        timeoutMs: PATH_LOOKUP_TIMEOUT_MS,
-      });
-    }
-    catch {
-      return null;
-    }
-  }
+  const userPathsStore = useUserPathsStore();
 
   function showInvalidClipboardPathToast() {
-    toast.error(t('settings.addressBar.clipboardDoesntHaveValidPath'));
+    toast.error(t('addressBar.clipboardDoesntHaveValidPath'));
   }
 
   async function openCopiedPath(): Promise<boolean> {
@@ -43,14 +32,17 @@ export function useOpenCopiedPath(options: OpenCopiedPathOptions) {
         return false;
       }
 
-      const clipboardPath = normalizePath(clipboardValue.trim());
+      const clipboardPath = expandCopiedPath(
+        clipboardValue,
+        userPathsStore.userPaths.homeDir,
+      );
 
       if (!clipboardPath) {
         showInvalidClipboardPathToast();
         return false;
       }
 
-      const entry = await getClipboardPathEntry(clipboardPath);
+      const entry = await resolveDirEntry(clipboardPath, PATH_LOOKUP_TIMEOUT_MS);
 
       if (!entry) {
         showInvalidClipboardPathToast();

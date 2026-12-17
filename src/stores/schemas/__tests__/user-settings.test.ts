@@ -282,4 +282,94 @@ describe('migrateUserSettingsStorage', () => {
     expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
     expect(storage.save).toHaveBeenCalledOnce();
   });
+
+  it('migrates saved infusion blend modes to the new allowlist', async () => {
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 26,
+      'infusion.pages.global.mixBlendMode': 'hue',
+      'infusion.pages.home.mixBlendMode': 'saturation',
+      'infusion.pages.navigator.mixBlendMode': 'multiply',
+      'infusion.pages.dashboard.mixBlendMode': 'linear-burn',
+      'infusion.pages.settings.mixBlendMode': 42,
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get('infusion.pages.global.mixBlendMode')).toBe('color');
+    expect(storage.values.get('infusion.pages.home.mixBlendMode')).toBe('color');
+    expect(storage.values.get('infusion.pages.navigator.mixBlendMode')).toBe('multiply');
+    expect(storage.values.get('infusion.pages.dashboard.mixBlendMode')).toBe('normal');
+    expect(storage.values.get('infusion.pages.settings.mixBlendMode')).toBe('normal');
+    expect(storage.values.has('infusion.pages.extensions.mixBlendMode')).toBe(false);
+    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
+  });
+
+  it('does not add blend target or fill color keys to older settings files', async () => {
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 26,
+      'infusion.pages.global.mixBlendMode': 'overlay',
+      'infusion.pages.global.opacity': 20,
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get('infusion.pages.global.mixBlendMode')).toBe('overlay');
+    expect(storage.values.get('infusion.pages.global.opacity')).toBe(20);
+    expect([...storage.values.keys()].filter(key => /blendTarget|blendTint/.test(key))).toEqual([]);
+  });
+
+  it('adds navigation panel defaults when upgrading the settings schema', async () => {
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 27,
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get('navigator.navigationPanel.show')).toBe(false);
+    expect(storage.values.get('navigator.navigationPanel.widthPx')).toBeNull();
+    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
+  });
+
+  it('keeps a saved navigation panel width and resets an invalid one', async () => {
+    const savedWidthStorage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 27,
+      'navigator.navigationPanel.show': true,
+      'navigator.navigationPanel.widthPx': 320,
+    });
+    const invalidWidthStorage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 27,
+      'navigator.navigationPanel.widthPx': '320px',
+    });
+
+    await migrateUserSettingsStorage(savedWidthStorage);
+    await migrateUserSettingsStorage(invalidWidthStorage);
+
+    expect(savedWidthStorage.values.get('navigator.navigationPanel.show')).toBe(true);
+    expect(savedWidthStorage.values.get('navigator.navigationPanel.widthPx')).toBe(320);
+    expect(invalidWidthStorage.values.get('navigator.navigationPanel.widthPx')).toBeNull();
+  });
+
+  it('sets kind grouping when migrating from schema version 28', async () => {
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 28,
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get('navigator.grouping')).toBe('kind');
+    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
+    expect(storage.save).toHaveBeenCalledOnce();
+  });
+
+  it('keeps an existing grouping when migrating from schema version 28', async () => {
+    const storage = createStorageAdapter({
+      [USER_SETTINGS_SCHEMA_VERSION_KEY]: 28,
+      'navigator.grouping': 'none',
+    });
+
+    await migrateUserSettingsStorage(storage);
+
+    expect(storage.values.get('navigator.grouping')).toBe('none');
+    expect(storage.values.get(USER_SETTINGS_SCHEMA_VERSION_KEY)).toBe(USER_SETTINGS_SCHEMA_VERSION);
+  });
 });

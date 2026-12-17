@@ -5,11 +5,13 @@
 import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
 import { isProtectedSystemPath } from '@/utils/is-protected-system-path';
-import { isVirtualDirectoryPath } from '@/utils/virtual-path-constants';
+import { getParentPath, isUncShareRootPath } from '@/utils/normalize-path';
+import { getUncServerName, isVirtualDirectoryPath } from '@/utils/virtual-path-constants';
 
 export type EntryActionPolicy = 'virtual-location' | 'system-mount-root' | 'normal';
 
 const VIRTUAL_LOCATION_BLOCKED_ACTIONS = new Set<ContextMenuAction>([
+  'toggle-pin',
   'rename',
   'copy',
   'cut',
@@ -22,9 +24,11 @@ const VIRTUAL_LOCATION_BLOCKED_ACTIONS = new Set<ContextMenuAction>([
   'quick-view',
   'print',
   'share',
+  'unlock',
 ]);
 
 const SYSTEM_MOUNT_ROOT_BLOCKED_ACTIONS = new Set<ContextMenuAction>([
+  'toggle-pin',
   'rename',
   'cut',
   'link',
@@ -37,7 +41,9 @@ export function getEntryActionPolicy(path: string, platform: string | null): Ent
     return 'virtual-location';
   }
 
-  if (isProtectedSystemPath(path, platform)) {
+  const isShareRoot = platform === 'windows' && isUncShareRootPath(path) && getUncServerName(getParentPath(path) ?? '');
+
+  if (isShareRoot || isProtectedSystemPath(path, platform)) {
     return 'system-mount-root';
   }
 

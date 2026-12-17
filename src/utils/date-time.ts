@@ -31,6 +31,7 @@ dayjs.extend(dayjsCustomParseFormat);
 dayjs.extend(dayjsDuration);
 
 const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
+const localeValidity = new Map<string, boolean>();
 
 export function formatDateTime(date: Date, format: string, locale: AppLocale = 'en'): string {
   if (!date) {
@@ -50,13 +51,60 @@ function toIntlLocale(appLocale: string): string {
   return intlLocaleMapping[appLocale as AppLocale] ?? appLocale;
 }
 
+// WebKitGTK reports "C" as the language under LANG=C and C.UTF-8, and Intl throws on it.
+function isValidLocale(locale: string): boolean {
+  const knownValidity = localeValidity.get(locale);
+
+  if (knownValidity !== undefined) {
+    return knownValidity;
+  }
+
+  let isValid = true;
+
+  try {
+    Intl.getCanonicalLocales(locale);
+  }
+  catch {
+    isValid = false;
+  }
+
+  localeValidity.set(locale, isValid);
+  return isValid;
+}
+
+export function formatDuration(durationMs: number, appLocale: string): string {
+  const intlLocale = toIntlLocale(appLocale);
+  const locale = isValidLocale(intlLocale) ? intlLocale : 'en';
+
+  function formatUnit(value: number, unit: 'minute' | 'second') {
+    return new Intl.NumberFormat(locale, {
+      style: 'unit',
+      unit,
+      unitDisplay: 'short',
+      numberingSystem: 'latn',
+    }).format(value);
+  }
+
+  const totalSeconds = Math.max(1, Math.round(durationMs / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+
+  if (minutes === 0) {
+    return formatUnit(seconds, 'second');
+  }
+
+  return seconds > 0
+    ? `${formatUnit(minutes, 'minute')} ${formatUnit(seconds, 'second')}`
+    : formatUnit(minutes, 'minute');
+}
+
 function resolveFormattingLocale(options: DateTime, appLocale: string): string | undefined {
   if (options.autoDetectRegionalFormat) {
-    if (typeof navigator !== 'undefined' && navigator.language) {
-      return navigator.language;
+    if (typeof navigator === 'undefined' || !navigator.language) {
+      return undefined;
     }
 
-    return undefined;
+    return isValidLocale(navigator.language) ? navigator.language : toIntlLocale(appLocale);
   }
 
   const code = options.regionalFormat?.code;

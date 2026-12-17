@@ -18,6 +18,7 @@ import { FILE_EXTENSIONS } from '@/constants';
 import type { DirEntry } from '@/types/dir-entry';
 import { i18n } from '@/localization';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { isolateLeftToRight } from '@/utils/bidi';
 import {
   isFileBrowserImageEntry,
   isFileBrowserVideoEntry,
@@ -66,11 +67,11 @@ export function getFileIcon(entry: DirEntry): Component {
 }
 
 export function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 B';
+  if (bytes === 0) return isolateLeftToRight('0 B');
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
   const unitIndex = Math.floor(Math.log(bytes) / Math.log(1024));
   const value = bytes / Math.pow(1024, unitIndex);
-  return `${value.toFixed(unitIndex > 0 ? 1 : 0)} ${units[unitIndex]}`;
+  return isolateLeftToRight(`${value.toFixed(unitIndex > 0 ? 1 : 0)} ${units[unitIndex]}`);
 }
 
 export function formatDate(timestamp: number): string {

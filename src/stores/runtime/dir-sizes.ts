@@ -5,16 +5,21 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+import { replacePathPrefix } from '@/utils/file-operation-paths';
+import { rekeyPathMap } from '@/utils/rekey-path-map';
 import normalizePath, { canonicalizePath } from '@/utils/normalize-path';
 import { useStatusCenterStore } from './status-center';
 
-export type SizeStatus = 'Complete' | 'Error' | 'Loading';
+export type SizeStatus = 'Complete' | 'Partial' | 'Error' | 'Loading';
 
 export interface DirSizeInfo {
   size: number;
   status: SizeStatus;
   fileCount: number;
   dirCount: number;
+  skippedCount?: number;
+  error?: string | null;
   calculatedAt: number;
 }
 
@@ -25,6 +30,7 @@ export interface DirSizeResult {
   file_count: number;
   dir_count: number;
   error: string | null;
+  skipped_count?: number;
 }
 
 export type CopyMoveSourceForSizeRefresh = {
@@ -32,10 +38,29 @@ export type CopyMoveSourceForSizeRefresh = {
   is_dir: boolean;
 };
 
+export type DirectorySizeWatchOptions = {
+  modifiedTimes?: ReadonlyMap<string, number>;
+};
+
+const DIR_SIZE_RESULT_EVENT = 'dir-size-result';
+const DIR_SIZE_PROGRESS_EVENT = 'dir-size-progress';
+const QUICK_SCAN_TIMEOUT_MS = 500;
+const QUICK_SCAN_GAVE_UP_STATUSES = new Set<DirSizeResult['status']>(['Partial', 'Timeout', 'Error']);
+const STALE_SIZE_RECHECK_MS = 30_000;
+
 export const useDirSizesStore = defineStore('dir-sizes', () => {
   const sizes = ref<Map<string, DirSizeInfo>>(new Map());
   const pendingPaths = ref<Set<string>>(new Set());
-  const progressIntervals = ref<Map<string, ReturnType<typeof setInterval>>>(new Map());
+  const completionIntervals = ref<Map<string, ReturnType<typeof setInterval>>>(new Map());
+  const renamedPaths = new Map<string, string>();
+  const directoryPins = new Map<string, number>();
+  const batchRequestIds = new Map<string, Set<number>>();
+  const explicitPaths = new Set<string>();
+  const explicitRequestIds = new Map<string, number>();
+  let quickScanGaveUpPaths = new Set<string>();
+  let stalePaths = new Set<string>();
+  let nextBatchRequestId = 1;
+  let dirSizeListeners: Promise<void> | null = null;
 
   const pendingCount = computed(() => pendingPaths.value.size);
 
@@ -62,21 +87,104 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     return pendingPaths.value.has(path);
   }
 
-  function setSize(path: string, result: DirSizeResult) {
-    if (result.status !== 'Complete') {
-      pendingPaths.value.delete(path);
+  function isFullScanRunning(path: string): boolean {
+    return pendingPaths.value.has(path)
+      && (explicitRequestIds.has(path) || completionIntervals.value.has(path));
+  }
+
+  function rememberRenamedPath(from: string, to: string) {
+    if (!from || from === to) {
+      return;
+    }
+
+    renamedPaths.set(from, to);
+  }
+
+  function resolveRenamedPath(path: string): string {
+    let current = path;
+    const seen = new Set<string>();
+
+    while (!seen.has(current)) {
+      seen.add(current);
+      const next = renamedPaths.get(current);
+
+      if (!next || next === current) {
+        break;
+      }
+
+      current = next;
+    }
+
+    return current;
+  }
+
+  function forgetRenamedPathsWhenIdle() {
+    if (pendingPaths.value.size === 0 && explicitPaths.size === 0) {
+      renamedPaths.clear();
+    }
+  }
+
+  function toSizeInfo(result: DirSizeResult): DirSizeInfo | null {
+    const base = {
+      size: result.size,
+      fileCount: result.file_count,
+      dirCount: result.dir_count,
+      skippedCount: result.skipped_count ?? 0,
+      calculatedAt: Date.now(),
+    };
+
+    if (result.status === 'Complete') {
+      return {
+        ...base,
+        status: 'Complete',
+      };
+    }
+
+    if (result.status === 'Partial' || result.status === 'Timeout') {
+      return result.size > 0
+        ? {
+            ...base,
+            status: 'Partial',
+          }
+        : null;
+    }
+
+    if (result.status === 'Error') {
+      return {
+        ...base,
+        status: 'Error',
+        error: result.error,
+      };
+    }
+
+    return null;
+  }
+
+  function setSize(
+    path: string,
+    result: DirSizeResult,
+    options?: { keepCompleteSize?: boolean },
+  ) {
+    pendingPaths.value.delete(path);
+    const info = toSizeInfo(result);
+    const existing = sizes.value.get(path);
+
+    if (info?.status === 'Complete') {
+      quickScanGaveUpPaths.delete(path);
+      stalePaths.delete(path);
+    }
+
+    if (options?.keepCompleteSize && existing?.status === 'Complete' && info?.status !== 'Complete') {
+      stalePaths.delete(path);
+      return;
+    }
+
+    if (!info) {
       sizes.value.delete(path);
       return;
     }
 
-    sizes.value.set(path, {
-      size: result.size,
-      status: 'Complete',
-      fileCount: result.file_count,
-      dirCount: result.dir_count,
-      calculatedAt: Date.now(),
-    });
-    pendingPaths.value.delete(path);
+    sizes.value.set(path, info);
   }
 
   function setLoading(path: string) {
@@ -95,68 +203,83 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     }
   }
 
-  function startProgressPolling(path: string) {
-    stopProgressPolling(path);
-
-    const interval = setInterval(async () => {
-      try {
-        const progress = await invoke<DirSizeResult | null>('get_dir_size_progress', { path });
-
-        if (progress && progress.size > 0) {
-          sizes.value.set(path, {
-            size: progress.size,
-            status: 'Loading',
-            fileCount: progress.file_count,
-            dirCount: progress.dir_count,
-            calculatedAt: Date.now(),
-          });
-        }
-      }
-      catch {
-      }
-    }, 1000);
-
-    progressIntervals.value.set(path, interval);
+  function explicitRequestIsCurrent(path: string, requestId: number): boolean {
+    return explicitRequestIds.get(path) === requestId;
   }
 
-  function stopProgressPolling(path: string) {
-    const interval = progressIntervals.value.get(path);
+  function trackExplicitRequest(path: string): number {
+    const requestId = nextBatchRequestId;
+    nextBatchRequestId += 1;
+    explicitRequestIds.set(path, requestId);
+    return requestId;
+  }
 
-    if (interval) {
-      clearInterval(interval);
-      progressIntervals.value.delete(path);
+  function requestIsActive(path: string): boolean {
+    return (batchRequestIds.get(path)?.size ?? 0) > 0 || explicitRequestIds.has(path);
+  }
+
+  function applyPublishedSize(result: DirSizeResult) {
+    if (result.status !== 'Complete') {
+      return;
+    }
+
+    const path = normalizePath(result.path);
+
+    if (!requestIsActive(path)) {
+      return;
+    }
+
+    setSize(path, {
+      ...result,
+      path,
+    });
+  }
+
+  function applyProgress(snapshot: DirSizeResult[]) {
+    for (const progress of snapshot) {
+      const path = normalizePath(progress.path);
+
+      if (!isFullScanRunning(path) || progress.size <= 0) {
+        continue;
+      }
+
+      sizes.value.set(path, {
+        size: progress.size,
+        status: 'Loading',
+        fileCount: progress.file_count,
+        dirCount: progress.dir_count,
+        calculatedAt: Date.now(),
+      });
     }
   }
 
-  async function requestSize(path: string, forceRecalculate = false): Promise<DirSizeInfo | null> {
-    if (!forceRecalculate) {
-      const existing = sizes.value.get(path);
-
-      if (existing && existing.status === 'Complete') {
-        return existing;
-      }
+  function ensureDirSizeListeners(): Promise<void> {
+    if (!dirSizeListeners) {
+      dirSizeListeners = Promise.all([
+        listen<DirSizeResult>(DIR_SIZE_RESULT_EVENT, (event) => {
+          applyPublishedSize(event.payload);
+        }),
+        listen<DirSizeResult[]>(DIR_SIZE_PROGRESS_EVENT, (event) => {
+          applyProgress(event.payload);
+        }),
+      ]).then(() => undefined).catch((error: unknown) => {
+        dirSizeListeners = null;
+        console.error('Failed to listen for directory size results:', error);
+      });
     }
 
-    if (pendingPaths.value.has(path)) {
-      return null;
-    }
+    return dirSizeListeners;
+  }
 
-    setLoading(path);
+  async function cancelQueuedQuickScan(path: string) {
+    invalidateBatchRequests(path);
+    pendingPaths.value.delete(path);
 
     try {
-      const result = await invoke<DirSizeResult>('get_dir_size', {
-        path,
-        timeoutMs: forceRecalculate ? null : 500,
-      });
-
-      setSize(path, result);
-      return getSize(path) ?? null;
+      await invoke<boolean>('cancel_dir_size', { path });
     }
     catch (error) {
-      pendingPaths.value.delete(path);
-      sizes.value.delete(path);
-      console.error('Failed to get directory size:', error);
-      return null;
+      console.error('Failed to cancel directory size quick scan:', error);
     }
   }
 
@@ -167,7 +290,19 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     const showInStatusCenter = options?.showInStatusCenter ?? true;
     const statusCenterStore = useStatusCenterStore();
 
+    if (explicitPaths.has(path) || completionIntervals.value.has(path)) {
+      return null;
+    }
+
+    const requestId = trackExplicitRequest(path);
+    explicitPaths.add(path);
+    quickScanGaveUpPaths.delete(path);
+
     if (pendingPaths.value.has(path)) {
+      await cancelQueuedQuickScan(path);
+    }
+
+    if (!explicitRequestIsCurrent(path, requestId)) {
       return null;
     }
 
@@ -185,7 +320,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
       });
     }
 
-    startProgressPolling(path);
+    await ensureDirSizeListeners();
 
     try {
       const result = await invoke<DirSizeResult>('get_dir_size', {
@@ -193,9 +328,15 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
         timeoutMs: null,
       });
 
-      stopProgressPolling(path);
+      if (!explicitRequestIsCurrent(path, requestId)) {
+        return null;
+      }
 
-      setSize(path, result);
+      const currentPath = resolveRenamedPath(path);
+      stopCompletionWatch(path);
+      stopCompletionWatch(currentPath);
+      pendingPaths.value.delete(path);
+      setSize(currentPath, result);
 
       if (showInStatusCenter) {
         if (result.status === 'Cancelled') {
@@ -206,13 +347,20 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
         }
       }
 
-      return getSize(path) ?? null;
+      return getSize(currentPath) ?? null;
     }
     catch (error) {
-      stopProgressPolling(path);
+      if (!explicitRequestIsCurrent(path, requestId)) {
+        return null;
+      }
 
+      const currentPath = resolveRenamedPath(path);
+      stopCompletionWatch(path);
+      stopCompletionWatch(currentPath);
       pendingPaths.value.delete(path);
+      pendingPaths.value.delete(currentPath);
       sizes.value.delete(path);
+      sizes.value.delete(currentPath);
 
       if (showInStatusCenter) {
         statusCenterStore.completeOperation(operationId, 'error', String(error));
@@ -221,10 +369,54 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
       console.error('Failed to get directory size:', error);
       return null;
     }
+    finally {
+      if (explicitRequestIsCurrent(path, requestId)) {
+        explicitPaths.delete(path);
+        explicitRequestIds.delete(path);
+      }
+
+      forgetRenamedPathsWhenIdle();
+    }
   }
 
   async function requestSizeForce(path: string): Promise<DirSizeInfo | null> {
     return requestSizeFull(path, { showInStatusCenter: true });
+  }
+
+  function trackBatchRequest(path: string): number {
+    const requestId = nextBatchRequestId;
+    nextBatchRequestId += 1;
+    let requestIds = batchRequestIds.get(path);
+
+    if (!requestIds) {
+      requestIds = new Set();
+      batchRequestIds.set(path, requestIds);
+    }
+
+    requestIds.add(requestId);
+    return requestId;
+  }
+
+  function batchRequestIsCurrent(path: string, requestId: number): boolean {
+    return batchRequestIds.get(path)?.has(requestId) ?? false;
+  }
+
+  function forgetBatchRequest(path: string, requestId: number) {
+    const requestIds = batchRequestIds.get(path);
+
+    if (!requestIds) {
+      return;
+    }
+
+    requestIds.delete(requestId);
+
+    if (requestIds.size === 0) {
+      batchRequestIds.delete(path);
+    }
+  }
+
+  function invalidateBatchRequests(path: string) {
+    batchRequestIds.delete(path);
   }
 
   async function requestSizesBatch(
@@ -232,45 +424,247 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     options?: {
       timeoutMs?: number | null;
       useCache?: boolean;
+      requirePin?: boolean;
+      attempt?: number;
     },
   ): Promise<void> {
-    const timeoutMs = options?.timeoutMs ?? 500;
+    const timeoutMs = options?.timeoutMs === undefined ? QUICK_SCAN_TIMEOUT_MS : options.timeoutMs;
     const useCache = options?.useCache ?? true;
+    const requirePin = options?.requirePin ?? false;
+    const attempt = options?.attempt ?? 0;
 
-    const pathsToFetch = paths
+    const isQuickScan = timeoutMs !== null;
+    const pathsToFetch = [...new Set(paths)]
       .filter((path) => {
         const existing = sizes.value.get(path);
         const isPending = pendingPaths.value.has(path);
-        const hasValidCache = existing && existing.status === 'Complete';
-        return !isPending && !hasValidCache;
+        const hasValidCache = existing?.status === 'Complete' && !stalePaths.has(path);
+        const quickScanGaveUp = isQuickScan && quickScanGaveUpPaths.has(path);
+        return !isPending && !hasValidCache && !quickScanGaveUp;
       });
 
     if (pathsToFetch.length === 0) {
       return;
     }
 
+    const requestIds = new Map<string, number>();
+
     for (const path of pathsToFetch) {
+      requestIds.set(path, trackBatchRequest(path));
       setLoading(path);
     }
+
+    await ensureDirSizeListeners();
 
     try {
       const results = await invoke<DirSizeResult[]>('get_dir_sizes_batch', {
         paths: pathsToFetch,
-        timeoutMs: timeoutMs === null ? null : timeoutMs,
+        timeoutMs,
         useCache,
+        requirePin,
       });
+      const retryPaths: string[] = [];
 
-      for (const result of results) {
-        setSize(result.path, result);
+      for (let index = 0; index < pathsToFetch.length; index += 1) {
+        const path = pathsToFetch[index];
+        const requestId = path ? requestIds.get(path) : undefined;
+
+        if (!path || requestId === undefined || !batchRequestIsCurrent(path, requestId)) {
+          continue;
+        }
+
+        forgetBatchRequest(path, requestId);
+        const result = results[index];
+
+        if (!result) {
+          pendingPaths.value.delete(path);
+
+          if (sizes.value.get(path)?.status === 'Loading') {
+            sizes.value.delete(path);
+          }
+
+          continue;
+        }
+
+        const shouldRetry = result.status === 'Cancelled'
+          && directoryPins.has(path)
+          && attempt < 1;
+
+        if (shouldRetry) {
+          pendingPaths.value.delete(path);
+          retryPaths.push(path);
+          continue;
+        }
+
+        if (isQuickScan && QUICK_SCAN_GAVE_UP_STATUSES.has(result.status)) {
+          quickScanGaveUpPaths.add(path);
+        }
+
+        if (result.status === 'Cancelled' && sizes.value.get(path)?.status !== 'Loading') {
+          pendingPaths.value.delete(path);
+          continue;
+        }
+
+        setSize(path, {
+          ...result,
+          path,
+        }, { keepCompleteSize: true });
+      }
+
+      if (retryPaths.length > 0) {
+        await requestSizesBatch(retryPaths, {
+          timeoutMs,
+          useCache,
+          requirePin: true,
+          attempt: attempt + 1,
+        });
       }
     }
     catch (error) {
       for (const path of pathsToFetch) {
-        pendingPaths.value.delete(path);
+        const requestId = requestIds.get(path);
+
+        if (requestId !== undefined && batchRequestIsCurrent(path, requestId)) {
+          forgetBatchRequest(path, requestId);
+          pendingPaths.value.delete(path);
+        }
       }
 
       console.error('Failed to get directory sizes batch:', error);
     }
+    finally {
+      forgetRenamedPathsWhenIdle();
+    }
+  }
+
+  function markStaleSizes(paths: string[], modifiedTimes: ReadonlyMap<string, number>) {
+    const now = Date.now();
+
+    for (const path of paths) {
+      const info = sizes.value.get(path);
+      const modifiedTime = modifiedTimes.get(path);
+
+      if (!info || info.status !== 'Complete' || !modifiedTime) {
+        continue;
+      }
+
+      if (modifiedTime > info.calculatedAt && now - info.calculatedAt > STALE_SIZE_RECHECK_MS) {
+        stalePaths.add(path);
+      }
+    }
+  }
+
+  function releaseDirectoryPin(path: string) {
+    const current = directoryPins.get(path) ?? 0;
+
+    if (current <= 0) {
+      return;
+    }
+
+    if (current > 1) {
+      directoryPins.set(path, current - 1);
+      return;
+    }
+
+    directoryPins.delete(path);
+    invalidateBatchRequests(path);
+
+    if (explicitPaths.has(path)) {
+      return;
+    }
+
+    pendingPaths.value.delete(path);
+    const existing = sizes.value.get(path);
+
+    if (existing?.status === 'Loading') {
+      sizes.value.delete(path);
+    }
+  }
+
+  async function pinDirectorySizes(paths: string[]): Promise<void> {
+    if (paths.length === 0) {
+      return;
+    }
+
+    await invoke('pin_dir_sizes', { paths });
+
+    for (const path of paths) {
+      directoryPins.set(path, (directoryPins.get(path) ?? 0) + 1);
+    }
+  }
+
+  async function unpinDirectorySizes(paths: string[]): Promise<void> {
+    if (paths.length === 0) {
+      return;
+    }
+
+    await invoke('unpin_dir_sizes', { paths });
+
+    for (const path of paths) {
+      releaseDirectoryPin(path);
+    }
+  }
+
+  function createDirectorySizeWatch() {
+    let heldPaths: string[] = [];
+    let queue: Promise<void> = Promise.resolve();
+
+    function enqueue(task: () => Promise<void>) {
+      queue = queue.then(task).catch((error: unknown) => {
+        console.error('Failed to update directory size watch:', error);
+      });
+    }
+
+    function sync(paths: string[], options?: DirectorySizeWatchOptions) {
+      const nextPaths = [...new Set(paths)];
+      enqueue(async () => {
+        const previousPaths = heldPaths;
+        const previousPathSet = new Set(previousPaths);
+        const nextPathSet = new Set(nextPaths);
+        const removed = previousPaths.filter(path => !nextPathSet.has(path));
+        const added = nextPaths.filter(path => !previousPathSet.has(path));
+        heldPaths = nextPaths;
+
+        // A folder that stays in view is not quick-scanned again on every listing refresh:
+        // it gets one quick attempt each time it comes into view.
+        for (const path of added) {
+          quickScanGaveUpPaths.delete(path);
+        }
+
+        try {
+          if (removed.length > 0) {
+            await unpinDirectorySizes(removed);
+          }
+
+          if (added.length > 0) {
+            await pinDirectorySizes(added);
+          }
+        }
+        catch (error) {
+          heldPaths = previousPaths;
+          throw error;
+        }
+
+        if (options?.modifiedTimes) {
+          markStaleSizes(nextPaths, options.modifiedTimes);
+        }
+
+        if (nextPaths.length > 0) {
+          requestSizesBatch(nextPaths, { requirePin: true }).catch((error: unknown) => {
+            console.error('Failed to get directory sizes batch:', error);
+          });
+        }
+      });
+    }
+
+    function stop() {
+      sync([]);
+    }
+
+    return {
+      sync,
+      stop,
+    };
   }
 
   async function refreshSizesAfterCopyMove(
@@ -302,22 +696,30 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     }
 
     const list = [...toRefresh];
-    invalidate(list);
-    await Promise.all(
-      list.map(pathItem =>
-        requestSizeFull(pathItem, { showInStatusCenter: false }),
-      ),
-    );
+    await invalidate(list);
+
+    // Only folders that are on screen get a new size right away, through the same quick scan
+    // as a directory listing. A full scan of the destination could walk a whole drive.
+    const visiblePaths = list.filter(path => directoryPins.has(path));
+
+    if (visiblePaths.length > 0) {
+      requestSizesBatch(visiblePaths, { requirePin: true }).catch((error: unknown) => {
+        console.error('Failed to get directory sizes batch:', error);
+      });
+    }
   }
 
   async function cancelSize(path: string): Promise<boolean> {
     const statusCenterStore = useStatusCenterStore();
 
+    invalidateBatchRequests(path);
+    explicitPaths.delete(path);
+    explicitRequestIds.delete(path);
+
     try {
       const cancelled = await invoke<boolean>('cancel_dir_size', { path });
 
       if (cancelled) {
-        stopProgressPolling(path);
         pendingPaths.value.delete(path);
         sizes.value.delete(path);
 
@@ -333,20 +735,88 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     }
   }
 
+  function remapPathSet(paths: Set<string>, oldPath: string, newPath: string): Set<string> {
+    const nextPaths = new Set<string>();
+    let changed = false;
+
+    for (const path of paths) {
+      const nextPath = replacePathPrefix(path, oldPath, newPath) ?? path;
+
+      if (nextPath !== path) {
+        changed = true;
+      }
+
+      nextPaths.add(nextPath);
+    }
+
+    return changed ? nextPaths : paths;
+  }
+
+  function remapPath(oldPath: string, newPath: string): void {
+    rememberRenamedPath(oldPath, newPath);
+
+    for (const path of [
+      ...sizes.value.keys(),
+      ...pendingPaths.value,
+      ...completionIntervals.value.keys(),
+    ]) {
+      const nextPath = replacePathPrefix(path, oldPath, newPath);
+
+      if (nextPath && nextPath !== path) {
+        rememberRenamedPath(path, nextPath);
+      }
+    }
+
+    const changed = rekeyPathMap(sizes.value, oldPath, newPath);
+
+    if (changed) {
+      sizes.value = new Map(sizes.value);
+    }
+
+    pendingPaths.value = remapPathSet(pendingPaths.value, oldPath, newPath);
+    quickScanGaveUpPaths = remapPathSet(quickScanGaveUpPaths, oldPath, newPath);
+    stalePaths = remapPathSet(stalePaths, oldPath, newPath);
+
+    for (const path of [...completionIntervals.value.keys()]) {
+      const nextPath = replacePathPrefix(path, oldPath, newPath);
+
+      if (!nextPath || nextPath === path) {
+        continue;
+      }
+
+      stopCompletionWatch(path);
+      watchCalculationCompletion(nextPath, `dir-size-${path}`);
+    }
+
+    invoke('remap_dir_size_cache', {
+      oldPath,
+      newPath,
+    }).catch((error) => {
+      console.error('Failed to remap directory size cache:', error);
+    });
+  }
+
   function invalidate(paths: string[]) {
     for (const path of paths) {
       sizes.value.delete(path);
       pendingPaths.value.delete(path);
+      invalidateBatchRequests(path);
+      explicitRequestIds.delete(path);
+      explicitPaths.delete(path);
+      quickScanGaveUpPaths.delete(path);
+      stalePaths.delete(path);
     }
 
-    invoke('invalidate_dir_size_cache', { paths }).catch((error) => {
+    return Promise.all([
+      invoke('invalidate_dir_size_cache', { paths }),
+      ...paths.map(path => invoke('cancel_dir_size', { path })),
+    ]).then(() => undefined).catch((error: unknown) => {
       console.error('Failed to invalidate cache:', error);
     });
   }
 
   function invalidateAll() {
-    sizes.value.clear();
-    pendingPaths.value.clear();
+    clearLocalCache();
 
     invoke('clear_dir_size_cache').catch((error) => {
       console.error('Failed to clear cache:', error);
@@ -356,6 +826,8 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
   function clearLocalCache() {
     sizes.value.clear();
     pendingPaths.value.clear();
+    quickScanGaveUpPaths.clear();
+    stalePaths.clear();
   }
 
   /**
@@ -364,6 +836,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
    */
   async function recoverActiveCalculations(): Promise<void> {
     try {
+      await ensureDirSizeListeners();
       const activeCalcs = await invoke<DirSizeResult[]>('get_active_calculations');
 
       if (activeCalcs.length === 0) {
@@ -391,7 +864,6 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
           path: calc.path,
         });
 
-        startProgressPolling(calc.path);
         watchCalculationCompletion(calc.path, operationId);
       }
 
@@ -402,59 +874,66 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     }
   }
 
+  function stopCompletionWatch(path: string) {
+    const interval = completionIntervals.value.get(path);
+
+    if (interval) {
+      clearInterval(interval);
+      completionIntervals.value.delete(path);
+    }
+  }
+
   /**
-   * Watch for calculation completion by polling until the calculation
-   * is no longer in the active list.
+   * Watch a calculation recovered after a frontend reload until it leaves the active list.
+   * Its result has no listener on this side, so it is read back from the cache.
    */
   function watchCalculationCompletion(path: string, operationId: string) {
     const statusCenterStore = useStatusCenterStore();
+    stopCompletionWatch(path);
 
     const checkInterval = setInterval(async () => {
+      if (completionIntervals.value.get(path) !== checkInterval) {
+        return;
+      }
+
       try {
         const progress = await invoke<DirSizeResult | null>('get_dir_size_progress', { path });
 
         if (progress) {
-          // Still running, update the size
-          sizes.value.set(path, {
-            size: progress.size,
-            status: 'Loading',
-            fileCount: progress.file_count,
-            dirCount: progress.dir_count,
-            calculatedAt: Date.now(),
-          });
+          return;
         }
-        else {
-          // Calculation completed or was cancelled
-          clearInterval(checkInterval);
-          stopProgressPolling(path);
-          pendingPaths.value.delete(path);
 
-          // Try to get the final result from cache
-          const result = await invoke<DirSizeResult>('get_dir_size', {
-            path,
-            timeoutMs: 100, // Quick check, should return from cache
-          });
+        clearInterval(checkInterval);
+        completionIntervals.value.delete(path);
+        pendingPaths.value.delete(path);
 
-          if (result) {
-            setSize(path, result);
+        const result = await invoke<DirSizeResult[]>('get_dir_sizes_batch', {
+          paths: [path],
+          timeoutMs: 100,
+          useCache: true,
+          requirePin: false,
+        }).then(results => results[0]);
 
-            if (result.status === 'Cancelled') {
-              statusCenterStore.completeOperation(operationId, 'cancelled');
-            }
-            else {
-              statusCenterStore.completeOperation(operationId, 'completed');
-            }
+        if (result) {
+          setSize(path, result);
+
+          if (result.status === 'Cancelled') {
+            statusCenterStore.completeOperation(operationId, 'cancelled');
+          }
+          else {
+            statusCenterStore.completeOperation(operationId, 'completed');
           }
         }
       }
       catch {
-        // Error checking, clean up
         clearInterval(checkInterval);
-        stopProgressPolling(path);
+        completionIntervals.value.delete(path);
         pendingPaths.value.delete(path);
         statusCenterStore.completeOperation(operationId, 'error');
       }
     }, 1000);
+
+    completionIntervals.value.set(path, checkInterval);
   }
 
   return {
@@ -465,12 +944,14 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     getSizeValue,
     getStatus,
     isLoading,
-    requestSize,
+    isFullScanRunning,
     requestSizeFull,
     requestSizeForce,
     requestSizesBatch,
+    createDirectorySizeWatch,
     refreshSizesAfterCopyMove,
     cancelSize,
+    remapPath,
     invalidate,
     invalidateAll,
     clearLocalCache,

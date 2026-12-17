@@ -12,6 +12,8 @@ mod network_shares;
 mod path_helpers;
 mod path_volume;
 mod read;
+#[cfg(windows)]
+mod server_shares;
 mod types;
 
 #[allow(unused_imports)]
@@ -20,6 +22,7 @@ pub use types::{
 };
 
 pub use commands::*;
+pub(crate) use path_volume::path_is_on_network_volume;
 
 #[cfg(all(test, windows))]
 mod tests {

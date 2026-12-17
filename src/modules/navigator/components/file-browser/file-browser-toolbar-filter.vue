@@ -66,14 +66,14 @@ watch(() => [props.isFilterOpen, props.focusInput] as const, async ([open, focus
 });
 
 const propertyLabelKeys: Record<QuickSearchProperty, string> = {
-  name: 'fileBrowser.name',
-  size: 'fileBrowser.size',
-  items: 'fileBrowser.items',
-  modified: 'fileBrowser.modified',
-  created: 'created',
-  accessed: 'accessed',
-  path: 'path',
-  mime: 'type',
+  name: 'fileProperties.name',
+  size: 'fileProperties.size',
+  items: 'fileProperties.items',
+  modified: 'fileProperties.modified',
+  created: 'fileProperties.created',
+  accessed: 'fileProperties.accessed',
+  path: 'fileProperties.path',
+  mime: 'fileProperties.type',
 };
 
 function labelForProperty(property: QuickSearchProperty): string {
@@ -81,7 +81,7 @@ function labelForProperty(property: QuickSearchProperty): string {
 }
 
 function tooltipForProperty(property: QuickSearchProperty): string {
-  return t(`fileBrowser.quickSearchPropertyTooltip.${property}`);
+  return t(`quickSearch.propertyTooltips.${property}`);
 }
 
 function handleFilterAutoFocus(event: Event) {
@@ -161,7 +161,7 @@ function selectProperty(property: QuickSearchProperty) {
       </TooltipTrigger>
       <TooltipContent>
         <div class="file-browser-toolbar-filter__tooltip-row">
-          {{ t('fileBrowser.quickSearch') }}
+          {{ t('quickSearch.title') }}
           <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('toggleFilter') }}</ContextMenuShortcut>
         </div>
       </TooltipContent>
@@ -178,7 +178,7 @@ function selectProperty(property: QuickSearchProperty) {
           <Input
             ref="filterInputRef"
             :model-value="filterQuery"
-            :placeholder="t('fileBrowser.searchThisDirectory')"
+            :placeholder="t('quickSearch.placeholder')"
             class="file-browser-toolbar-filter__input"
             @update:model-value="handleFilterQueryUpdate"
           />
@@ -193,7 +193,7 @@ function selectProperty(property: QuickSearchProperty) {
                   'file-browser-toolbar-filter__suffix-btn--active': isPropertyPanelOpen,
                 }"
                 :aria-expanded="isPropertyPanelOpen"
-                :aria-label="t('fileBrowser.quickSearchFilterByColumn')"
+                :aria-label="t('quickSearch.filterByColumn')"
                 @click="togglePropertyPanel"
               >
                 <ChevronDownIcon
@@ -204,7 +204,7 @@ function selectProperty(property: QuickSearchProperty) {
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              {{ t('fileBrowser.quickSearchFilterByColumn') }}
+              {{ t('quickSearch.filterByColumn') }}
             </TooltipContent>
           </Tooltip>
           <Button
@@ -221,10 +221,10 @@ function selectProperty(property: QuickSearchProperty) {
           v-show="isPropertyPanelOpen"
           class="file-browser-toolbar-filter__property-panel"
           role="group"
-          :aria-label="t('fileBrowser.quickSearchFilterByColumn')"
+          :aria-label="t('quickSearch.filterByColumn')"
         >
           <div class="file-browser-toolbar-filter__property-panel-title">
-            {{ t('fileBrowser.quickSearchFilterByColumn') }}
+            {{ t('quickSearch.filterByColumn') }}
           </div>
           <div class="file-browser-toolbar-filter__property-toggles">
             <Tooltip
@@ -332,7 +332,6 @@ function selectProperty(property: QuickSearchProperty) {
   padding: 0 0.35rem;
   font-size: 11px;
   line-height: 1.15;
-  text-transform: capitalize;
 }
 
 .file-browser-toolbar-filter__property-toggle--active {

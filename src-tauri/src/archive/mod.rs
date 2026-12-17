@@ -5,6 +5,11 @@
 pub mod compress;
 pub mod encoding;
 pub mod extract;
+mod extract_output;
 pub mod jobs;
 
-pub use extract::{extract_zip_to_directory, is_safe_archive_relative_path};
+#[cfg(unix)]
+pub use extract::safe_unix_mode;
+pub use extract::{
+    extract_zip_to_directory, is_safe_archive_relative_path, shared_root_directory,
+};

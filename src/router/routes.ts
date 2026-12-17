@@ -26,6 +26,13 @@ export const printViewRoute: RouteRecordRaw = {
   meta: { layout: 'quick-view' },
 };
 
+export const fileDialogRoute: RouteRecordRaw = {
+  path: '/file-dialog',
+  name: 'file-dialog',
+  component: () => import('@/modules/file-dialog/pages/file-dialog.vue'),
+  meta: { layout: 'file-dialog' },
+};
+
 export const extensionPageRoute: RouteRecordRaw = {
   path: '/extension/:fullPageId',
   name: 'extension-page',

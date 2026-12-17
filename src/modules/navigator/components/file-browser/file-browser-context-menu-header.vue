@@ -71,11 +71,11 @@ const selectionSizeDisplay = computed(() => {
   const parts = [];
 
   if (fileCount > 0) {
-    parts.push(t('fileBrowser.fileCount', { count: fileCount }));
+    parts.push(t('common.fileCount', { count: fileCount }));
   }
 
   if (dirCount > 0) {
-    parts.push(t('fileBrowser.directoryCount', { count: dirCount }));
+    parts.push(t('common.directoryCount', { count: dirCount }));
   }
 
   const countStr = parts.join(', ');
@@ -104,7 +104,7 @@ const selectionSizeDisplay = computed(() => {
     </template>
     <template v-else>
       <span class="file-browser-context-menu-header__selected-count">
-        {{ t('fileBrowser.selectedItems', { count: selectedEntries.length }) }}
+        {{ t('common.selectedItemCount', selectedEntries.length) }}
         <template v-if="selectionSizeDisplay">
           <span class="file-browser-context-menu-header__separator">·</span>
           <span class="file-browser-context-menu-header__size-info">

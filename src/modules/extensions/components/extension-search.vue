@@ -60,7 +60,7 @@ function clearSearch() {
         :size="16"
         :class="{ 'extension-search__spinner': isRefreshing }"
       />
-      {{ t('extensions.refresh') }}
+      {{ t('common.refresh') }}
     </Button>
   </div>
 </template>

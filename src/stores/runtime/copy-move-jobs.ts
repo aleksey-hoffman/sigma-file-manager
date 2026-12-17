@@ -9,8 +9,20 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
 import uniqueId from '@/utils/unique-id';
-import { sourceDisplayNameFromPaths } from '@/utils/source-display-name';
-import type { ConflictResolution, FileOperationResult, PathResolutionEntry } from '@/stores/runtime/clipboard';
+import { basenameFromPath, sourceDisplayNameFromPaths } from '@/utils/source-display-name';
+import { getParentDirectory, joinPath } from '@/utils/normalize-path';
+import {
+  showOperationErrorToast,
+  showOperationToast,
+  type OperationToastPaths,
+  type UndoAction,
+} from '@/utils/operation-toast';
+import type {
+  ConflictResolution,
+  FileOperationResult,
+  MovedPathPair,
+  PathResolutionEntry,
+} from '@/stores/runtime/clipboard';
 import { useStatusCenterStore } from './status-center';
 
 interface CopyMoveJobProgressPayload {
@@ -46,6 +58,7 @@ function localizeCopyMoveProgressDetail(detail: string): string {
 export interface StartCopyMoveJobOptions {
   label: string;
   displayPath: string;
+  getUndo?: (movedPaths: MovedPathPair[]) => UndoAction | null;
 }
 
 function finishedPayloadToResult(payload: CopyMoveJobFinishedPayload): FileOperationResult {
@@ -61,9 +74,25 @@ function finishedPayloadToResult(payload: CopyMoveJobFinishedPayload): FileOpera
   };
 }
 
+export function getMovedPathsForToast(movedPaths: MovedPathPair[]): OperationToastPaths | undefined {
+  if (movedPaths.length === 0) {
+    return undefined;
+  }
+
+  const [firstMovedPath] = movedPaths;
+
+  return {
+    sources: movedPaths.map(movedPath => movedPath.from),
+    destination: movedPaths.length === 1
+      ? firstMovedPath.to
+      : getParentDirectory(firstMovedPath.to),
+  };
+}
+
 function toastCopyMoveSuccess(
   payload: CopyMoveJobFinishedPayload,
   operationType: 'copy' | 'move' | undefined,
+  getUndo: StartCopyMoveJobOptions['getUndo'],
 ) {
   const copied = payload.copiedCount ?? 0;
   const skipped = payload.skippedCount ?? 0;
@@ -83,20 +112,18 @@ function toastCopyMoveSuccess(
   }
 
   const titleKey = isMove ? 'notifications.movedNItems' : 'notifications.copiedNItems';
-  const title = i18n.global.t(titleKey, { n: copied }, copied);
+  const title = i18n.global.t(titleKey, copied);
   const description
     = skipped > 0
-      ? i18n.global.t('notifications.skippedCount', { n: skipped }, skipped)
+      ? i18n.global.t('notifications.skippedCount', skipped)
       : '';
 
-  toast.custom(markRaw(ToastStatic), {
-    componentProps: {
-      data: {
-        title,
-        description,
-      },
-    },
+  showOperationToast({
+    title,
+    description,
+    paths: isMove ? getMovedPathsForToast(payload.movedPaths ?? []) : undefined,
     duration: 2500,
+    undo: isMove ? getUndo?.(payload.movedPaths ?? []) : null,
   });
 }
 
@@ -104,7 +131,11 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
   const eventUnlisteners = shallowRef<UnlistenFn[]>([]);
   const completionHandlers = new Map<
     string,
-    { resolve: (result: FileOperationResult) => void }
+    {
+      resolve: (result: FileOperationResult) => void;
+      getUndo: StartCopyMoveJobOptions['getUndo'];
+      involvedPaths: string[];
+    }
   >();
 
   async function ensureEventListeners() {
@@ -167,7 +198,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
             = existingOp?.type === 'copy' || existingOp?.type === 'move'
               ? existingOp.type
               : undefined;
-          toastCopyMoveSuccess(payload, copyMoveKind);
+          toastCopyMoveSuccess(payload, copyMoveKind, handlers.getUndo);
           handlers.resolve(finishedPayloadToResult(payload));
         }
         else {
@@ -180,13 +211,10 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
             'error',
             errorText,
           );
-          toast.custom(markRaw(ToastStatic), {
-            componentProps: {
-              data: {
-                title: fallbackTitle,
-                description: payload.error ?? '',
-              },
-            },
+          showOperationErrorToast({
+            title: fallbackTitle,
+            error: payload.error,
+            paths: handlers.involvedPaths,
             duration: 5000,
           });
           handlers.resolve(finishedPayloadToResult(payload));
@@ -210,7 +238,14 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
     const jobId = uniqueId();
 
     return new Promise((resolve, reject) => {
-      completionHandlers.set(jobId, { resolve });
+      completionHandlers.set(jobId, {
+        resolve,
+        getUndo: options.getUndo,
+        involvedPaths: [
+          ...sourcePaths,
+          ...sourcePaths.map(sourcePath => joinPath(destinationPath, basenameFromPath(sourcePath))),
+        ],
+      });
       statusCenterStore.addOperation({
         id: jobId,
         type: kind,

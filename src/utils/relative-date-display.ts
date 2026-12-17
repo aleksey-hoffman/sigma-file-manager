@@ -88,12 +88,12 @@ export function formatRelativeDateDisplay(params: {
 
   if (isSameLocalCalendarDay(modifiedDate, referenceDate)) {
     const timeLabel = formatTimeOnly(modifiedDate, dateTimeOptions, appLocale);
-    return translate('fileBrowser.listModifiedDate.todayAt', { time: timeLabel });
+    return translate('relativeTime.todayAt', { time: timeLabel });
   }
 
   if (isPreviousLocalCalendarDay(modifiedDate, referenceDate)) {
     const timeLabel = formatTimeOnly(modifiedDate, dateTimeOptions, appLocale);
-    return translate('fileBrowser.listModifiedDate.yesterdayAt', { time: timeLabel });
+    return translate('relativeTime.yesterdayAt', { time: timeLabel });
   }
 
   return formatDateTimeDisplay(modifiedDate, dateTimeOptions, appLocale);

@@ -2,9 +2,10 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   formatDateTimeDisplay,
+  formatDuration,
   formatTimeOnly,
   isPreviousLocalCalendarDay,
   isSameLocalCalendarDay,
@@ -33,22 +34,6 @@ const SAMPLE_DATE = new Date(2026, 2, 26, 17, 25, 45, 123);
 
 describe('formatDateTimeDisplay', () => {
   describe('locale resolution', () => {
-    it('uses the regional format code mapped to a valid BCP-47 tag', () => {
-      const result = formatDateTimeDisplay(
-        SAMPLE_DATE,
-        createDateTimeOptions({
-          regionalFormat: {
-            code: 'ch',
-            name: '中文 (zhōngwén)',
-          },
-        }),
-        'en',
-      );
-
-      expect(result).not.toBe('');
-      expect(result).toMatch(/2026/);
-    });
-
     it('produces Chinese-formatted output for the ch locale, not English fallback', () => {
       const chineseResult = formatDateTimeDisplay(
         SAMPLE_DATE,
@@ -84,22 +69,60 @@ describe('formatDateTimeDisplay', () => {
             name: '',
           },
         }),
-        'ja',
+        'ch',
+      );
+      const chineseResult = formatDateTimeDisplay(
+        SAMPLE_DATE,
+        createDateTimeOptions({
+          regionalFormat: {
+            code: 'ch',
+            name: '中文',
+          },
+        }),
+        'en',
       );
 
-      expect(result).not.toBe('');
-      expect(result).toMatch(/2026/);
+      expect(result).toBe(chineseResult);
+      expect(result).not.toBe(formatDateTimeDisplay(SAMPLE_DATE, createDateTimeOptions(), 'en'));
+    });
+
+    it('falls back to the app language when the system language is not a valid tag', () => {
+      const languageSpy = vi.spyOn(navigator, 'language', 'get').mockReturnValue('C');
+      const options = createDateTimeOptions({ autoDetectRegionalFormat: true });
+
+      const dateTime = formatDateTimeDisplay(SAMPLE_DATE, options, 'de');
+      const time = formatTimeOnly(SAMPLE_DATE, options, 'de');
+      languageSpy.mockRestore();
+
+      const germanOptions = createDateTimeOptions({
+        regionalFormat: {
+          code: 'de',
+          name: 'Deutsch',
+        },
+      });
+      expect(dateTime).toBe(formatDateTimeDisplay(SAMPLE_DATE, germanOptions, 'en'));
+      expect(time).toBe(formatTimeOnly(SAMPLE_DATE, germanOptions, 'en'));
     });
 
     it('uses navigator.language when autoDetectRegionalFormat is true', () => {
+      const languageSpy = vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE');
       const result = formatDateTimeDisplay(
         SAMPLE_DATE,
         createDateTimeOptions({ autoDetectRegionalFormat: true }),
         'en',
       );
+      languageSpy.mockRestore();
 
-      expect(result).not.toBe('');
-      expect(result).toMatch(/2026/);
+      expect(result).toBe(formatDateTimeDisplay(
+        SAMPLE_DATE,
+        createDateTimeOptions({
+          regionalFormat: {
+            code: 'de',
+            name: 'Deutsch',
+          },
+        }),
+        'en',
+      ));
     });
 
     it('returns empty string for an entirely invalid date', () => {
@@ -122,7 +145,7 @@ describe('formatDateTimeDisplay', () => {
         false,
       );
 
-      expect(result).toMatch(/03|3/);
+      expect(result).toContain('03/26/2026');
     });
 
     it('renders short month name', () => {
@@ -269,7 +292,20 @@ describe('formatTimeOnly', () => {
       'en',
     );
 
-    expect(result).toMatch(/17/);
-    expect(result).toMatch(/05|5/);
+    expect(result).toBe('17:05');
+  });
+});
+
+describe('formatDuration', () => {
+  it.each([
+    [400, 'en', '1 sec'],
+    [45_000, 'en', '45 sec'],
+    [270_000, 'en', '4 min 30 sec'],
+    [240_000, 'en', '4 min'],
+    [89_600, 'en', '1 min 30 sec'],
+    [270_000, 'ru', '4 мин 30 с'],
+    [270_000, 'fa', '4 دقیقه 30 ثانیه'],
+  ])('formats %i ms in %s as %s', (durationMs, locale, expected) => {
+    expect(formatDuration(durationMs, locale)).toBe(expected);
   });
 });

@@ -19,18 +19,26 @@ import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useDeleteJobsStore } from '@/stores/runtime/delete-jobs';
 import { useQuickViewStore } from '@/stores/runtime/quick-view';
 import { toast, ToastStatic } from '@/components/ui/toaster';
+import { recordRenamedPath, recordStrandedRename } from '@/composables/record-renamed-path';
+import { createTrashUndo, showRenamedToast } from '@/composables/file-operation-undo';
+import { showOperationErrorToast } from '@/utils/operation-toast';
+import { useFileUnlockStore } from '@/stores/runtime/file-unlock';
 import { useLanShare } from '@/composables/use-lan-share';
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
-import { getParentDirectory } from '@/utils/normalize-path';
-import { getSharedSourceDirectory } from '@/utils/file-operation-paths';
+import { getParentDirectory, joinPath } from '@/utils/normalize-path';
+import { arePathsEquivalent, getSharedSourceDirectory } from '@/utils/file-operation-paths';
+import { getRenameConflictError } from '@/utils/rename-conflict';
 import { basenameFromPath } from '@/utils/source-display-name';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import { openNavigatorNavigablePath } from '@/utils/open-navigator-directory';
-import { usePermanentDeleteConfirm } from '@/composables/use-permanent-delete-confirm';
+import { useDeleteConfirm } from '@/composables/use-delete-confirm';
 import { usePlatformStore } from '@/stores/runtime/platform';
+import { isActionBlockedByEntryPolicy } from '@/utils/entry-action-policy';
 import { openNativeProperties } from '@/utils/open-native-properties';
 import { disconnectDriveForEntry } from '@/utils/disconnect-drive';
 import { refreshDrives } from '@/modules/home/composables/use-drives';
+import { isValidFileName } from '@/utils/is-valid-file-name';
+import { discardStagedVirtualFiles } from '@/composables/use-virtual-files-drag';
 
 export function useDirEntryActions() {
   const { t } = useI18n();
@@ -44,7 +52,7 @@ export function useDirEntryActions() {
   const deleteJobsStore = useDeleteJobsStore();
   const quickViewStore = useQuickViewStore();
   const { startShare } = useLanShare();
-  const permanentDeleteConfirm = usePermanentDeleteConfirm();
+  const deleteConfirm = useDeleteConfirm();
   const {
     performCopyMoveWithConflicts,
     conflictDialogState,
@@ -83,8 +91,24 @@ export function useDirEntryActions() {
   }
 
   async function pasteItems(destinationPath: string): Promise<boolean> {
-    const systemClipboard = await clipboardStore.readSystemClipboardFiles();
+    const systemClipboard = await clipboardStore.readSystemClipboardFilesForPaste();
 
+    if (!systemClipboard?.isStaged) {
+      return await pasteFromClipboard(destinationPath, systemClipboard);
+    }
+
+    try {
+      return await pasteFromClipboard(destinationPath, systemClipboard);
+    }
+    finally {
+      await discardStagedVirtualFiles(systemClipboard.paths);
+    }
+  }
+
+  async function pasteFromClipboard(
+    destinationPath: string,
+    systemClipboard: Awaited<ReturnType<typeof clipboardStore.readSystemClipboardFilesForPaste>>,
+  ): Promise<boolean> {
     if (!systemClipboard?.paths.length) {
       if (clipboardStore.hasFileItems) {
         const sourcePaths = clipboardStore.clipboardItems.map(item => item.path);
@@ -163,7 +187,7 @@ export function useDirEntryActions() {
       workspacesStore.handleDirectoryContentsChanged(pathsToRefresh);
     }
 
-    if (result.success) {
+    if (result.success && !systemClipboard.isStaged) {
       clipboardStore.discardClipboard();
     }
 
@@ -192,56 +216,91 @@ export function useDirEntryActions() {
       return false;
     }
 
-    if (!useTrash) {
-      const confirmed = await permanentDeleteConfirm.requestConfirm(entries);
+    const jobs = await deleteConfirm.planDeletion(entries, useTrash);
 
-      if (!confirmed) {
-        return false;
-      }
-    }
-
-    const paths = entries.map(entry => entry.path);
-    const sharedParentDirectory = getSharedSourceDirectory(paths);
-    const displayPath = sharedParentDirectory
-      ? basenameFromPath(sharedParentDirectory)
-      : '';
-
-    try {
-      const result = await deleteJobsStore.startJob(paths, useTrash, {
-        label: useTrash ? t('notifications.trashingItems') : t('notifications.deletingItems'),
-        displayPath,
-      });
-
-      if (result.deletedPaths.length > 0) {
-        workspacesStore.handlePathsDeleted(result.deletedPaths);
-        userStatsStore.handlePathsDeleted(result.deletedPaths);
-        userSettingsStore.handlePathsDeleted(result.deletedPaths);
-        dirSizesStore.invalidate(result.deletedPaths);
-
-        const parentDirs = [...new Set(result.deletedPaths.map(path => getParentDirectory(path)))];
-        workspacesStore.handleDirectoryContentsChanged(parentDirs);
-      }
-
-      return result.success && !result.cancelled;
-    }
-    catch (error) {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: useTrash ? t('notifications.errorTrashItems') : t('notifications.errorDeleteItems'),
-            description: String(error),
-          },
-        },
-      });
-
+    if (!jobs) {
       return false;
     }
+
+    let allSucceeded = true;
+
+    for (const job of jobs) {
+      const sharedParentDirectory = getSharedSourceDirectory(job.paths);
+      const displayPath = sharedParentDirectory
+        ? basenameFromPath(sharedParentDirectory)
+        : '';
+
+      try {
+        const result = await deleteJobsStore.startJob(job.paths, job.useTrash, {
+          label: job.useTrash ? t('notifications.trashingItems') : t('notifications.deletingItems'),
+          displayPath,
+          getUndo: createTrashUndo,
+        });
+
+        if (result.deletedPaths.length > 0) {
+          workspacesStore.handlePathsDeleted(result.deletedPaths);
+          userStatsStore.handlePathsDeleted(result.deletedPaths);
+          userSettingsStore.handlePathsDeleted(result.deletedPaths);
+          dirSizesStore.invalidate(result.deletedPaths);
+
+          const parentDirs = [...new Set(result.deletedPaths.map(path => getParentDirectory(path)))];
+          workspacesStore.handleDirectoryContentsChanged(parentDirs);
+        }
+
+        if (!result.success || result.cancelled) {
+          allSucceeded = false;
+        }
+      }
+      catch (error) {
+        allSucceeded = false;
+        toast.custom(markRaw(ToastStatic), {
+          componentProps: {
+            data: {
+              title: job.useTrash ? t('notifications.errorTrashItems') : t('notifications.errorDeleteItems'),
+              description: String(error),
+            },
+          },
+        });
+      }
+    }
+
+    return allSucceeded;
+  }
+
+  function directoryEntryNames(parentPath: string): string[] {
+    const currentTab = workspacesStore.currentTab;
+
+    if (!currentTab || !arePathsEquivalent(currentTab.path, parentPath)) {
+      return [];
+    }
+
+    return currentTab.dirEntries.map(directoryEntry => directoryEntry.name);
   }
 
   async function renameItem(entry: DirEntry, newName: string): Promise<boolean> {
     const trimmedName = newName.trim();
 
     if (!trimmedName || trimmedName === entry.name) {
+      return false;
+    }
+
+    const parentDir = getParentDirectory(entry.path);
+    const conflictError = getRenameConflictError(
+      directoryEntryNames(parentDir),
+      entry.name,
+      trimmedName,
+      parentDir,
+    );
+
+    if (conflictError) {
+      toast.custom(markRaw(ToastStatic), {
+        componentProps: {
+          data: {
+            title: t('notifications.failedToRenameItem'),
+            description: conflictError,
+          },
+        },
+      });
       return false;
     }
 
@@ -252,47 +311,28 @@ export function useDirEntryActions() {
       });
 
       if (result.success) {
-        toast.custom(markRaw(ToastStatic), {
-          componentProps: {
-            data: {
-              title: t('notifications.renamed'),
-              description: '',
-            },
-          },
-        });
+        const newPath = joinPath(parentDir, trimmedName);
 
-        const oldPath = entry.path;
-        const parentDir = getParentDirectory(oldPath);
-        const newPath = `${parentDir}${parentDir.endsWith('/') ? '' : '/'}${trimmedName}`;
-
-        workspacesStore.handlePathRenamed(oldPath, newPath);
-        userStatsStore.handlePathRenamed(oldPath, newPath);
-        userSettingsStore.handlePathRenamed(oldPath, newPath);
-        dirSizesStore.invalidate([entry.path]);
-        workspacesStore.handleDirectoryContentsChanged([parentDir]);
+        showRenamedToast(entry.path, newPath);
+        await recordRenamedPath(entry.path, newPath);
 
         return true;
       }
       else {
-        toast.custom(markRaw(ToastStatic), {
-          componentProps: {
-            data: {
-              title: t('notifications.failedToRenameItem'),
-              description: result.error || '',
-            },
-          },
+        await recordStrandedRename(result);
+        showOperationErrorToast({
+          title: t('notifications.failedToRenameItem'),
+          error: result.error,
+          paths: [entry.path],
         });
         return false;
       }
     }
     catch (error) {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: t('notifications.failedToRenameItem'),
-            description: String(error),
-          },
-        },
+      showOperationErrorToast({
+        title: t('notifications.failedToRenameItem'),
+        error: String(error),
+        paths: [entry.path],
       });
       return false;
     }
@@ -305,17 +345,7 @@ export function useDirEntryActions() {
   ): Promise<boolean> {
     const trimmedName = name.trim();
 
-    if (!trimmedName) {
-      return false;
-    }
-
-    const invalidChars = /[<>:"/\\|?*\x00-\x1f]/;
-
-    if (invalidChars.test(trimmedName)) {
-      return false;
-    }
-
-    if (trimmedName === '.' || trimmedName === '..') {
+    if (!isValidFileName(trimmedName)) {
       return false;
     }
 
@@ -348,8 +378,8 @@ export function useDirEntryActions() {
         componentProps: {
           data: {
             title: itemType === 'directory'
-              ? t('dialogs.newDirItemDialog.newDirectoryCreated')
-              : t('dialogs.newDirItemDialog.newFileCreated'),
+              ? t('fileBrowser.newItem.directoryCreated')
+              : t('fileBrowser.newItem.fileCreated'),
             description: '',
           },
         },
@@ -362,8 +392,8 @@ export function useDirEntryActions() {
       componentProps: {
         data: {
           title: itemType === 'directory'
-            ? t('dialogs.newDirItemDialog.failedToCreateNewDirectory')
-            : t('dialogs.newDirItemDialog.failedToCreateNewFile'),
+            ? t('fileBrowser.newItem.createDirectoryFailed')
+            : t('fileBrowser.newItem.createFileFailed'),
           description: lastError || '',
         },
       },
@@ -421,7 +451,7 @@ export function useDirEntryActions() {
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {
-            title: t('dialogs.localShareManagerDialog.addressCopiedToClipboard'),
+            title: t('lanShare.addressCopied'),
             description: pathText,
           },
         },
@@ -498,6 +528,9 @@ export function useDirEntryActions() {
       case 'open-in-new-tab':
         openEntriesInNewTabs(entries);
         break;
+      case 'toggle-pin':
+        void userStatsStore.togglePins(entries.map(entry => entry.path));
+        break;
       case 'toggle-favorite':
         toggleFavorites(entries);
         break;
@@ -519,6 +552,12 @@ export function useDirEntryActions() {
       case 'disconnect':
         if (entries.length === 1) {
           void disconnectDriveEntry(entries[0]);
+        }
+
+        break;
+      case 'unlock':
+        if (!isActionBlockedByEntryPolicy('unlock', entries, platformStore.currentPlatform)) {
+          useFileUnlockStore().open(entries.map(entry => entry.path));
         }
 
         break;
@@ -550,6 +589,6 @@ export function useDirEntryActions() {
     handleTopLevelNameConflictRename,
     handleTopLevelNameConflictMerge,
     handleTopLevelNameConflictCancel,
-    permanentDeleteConfirm,
+    deleteConfirm,
   };
 }

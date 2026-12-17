@@ -10,6 +10,8 @@ const cargoTomlPaths = [
   path.join(rootDirectory, 'src-tauri', 'Cargo.toml'),
   path.join(rootDirectory, 'src-tauri', 'default-file-manager-common', 'Cargo.toml'),
   path.join(rootDirectory, 'src-tauri', 'default-file-manager-launcher', 'Cargo.toml'),
+  path.join(rootDirectory, 'src-tauri', 'file-dialog-common', 'Cargo.toml'),
+  path.join(rootDirectory, 'src-tauri', 'file-dialog-dll', 'Cargo.toml'),
 ];
 
 const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));

@@ -14,7 +14,7 @@ use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
 use windows::core::PCWSTR;
 use windows::core::PSTR;
-use windows::Win32::Foundation::{HWND, TRUE};
+use windows::Win32::Foundation::{ERROR_CANCELLED, HWND, TRUE};
 use windows::Win32::System::Com::{
     CoInitializeEx, CoTaskMemFree, CoUninitialize, CreateBindCtx, IBindCtx,
     COINIT_APARTMENTTHREADED,
@@ -23,12 +23,14 @@ use windows::Win32::UI::Shell::Common::ITEMIDLIST;
 use windows::Win32::UI::Shell::{
     BHID_SFObject, BHID_SFUIObject, FOLDERID_Profile, IContextMenu, ILCreateFromPathW,
     IShellFolder, IShellItem, SHBindToParent, SHCreateItemFromParsingName, SHGetIDListFromObject,
-    SHGetKnownFolderIDList, SHGetKnownFolderItem, SHParseDisplayName, ShellExecuteExW, CMF_EXPLORE,
-    CMF_NORMAL, CMINVOKECOMMANDINFOEX, KF_FLAG_DEFAULT, SEE_MASK_INVOKEIDLIST, SHELLEXECUTEINFOW,
+    SHGetKnownFolderIDList, SHGetKnownFolderItem, SHParseDisplayName, ShellExecuteExW,
+    CMF_DEFAULTONLY, CMF_EXPLORE, CMF_NORMAL, CMINVOKECOMMANDINFOEX, KF_FLAG_DEFAULT,
+    SEE_MASK_INVOKEIDLIST, SHELLEXECUTEINFOW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreatePopupMenu, DestroyMenu, GetMenuItemCount, GetMenuItemInfoW, MENUITEMINFOW, MIIM_BITMAP,
-    MIIM_ID, MIIM_STRING, MIIM_SUBMENU, SW_SHOWNORMAL,
+    CreatePopupMenu, DestroyMenu, GetMenuDefaultItem, GetMenuItemCount, GetMenuItemInfoW,
+    GET_MENU_DEFAULT_ITEM_FLAGS, HMENU, MENUITEMINFOW, MIIM_BITMAP, MIIM_ID, MIIM_STRING,
+    MIIM_SUBMENU, SW_SHOWNORMAL,
 };
 
 const EXCLUDED_VERBS: &[&str] = &[
@@ -207,35 +209,38 @@ unsafe fn find_properties_command_id(
         }
 
         let menu_id = menu_item_info.wID;
-        let mut verb_buffer: [u8; 256] = [0; 256];
-        if menu
-            .GetCommandString(
-                (menu_id - 1) as usize,
-                windows::Win32::UI::Shell::GCS_VERBA,
-                None,
-                PSTR::from_raw(verb_buffer.as_mut_ptr()),
-                verb_buffer.len() as u32,
-            )
-            .is_err()
-        {
-            continue;
-        }
-
-        let verb_length = verb_buffer
-            .iter()
-            .position(|&character| character == 0)
-            .unwrap_or(0);
-        if verb_length == 0 {
-            continue;
-        }
-
-        let verb = String::from_utf8_lossy(&verb_buffer[..verb_length]);
-        if verb.eq_ignore_ascii_case(PROPERTIES_VERB) {
+        let is_properties_command = context_menu_command_verb(menu, menu_id)
+            .is_some_and(|verb| verb.eq_ignore_ascii_case(PROPERTIES_VERB));
+        if is_properties_command {
             return Some(menu_id);
         }
     }
 
     None
+}
+
+unsafe fn context_menu_command_verb(menu: &IContextMenu, command_id: u32) -> Option<String> {
+    let command_index = command_id.checked_sub(1)?;
+    let mut verb_buffer: [u8; 256] = [0; 256];
+
+    menu.GetCommandString(
+        command_index as usize,
+        windows::Win32::UI::Shell::GCS_VERBA,
+        None,
+        PSTR::from_raw(verb_buffer.as_mut_ptr()),
+        verb_buffer.len() as u32,
+    )
+    .ok()?;
+
+    let verb_length = verb_buffer
+        .iter()
+        .position(|&character| character == 0)
+        .unwrap_or(0);
+    if verb_length == 0 {
+        return None;
+    }
+
+    Some(String::from_utf8_lossy(&verb_buffer[..verb_length]).to_string())
 }
 
 unsafe fn invoke_properties_on_context_menu(menu: &IContextMenu) -> OpenWithResult {
@@ -474,27 +479,7 @@ unsafe fn extract_menu_items(
         }
 
         let menu_id = mii.wID;
-
-        let mut verb_buffer: [u8; 256] = [0; 256];
-        let verb = if context_menu
-            .GetCommandString(
-                (menu_id - 1) as usize,
-                windows::Win32::UI::Shell::GCS_VERBA,
-                None,
-                PSTR::from_raw(verb_buffer.as_mut_ptr()),
-                verb_buffer.len() as u32,
-            )
-            .is_ok()
-        {
-            let verb_len = verb_buffer.iter().position(|&c| c == 0).unwrap_or(0);
-            if verb_len > 0 {
-                Some(String::from_utf8_lossy(&verb_buffer[..verb_len]).to_string())
-            } else {
-                None
-            }
-        } else {
-            None
-        };
+        let verb = context_menu_command_verb(context_menu, menu_id);
 
         if let Some(ref verb_str) = verb {
             let verb_lower = verb_str.to_lowercase();
@@ -714,9 +699,7 @@ unsafe fn create_shell_context_menu_for_paths(
         }
 
         if parent_directory_for_selection(path) != Some(parent_directory.clone()) {
-            return Err(
-                "Selected items must be in the same folder for combined properties".to_string(),
-            );
+            return Err("Selected items must be in the same folder".to_string());
         }
     }
 
@@ -902,6 +885,70 @@ unsafe fn invoke_context_menu_command_by_id(
     invoke_info.nShow = SW_SHOWNORMAL.0;
 
     menu.InvokeCommand(&invoke_info as *const _ as *const _)
+}
+
+struct PopupMenu(HMENU);
+
+impl PopupMenu {
+    unsafe fn create() -> Result<Self, String> {
+        CreatePopupMenu()
+            .map(PopupMenu)
+            .map_err(|menu_error| format!("Failed to create popup menu: {}", menu_error))
+    }
+}
+
+impl Drop for PopupMenu {
+    fn drop(&mut self) {
+        unsafe {
+            let _ = DestroyMenu(self.0);
+        }
+    }
+}
+
+unsafe fn default_command_id(menu: &IContextMenu, popup_menu: &PopupMenu) -> Result<u32, String> {
+    menu.QueryContextMenu(popup_menu.0, 0, 1, 0x7FFF, CMF_DEFAULTONLY)
+        .map_err(|query_error| format!("Failed to query context menu: {}", query_error))?;
+
+    let command_id = GetMenuDefaultItem(popup_menu.0, 0, GET_MENU_DEFAULT_ITEM_FLAGS(0));
+    if command_id == u32::MAX {
+        return Err("Context menu has no default command".to_string());
+    }
+
+    Ok(command_id)
+}
+
+pub(super) unsafe fn open_paths_with_default_command(file_paths: &[String]) -> Result<(), String> {
+    let first_file_path = file_paths
+        .first()
+        .ok_or_else(|| "No paths provided".to_string())?;
+
+    let selection_menu = create_shell_context_menu_for_paths(file_paths)?;
+    let selection_popup_menu = PopupMenu::create()?;
+    let selection_command_id = default_command_id(&selection_menu.menu, &selection_popup_menu)?;
+
+    let first_item_menu = create_shell_context_menu(first_file_path)?;
+    let first_item_popup_menu = PopupMenu::create()?;
+    let first_item_command_id = default_command_id(&first_item_menu.menu, &first_item_popup_menu)?;
+
+    let selection_verb = context_menu_command_verb(&selection_menu.menu, selection_command_id)
+        .map(|verb| verb.to_lowercase());
+    let first_item_verb = context_menu_command_verb(&first_item_menu.menu, first_item_command_id)
+        .map(|verb| verb.to_lowercase());
+    if selection_verb != first_item_verb {
+        return Err(format!(
+            "Default command for the selection ({:?}) differs from the one for a single item ({:?})",
+            selection_verb, first_item_verb
+        ));
+    }
+
+    match invoke_context_menu_command_by_id(&selection_menu.menu, selection_command_id) {
+        Ok(()) => Ok(()),
+        Err(invoke_error) if invoke_error.code() == ERROR_CANCELLED.to_hresult() => Ok(()),
+        Err(invoke_error) => Err(format!(
+            "Failed to invoke default command: {}",
+            invoke_error
+        )),
+    }
 }
 
 unsafe fn invoke_context_menu_command_by_verb(

@@ -1,14 +1,9 @@
-##  ⚡Latest news
-
-- v2 moved from beta to stable stage
-- v2 became the main branch
-
 <h1>
   <img valign="middle" src="https://github.com/aleksey-hoffman/sigma-file-manager/raw/main/.github/media/logo-1024x1024.png" width="64px">
   &nbsp;&nbsp;Sigma File Manager
 </h1>
 
-"Sigma File Manager" is a free, open-source, quickly evolving, modern file manager (explorer / finder) app for Windows and Linux.
+"Sigma File Manager" is a free, open-source, quickly evolving, modern file manager (explorer / finder) app for Windows, Linux and macOS.
 
 Designed, developed, and maintained by [Aleksey Hoffman](https://github.com/aleksey-hoffman)
 
@@ -24,26 +19,52 @@ Designed, developed, and maintained by [Aleksey Hoffman](https://github.com/alek
 
 #### Major features:
 
-- **Smart global search:** Finds files and folders in seconds (searches full `1TB` drive in ~2 seconds). Its typo correction system handles typos, wrong case, wrong word order, missing words, missing symbols, and missing file extension.
-- **Tabs:** Keep multiple directories open and switch between them instantly.
-- **Split view:** Any tab can be splitted into 2 panes which you can navigate indipendently and transfer files between them easily.
-- **Extensions and marketplace:** Install extensions from the built-in marketplace or local folders. Extensions can add commands, pages, shortcuts, settings, and more.
-- **Default file manager:** On Windows, Sigma can replace File Explorer for most everyday file actions.
-- **LAN file sharing:** Share or stream files and folders over your local network, with browser access, QR codes, and FTP support.
-- **Network locations (Alpha stage):** Connect to remote locations such as SSHFS, NFS, SMB, and CIFS.
-- **Address bar:** Navigate with the keyboard, autocomplete paths, and quickly jump to parent folders.
-- **Item filter:** Narrow large folders with glob patterns and property filters for size, dates, MIME type, and more.
-- **Smart drag and drop:** Move or copy local files more comfortably, and handle web drops more smoothly.
-- **Shortcuts and command palette:** Most actions are keyboard-friendly, with global shortcuts and a fast command palette for app and extension commands.
-- **Home banner and visual effects:** Personalize the UI with custom images, videos, built-in artwork, transparency, blend modes, and other style controls.
-- **Dashboard and quick access:** Reach favorites, tagged files, most visited locations, and history data from one central area.
-- **Tags:** Organize your files and folders with tags.
-- **Zip archives:** Compress files into `.zip` archives and extract them without leaving the app.
-- **In-app updates:** Download and install updates directly from update notifications.
-- **Quick view:** Instantly preview images, videos, audio, PDFs, and text files with `Space`, then move through files without opening external apps.
-- **WSL drives:** On Windows, browse detected WSL distributions directly in the navigator.
-- **Localization:** The app has translations for all most used languages. 
-- And more. Extensions provide additional features like video downloading (1000+ sites supported, including YouTube, Twitch, etc.), media converter, image size optimizer, etc.
+- **Smart global search** - Finds files and folders in seconds (~2 seconds on a fully indexed `1 TB` drive). Handles typos, mixed case, missing words, and words in any order, with the closest name matches first.
+- **Tabs** - Keep multiple folders open, duplicate a tab, and switch between tabs instantly.
+- **Split view** - Split any tab into two panes, navigate them independently, and drag files between them.
+- **Navigation panel** - Browse the folder tree alongside your files, or switch to Quick Access for favorites and tagged items.
+- **Folder views** - Each folder remembers its own layout, sorting, and grouping. Keep photos in a grid and group downloads by date.
+- **Quick View** - Press `Space` to preview images, RAW photos, videos, audio, PDFs, and text files without opening another app.
+- **Undo file operations** - Press `Ctrl+Z` (`Cmd+Z` on macOS) to undo a move or rename. On Windows and Linux, you can also restore items you just sent to the trash.
+- **Unlock files** - See which processes are keeping a file or folder in use and end them right from Sigma.
+- **Extensions and marketplace** - Install extensions from the built-in marketplace or local folders. Extensions can add commands, pages, shortcuts, settings, and more.
+- **Default file manager** - On Windows, Sigma can replace File Explorer for most everyday file actions.
+- **Open and Save dialogs** - Use Sigma to open files, save files, and select folders in other apps (experimental, Windows x64 installer only).
+- **LAN file sharing** - Share or stream files and folders over your local network with browser access, QR codes, and FTP support.
+- **Network locations** - Connect to SMB shares on Windows, Linux, and macOS, or use SSHFS and NFS on Linux and macOS.
+- **Address bar** - Navigate with the keyboard, autocomplete paths, and jump to parent folders.
+- **Item filter** - Narrow down large folders with glob patterns or filter by size, date, MIME type, and more.
+- **Smart drag and drop** - Move or copy files, drop links from your browser, or drag attachments from Outlook on Windows.
+- **Shortcuts and command palette** - Set global shortcuts and run app and extension commands from the keyboard.
+- **Home banner and visual effects** - Personalize Sigma with images, videos, built-in artwork, transparency, and blend modes.
+- **Dashboard and Quick Access** - Get back to your favorites, tagged items, most visited folders, and browsing history.
+- **Tags** - Organize files and folders across different locations with tags.
+- **ZIP archives** - Create and extract `.zip` archives without leaving the app.
+- **In-app updates** - Download and install updates directly from notifications on supported platforms.
+- **WSL drives** - On Windows, browse your WSL distributions directly in the navigator.
+- **Localization** - Available in 17 languages, including right-to-left languages.
+- And more. Extensions add clipboard history, media conversion, video downloads from 1,000+ sites (including YouTube and Twitch), and custom themes.
+
+## Code signing policy
+
+<table>
+  <tbody>
+    <tr>
+      <td>
+          <a href="https://signpath.org" target="_blank">
+            <img width="64px" align="center" src="https://signpath.org/assets/favicon-50x50.png">
+          </a>
+      </td>
+      <td>
+        <b>Free code signing on Windows provided by <a href="https://signpath.io" target="_blank">SignPath.io</a>, certificate by <a href="https://signpath.org" target="_blank">SignPath Foundation</a></b>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+- Committers and reviewers: [Aleksey Hoffman](https://github.com/aleksey-hoffman)
+- Approvers: [Aleksey Hoffman](https://github.com/aleksey-hoffman)
+- Privacy policy: [PRIVACY_POLICY.md](./PRIVACY_POLICY.md). This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
 ## Sponsors
 
@@ -92,7 +113,7 @@ The funding will be used for funding the development of this and my other big pr
 
 #### ⚡ Requirements:
 
-**OS:** 64-bit: Windows, Linux, MacOS is supported but builds are not provided;
+**OS:** 64-bit: Windows, Linux, macOS (Apple Silicon and Intel);
 
 [All releases & changelog](https://github.com/aleksey-hoffman/sigma-file-manager/releases)
 
@@ -123,11 +144,21 @@ The funding will be used for funding the development of this and my other big pr
       </td>
     </tr>
     <tr>
-      <td>Windows | Unsigned installable (might see antivirus errors)</td>
+      <td>Windows | Signed installable</td>
       <td>
         <a target="_blank" href="https://github.com/aleksey-hoffman/sigma-file-manager/releases/latest">
           Installable (.exe)
         </a>
+      </td>
+    </tr>
+    <tr>
+      <td>Windows | Portable (experimental)</td>
+      <td>
+        <a target="_blank" href="https://github.com/aleksey-hoffman/sigma-file-manager/releases/latest">
+          Portable (.zip)
+        </a>
+        <br>
+        Keeps its data in the <code>sigma-file-manager-data</code> folder next to the app. Requires the WebView2 runtime (included in Windows 11)
       </td>
     </tr>
     <tr>
@@ -136,6 +167,18 @@ The funding will be used for funding the development of this and my other big pr
         <a target="_blank" href="https://github.com/aleksey-hoffman/sigma-file-manager/releases/latest">
           Portable (.AppImage)
         </a>
+        <br>
+        <a href="#linux-appimage-installation">AppImage installation notes</a>
+      </td>
+    </tr>
+    <tr>
+      <td>Linux | Portable, Chromium engine (experimental)</td>
+      <td>
+        <a target="_blank" href="https://github.com/aleksey-hoffman/sigma-file-manager/releases/latest">
+          Portable (<code>*-linux.chromium-x86_64.AppImage</code>)
+        </a>
+        <br>
+        <a href="#linux-appimage-installation">Requirements and Ubuntu 24.04 notes</a>
       </td>
     </tr>
     <tr>
@@ -159,12 +202,20 @@ The funding will be used for funding the development of this and my other big pr
       </td>
     </tr>
     <tr>
-      <td>If there's no compiled binary for your MacOS, Linux distro, you can build the app from the source code yourself
-      </td>
+      <td>macOS | Installable (experimental)</td>
       <td>
-        <a target="_blank" href="https://github.com/aleksey-hoffman/sigma-file-manager/blob/main/CONTRIBUTING.md">
-          See this guide
+        <a target="_blank" href="https://github.com/aleksey-hoffman/sigma-file-manager/releases/latest">
+          Installable (.dmg)
         </a>
+        <br>
+        <code>*-macos-aarch64.dmg</code> for Apple Silicon, <code>*-macos-x86_64.dmg</code> for Intel. The app is not notarized by Apple, so the first launch is blocked: open it once, then allow it in System Settings > Privacy & Security > Open Anyway. The app does not check for updates on macOS yet
+      </td>
+    </tr>
+    <tr>
+      <td>Linux | Build from source</td>
+      <td>
+        Install the <a href="https://v2.tauri.app/start/prerequisites/">Tauri prerequisites</a> and the Node.js version listed in <a href="./package.json">package.json</a>.
+        From the repository root, run <code>npm ci</code> and then <code>npm run tauri:build:linux</code>.
       </td>
     </tr>
     <tr>
@@ -178,6 +229,18 @@ The funding will be used for funding the development of this and my other big pr
   </tbody>
 </table>
 
-## For developers
+#### Linux AppImage installation
 
-If you'd like to contribute your skills to improve this project, follow this guide: [CONTRIBUTING.md](./CONTRIBUTING.md)
+- **Run the AppImage** - Make the downloaded file executable in its file properties or run `chmod +x Sigma-File-Manager-*-linux*.AppImage` in the download folder. Then double-click the AppImage to start Sigma.
+- **Portable data** - Create a `sigma-file-manager-data` folder next to either AppImage to keep your data there. Existing app data stays in its original location.
+- **Chromium build** - If the standard WebKitGTK build feels slow, try `*-linux.chromium-x86_64.AppImage`. It bundles Chromium (CEF), requires X11 or XWayland, and uses Chromium’s basic cookie store without touching the system keyring.
+- **Ubuntu 24.04 and later** - On systems that restrict unprivileged user namespaces, the Chromium AppImage may run without its sandbox.
+- **Rendering options** - Set `SFM_CEF_DISABLE_GPU=1` to use software rendering or `SFM_CEF_ARGS` to pass extra Chromium flags.
+
+## Contributing
+
+We no longer accept pull requests from external contributors. Even small changes can break file operations on another platform. We've found that reviewing and testing patches for regressions often takes longer than implementing the changes ourselves.
+
+We still welcome [feature requests](https://github.com/aleksey-hoffman/sigma-file-manager/issues/new?template=feature_request.yml) and [bug reports](https://github.com/aleksey-hoffman/sigma-file-manager/issues/new?template=problem_report.yml). If you've found a bug, steps to reproduce it on your system are especially helpful.
+
+Please [report security vulnerabilities privately](./SECURITY.md#reporting-a-vulnerability).

@@ -29,7 +29,7 @@ export function getExtensionDisplayName(extensionId: string, fallbackName?: stri
 export function getExtensionToastTitle(extensionId: string, fallbackName?: string): string {
   const { t } = i18n.global;
   const extensionName = getExtensionDisplayName(extensionId, fallbackName);
-  return `${t('featureExtension')} | ${extensionName}`;
+  return `${t('extensions.extension')} | ${extensionName}`;
 }
 
 export function getExtensionToastIconPath(extensionId: string): string | undefined {
@@ -179,7 +179,7 @@ export function showThemesInstalledToast(extensionId: string, manifest: Extensio
       data: {
         title: getExtensionToastTitle(extensionId),
         subtitle: t('extensions.themesInstalled'),
-        actionText: t('openSettings'),
+        actionText: t('common.openSettings'),
         onAction: () => {
           toast.dismiss(toastId);
           void openSettingsTab('appearance');
@@ -241,7 +241,7 @@ export function showBinaryEditBlockedToast(): void {
     duration: Infinity,
     componentProps: {
       data: {
-        title: t('featureExtension'),
+        title: t('extensions.extension'),
         subtitle: t('extensions.binaries.editBlockedWhileInstalling'),
       },
     },
@@ -279,7 +279,7 @@ export function showBinarySetupSavedToast(
   const message = getBinarySetupSavedMessage(rows);
   const title = extensionId?.trim()
     ? getExtensionToastTitle(extensionId)
-    : `${t('featureExtension')} | ${t('extensions.tabs.dependencies')}`;
+    : `${t('extensions.extension')} | ${t('extensions.tabs.dependencies')}`;
 
   toast.custom(markRaw(ToastStatic), {
     id: toastId,
@@ -316,7 +316,7 @@ export function showInvalidCustomBinaryToasts(invalidBinaries: InvalidCustomBina
       duration: Infinity,
       componentProps: {
         data: {
-          title: t('featureExtension'),
+          title: t('extensions.extension'),
           subtitle: t('extensions.binaries.invalidPathTitle', { name: binaryName }),
           description: t('extensions.binaries.invalidPathDescription'),
           actionText: t('extensions.binaries.fixBinaryPath'),

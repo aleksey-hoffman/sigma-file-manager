@@ -71,7 +71,7 @@ async function handleDeleteDirectory(directoryId: string) {
   <section class="user-directories-section">
     <div class="user-directories-section__header">
       <h2 class="user-directories-section__title">
-        {{ t('userDirectories') }}
+        {{ t('userDirs.title') }}
       </h2>
       <Tooltip>
         <TooltipTrigger as-child>
@@ -84,7 +84,7 @@ async function handleDeleteDirectory(directoryId: string) {
             <PlusIcon :size="14" />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>{{ t('add') }}</TooltipContent>
+        <TooltipContent>{{ t('common.add') }}</TooltipContent>
       </Tooltip>
     </div>
 
@@ -93,7 +93,7 @@ async function handleDeleteDirectory(directoryId: string) {
       class="user-directories-section__loading"
     >
       <div class="user-directories-section__spinner" />
-      <span>{{ t('loadingDots') }}</span>
+      <span>{{ t('common.loading') }}</span>
     </div>
 
     <div
@@ -106,7 +106,7 @@ async function handleDeleteDirectory(directoryId: string) {
         size="sm"
         @click="refresh"
       >
-        {{ t('navigator.reloadCurrentDirectory') }}
+        {{ t('common.refresh') }}
       </Button>
     </div>
 
@@ -114,7 +114,7 @@ async function handleDeleteDirectory(directoryId: string) {
       v-else-if="isEmpty"
       class="user-directories-section__empty"
     >
-      {{ t('placeholders.noUserDirectoriesFound') }}
+      {{ t('userDirs.noUserDirectoriesFound') }}
     </div>
 
     <div
@@ -139,7 +139,7 @@ async function handleDeleteDirectory(directoryId: string) {
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              {{ t('contextMenus.dirItem.editCard') }}
+              {{ t('userDirs.editCard') }}
             </TooltipContent>
           </Tooltip>
         </template>

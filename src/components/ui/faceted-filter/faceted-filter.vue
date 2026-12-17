@@ -128,7 +128,7 @@ function clearSearch() {
         />
         <CommandList>
           <CommandEmpty v-if="filteredOptions.length === 0 && !canCreate">
-            {{ t('noData') }}
+            {{ t('common.noData') }}
           </CommandEmpty>
           <div
             v-if="canCreate"
@@ -141,7 +141,7 @@ function clearSearch() {
               @click="createFromSearchQuery"
             >
               <CirclePlusIcon class="faceted-filter__empty-create-icon" />
-              {{ t('add') }} {{ trimmedSearchQuery }}
+              {{ t('common.add') }} {{ trimmedSearchQuery }}
             </Button>
           </div>
           <CommandGroup>

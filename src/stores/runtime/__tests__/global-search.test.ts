@@ -22,6 +22,7 @@ const {
       scanDepth: 7,
       autoScanPeriodMinutes: 60,
       autoReindexWhenIdle: true,
+      watchUserFolders: true,
       ignoredPaths: ['/node_modules'],
       selectedDriveRoots: [] as string[],
       parallelScan: false,
@@ -96,6 +97,27 @@ vi.mock('@/stores/runtime/app-state', () => ({
   }),
 }));
 
+vi.mock('@/modules/home/composables/use-user-directories', async () => {
+  const { ref } = await import('vue');
+  return {
+    fetchUserDirectories: vi.fn(),
+    sharedUserDirectories: ref([
+      {
+        id: 'home',
+        path: 'C:/Users/user',
+      },
+      {
+        id: 'downloads',
+        path: 'C:/Users/user/Downloads',
+      },
+      {
+        id: 'projects',
+        path: 'D:/projects',
+      },
+    ]),
+  };
+});
+
 vi.mock('@/modules/home/composables/use-drives', async () => {
   const { ref } = await import('vue');
   return {
@@ -163,6 +185,7 @@ function resetUserSettings() {
   userSettings.globalSearch.scanDepth = 7;
   userSettings.globalSearch.autoScanPeriodMinutes = 60;
   userSettings.globalSearch.autoReindexWhenIdle = true;
+  userSettings.globalSearch.watchUserFolders = true;
   userSettings.globalSearch.ignoredPaths = ['/node_modules', '/ProgramData/Microsoft'];
   userSettings.globalSearch.selectedDriveRoots = [];
   userSettings.globalSearch.parallelScan = false;
@@ -415,6 +438,198 @@ describe('global search store', () => {
       settings: expect.objectContaining({
         scan_reason: 'idle',
       }),
+    });
+  });
+  it('leaves WSL and network drives out when no drives are selected', async () => {
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'get_system_drives') {
+        return [
+          {
+            path: '//wsl.localhost/Ubuntu/',
+            drive_type: 'WSL',
+          },
+          {
+            path: 'C:/',
+            drive_type: 'Fixed',
+          },
+          {
+            path: '//server/share/',
+            drive_type: 'Network',
+          },
+          {
+            path: 'E:/',
+            drive_type: 'Removable',
+          },
+        ];
+      }
+
+      if (command === 'global_search_get_status') return createStatus();
+      return undefined;
+    });
+
+    const globalSearchStore = useGlobalSearchStore();
+    await globalSearchStore.startScan();
+
+    expect(invokeMock).toHaveBeenCalledWith('global_search_start_scan', {
+      settings: expect.objectContaining({
+        drive_roots: ['C:/', 'E:/'],
+      }),
+    });
+  });
+
+  it('scans a selected WSL drive', async () => {
+    userSettings.globalSearch.selectedDriveRoots = ['//wsl.localhost/Ubuntu/'];
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'global_search_get_status') return createStatus();
+      return undefined;
+    });
+
+    const globalSearchStore = useGlobalSearchStore();
+    await globalSearchStore.startScan();
+
+    expect(invokeMock).toHaveBeenCalledWith('global_search_start_scan', {
+      settings: expect.objectContaining({
+        drive_roots: ['//wsl.localhost/Ubuntu/'],
+      }),
+    });
+  });
+
+  it('keeps a stale index on launch and leaves the rescan to idle time', async () => {
+    vi.useFakeTimers();
+    const scanTime = new Date('2026-05-23T12:00:00Z').getTime();
+    vi.setSystemTime(scanTime + (24 * 60 * 60 * 1000));
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'global_search_init') {
+        return createStatus({ last_scan_time: scanTime });
+      }
+
+      return undefined;
+    });
+
+    const globalSearchStore = useGlobalSearchStore();
+    await globalSearchStore.initOnLaunch();
+    await vi.runAllTimersAsync();
+
+    expect(globalSearchStore.getIsIndexStale()).toBe(true);
+    expect(invokeMock).not.toHaveBeenCalledWith('global_search_start_scan', expect.anything());
+  });
+
+  it('starts the first scan a few seconds after launch', async () => {
+    vi.useFakeTimers();
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'global_search_init') {
+        return createStatus({
+          indexed_item_count: 0,
+          is_index_valid: false,
+          last_scan_time: null,
+        });
+      }
+
+      if (command === 'get_system_drives') return [{
+        path: 'C:/',
+        drive_type: 'Fixed',
+      }];
+      if (command === 'global_search_get_status') return createStatus();
+      return undefined;
+    });
+
+    const globalSearchStore = useGlobalSearchStore();
+    const initPromise = globalSearchStore.initOnLaunch();
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(invokeMock).not.toHaveBeenCalledWith('global_search_start_scan', expect.anything());
+
+    await vi.advanceTimersByTimeAsync(5000);
+    await initPromise;
+
+    expect(invokeMock).toHaveBeenCalledWith('global_search_start_scan', {
+      settings: expect.objectContaining({
+        scan_reason: 'startup',
+      }),
+    });
+    globalSearchStore.stopStatusPolling();
+  });
+
+  it('resumes a first scan that never finished', async () => {
+    vi.useFakeTimers();
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'global_search_init') {
+        return createStatus({ last_scan_time: null });
+      }
+
+      if (command === 'get_system_drives') return [{
+        path: 'C:/',
+        drive_type: 'Fixed',
+      }];
+      if (command === 'global_search_get_status') return createStatus();
+      return undefined;
+    });
+
+    const globalSearchStore = useGlobalSearchStore();
+    const initPromise = globalSearchStore.initOnLaunch();
+    await vi.advanceTimersByTimeAsync(6000);
+    await initPromise;
+
+    expect(invokeMock).toHaveBeenCalledWith('global_search_start_scan', {
+      settings: expect.objectContaining({
+        scan_reason: 'startup',
+      }),
+    });
+    globalSearchStore.stopStatusPolling();
+  });
+
+  it('watches user folders other than home while the index is valid, one request at a time', async () => {
+    let isIndexValid = true;
+
+    let finishFirstWatchRequest: (() => void) | undefined;
+
+    const watchedFolderRequests: string[][] = [];
+    invokeMock.mockImplementation(async (command: string, args?: { folders: string[] }) => {
+      if (command === 'global_search_init' || command === 'global_search_get_status') {
+        return createStatus({ is_index_valid: isIndexValid });
+      }
+
+      if (command === 'global_search_watch_folders') {
+        watchedFolderRequests.push(args?.folders ?? []);
+
+        if (watchedFolderRequests.length === 1) {
+          await new Promise<void>((resolve) => {
+            finishFirstWatchRequest = resolve;
+          });
+        }
+      }
+
+      return undefined;
+    });
+
+    const globalSearchStore = useGlobalSearchStore();
+    await globalSearchStore.initOnLaunch();
+    await vi.waitFor(() => {
+      expect(watchedFolderRequests).toEqual([['C:/Users/user/Downloads', 'D:/projects']]);
+    });
+
+    isIndexValid = false;
+    await globalSearchStore.refreshStatus();
+    await nextTick();
+    expect(watchedFolderRequests).toHaveLength(1);
+
+    finishFirstWatchRequest?.();
+    await vi.waitFor(() => {
+      expect(watchedFolderRequests).toEqual([['C:/Users/user/Downloads', 'D:/projects'], []]);
+    });
+  });
+
+  it('watches no folders when the setting is off', async () => {
+    userSettings.globalSearch.watchUserFolders = false;
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'global_search_init') return createStatus();
+      return undefined;
+    });
+
+    const globalSearchStore = useGlobalSearchStore();
+    await globalSearchStore.initOnLaunch();
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith('global_search_watch_folders', { folders: [] });
     });
   });
 });

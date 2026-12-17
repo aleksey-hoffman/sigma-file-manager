@@ -42,10 +42,10 @@ const builtinThemeOptions = computed<ThemeSelectOption[]>(() => {
     if (option.source === 'builtin') {
       return [{
         name: option.builtinThemeId === 'dark'
-          ? t('settings.homeBannerEffects.theme.themeTypeRadio.dark')
+          ? t('settings.theme.dark')
           : option.builtinThemeId === 'light'
-            ? t('settings.homeBannerEffects.theme.themeTypeRadio.light')
-            : t('system'),
+            ? t('settings.theme.light')
+            : t('common.system'),
         value: option.id,
         source: option.source,
       }];
@@ -83,7 +83,7 @@ const themeOptionGroups = computed<ThemeSelectOptionGroup[]>(() => {
 
   if (extensionThemeOptions.value.length > 0) {
     groups.push({
-      heading: t('settings.homeBannerEffects.theme.extensionThemes'),
+      heading: t('settings.theme.extensionThemes'),
       options: extensionThemeOptions.value,
     });
   }
@@ -132,7 +132,7 @@ function onThemeComboboxSelect(payload: { ref: HTMLElement }) {
 
 <template>
   <SettingsItem
-    :title="t('settings.homeBannerEffects.theme.title')"
+    :title="t('settings.theme.title')"
     :icon="SunMoonIcon"
   >
     <BaseCombobox
@@ -140,8 +140,8 @@ function onThemeComboboxSelect(payload: { ref: HTMLElement }) {
       :options="themeOptions"
       :option-groups="themeOptionGroups"
       by="value"
-      :search-placeholder="t('search')"
-      :empty-text="t('noData')"
+      :search-placeholder="t('common.search')"
+      :empty-text="t('common.noData')"
       :select-on-highlight="true"
       :close-on-select="false"
       @keyboard-highlight="onThemeComboboxKeyboardHighlight"

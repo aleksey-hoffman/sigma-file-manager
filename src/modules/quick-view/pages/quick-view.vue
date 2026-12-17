@@ -42,7 +42,7 @@ import {
   type TextFileSourceEncoding,
 } from '@/utils/decode-text-file-bytes';
 import { rewriteMarkdownAssetUrls } from '@/utils/readme-relative-urls';
-import { renderMarkdownToSafeHtml } from '@/utils/safe-html';
+import { renderMarkdownToSafeHtml } from '@/utils/safe-markdown';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
 import { getParentDirectory } from '@/utils/normalize-path';
 import {
@@ -52,6 +52,7 @@ import {
 } from '@/utils/auxiliary-windows';
 import { useImageThumbnails } from '@/modules/navigator/components/file-browser/composables/use-image-thumbnails';
 import { useHorizontalFixedVirtualList } from '@/composables/use-horizontal-fixed-virtual-list';
+import { useRawImageView } from '@/modules/quick-view/composables/use-raw-image-view';
 
 const { t } = useI18n();
 
@@ -219,6 +220,17 @@ const fileName = computed((): string => {
 const fileAssetUrl = computed((): string => {
   if (!currentFilePath.value) return '';
   return getQuickViewDisplayUrl(currentFilePath.value);
+});
+
+const {
+  isRawImage,
+  viewSrc: rawImageViewSrc,
+  isLoading: isRawImageViewLoading,
+  hasFailed: hasRawImageViewFailed,
+} = useRawImageView(currentFilePath);
+
+const imageSrc = computed((): string => {
+  return isRawImage.value ? rawImageViewSrc.value : fileAssetUrl.value;
 });
 
 const textIsDirty = computed(() => {
@@ -1103,13 +1115,32 @@ onUnmounted(() => {
         class="quick-view__body"
         :class="{ 'quick-view__body--stretch': fileType === 'text' }"
       >
-        <img
-          v-if="fileType === 'image'"
-          :key="`${currentFilePath}-image`"
-          :src="fileAssetUrl"
-          :alt="fileName"
-          class="quick-view__image"
-        >
+        <template v-if="fileType === 'image'">
+          <img
+            v-if="imageSrc"
+            :key="`${currentFilePath}-image`"
+            :src="imageSrc"
+            :alt="fileName"
+            class="quick-view__image"
+          >
+          <Loader2Icon
+            v-else-if="isRawImageViewLoading"
+            :size="48"
+            class="quick-view__loading-icon"
+          />
+          <div
+            v-else-if="hasRawImageViewFailed"
+            class="quick-view__unsupported"
+          >
+            <FileWarningIcon
+              :size="64"
+              class="quick-view__unsupported-icon"
+            />
+            <p class="quick-view__unsupported-text">
+              {{ t('quickView.unsupportedFileType') }}
+            </p>
+          </div>
+        </template>
 
         <video
           v-else-if="fileType === 'video'"
@@ -1154,7 +1185,7 @@ onUnmounted(() => {
                 class="quick-view__toolbar-icon"
                 aria-hidden="true"
               />
-              {{ t('quickView.revertText') }}
+              {{ t('quickView.revert') }}
             </Button>
             <Button
               size="xs"
@@ -1168,7 +1199,7 @@ onUnmounted(() => {
                 class="quick-view__toolbar-icon"
                 aria-hidden="true"
               />
-              {{ t('quickView.saveText') }}
+              {{ t('common.save') }}
             </Button>
             <span
               v-if="textWasTruncated"

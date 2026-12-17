@@ -2,7 +2,9 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { ref, onMounted, computed, watch } from 'vue';
+import {
+  ref, onMounted, computed, watch, effectScope, readonly,
+} from 'vue';
 import {
   audioDir,
   desktopDir,
@@ -14,10 +16,69 @@ import {
 } from '@tauri-apps/api/path';
 import type { Component } from 'vue';
 import normalizePath from '@/utils/normalize-path';
-import * as LucideIcons from '@lucide/vue';
+import {
+  HomeIcon,
+  MonitorIcon,
+  DownloadIcon,
+  FileTextIcon,
+  ImageIcon,
+  VideoIcon,
+  MusicIcon,
+  FolderIcon,
+  FolderOpenIcon,
+  FileIcon,
+  ArchiveIcon,
+  BookIcon,
+  BookmarkIcon,
+  BoxIcon,
+  BriefcaseIcon,
+  CameraIcon,
+  CloudIcon,
+  CodeIcon,
+  CoffeeIcon,
+  CompassIcon,
+  CpuIcon,
+  DatabaseIcon,
+  FilmIcon,
+  GamepadIcon,
+  GiftIcon,
+  GlobeIcon,
+  HeartIcon,
+  InboxIcon,
+  LayersIcon,
+  LibraryIcon,
+  MailIcon,
+  MapIcon,
+  MicIcon,
+  PackageIcon,
+  PaletteIcon,
+  PenToolIcon,
+  PhoneIcon,
+  PieChartIcon,
+  PrinterIcon,
+  RadioIcon,
+  RocketIcon,
+  SaveIcon,
+  ScissorsIcon,
+  ServerIcon,
+  SettingsIcon,
+  ShieldIcon,
+  ShoppingBagIcon,
+  StarIcon,
+  SunIcon,
+  TerminalIcon,
+  TruckIcon,
+  TvIcon,
+  UmbrellaIcon,
+  UserIcon,
+  WalletIcon,
+  WifiIcon,
+  ZapIcon,
+} from '@lucide/vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { UserDirectoryCustomization, UserDirectoriesCustomizations } from '@/types/user-settings';
 import uniqueId from '@/utils/unique-id';
+import { getLucideIcon } from '@/utils/lucide-icons';
 
 export interface UserDirectory {
   id: string;
@@ -97,9 +158,70 @@ export const userDirectoryIconNames = [
 
 export type UserDirectoryIconName = typeof userDirectoryIconNames[number];
 
+const userDirectoryIcons: Record<UserDirectoryIconName, Component> = {
+  HomeIcon,
+  MonitorIcon,
+  DownloadIcon,
+  FileTextIcon,
+  ImageIcon,
+  VideoIcon,
+  MusicIcon,
+  FolderIcon,
+  FolderOpenIcon,
+  FileIcon,
+  ArchiveIcon,
+  BookIcon,
+  BookmarkIcon,
+  BoxIcon,
+  BriefcaseIcon,
+  CameraIcon,
+  CloudIcon,
+  CodeIcon,
+  CoffeeIcon,
+  CompassIcon,
+  CpuIcon,
+  DatabaseIcon,
+  FilmIcon,
+  GamepadIcon,
+  GiftIcon,
+  GlobeIcon,
+  HeartIcon,
+  InboxIcon,
+  LayersIcon,
+  LibraryIcon,
+  MailIcon,
+  MapIcon,
+  MicIcon,
+  PackageIcon,
+  PaletteIcon,
+  PenToolIcon,
+  PhoneIcon,
+  PieChartIcon,
+  PrinterIcon,
+  RadioIcon,
+  RocketIcon,
+  SaveIcon,
+  ScissorsIcon,
+  ServerIcon,
+  SettingsIcon,
+  ShieldIcon,
+  ShoppingBagIcon,
+  StarIcon,
+  SunIcon,
+  TerminalIcon,
+  TruckIcon,
+  TvIcon,
+  UmbrellaIcon,
+  UserIcon,
+  WalletIcon,
+  WifiIcon,
+  ZapIcon,
+};
+
 export function getIconComponent(iconName: string): Component {
-  const icons = LucideIcons as unknown as Record<string, Component>;
-  return icons[iconName] || LucideIcons.FolderIcon;
+  return userDirectoryIcons[iconName as UserDirectoryIconName]
+    ?? getLucideIcon(iconName)
+    ?? FolderIcon;
 }
 
 function isBuiltInDirectoryId(directoryId: string): boolean {
@@ -156,107 +278,123 @@ const isLoading = ref(false);
 const error = ref<string | null>(null);
 const defaultPaths = ref<Record<string, string>>({});
 let defaultPathsInitialized = false;
+let isWatchingCustomizations = false;
+const customizationsWatchScope = effectScope(true);
+
+async function initDefaultPaths() {
+  if (defaultPathsInitialized) {
+    return;
+  }
+
+  for (const definition of directoryDefinitions) {
+    try {
+      defaultPaths.value[definition.name] = normalizePath(await definition.pathFn());
+    }
+    catch {
+      continue;
+    }
+  }
+
+  defaultPathsInitialized = true;
+}
+
+function buildUserDirectories(customizations: UserDirectoriesCustomizations): UserDirectory[] {
+  const directories: UserDirectory[] = [];
+
+  for (const definition of directoryDefinitions) {
+    const defaultPath = defaultPaths.value[definition.name];
+
+    if (!defaultPath) {
+      continue;
+    }
+
+    const customization = customizations[definition.name];
+
+    if (customization?.deleted) {
+      continue;
+    }
+
+    const customPath = customization?.path ? normalizePath(customization.path) : undefined;
+
+    directories.push({
+      id: definition.name,
+      titleKey: definition.titleKey,
+      customTitle: customization?.title,
+      iconName: customization?.icon || definition.iconName,
+      customIconName: customization?.icon,
+      path: customPath || defaultPath,
+    });
+  }
+
+  for (const [directoryId, customization] of Object.entries(customizations)) {
+    if (isBuiltInDirectoryId(directoryId) || customization.deleted) {
+      continue;
+    }
+
+    const customPath = customization.path ? normalizePath(customization.path) : undefined;
+
+    if (!customPath) {
+      continue;
+    }
+
+    directories.push({
+      id: directoryId,
+      customTitle: customization.title,
+      iconName: customization.icon || 'FolderIcon',
+      customIconName: customization.icon,
+      path: customPath,
+    });
+  }
+
+  return directories;
+}
+
+function watchCustomizations() {
+  if (isWatchingCustomizations) {
+    return;
+  }
+
+  isWatchingCustomizations = true;
+  const userSettingsStore = useUserSettingsStore();
+
+  customizationsWatchScope.run(() => {
+    watch(
+      () => userSettingsStore.userSettings.userDirectories,
+      (newCustomizations) => {
+        if (defaultPathsInitialized) {
+          userDirectories.value = buildUserDirectories(newCustomizations || {});
+        }
+      },
+      { deep: true },
+    );
+  });
+}
+
+export async function fetchUserDirectories() {
+  isLoading.value = true;
+  error.value = null;
+
+  try {
+    watchCustomizations();
+    await initDefaultPaths();
+    const customizations = useUserSettingsStore().userSettings.userDirectories || {};
+    userDirectories.value = buildUserDirectories(customizations);
+  }
+  catch (fetchError: unknown) {
+    const errorMessage = fetchError instanceof Error ? fetchError.message : String(fetchError);
+    error.value = errorMessage;
+    console.error('Failed to fetch user directories:', fetchError);
+  }
+  finally {
+    isLoading.value = false;
+  }
+}
+
+export const sharedUserDirectories = readonly(userDirectories);
 
 export function useUserDirectories() {
   const userSettingsStore = useUserSettingsStore();
   const isEmpty = computed(() => userDirectories.value.length === 0 && !isLoading.value);
-
-  async function initDefaultPaths() {
-    if (defaultPathsInitialized) {
-      return;
-    }
-
-    for (const definition of directoryDefinitions) {
-      try {
-        defaultPaths.value[definition.name] = normalizePath(await definition.pathFn());
-      }
-      catch {
-        continue;
-      }
-    }
-
-    defaultPathsInitialized = true;
-  }
-
-  function buildUserDirectories(customizations: UserDirectoriesCustomizations): UserDirectory[] {
-    const directories: UserDirectory[] = [];
-
-    for (const definition of directoryDefinitions) {
-      const defaultPath = defaultPaths.value[definition.name];
-
-      if (!defaultPath) {
-        continue;
-      }
-
-      const customization = customizations[definition.name];
-
-      if (customization?.deleted) {
-        continue;
-      }
-
-      const customPath = customization?.path ? normalizePath(customization.path) : undefined;
-
-      directories.push({
-        id: definition.name,
-        titleKey: definition.titleKey,
-        customTitle: customization?.title,
-        iconName: customization?.icon || definition.iconName,
-        customIconName: customization?.icon,
-        path: customPath || defaultPath,
-      });
-    }
-
-    for (const [directoryId, customization] of Object.entries(customizations)) {
-      if (isBuiltInDirectoryId(directoryId) || customization.deleted) {
-        continue;
-      }
-
-      const customPath = customization.path ? normalizePath(customization.path) : undefined;
-
-      if (!customPath) {
-        continue;
-      }
-
-      directories.push({
-        id: directoryId,
-        customTitle: customization.title,
-        iconName: customization.icon || 'FolderIcon',
-        customIconName: customization.icon,
-        path: customPath,
-      });
-    }
-
-    return directories;
-  }
-
-  async function fetchUserDirectories() {
-    isLoading.value = true;
-    error.value = null;
-
-    try {
-      await initDefaultPaths();
-      const customizations = userSettingsStore.userSettings.userDirectories || {};
-      userDirectories.value = buildUserDirectories(customizations);
-    }
-    catch (fetchError: unknown) {
-      const errorMessage = fetchError instanceof Error ? fetchError.message : String(fetchError);
-      error.value = errorMessage;
-      console.error('Failed to fetch user directories:', fetchError);
-    }
-    finally {
-      isLoading.value = false;
-    }
-  }
-
-  watch(
-    () => userSettingsStore.userSettings.userDirectories,
-    (newCustomizations) => {
-      if (defaultPathsInitialized) {
-        userDirectories.value = buildUserDirectories(newCustomizations || {});
-      }
-    },
-    { deep: true },
-  );
 
   async function updateUserDirectory(directoryId: string, customization: UserDirectoryCustomization) {
     const currentCustomizations = { ...userSettingsStore.userSettings.userDirectories };

@@ -27,10 +27,10 @@ vi.mock('@/localization', () => ({
 }));
 
 vi.mock('@/localization/data', () => ({
-  messages: {
-    en: {},
-    fr: {},
-  },
+  languages: [
+    { locale: 'en' },
+    { locale: 'fr' },
+  ],
 }));
 
 vi.mock('@/modules/extensions/runtime/extension-invoke', () => ({

@@ -42,7 +42,6 @@ const isPopoverOpenWithoutActiveOperations = computed(
 const activeOperationsToolbarLabel = computed(() =>
   t(
     'statusCenter.toolbarActiveCount',
-    { n: statusCenterStore.activeCount },
     statusCenterStore.activeCount,
   ),
 );

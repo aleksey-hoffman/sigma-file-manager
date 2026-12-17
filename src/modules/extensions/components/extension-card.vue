@@ -208,7 +208,7 @@ function handleCancelClick(event: MouseEvent) {
             @click="handleCancelClick"
           >
             <XIcon :size="16" />
-            {{ t('extensions.cancelInstall') }}
+            {{ t('common.cancel') }}
           </Button>
         </template>
 
@@ -239,7 +239,7 @@ function handleCancelClick(event: MouseEvent) {
               @click="handleCancelClick"
             >
               <XIcon :size="16" />
-              {{ t('extensions.cancelInstall') }}
+              {{ t('common.cancel') }}
             </Button>
           </template>
           <span

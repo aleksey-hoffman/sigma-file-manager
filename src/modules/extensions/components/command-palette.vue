@@ -43,9 +43,9 @@ const shortcutsStore = useShortcutsStore();
 const extensionsStore = useExtensionsStore();
 
 const builtinCommandTitleKeys: Record<string, string> = {
-  'sigma.app.openSettings': 'openSettings',
-  'sigma.app.openExtensions': 'openExtensions',
-  'sigma.app.reloadWindow': 'trayMenu.reloadWindow',
+  'sigma.app.openSettings': 'common.openSettings',
+  'sigma.app.openExtensions': 'common.openExtensions',
+  'sigma.app.reloadWindow': 'window.reloadWindow',
 };
 
 const isOpen = ref(false);

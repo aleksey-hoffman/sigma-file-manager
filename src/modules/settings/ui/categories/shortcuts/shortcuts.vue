@@ -34,6 +34,7 @@ import {
 import {
   KeyboardIcon,
   RotateCcwIcon,
+  Undo2Icon,
   AlertTriangleIcon,
   SearchIcon,
   TextSearchIcon,
@@ -67,6 +68,8 @@ import {
   BookmarkIcon,
   ChevronsRightIcon,
   ChevronsLeftIcon,
+  PanelLeftOpenIcon,
+  PanelRightOpenIcon,
 } from '@lucide/vue';
 import type { Component } from 'vue';
 import {
@@ -118,6 +121,8 @@ const shortcutIcons: Record<ShortcutId, Component> = {
   toggleAddressBar: TextSearchIcon,
   openEntry: SearchIcon,
   toggleSplitView: FlipHorizontalIcon,
+  toggleNavigationPanel: PanelLeftOpenIcon,
+  toggleInfoPanel: PanelRightOpenIcon,
   createNewFile: PlusIcon,
   createNewDirectory: FolderClosedIcon,
   copyCurrentDirectoryPath: CopyIcon,
@@ -128,6 +133,7 @@ const shortcutIcons: Record<ShortcutId, Component> = {
   selectAll: CheckCheckIcon,
   delete: Trash2Icon,
   deletePermanently: Trash2Icon,
+  undo: Undo2Icon,
   rename: PencilIcon,
   escape: XIcon,
   quickView: EyeIcon,
@@ -972,12 +978,12 @@ function getConditionsLabelFromDefinition(definition: ShortcutDefinition): strin
 
 function getShortcutBindingSourceLabel(definition: ShortcutDefinition): string {
   return shortcutsStore.getShortcutBindingSource(definition) === 'user'
-    ? t('shortcutsUI.sourceUser')
-    : t('shortcutsUI.sourceSystem');
+    ? t('settings.shortcuts.sourceUser')
+    : t('settings.shortcuts.sourceSystem');
 }
 
 function getGlobalSourceLabel(globalShortcutId: GlobalShortcutId): string {
-  return globalShortcutsStore.getSource(globalShortcutId) === 'user' ? t('shortcutsUI.sourceUser') : t('shortcutsUI.sourceSystem');
+  return globalShortcutsStore.getSource(globalShortcutId) === 'user' ? t('settings.shortcuts.sourceUser') : t('settings.shortcuts.sourceSystem');
 }
 
 function getShortcutBindingSourceIcon(definition: ShortcutDefinition): Component {
@@ -1222,7 +1228,7 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
 <template>
   <SettingsItem
     class="shortcuts-settings-item"
-    :title="t('settingsTabs.shortcuts')"
+    :title="t('settings.categories.shortcuts')"
     :icon="KeyboardIcon"
   >
     <template #title-suffix>
@@ -1233,7 +1239,7 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
         @click="resetAllShortcuts"
       >
         <RotateCcwIcon :size="14" />
-        {{ t('resetAll') }}
+        {{ t('settings.shortcuts.resetAll') }}
       </ConfirmButton>
     </template>
 
@@ -1245,10 +1251,10 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
         <div class="shortcuts-section__group-header">
           <div class="shortcuts-section__group-info">
             <h4 class="shortcuts-section__group-title">
-              {{ t('shortcutsUI.globalShortcutsSystemScope') }}
+              {{ t('settings.shortcuts.globalScope') }}
             </h4>
             <p class="shortcuts-section__group-description">
-              {{ t('shortcutsUI.globalShortcutsTriggerActionsWhenNotFocused') }}
+              {{ t('settings.shortcuts.globalScopeDescription') }}
             </p>
           </div>
         </div>
@@ -1256,14 +1262,14 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
         <div class="shortcuts-table">
           <div class="shortcuts-table__header">
             <div class="shortcuts-table__header-cell shortcuts-table__cell--command">
-              {{ t('command') }}
+              {{ t('settings.shortcuts.command') }}
             </div>
             <div class="shortcuts-table__header-cell shortcuts-table__cell--keybinding">
-              {{ t('keybinding') }}
+              {{ t('settings.shortcuts.keybinding') }}
             </div>
             <div class="shortcuts-table__header-cell shortcuts-table__cell--when" />
             <div class="shortcuts-table__header-cell shortcuts-table__cell--source">
-              {{ t('source') }}
+              {{ t('settings.shortcuts.source') }}
             </div>
           </div>
 
@@ -1333,10 +1339,10 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
               </ContextMenuTrigger>
               <ContextMenuContent class="shortcuts-settings-context-menu">
                 <ContextMenuItem @select="contextResetGlobalShortcut(definition.id)">
-                  {{ t('shortcutsUI.resetShortcut') }}
+                  {{ t('settings.shortcuts.resetShortcut') }}
                 </ContextMenuItem>
                 <ContextMenuItem @select="contextUnassignGlobalShortcut(definition.id)">
-                  {{ t('shortcutsUI.unassignBinding') }}
+                  {{ t('settings.shortcuts.unassignBinding') }}
                 </ContextMenuItem>
               </ContextMenuContent>
             </ContextMenu>
@@ -1407,12 +1413,12 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
                 <ContextMenuItem
                   @select="resetExtensionKeybindingAt(shortcut.extensionId, shortcut.commandId, 'global')"
                 >
-                  {{ t('shortcutsUI.resetShortcut') }}
+                  {{ t('settings.shortcuts.resetShortcut') }}
                 </ContextMenuItem>
                 <ContextMenuItem
                   @select="unassignExtensionKeybindingAt(shortcut.extensionId, shortcut.commandId, 'global')"
                 >
-                  {{ t('shortcutsUI.unassignBinding') }}
+                  {{ t('settings.shortcuts.unassignBinding') }}
                 </ContextMenuItem>
               </ContextMenuContent>
             </ContextMenu>
@@ -1427,7 +1433,7 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
         <div class="shortcuts-section__group-header">
           <div class="shortcuts-section__group-info">
             <h4 class="shortcuts-section__group-title">
-              {{ t('shortcutsUI.localShortcutsAppScope') }}
+              {{ t('settings.shortcuts.appScope') }}
             </h4>
           </div>
         </div>
@@ -1435,16 +1441,16 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
         <div class="shortcuts-table">
           <div class="shortcuts-table__header">
             <div class="shortcuts-table__header-cell shortcuts-table__cell--command">
-              {{ t('command') }}
+              {{ t('settings.shortcuts.command') }}
             </div>
             <div class="shortcuts-table__header-cell shortcuts-table__cell--keybinding">
-              {{ t('keybinding') }}
+              {{ t('settings.shortcuts.keybinding') }}
             </div>
             <div class="shortcuts-table__header-cell shortcuts-table__cell--when">
-              {{ t('when') }}
+              {{ t('settings.shortcuts.when') }}
             </div>
             <div class="shortcuts-table__header-cell shortcuts-table__cell--source">
-              {{ t('source') }}
+              {{ t('settings.shortcuts.source') }}
             </div>
           </div>
 
@@ -1542,17 +1548,17 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
                 class="shortcuts-settings-context-menu"
               >
                 <ContextMenuItem @select="contextResetAppShortcutBinding(definition)">
-                  {{ t('shortcutsUI.resetShortcut') }}
+                  {{ t('settings.shortcuts.resetShortcut') }}
                 </ContextMenuItem>
                 <ContextMenuItem @select="contextUnassignShortcutBinding(definition)">
-                  {{ t('shortcutsUI.unassignBinding') }}
+                  {{ t('settings.shortcuts.unassignBinding') }}
                 </ContextMenuItem>
                 <ContextMenuItem @select="contextAddAlternateShortcutBinding(definition)">
-                  {{ t('shortcutsUI.addAlternateBinding') }}
+                  {{ t('settings.shortcuts.addAlternateBinding') }}
                 </ContextMenuItem>
                 <template v-if="definition.userDefinedAlternateChord">
                   <ContextMenuItem @select="contextRemoveUserAlternateBinding(definition)">
-                    {{ t('shortcutsUI.removeAlternateBinding') }}
+                    {{ t('settings.shortcuts.removeAlternateBinding') }}
                   </ContextMenuItem>
                 </template>
               </ContextMenuContent>
@@ -1565,20 +1571,20 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
         <div class="shortcuts-table shortcuts-table--extensions">
           <div class="shortcuts-table__section-header">
             <BlocksIcon :size="16" />
-            <span>{{ t('settingsTabs.extensions') }}</span>
+            <span>{{ t('settings.categories.extensions') }}</span>
           </div>
           <div class="shortcuts-table__header">
             <div class="shortcuts-table__header-cell shortcuts-table__cell--command">
-              {{ t('command') }}
+              {{ t('settings.shortcuts.command') }}
             </div>
             <div class="shortcuts-table__header-cell shortcuts-table__cell--keybinding">
-              {{ t('keybinding') }}
+              {{ t('settings.shortcuts.keybinding') }}
             </div>
             <div class="shortcuts-table__header-cell shortcuts-table__cell--when">
-              {{ t('when') }}
+              {{ t('settings.shortcuts.when') }}
             </div>
             <div class="shortcuts-table__header-cell shortcuts-table__cell--source">
-              {{ t('source') }}
+              {{ t('settings.shortcuts.source') }}
             </div>
           </div>
 
@@ -1644,12 +1650,12 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
                 <ContextMenuItem
                   @select="resetExtensionKeybindingAt(keybinding.extensionId, keybinding.commandId, 'local')"
                 >
-                  {{ t('shortcutsUI.resetShortcut') }}
+                  {{ t('settings.shortcuts.resetShortcut') }}
                 </ContextMenuItem>
                 <ContextMenuItem
                   @select="unassignExtensionKeybindingAt(keybinding.extensionId, keybinding.commandId, 'local')"
                 >
-                  {{ t('shortcutsUI.unassignBinding') }}
+                  {{ t('settings.shortcuts.unassignBinding') }}
                 </ContextMenuItem>
               </ContextMenuContent>
             </ContextMenu>
@@ -1661,7 +1667,7 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
         <DialogContent class="shortcut-editor-dialog">
           <DialogHeader>
             <DialogTitle>
-              {{ t('shortcutsUI.changeShortcut') }}
+              {{ t('settings.shortcuts.changeShortcut') }}
             </DialogTitle>
             <DialogDescription v-if="editingDefinition">
               {{ t(editingDefinition.labelKey) }}
@@ -1677,7 +1683,7 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
               class="shortcut-editor__info-row"
             >
               <span class="shortcut-editor__label">
-                {{ t('dialogs.shortcutEditorDialog.shortcut') }}:
+                {{ t('settings.shortcuts.shortcut') }}:
               </span>
               <kbd
                 v-if="isShortcutLabelAssigned(currentEditingShortcutLabel)"
@@ -1698,7 +1704,7 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
               class="shortcut-editor__info-row"
             >
               <span class="shortcut-editor__label">
-                {{ t('when') }}:
+                {{ t('settings.shortcuts.when') }}:
               </span>
               <code class="shortcut-editor__when-code">
                 {{ getConditionsLabelFromDefinition(editingAppShortcutDefinition) }}
@@ -1733,7 +1739,7 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
                     v-if="!captureDisplayLabel"
                     class="shortcut-editor__record-text"
                   >
-                    {{ t('dialogs.shortcutEditorDialog.pressDesiredKeyCombination') }}
+                    {{ t('settings.shortcuts.pressKeyCombination') }}
                   </span>
                 </template>
                 <kbd
@@ -1746,7 +1752,7 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
                   v-else-if="!isRecording"
                   class="shortcut-editor__record-placeholder"
                 >
-                  {{ t('click') }}
+                  {{ t('common.click') }}
                 </span>
               </button>
 
@@ -1755,7 +1761,7 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
                 class="shortcut-editor__conflict"
               >
                 <AlertTriangleIcon :size="14" />
-                <span>{{ t('conflict') }}: {{ conflictLabel }}</span>
+                <span>{{ t('settings.shortcuts.conflict') }}: {{ conflictLabel }}</span>
               </div>
 
               <div
@@ -1763,14 +1769,14 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
                 class="shortcut-editor__conflict"
               >
                 <AlertTriangleIcon :size="14" />
-                <span>{{ t('shortcutsUI.globalShortcutRegisterFailed') }}</span>
+                <span>{{ t('settings.shortcuts.globalRegisterFailed') }}</span>
               </div>
 
               <p
                 v-if="isEditingGlobalShortcut && isRecording"
                 class="shortcut-editor__global-capture-hint"
               >
-                {{ t('shortcutsUI.shortcutRecorderGlobalCaptureHint') }}
+                {{ t('settings.shortcuts.recorderCaptureHint') }}
               </p>
             </div>
           </div>
@@ -1790,7 +1796,7 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
               :disabled="!recordedKeys"
               @click="isEditingExtension ? saveExtensionKeybinding() : saveShortcut()"
             >
-              {{ t('save') }}
+              {{ t('common.save') }}
             </Button>
           </div>
         </DialogContent>
@@ -1902,7 +1908,7 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
   background-color: hsl(var(--muted) / 30%);
   font-size: 0.75rem;
   font-weight: 600;
-  grid-template-columns: minmax(140px, 1fr) 140px 160px 100px;
+  grid-template-columns: minmax(140px, 1fr) 140px 160px 136px;
   text-transform: uppercase;
 }
 
@@ -1920,7 +1926,7 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
   display: grid;
   border-bottom: 1px solid hsl(var(--border) / 50%);
   cursor: pointer;
-  grid-template-columns: minmax(140px, 1fr) 140px 160px 100px;
+  grid-template-columns: minmax(140px, 1fr) 140px 160px 136px;
   transition: background-color 0.1s ease;
 }
 

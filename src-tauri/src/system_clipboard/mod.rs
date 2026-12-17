@@ -39,6 +39,39 @@ pub async fn read_system_clipboard_files() -> Result<SystemClipboardFiles, Strin
 }
 
 #[tauri::command]
+pub async fn stage_system_clipboard_virtual_files() -> Result<Vec<String>, String> {
+    #[cfg(target_os = "windows")]
+    {
+        tauri::async_runtime::spawn_blocking(files::stage_clipboard_virtual_files_sync)
+            .await
+            .map_err(|error| error.to_string())?
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        Ok(Vec::new())
+    }
+}
+
+#[tauri::command]
+pub async fn discard_staged_virtual_files(paths: Vec<String>) -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        tauri::async_runtime::spawn_blocking(move || {
+            crate::virtual_files::discard_staged_virtual_files(&paths)
+        })
+        .await
+        .map_err(|error| error.to_string())
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = paths;
+        Ok(())
+    }
+}
+
+#[tauri::command]
 pub async fn clear_system_clipboard_files() -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(files::clear_system_clipboard_files_sync)
         .await

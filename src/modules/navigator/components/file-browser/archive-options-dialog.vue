@@ -51,15 +51,15 @@ const emit = defineEmits<{
 const { t } = useI18n();
 
 const dialogTitle = computed(() => {
-  if (props.needsPassword && props.needsEncoding) return t('fileBrowser.archive.optionsDialog.title');
-  if (props.needsPassword) return t('fileBrowser.archive.optionsDialog.passwordTitle');
-  return t('fileBrowser.archive.optionsDialog.encodingTitle');
+  if (props.needsPassword && props.needsEncoding) return t('archive.optionsDialog.title');
+  if (props.needsPassword) return t('archive.optionsDialog.passwordTitle');
+  return t('archive.optionsDialog.encodingTitle');
 });
 
 const dialogDescription = computed(() => {
-  if (props.needsPassword && props.needsEncoding) return t('fileBrowser.archive.optionsDialog.description');
-  if (props.needsPassword) return t('fileBrowser.archive.optionsDialog.passwordDescription');
-  return t('fileBrowser.archive.optionsDialog.encodingDescription');
+  if (props.needsPassword && props.needsEncoding) return t('archive.optionsDialog.description');
+  if (props.needsPassword) return t('archive.optionsDialog.passwordDescription');
+  return t('archive.optionsDialog.encodingDescription');
 });
 
 const canConfirm = computed(() => {
@@ -131,13 +131,13 @@ function handleCancel() {
           class="archive-options-dialog__field"
         >
           <Label for="archive-password">
-            {{ t('fileBrowser.archive.optionsDialog.passwordLabel') }}
+            {{ t('archive.optionsDialog.passwordLabel') }}
           </Label>
           <Input
             id="archive-password"
             v-model="password"
             type="password"
-            :placeholder="t('fileBrowser.archive.optionsDialog.passwordPlaceholder')"
+            :placeholder="t('archive.optionsDialog.passwordPlaceholder')"
           />
         </div>
 
@@ -146,11 +146,11 @@ function handleCancel() {
           class="archive-options-dialog__field"
         >
           <Label for="archive-encoding">
-            {{ t('fileBrowser.archive.optionsDialog.encodingLabel') }}
+            {{ t('archive.optionsDialog.encodingLabel') }}
           </Label>
           <Select v-model="encoding">
             <SelectTrigger id="archive-encoding">
-              <SelectValue :placeholder="t('fileBrowser.archive.optionsDialog.encodingSystemDefault')" />
+              <SelectValue :placeholder="t('archive.optionsDialog.encodingSystemDefault')" />
             </SelectTrigger>
             <SelectContent
               class="archive-options-dialog__encoding-select-content"
@@ -164,7 +164,7 @@ function handleCancel() {
                   v-if="opt.group"
                   class="archive-options-dialog__group-label"
                 >
-                  {{ t(`fileBrowser.archive.optionsDialog.encodingGroup.${opt.group}`) }}
+                  {{ t(`archive.optionsDialog.encodingGroup.${opt.group}`) }}
                 </div>
                 <SelectItem
                   v-else
@@ -184,13 +184,13 @@ function handleCancel() {
           variant="outline"
           @click="handleCancel"
         >
-          {{ t('cancel') }}
+          {{ t('common.cancel') }}
         </Button>
         <Button
           :disabled="!canConfirm"
           @click="handleConfirm"
         >
-          {{ t('fileBrowser.archive.optionsDialog.extract') }}
+          {{ t('archive.optionsDialog.extract') }}
         </Button>
       </DialogFooter>
     </DialogContent>

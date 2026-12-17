@@ -83,13 +83,13 @@ async function handleUpdateAcquireAction() {
 <template>
   <SettingsItem
     v-if="!platformStore.appUpdatesManagedExternally"
-    :title="t('appUpdates')"
+    :title="t('settings.updates.title')"
     :icon="ArrowUpCircleIcon"
   >
     <template #description>
       <div class="app-updates__version">
         <span class="app-updates__version-label">
-          {{ t('currentVersion') }}:
+          {{ t('settings.updates.currentVersion') }}:
         </span>
         <span
           v-if="currentVersion"
@@ -149,7 +149,7 @@ async function handleUpdateAcquireAction() {
             v-else
             :size="16"
           />
-          {{ t('checkUpdatesNow') }}
+          {{ t('settings.updates.checkNow') }}
         </Button>
 
         <Button
@@ -161,7 +161,7 @@ async function handleUpdateAcquireAction() {
           <ExternalLinkIcon :size="16" />
           {{
             hasInstallerDownload
-              ? `${t('download')} v${updateInfo.latestVersion}`
+              ? `${t('common.download')} v${updateInfo.latestVersion}`
               : t('notifications.viewRelease')
           }}
         </Button>
@@ -172,7 +172,7 @@ async function handleUpdateAcquireAction() {
           @click="openReleasesPage"
         >
           <ExternalLinkIcon :size="16" />
-          {{ t('seeAllReleases') }}
+          {{ t('settings.updates.seeAllReleases') }}
         </Button>
       </div>
     </template>

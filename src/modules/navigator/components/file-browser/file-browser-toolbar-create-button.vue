@@ -45,7 +45,7 @@ const shortcutsStore = useShortcutsStore();
         </DropdownMenuTrigger>
       </TooltipTrigger>
       <TooltipContent>
-        {{ t('navigator.newDirectoryFile') }}
+        {{ t('fileBrowser.newItem.title') }}
       </TooltipContent>
       <DropdownMenuContent
         align="end"
@@ -57,7 +57,7 @@ const shortcutsStore = useShortcutsStore();
           @click="emit('createNewDirectory')"
         >
           <FolderPlusIcon :size="14" />
-          <span>{{ t('navigator.newDirectory') }}</span>
+          <span>{{ t('fileBrowser.newItem.directory') }}</span>
           <ContextMenuShortcut>
             {{ shortcutsStore.getShortcutLabel('createNewDirectory') }}
           </ContextMenuShortcut>
@@ -67,7 +67,7 @@ const shortcutsStore = useShortcutsStore();
           @click="emit('createNewFile')"
         >
           <FilePlusIcon :size="14" />
-          <span>{{ t('navigator.newFile') }}</span>
+          <span>{{ t('fileBrowser.newItem.file') }}</span>
           <ContextMenuShortcut>
             {{ shortcutsStore.getShortcutLabel('createNewFile') }}
           </ContextMenuShortcut>

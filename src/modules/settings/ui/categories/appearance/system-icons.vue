@@ -54,7 +54,7 @@ const iconThemeOptionGroups = computed<IconThemeOptionGroup[]>(() => {
 
   if (extensionIconThemeOptions.value.length > 0) {
     groups.push({
-      heading: t('settings.homeBannerEffects.theme.extensionThemes'),
+      heading: t('settings.theme.extensionThemes'),
       options: extensionIconThemeOptions.value,
     });
   }
@@ -94,34 +94,34 @@ const selectedFileIconTheme = computed({
 
 <template>
   <SettingsItem
-    :title="t('settings.navigator.systemIcons')"
+    :title="t('settings.iconTheme.title')"
     :icon="ImageIcon"
   >
     <template #nested>
       <div class="system-icons-settings">
         <div class="system-icons-settings__row">
-          <span class="system-icons-settings__label">{{ t('settings.navigator.systemIconsDirectories') }}</span>
+          <span class="system-icons-settings__label">{{ t('settings.iconTheme.directories') }}</span>
           <BaseCombobox
             v-model="selectedFolderIconTheme"
             :options="themeOptions"
             :option-groups="iconThemeOptionGroups"
             by="id"
             display-key="label"
-            :search-placeholder="t('search')"
-            :empty-text="t('noData')"
+            :search-placeholder="t('common.search')"
+            :empty-text="t('common.noData')"
           />
         </div>
 
         <div class="system-icons-settings__row">
-          <span class="system-icons-settings__label">{{ t('settings.navigator.systemIconsFiles') }}</span>
+          <span class="system-icons-settings__label">{{ t('settings.iconTheme.files') }}</span>
           <BaseCombobox
             v-model="selectedFileIconTheme"
             :options="themeOptions"
             :option-groups="iconThemeOptionGroups"
             by="id"
             display-key="label"
-            :search-placeholder="t('search')"
-            :empty-text="t('noData')"
+            :search-placeholder="t('common.search')"
+            :empty-text="t('common.noData')"
           />
         </div>
       </div>

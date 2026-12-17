@@ -9,12 +9,16 @@ export interface OpenPathDefaultResult {
   error?: string | null;
 }
 
-export async function openPathDefault(filePath: string): Promise<void> {
+export async function openPathsDefault(filePaths: string[]): Promise<void> {
   const result = await invoke<OpenPathDefaultResult>('open_with_default', {
-    filePath,
+    filePaths,
   });
 
   if (!result.success) {
     throw new Error(result.error ?? 'Failed to open path');
   }
+}
+
+export async function openPathDefault(filePath: string): Promise<void> {
+  await openPathsDefault([filePath]);
 }

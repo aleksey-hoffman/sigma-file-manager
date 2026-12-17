@@ -48,7 +48,7 @@ function handleClick() {
       </TooltipTrigger>
       <TooltipContent>
         <div class="global-search-toolbar-button__tooltip-row">
-          {{ t('globalSearch.globalSearch') }}
+          {{ t('globalSearch.title') }}
           <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('toggleGlobalSearch') }}</ContextMenuShortcut>
         </div>
       </TooltipContent>

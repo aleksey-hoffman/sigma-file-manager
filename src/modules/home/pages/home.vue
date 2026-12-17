@@ -37,9 +37,7 @@ const {
 
 usePageDropZone({
   containerRef: dropContainerRef,
-  onDrop: (sourcePaths, targetPath, operation) => {
-    performDrop(sourcePaths, targetPath, operation);
-  },
+  onDrop: (sourcePaths, targetPath, operation) => performDrop(sourcePaths, targetPath, operation),
 });
 </script>
 

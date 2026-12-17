@@ -81,6 +81,10 @@ const forwarded = useForwardPropsEmits(props, emits);
   transform: translateX(1.25rem);
 }
 
+.sigma-ui-switch__thumb[data-state="checked"]:dir(rtl) {
+  transform: translateX(-1.25rem);
+}
+
 .sigma-ui-switch__thumb[data-state="unchecked"] {
   animation: sigma-ui-thumb-motion-blur-out 150ms cubic-bezier(0.4, 0, 0.2, 1);
   transform: translateX(0);

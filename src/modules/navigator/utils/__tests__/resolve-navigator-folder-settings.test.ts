@@ -2,9 +2,12 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { describe, expect, it } from 'vitest';
+import {
+  afterEach, describe, expect, it, vi,
+} from 'vitest';
 import type { NavigatorFolderSettings, UserSettingsNavigator } from '@/types/user-settings';
 import { normalizePathForComparison } from '@/utils/file-operation-paths';
+import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
 import {
   createNavigatorFolderSettingsSnapshot,
   createNavigatorFolderSettingsWriteSnapshot,
@@ -43,6 +46,18 @@ function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSe
       showFullSizeImagePreview: false,
       muteVideoPreviewByDefault: false,
       autoplayVideoPreview: false,
+      autoPreviewFileTypes: {
+        image: true,
+        video: true,
+        audio: true,
+        pdf: true,
+        text: true,
+      },
+      autoPreviewMaxSizeMb: 25,
+    },
+    navigationPanel: {
+      show: false,
+      widthPx: null,
     },
     showHiddenFiles: false,
     folderSettings: {},
@@ -68,7 +83,9 @@ function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSe
     gridSortColumn: 'name',
     gridSortDirection: 'asc',
     enableBoxSelection: false,
+    pinFavorites: false,
     increaseFileViewGaps: false,
+    grouping: 'kind',
     ...overrides,
   };
 }
@@ -83,11 +100,16 @@ function createFolderSettings(
     gridSortColumn: 'size',
     gridSortDirection: 'asc',
     showHiddenFiles: true,
+    grouping: 'modified',
     ...overrides,
   };
 }
 
 describe('resolve navigator folder settings', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('returns a global snapshot when the path has no folder settings', () => {
     const navigator = createNavigator({
       showHiddenFiles: true,
@@ -101,8 +123,41 @@ describe('resolve navigator folder settings', () => {
       gridSortColumn: 'name',
       gridSortDirection: 'asc',
       showHiddenFiles: true,
+      grouping: 'kind',
     });
     expect(hasNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents')).toBe(false);
+  });
+
+  it('ignores a stored folder snapshot that matches the defaults', () => {
+    const navigator = createNavigator({
+      folderSettings: {
+        'C:/Users/aleks/Documents': {
+          layout: 'list',
+          listSortColumn: null,
+          listSortDirection: 'asc',
+          gridSortColumn: 'name',
+          gridSortDirection: 'asc',
+          showHiddenFiles: false,
+          grouping: 'kind',
+        },
+      },
+    });
+
+    expect(hasNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents')).toBe(false);
+    expect(resolveNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents').layout).toBe('list');
+  });
+
+  it('counts an override when only one sort field differs from the default', () => {
+    const navigator = createNavigator({
+      folderSettings: {
+        'C:/Users/aleks/Documents': {
+          gridSortDirection: 'desc',
+        } as unknown as NavigatorFolderSettings,
+      },
+    });
+
+    expect(hasNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents')).toBe(true);
+    expect(resolveNavigatorFolderSettings(navigator, 'C:/Users/aleks/Documents').gridSortDirection).toBe('desc');
   });
 
   it('resolves a matching folder snapshot without cloning the full navigator', () => {
@@ -120,6 +175,7 @@ describe('resolve navigator folder settings', () => {
       gridSortColumn: 'size',
       gridSortDirection: 'asc',
       showHiddenFiles: true,
+      grouping: 'modified',
     });
   });
 
@@ -133,6 +189,7 @@ describe('resolve navigator folder settings', () => {
           layout: 'not-a-layout',
           showHiddenFiles: 'yes',
           listSortColumn: 'modified',
+          grouping: 'name',
         } as unknown as NavigatorFolderSettings,
       },
     });
@@ -142,6 +199,7 @@ describe('resolve navigator folder settings', () => {
     expect(resolved.layout).toBe('list');
     expect(resolved.showHiddenFiles).toBe(true);
     expect(resolved.listSortColumn).toBe('modified');
+    expect(resolved.grouping).toBe('kind');
   });
 
   it('canonicalizes slashes and trailing slashes when looking up a path', () => {
@@ -222,6 +280,7 @@ describe('resolve navigator folder settings', () => {
       gridSortColumn: 'name',
       gridSortDirection: 'asc',
       showHiddenFiles: true,
+      grouping: 'kind',
     });
   });
 
@@ -286,9 +345,25 @@ describe('resolve navigator folder settings', () => {
     );
 
     expect(remapped).toEqual({
-      [normalizePathForComparison('C:/Users/aleks/New')]: documentsSettings,
-      [normalizePathForComparison('C:/Users/aleks/New/Nested')]: nestedSettings,
+      'C:/Users/aleks/New': documentsSettings,
+      'C:/Users/aleks/New/Nested': nestedSettings,
       'C:/Users/aleks/Other': otherSettings,
+    });
+  });
+
+  it('updates the stored key when only letter case changes', () => {
+    vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(true);
+    const notesSettings = createFolderSettings({ layout: 'grid' });
+    const remapped = remapNavigatorFolderSettingsPaths(
+      {
+        'c:/users/aleks/notes': notesSettings,
+      },
+      'C:/Users/aleks/Notes',
+      'C:/Users/aleks/notes',
+    );
+
+    expect(remapped).toEqual({
+      'C:/Users/aleks/notes': notesSettings,
     });
   });
 

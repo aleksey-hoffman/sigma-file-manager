@@ -46,7 +46,24 @@ export type UserDirectoryCustomization = {
 
 export type UserDirectoriesCustomizations = Record<string, UserDirectoryCustomization>;
 
-export type MixBlendMode = 'normal' | 'multiply' | 'screen' | 'overlay' | 'darken' | 'lighten' | 'color-dodge' | 'color-burn' | 'hard-light' | 'soft-light' | 'difference' | 'exclusion' | 'hue' | 'saturation' | 'color' | 'luminosity';
+export type MixBlendMode
+  = | 'normal'
+    | 'darken'
+    | 'multiply'
+    | 'color-burn'
+    | 'lighten'
+    | 'screen'
+    | 'color-dodge'
+    | 'plus-lighter'
+    | 'overlay'
+    | 'soft-light'
+    | 'hard-light'
+    | 'difference'
+    | 'exclusion'
+    | 'color'
+    | 'luminosity';
+
+export type InfusionBlendTarget = 'ui' | 'fill';
 
 export type InfusionPageSettings = {
   blur: number;
@@ -56,6 +73,8 @@ export type InfusionPageSettings = {
   noise: number;
   noiseScale: number;
   mixBlendMode: MixBlendMode;
+  blendTarget: InfusionBlendTarget;
+  blendTint: string;
   background: {
     type: 'image' | 'video';
     path: string;
@@ -105,6 +124,8 @@ export type ShortcutId
     | 'toggleAddressBar'
     | 'openEntry'
     | 'toggleSplitView'
+    | 'toggleNavigationPanel'
+    | 'toggleInfoPanel'
     | 'createNewFile'
     | 'createNewDirectory'
     | 'copyCurrentDirectoryPath'
@@ -115,6 +136,7 @@ export type ShortcutId
     | 'selectAll'
     | 'delete'
     | 'deletePermanently'
+    | 'undo'
     | 'rename'
     | 'escape'
     | 'quickView'
@@ -159,6 +181,15 @@ export type AppUpdatesSettings = {
 export type ChangelogSettings = {
   showOnUpdate: boolean;
   lastSeenVersion: string;
+};
+
+export type DefaultTerminalMode = 'system' | 'detected' | 'custom';
+
+export type DefaultTerminalSettings = {
+  mode: DefaultTerminalMode;
+  terminalId: string;
+  customCommand: string;
+  customArgs: string;
 };
 
 export type PerformanceSettings = {
@@ -213,12 +244,14 @@ export type UserSettings = {
   performance: PerformanceSettings;
   appUpdates: AppUpdatesSettings;
   changelog: ChangelogSettings;
+  terminal: DefaultTerminalSettings;
 };
 
 export type UserSettingsGlobalSearch = {
   scanDepth: number;
   autoScanPeriodMinutes: number;
   autoReindexWhenIdle: boolean;
+  watchUserFolders: boolean;
   ignoredPaths: string[];
   selectedDriveRoots: string[];
   parallelScan: boolean;
@@ -343,6 +376,12 @@ export type SplitViewMode = 'split' | 'linked';
 
 export type NavigatorFolderLayoutName = 'list' | 'grid';
 
+export type NavigatorGrouping = 'none' | 'kind' | 'modified';
+
+export function isNavigatorGrouping(value: unknown): value is NavigatorGrouping {
+  return value === 'none' || value === 'kind' || value === 'modified';
+}
+
 export type NavigatorFolderSettings = {
   layout: NavigatorFolderLayoutName;
   listSortColumn: ListSortColumn | null;
@@ -350,6 +389,7 @@ export type NavigatorFolderSettings = {
   gridSortColumn: ListSortColumn | null;
   gridSortDirection: ListSortDirection;
   showHiddenFiles: boolean;
+  grouping: NavigatorGrouping;
 };
 
 export type NavigatorFolderSettingsMap = Record<string, NavigatorFolderSettings>;
@@ -360,6 +400,7 @@ export type UserSettingsNavigator = {
   boldActiveTabTitle: boolean;
   layout: NavigatorLayout;
   infoPanel: UserSettingsNavigatorInfoPanel;
+  navigationPanel: UserSettingsNavigatorNavigationPanel;
   showHiddenFiles: boolean;
   splitViewMode: SplitViewMode;
   folderSettings: NavigatorFolderSettingsMap;
@@ -375,7 +416,14 @@ export type UserSettingsNavigator = {
   gridSortColumn: ListSortColumn | null;
   gridSortDirection: ListSortDirection;
   enableBoxSelection: boolean;
+  pinFavorites: boolean;
   increaseFileViewGaps: boolean;
+  grouping: NavigatorGrouping;
+};
+
+export type UserSettingsNavigatorNavigationPanel = {
+  show: boolean;
+  widthPx: number | null;
 };
 
 export type UserSettingsNavigatorInfoPanel = {
@@ -386,7 +434,13 @@ export type UserSettingsNavigatorInfoPanel = {
   showFullSizeImagePreview: boolean;
   muteVideoPreviewByDefault: boolean;
   autoplayVideoPreview: boolean;
+  autoPreviewFileTypes: InfoPanelAutoPreviewFileTypes;
+  autoPreviewMaxSizeMb: number;
 };
+
+export type InfoPanelPreviewFileType = 'image' | 'video' | 'audio' | 'pdf' | 'text';
+
+export type InfoPanelAutoPreviewFileTypes = Record<InfoPanelPreviewFileType, boolean>;
 
 export type NavigatorLayout = {
   type: {

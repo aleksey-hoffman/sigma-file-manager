@@ -227,18 +227,16 @@ async function runCommand(command: CustomCommand) {
   try {
     const args = parseArguments(command.arguments);
 
-    for (const entry of props.entries) {
-      const result = await invoke<OpenWithResult>('open_with_program', {
-        filePath: entry.path,
-        programPath: command.programPath,
-        arguments: args,
-      });
+    const result = await invoke<OpenWithResult>('open_with_program', {
+      filePaths: props.entries.map(entry => entry.path),
+      programPath: command.programPath,
+      arguments: args,
+    });
 
-      if (!result.success) {
-        loadError.value = result.error || t('openWith.failedToOpenFile');
-        isOpening.value = false;
-        return;
-      }
+    if (!result.success) {
+      loadError.value = result.error || t('openWith.failedToOpenFile');
+      isOpening.value = false;
+      return;
     }
 
     emit('opened');
@@ -335,7 +333,7 @@ const canSaveCommand = computed(() => {
                       <PlayIcon :size="14" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>{{ t('run') }}</TooltipContent>
+                  <TooltipContent>{{ t('openWith.run') }}</TooltipContent>
                 </Tooltip>
                 <Tooltip>
                   <TooltipTrigger as-child>
@@ -347,7 +345,7 @@ const canSaveCommand = computed(() => {
                       <InfoIcon :size="14" />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>{{ t('edit') }}</TooltipContent>
+                  <TooltipContent>{{ t('common.edit') }}</TooltipContent>
                 </Tooltip>
                 <Tooltip>
                   <TooltipTrigger as-child>
@@ -403,7 +401,7 @@ const canSaveCommand = computed(() => {
               <Button
                 variant="outline"
                 size="icon"
-                :title="t('browse')"
+                :title="t('common.browse')"
                 @click="handleSelectProgram"
               >
                 <FolderOpenIcon :size="16" />
@@ -437,13 +435,13 @@ const canSaveCommand = computed(() => {
               variant="ghost"
               @click="cancelEditing"
             >
-              {{ t('cancel') }}
+              {{ t('common.cancel') }}
             </Button>
             <Button
               :disabled="!canSaveCommand"
               @click="saveCommand"
             >
-              {{ t('save') }}
+              {{ t('common.save') }}
             </Button>
           </div>
         </div>
@@ -455,7 +453,7 @@ const canSaveCommand = computed(() => {
           :disabled="isOpening"
           @click="handleClose"
         >
-          {{ t('cancel') }}
+          {{ t('common.cancel') }}
         </Button>
         <Button
           :disabled="!canRun || isOpening"
@@ -466,7 +464,7 @@ const canSaveCommand = computed(() => {
             :size="16"
             class="custom-command-dialog__spinner"
           />
-          {{ t('openWith.open') }}
+          {{ t('common.open') }}
         </Button>
       </DialogFooter>
     </DialogContent>

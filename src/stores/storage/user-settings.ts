@@ -25,8 +25,10 @@ import { normalizeThemeSelection } from '@/modules/themes/registry';
 import { useTheme } from './composables/use-theme';
 import type { ThemeTransitionOrigin } from './composables/use-theme';
 import { useUserPathsStore } from './user-paths';
+import type { MovedPathPair } from '@/stores/runtime/clipboard';
 import { useExtensionsStorageStore } from './extensions';
-import { i18n } from '@/localization';
+import { usePlatformStore } from '@/stores/runtime/platform';
+import { activateLocale } from '@/localization';
 import { getLanguage } from '@/localization/data';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { emit, listen, type UnlistenFn } from '@tauri-apps/api/event';
@@ -38,6 +40,13 @@ import {
   USER_SETTINGS_SCHEMA_VERSION,
 } from '@/stores/schemas/user-settings';
 import { SEARCH_CONSTANTS } from '@/constants';
+import { DEFAULT_AUTO_PREVIEW_MAX_SIZE_MB } from '@/modules/navigator/components/info-panel/utils/info-panel-preview-gate';
+import {
+  DEFAULT_INFUSION_BLEND_MODE,
+  DEFAULT_INFUSION_BLEND_TARGET,
+  DEFAULT_INFUSION_BLEND_TINT,
+  normalizeInfusionBlendSettings,
+} from '@/utils/infusion-blend';
 import {
   canUseStartupStorageFastPath,
   getStartupStorageFile,
@@ -51,12 +60,22 @@ import {
   removeNavigatorFolderSettingsPaths,
   type StoredNavigatorFolderSettingsMap,
 } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import { createDefaultTerminalSettings } from '@/utils/default-terminal';
 
 export const USER_SETTINGS_THEME_CHANGED_EVENT = 'user-settings:theme-changed';
+export const USER_SETTINGS_INFO_PANEL_SHOW_CHANGED_EVENT = 'user-settings:info-panel-show-changed';
 
 type ThemeChangedEventPayload = {
   theme: Theme;
 };
+
+type InfoPanelShowChangedEventPayload = {
+  show: boolean;
+};
+
+type StorageSaveMode = 'now' | 'delayed';
+
+const DELAYED_SAVE_MS = 30_000;
 
 export const useUserSettingsStore = defineStore('userSettings', () => {
   const userPathsStore = useUserPathsStore();
@@ -67,7 +86,10 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
   const themeTransitionOrigin = ref<ThemeTransitionOrigin | null>(null);
   const themeTransitionsEnabled = ref(false);
   const themeChangeEventUnlisten = ref<UnlistenFn | null>(null);
+  const infoPanelShowChangeEventUnlisten = ref<UnlistenFn | null>(null);
   const allowedUserSettingsStorageKeys = ref<Set<string>>(new Set());
+  let hasUnsavedDelayedChanges = false;
+  let isSavingDelayedChangesOnBlur = false;
   const userSettings = ref<UserSettings>({
     language: {
       name: 'English',
@@ -119,13 +141,25 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
         },
       },
       infoPanel: {
-        show: false,
+        show: true,
         dynamicSize: false,
         widthPx: null,
         previewHeightPx: null,
         showFullSizeImagePreview: false,
         muteVideoPreviewByDefault: false,
         autoplayVideoPreview: false,
+        autoPreviewFileTypes: {
+          image: true,
+          video: true,
+          audio: true,
+          pdf: true,
+          text: true,
+        },
+        autoPreviewMaxSizeMb: DEFAULT_AUTO_PREVIEW_MAX_SIZE_MB,
+      },
+      navigationPanel: {
+        show: false,
+        widthPx: null,
       },
       showHiddenFiles: false,
       splitViewMode: 'split',
@@ -152,12 +186,15 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       gridSortColumn: 'name',
       gridSortDirection: 'asc',
       enableBoxSelection: false,
+      pinFavorites: false,
       increaseFileViewGaps: false,
+      grouping: 'kind',
     },
     globalSearch: {
       scanDepth: 7,
-      autoScanPeriodMinutes: 60,
+      autoScanPeriodMinutes: 240,
       autoReindexWhenIdle: true,
+      watchUserFolders: true,
       ignoredPaths: [...DEFAULT_GLOBAL_SEARCH_IGNORED_PATHS],
       selectedDriveRoots: [],
       parallelScan: false,
@@ -227,6 +264,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       showOnUpdate: true,
       lastSeenVersion: '',
     },
+    terminal: createDefaultTerminalSettings(),
   });
 
   function createDefaultInfusionBackground() {
@@ -252,7 +290,9 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       opacity: 15,
       noise: 5,
       noiseScale: 0.5,
-      mixBlendMode: 'normal',
+      mixBlendMode: DEFAULT_INFUSION_BLEND_MODE,
+      blendTarget: DEFAULT_INFUSION_BLEND_TARGET,
+      blendTint: DEFAULT_INFUSION_BLEND_TINT,
       background,
     };
   }
@@ -267,7 +307,9 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       opacity: 5,
       noise: 5,
       noiseScale: 0.5,
-      mixBlendMode: 'normal',
+      mixBlendMode: DEFAULT_INFUSION_BLEND_MODE,
+      blendTarget: DEFAULT_INFUSION_BLEND_TARGET,
+      blendTint: DEFAULT_INFUSION_BLEND_TINT,
       background,
     };
   }
@@ -364,6 +406,24 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
 
       setNestedValue(userSettings.value as Record<string, unknown>, normalizedKey, value);
     }
+
+    normalizeInfusionPagesBlendSettings();
+  }
+
+  function normalizeInfusionPagesBlendSettings() {
+    const pages = userSettings.value.infusion?.pages;
+
+    if (!pages) {
+      return;
+    }
+
+    for (const pageSettings of Object.values(pages)) {
+      if (!pageSettings || typeof pageSettings !== 'object') {
+        continue;
+      }
+
+      Object.assign(pageSettings, normalizeInfusionBlendSettings(pageSettings));
+    }
   }
 
   async function loadUserSettings() {
@@ -405,8 +465,10 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
   async function initUserSettings() {
     try {
       if (!userSettingsStorage.value) {
-        userSettingsStorage.value = await new LazyStore(userPathsStore.customPaths.appUserDataSettingsPath);
-        await userSettingsStorage.value.save();
+        userSettingsStorage.value = new LazyStore(userPathsStore.customPaths.appUserDataSettingsPath, {
+          defaults: {},
+          autoSave: DELAYED_SAVE_MS,
+        });
       }
 
       if (!userSettingsDefault.value) {
@@ -422,11 +484,18 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     }
   }
 
-  async function setUserSettingsStorage(key: string, value: unknown) {
+  async function setUserSettingsStorage(key: string, value: unknown, saveMode: StorageSaveMode = 'now') {
     try {
       if (userSettingsStorage.value) {
         await userSettingsStorage.value.set(key, value);
-        await userSettingsStorage.value.save();
+
+        if (saveMode === 'now') {
+          hasUnsavedDelayedChanges = false;
+          await userSettingsStorage.value.save();
+        }
+        else {
+          hasUnsavedDelayedChanges = true;
+        }
       }
     }
     catch (error: unknown) {
@@ -440,6 +509,15 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     }
     catch (error) {
       console.error('Failed to broadcast theme change:', error);
+    }
+  }
+
+  async function broadcastInfoPanelShowChange(show: boolean) {
+    try {
+      await emit(USER_SETTINGS_INFO_PANEL_SHOW_CHANGED_EVENT, { show } satisfies InfoPanelShowChangedEventPayload);
+    }
+    catch (error) {
+      console.error('Failed to broadcast info panel visibility:', error);
     }
   }
 
@@ -465,6 +543,28 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     }
   }
 
+  async function ensureInfoPanelShowChangeListener() {
+    if (infoPanelShowChangeEventUnlisten.value) {
+      return;
+    }
+
+    try {
+      infoPanelShowChangeEventUnlisten.value = await listen<InfoPanelShowChangedEventPayload>(
+        USER_SETTINGS_INFO_PANEL_SHOW_CHANGED_EVENT,
+        (event) => {
+          if (event.payload.show === userSettings.value.navigator.infoPanel.show) {
+            return;
+          }
+
+          userSettings.value.navigator.infoPanel.show = event.payload.show;
+        },
+      );
+    }
+    catch (error) {
+      console.error('Failed to listen for info panel visibility changes:', error);
+    }
+  }
+
   function applyTextDirection(locale: string) {
     // Resolve the canonical language definition so the text direction stays
     // correct even if older stored settings predate the `isRtl` flag.
@@ -477,7 +577,11 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
 
   async function setLanguage(newLanguage: LocalizationLanguage) {
     userSettings.value.language = newLanguage;
-    i18n.global.locale.value = newLanguage.locale as typeof i18n.global.locale.value;
+
+    if (!await activateLocale(newLanguage.locale)) {
+      return;
+    }
+
     applyTextDirection(newLanguage.locale);
     await setUserSettingsStorage('language', newLanguage);
   }
@@ -490,20 +594,16 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     themeTransitionOrigin.value = origin;
   }
 
-  function initLanguage() {
-    i18n.global.locale.value = userSettings.value.language.locale as typeof i18n.global.locale.value;
-    applyTextDirection(userSettings.value.language.locale);
+  async function initLanguage() {
+    if (await activateLocale(userSettings.value.language.locale)) {
+      applyTextDirection(userSettings.value.language.locale);
+    }
   }
 
   async function initZoom() {
     const webview = getCurrentWebview();
     const zoomLevel = userSettings.value.UIZoomLevel ?? 1.0;
     await webview.setZoom(zoomLevel);
-  }
-
-  async function toggleInfoPanel() {
-    userSettings.value.navigator.infoPanel.show = !userSettings.value.navigator.infoPanel.show;
-    await setUserSettingsStorage('navigator.infoPanel.show', userSettings.value.navigator.infoPanel.show);
   }
 
   function applySettingValue(key: string, value: unknown) {
@@ -524,7 +624,46 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       await broadcastThemeChange(value as Theme);
     }
 
+    if (key === 'navigator.infoPanel.show') {
+      await broadcastInfoPanelShowChange(value as boolean);
+    }
+
     await setUserSettingsStorage(key, value);
+  }
+
+  /**
+   * For values that change often and cost little to lose. The file is written when the window
+   * loses focus, with the next regular save, on exit, or by the store 30 s after the change.
+   */
+  async function setWithDelayedSave<P extends UserSettingsPath>(key: P, value: UserSettingsValue<P>) {
+    applySettingValue(key, value);
+    await setUserSettingsStorage(key, value, 'delayed');
+  }
+
+  async function saveDelayedChanges() {
+    if (!hasUnsavedDelayedChanges || !userSettingsStorage.value) {
+      return;
+    }
+
+    hasUnsavedDelayedChanges = false;
+    await userSettingsStorage.value.save();
+  }
+
+  function saveDelayedChangesOnBlur() {
+    if (isSavingDelayedChangesOnBlur) {
+      return;
+    }
+
+    isSavingDelayedChangesOnBlur = true;
+    window.addEventListener('blur', () => {
+      saveDelayedChanges().catch((error: unknown) => {
+        console.error('Failed to save settings:', error);
+      });
+    });
+  }
+
+  async function toggleInfoPanel() {
+    await set('navigator.infoPanel.show', !userSettings.value.navigator.infoPanel.show);
   }
 
   async function setMany(entries: Array<{
@@ -541,6 +680,10 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       if (entry.key === 'theme') {
         await broadcastThemeChange(entry.value as Theme);
       }
+
+      if (entry.key === 'navigator.infoPanel.show' && typeof entry.value === 'boolean') {
+        await broadcastInfoPanelShowChange(entry.value);
+      }
     }
 
     if (!userSettingsStorage.value) {
@@ -551,6 +694,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       await userSettingsStorage.value.set(entry.key, entry.value);
     }
 
+    hasUnsavedDelayedChanges = false;
     await userSettingsStorage.value.save();
   }
 
@@ -574,9 +718,45 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
   }
 
   async function handlePathRenamed(oldPath: string, newPath: string) {
-    await updateFolderSettings(currentMap => (
-      remapNavigatorFolderSettingsPaths(currentMap, oldPath, newPath)
-    ));
+    await updateFolderSettings(() => {
+      const folderSettings = userSettings.value.navigator.folderSettings;
+
+      if (!folderSettings || typeof folderSettings !== 'object') {
+        return null;
+      }
+
+      return remapNavigatorFolderSettingsPaths(
+        folderSettings as StoredNavigatorFolderSettingsMap,
+        oldPath,
+        newPath,
+      );
+    });
+  }
+
+  async function handlePathsMoved(movedPaths: MovedPathPair[]) {
+    for (const movedPath of movedPaths) {
+      await handlePathRenamed(movedPath.from, movedPath.to);
+    }
+  }
+
+  function getFolderSettingsUnderPaths(paths: string[]): StoredNavigatorFolderSettingsMap {
+    const currentMap = getStoredNavigatorFolderSettingsMap(userSettings.value.navigator);
+    const remainingMap = removeNavigatorFolderSettingsPaths(currentMap, paths) ?? currentMap;
+
+    return Object.fromEntries(
+      Object.entries(currentMap).filter(([path]) => !(path in remainingMap)),
+    );
+  }
+
+  async function restoreFolderSettings(folderSettings: StoredNavigatorFolderSettingsMap) {
+    if (Object.keys(folderSettings).length === 0) {
+      return;
+    }
+
+    await updateFolderSettings(currentMap => ({
+      ...folderSettings,
+      ...currentMap,
+    }));
   }
 
   async function handlePathsDeleted(deletedPaths: string[]) {
@@ -599,6 +779,8 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     return true;
   }
 
+  let listeningForPinFavorites = false;
+
   async function init(bootstrapFile?: StartupStorageFileBootstrap) {
     const resolvedBootstrapFile = bootstrapFile ?? await getStartupStorageFile('userSettings');
     await initUserSettings();
@@ -618,9 +800,19 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     }
 
     initTheme();
-    themeTransitionsEnabled.value = true;
+    themeTransitionsEnabled.value = !usePlatformStore().webviewCompositingDisabled;
     await ensureThemeChangeListener();
-    initLanguage();
+    await ensureInfoPanelShowChangeListener();
+
+    if (userSettingsStorage.value && !listeningForPinFavorites) {
+      await userSettingsStorage.value.onKeyChange('navigator.pinFavorites', (value) => {
+        userSettings.value.navigator.pinFavorites = value === true;
+      });
+      listeningForPinFavorites = true;
+    }
+
+    saveDelayedChangesOnBlur();
+    await initLanguage();
     await initZoom();
   }
 
@@ -630,6 +822,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     defaultFontFamily,
     init,
     set,
+    setWithDelayedSave,
     setMany,
     updateFolderSettings,
     setUserSettingsStorage,
@@ -637,6 +830,9 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     setThemeTransitionOrigin,
     toggleInfoPanel,
     handlePathRenamed,
+    handlePathsMoved,
+    getFolderSettingsUnderPaths,
+    restoreFolderSettings,
     handlePathsDeleted,
   };
 });

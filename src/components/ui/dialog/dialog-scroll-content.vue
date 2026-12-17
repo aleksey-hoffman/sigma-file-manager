@@ -44,7 +44,7 @@ const { t } = useI18n();
 
         <DialogClose class="sigma-ui-dialog-scroll-close">
           <XIcon class="sigma-ui-dialog-scroll-close__icon" />
-          <span class="sigma-ui-dialog-scroll-close__label">{{ t('close') }}</span>
+          <span class="sigma-ui-dialog-scroll-close__label">{{ t('common.close') }}</span>
         </DialogClose>
       </DialogContent>
     </DialogOverlay>

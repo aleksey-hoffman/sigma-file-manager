@@ -2,16 +2,22 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { loadAllLocaleMessages } from '@/localization/data';
 import {
   filterItemsForSettingsSearch,
   filterSettingsSections,
+  globalSearchSectionMatchesSearch,
   matchesAnyLocale,
   matchesShortcutCombination,
   shortcutSearchItemMatches,
 } from '@/modules/settings/utils/settings-search';
 
 describe('settings search', () => {
+  beforeAll(async () => {
+    await loadAllLocaleMessages();
+  });
+
   it('matches setting titles in any locale', () => {
     expect(matchesAnyLocale('shortcuts.setSelectedItemsForCopying', 'copy')).toBe(true);
     expect(matchesAnyLocale('shortcuts.setSelectedItemsForCopying', 'копирован')).toBe(true);
@@ -73,14 +79,14 @@ describe('settings search', () => {
     const sections = [
       {
         key: 'theme',
-        titleKey: 'settings.homeBannerEffects.theme.title',
-        tags: 'settingsTags.theme',
+        titleKey: 'settings.theme.title',
+        tags: 'settings.searchTags.theme',
         category: 'appearance',
       },
       {
         key: 'shortcuts',
-        titleKey: 'settingsTabs.shortcuts',
-        tags: 'settingsTags.shortcuts',
+        titleKey: 'settings.categories.shortcuts',
+        tags: 'settings.searchTags.shortcuts',
         category: 'shortcuts',
       },
     ];
@@ -94,6 +100,14 @@ describe('settings search', () => {
     expect(filterSettingsSections(sections, 'ctrl+c', 'appearance', {
       shortcuts: () => false,
     })).toEqual([]);
+  });
+
+  it('matches the search section by the titles of its settings in any locale', () => {
+    expect(globalSearchSectionMatchesSearch('scan depth')).toBe(true);
+    expect(globalSearchSectionMatchesSearch('индекс')).toBe(true);
+    expect(globalSearchSectionMatchesSearch('drives')).toBe(true);
+    expect(globalSearchSectionMatchesSearch('watch user folders')).toBe(true);
+    expect(globalSearchSectionMatchesSearch('theme')).toBe(false);
   });
 
   it('filters shortcut rows unless the query matches the shortcuts section itself', () => {

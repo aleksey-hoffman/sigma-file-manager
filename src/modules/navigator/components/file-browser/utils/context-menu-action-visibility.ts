@@ -69,6 +69,11 @@ const CONTEXT_MENU_ITEMS: ContextMenuItemConfig[] = [
     entryTypes: ['directory'],
   },
   {
+    action: 'toggle-pin',
+    selectionTypes: ['single', 'multiple'],
+    entryTypes: ['file', 'directory'],
+  },
+  {
     action: 'toggle-favorite',
     selectionTypes: ['single', 'multiple'],
     entryTypes: ['file', 'directory'],
@@ -80,6 +85,11 @@ const CONTEXT_MENU_ITEMS: ContextMenuItemConfig[] = [
   },
   {
     action: 'copy-path',
+    selectionTypes: ['single', 'multiple'],
+    entryTypes: ['file', 'directory'],
+  },
+  {
+    action: 'unlock',
     selectionTypes: ['single', 'multiple'],
     entryTypes: ['file', 'directory'],
   },
@@ -110,6 +120,7 @@ export function isContextMenuActionVisible(
   options?: {
     platform?: string | null;
     disableDestructiveActions?: boolean;
+    canOpenTabs?: boolean;
   },
 ): boolean {
   if (entries.length === 0) {
@@ -118,6 +129,10 @@ export function isContextMenuActionVisible(
 
   if (action === 'delete-permanently') {
     return isContextMenuActionVisible('delete', entries, options);
+  }
+
+  if (action === 'open-in-new-tab' && options?.canOpenTabs === false) {
+    return false;
   }
 
   if (action === 'disconnect') {

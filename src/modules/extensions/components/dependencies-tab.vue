@@ -207,7 +207,7 @@ watch(
             class="dependencies-tab__stat dependencies-tab__stat--size"
           >
             <span class="dependencies-tab__stat-value">{{ formatBytes(totalSize) }}</span>
-            <span class="dependencies-tab__stat-label">{{ t('size') }}</span>
+            <span class="dependencies-tab__stat-label">{{ t('fileProperties.size') }}</span>
           </div>
         </div>
         <div class="dependencies-tab__stats-actions">
@@ -220,7 +220,7 @@ watch(
                   @click="emit('edit')"
                 >
                   <Settings2Icon :size="16" />
-                  {{ t('extensions.binaries.editButton') }}
+                  {{ t('extensions.binaries.editTitle') }}
                 </Button>
               </span>
             </TooltipTrigger>

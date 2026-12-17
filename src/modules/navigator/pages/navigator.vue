@@ -7,6 +7,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import {
   computed,
   markRaw,
+  provide,
   ref,
   onMounted,
   onUnmounted,
@@ -33,28 +34,49 @@ import { useTerminalsStore } from '@/stores/runtime/terminals';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useNavigatorSelectionStore } from '@/stores/runtime/navigator-selection';
 import { FileBrowser } from '@/modules/navigator/components/file-browser';
+import { isFileBrowserEmptyAreaClickTarget } from '@/modules/navigator/components/file-browser/utils/file-browser-empty-area-click-target';
 import type { AddressBarEditorMode } from '@/modules/navigator/components/file-browser/address-bar-editor-utils';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
 import FileBrowserConflictDialog from '@/modules/navigator/components/file-browser/file-browser-conflict-dialog.vue';
 import FileBrowserTopLevelConflictDialog from '@/modules/navigator/components/file-browser/file-browser-top-level-conflict-dialog.vue';
 import FileBrowserDragOverlay from '@/modules/navigator/components/file-browser/file-browser-drag-overlay.vue';
-import { useActiveFileBrowserDragState } from '@/modules/navigator/components/file-browser/composables/use-file-browser-drag';
+import {
+  useActiveFileBrowserDragState,
+  type DragOperationType,
+} from '@/modules/navigator/components/file-browser/composables/use-file-browser-drag';
 import { provideFileBrowserInternalDropHandler } from '@/modules/navigator/components/file-browser/composables/use-file-browser-internal-drop';
 import { InfoPanel } from '@/modules/navigator/components/info-panel';
 import {
   consumeNavigatorLayoutResetPending,
   useInfoPanelLayout,
 } from '@/modules/navigator/components/info-panel/composables/use-info-panel-layout';
+import { useInfoPanelVisibility } from '@/modules/navigator/components/info-panel/composables/use-info-panel-visibility';
 import { NavigatorToolbarActions } from '@/modules/navigator/components/navigator-toolbar-actions';
-import { ClipboardToolbar } from '@/modules/navigator/components/clipboard-toolbar';
+import { NavigationPanelFrame, NavigationPanelToggle } from '@/modules/navigator/components/navigation-panel';
+import {
+  navigationPanelLayoutKey,
+  useNavigationPanelLayout,
+} from '@/modules/navigator/components/navigation-panel/composables/use-navigation-panel-layout';
+import {
+  ClipboardToolbar,
+  ExternalClipboardWidget,
+  provideExternalClipboardContext,
+  type ExternalClipboardPasteTarget,
+} from '@/modules/navigator/components/clipboard-toolbar';
+import { isFileBrowserFilterTypingInProgress } from '@/modules/navigator/components/file-browser/composables/use-file-browser-filter';
 import { GlobalSearchView } from '@/modules/global-search';
 import type { DirEntry } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
-import { useNavigatorFolderSettings } from '@/modules/navigator/composables/use-navigator-folder-settings';
+import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 
 import { useIsSmallScreen } from '@/composables/use-responsive-query';
 import { useFileDropOperation } from '@/composables/use-file-drop-operation';
 import { provideNavigatorImageThumbnails } from '@/modules/navigator/composables/use-navigator-image-thumbnails';
+import {
+  hasBlockingDismissalLayersForNavigatorShortcuts,
+  hasBlockingRekaDismissableLayersForNavigatorShortcuts,
+  isExtendSelectionShortcutEvent,
+} from '@/modules/navigator/utils/navigator-shortcut-guards';
 import { arePathsEquivalent, getParentPath } from '@/utils/file-operation-paths';
 import {
   createLinkedPaneSyncQueueState,
@@ -62,7 +84,9 @@ import {
   getLinkedPaneNavigationTarget,
   queueLinkedPaneNavigation,
 } from '@/modules/navigator/utils/linked-split-sync';
+import { getNavigatorPaneSwitchTarget } from '@/modules/navigator/utils/navigator-pane-switch';
 import { getPathDisplayName } from '@/utils/normalize-path';
+import { undoLastOperation } from '@/utils/operation-toast';
 
 type FileBrowserInstance = InstanceType<typeof FileBrowser> & {
   rootElement?: HTMLElement | null;
@@ -78,11 +102,12 @@ type FileBrowserInstance = InstanceType<typeof FileBrowser> & {
   refresh?: () => void | Promise<void>;
   requestFocusEntryAfterRefresh?: (parentDirectoryPath: string, entryPath: string) => void;
   startRename?: (entry: DirEntry) => void;
-  selectFirstEntry?: () => Promise<void>;
-  navigateUp?: () => void;
-  navigateDown?: () => void;
-  navigateLeft?: () => void;
-  navigateRight?: () => void;
+  getFocusedEntryRect?: () => DOMRect | null;
+  selectEntryNearestTo?: (sourceRect: DOMRect | null) => Promise<void>;
+  navigateUp?: (extendSelection?: boolean) => void;
+  navigateDown?: (extendSelection?: boolean) => void;
+  navigateLeft?: (extendSelection?: boolean) => void;
+  navigateRight?: (extendSelection?: boolean) => void;
   openSelected?: () => void;
   goBack?: () => void | Promise<void>;
   goForward?: () => void | Promise<void>;
@@ -99,6 +124,7 @@ type GlobalSearchViewInstance = InstanceType<typeof GlobalSearchView> & {
 };
 
 const workspacesStore = useWorkspacesStore();
+const userSettingsStore = useUserSettingsStore();
 const clipboardStore = useClipboardStore();
 const dismissalLayerStore = useDismissalLayerStore();
 const globalSearchStore = useGlobalSearchStore();
@@ -120,15 +146,19 @@ const {
   performDrop: performInternalDrop,
 } = useFileDropOperation();
 
-provideFileBrowserInternalDropHandler(async (items, destinationPath, operation) => {
-  const didCompleteSuccessfully = await performInternalDrop(
+async function handleInternalDrop(
+  items: DirEntry[],
+  destinationPath: string,
+  operation: DragOperationType,
+): Promise<boolean> {
+  const didTransferAnyItem = await performInternalDrop(
     items.map(item => item.path),
     destinationPath,
     operation,
   );
 
-  if (!didCompleteSuccessfully) {
-    return;
+  if (!didTransferAnyItem) {
+    return false;
   }
 
   const pathsToRefresh = new Set<string>([destinationPath]);
@@ -140,6 +170,11 @@ provideFileBrowserInternalDropHandler(async (items, destinationPath, operation) 
   }
 
   await refreshFileBrowsersAtPaths([...pathsToRefresh]);
+  return true;
+}
+
+provideFileBrowserInternalDropHandler(async (items, destinationPath, operation) => {
+  await handleInternalDrop(items, destinationPath, operation);
 });
 
 const TEXT_COPY_PREVIEW_MAX_LENGTH = 400;
@@ -191,14 +226,37 @@ const {
   requestLayoutReset,
 } = useInfoPanelLayout();
 
-const showInfoPanel = ref(true);
-const infoPanelSlideVisible = ref(true);
-
-const mainPanelMinSize = computed(() => {
-  return showInfoPanel.value || isInfoPanelVisibilityAnimating.value
-    ? infoPanelLayout.MAIN_MIN_WIDTH_PERCENT
-    : 100;
+const navigationPanelLayout = useNavigationPanelLayout();
+const navigationPanelFrameRef = ref<InstanceType<typeof NavigationPanelFrame> | null>(null);
+provide(navigationPanelLayoutKey, navigationPanelLayout);
+const isSmallScreen = useIsSmallScreen();
+const {
+  showInfoPanel,
+  infoPanelSlideVisible,
+  handleToggleInfoPanel,
+} = useInfoPanelVisibility({
+  isSmallScreen,
+  showInfoPanelAnimated,
+  hideInfoPanelAnimated,
+  isInfoPanelVisibilityAnimating,
 });
+const infoPanelDefaultSize = ref(showInfoPanel.value ? infoPanelWidthDefault.value : 0);
+
+function syncInfoPanelDefaultSize() {
+  infoPanelDefaultSize.value = showInfoPanel.value ? infoPanelWidthDefault.value : 0;
+}
+
+watch(infoPanelLayoutSizingKey, () => {
+  syncInfoPanelDefaultSize();
+}, { flush: 'sync' });
+
+watch(isSmallScreen, (smallScreen) => {
+  if (smallScreen) {
+    return;
+  }
+
+  syncInfoPanelDefaultSize();
+}, { flush: 'sync' });
 
 const isInfoPanelHandleCollapsed = computed(() => {
   if (isInfoPanelVisibilityAnimating.value) {
@@ -222,7 +280,6 @@ const currentDirEntry = ref<DirEntry | null>(
   getDirectoryDirEntryFromTab(workspacesStore.currentTab),
 );
 const activeTabId = ref<string | null>(null);
-const isSmallScreen = useIsSmallScreen();
 
 watch(() => workspacesStore.currentTabGroup, (newGroup, oldGroup) => {
   const currentTabIds = new Set(
@@ -260,46 +317,84 @@ const isSplitView = computed(() => {
   return (workspacesStore.currentTabGroup?.length ?? 0) > 1;
 });
 
+const activeSplitTab = computed(() => {
+  if (!isSplitView.value || !activeTabId.value) {
+    return undefined;
+  }
+
+  return workspacesStore.currentTabGroup?.find(tab => tab.id === activeTabId.value);
+});
+
+const navigationPanelTab = computed(() => {
+  return activeSplitTab.value ?? workspacesStore.currentTabGroup?.[0];
+});
+
+const navigationPanelPath = computed(() => {
+  const tab = navigationPanelTab.value;
+  return tab?.type === 'directory' ? tab.path : '';
+});
+
 const trackNavigatorRelativeTime = computed(() => !globalSearchStore.isOpen);
 
 const currentActivePath = computed(() => {
   return currentDirEntry.value?.path;
 });
 
-const activeFolderSettingsPath = computed(() => {
-  if (isSplitView.value && activeTabId.value) {
-    const activeTab = workspacesStore.currentTabGroup?.find(tab => tab.id === activeTabId.value);
+const singlePanePastePath = computed(() => {
+  const currentPath = currentActivePath.value;
+  const actionContext = getVirtualLocationActionContext(selectedEntries.value, currentPath);
 
-    if (activeTab?.path) {
-      return activeTab.path;
+  if (actionContext.isBrowsingVirtualLocations) {
+    return actionContext.actionDirectoryPath ?? undefined;
+  }
+
+  return currentPath;
+});
+
+const externalClipboardPasteTargets = computed<ExternalClipboardPasteTarget[]>(() => {
+  if (!isSplitView.value) {
+    return [{
+      paneIndex: null,
+      path: singlePanePastePath.value,
+    }];
+  }
+
+  return [0, 1].map(paneIndex => ({
+    paneIndex,
+    path: workspacesStore.currentTabGroup?.[paneIndex]?.path,
+  }));
+});
+
+async function copyClipboardImageTo(destinationPath: string) {
+  const result = await clipboardStore.pasteSystemClipboardImage(destinationPath);
+
+  if (!result.success) {
+    if (result.error) {
+      toast.error(result.error);
     }
+
+    return;
   }
 
-  return currentActivePath.value ?? workspacesStore.currentTabGroup?.[0]?.path;
+  await dirSizesStore.refreshSizesAfterCopyMove([], destinationPath, [destinationPath]);
+  await refreshFileBrowsersAtPaths([destinationPath]);
+}
+
+const externalClipboardRestFootprintPx = ref(0);
+
+provideExternalClipboardContext({
+  pasteTargets: externalClipboardPasteTargets,
+  restFootprintPx: externalClipboardRestFootprintPx,
+  pasteClipboard: paneIndex => paneIndex === null ? handlePasteShortcut() : handlePasteToPane(paneIndex),
+  transferEntriesTo: (entries, destinationPath, operation) => handleInternalDrop(entries, destinationPath, operation),
+  copyClipboardImageTo,
 });
-
-const canUseFolderSettingsForActivePath = computed(() => {
-  if (!activeFolderSettingsPath.value) {
-    return false;
-  }
-
-  const activeTab = workspacesStore.currentTabGroup?.find(tab => tab.id === activeTabId.value)
-    ?? workspacesStore.currentTab;
-
-  return activeTab?.type !== 'search';
-});
-
-const {
-  activePath: folderSettingsActivePath,
-  canUseFolderSettings,
-  resolveForPath,
-} = useNavigatorFolderSettings(
-  () => activeFolderSettingsPath.value,
-  () => canUseFolderSettingsForActivePath.value,
-);
 
 function getLayoutForPath(path: string | undefined): 'list' | 'grid' {
-  return resolveForPath(path).layout;
+  return resolveNavigatorFolderSettings(
+    userSettingsStore.userSettings.navigator,
+    path ?? '',
+  ).layout;
 }
 
 const wasSplitViewBeforeSearch = ref(false);
@@ -341,7 +436,6 @@ function handleToggleSplitView() {
   workspacesStore.toggleSplitView();
 }
 
-const userSettingsStore = useUserSettingsStore();
 const splitViewMode = computed(() => userSettingsStore.userSettings.navigator.splitViewMode);
 
 const isLinkedMode = computed(() => splitViewMode.value === 'linked' && isSplitView.value);
@@ -380,22 +474,16 @@ function syncLinkedPane(entries: DirEntry[], tabId: string) {
   );
 }
 
-async function handleToggleInfoPanel() {
-  if (isSmallScreen.value) {
-    showInfoPanel.value = !showInfoPanel.value;
-    return;
-  }
+async function handleNavigationPanelNavigate(path: string) {
+  const tabId = navigationPanelTab.value?.id;
+  const pane = (tabId ? paneRefsMap.value.get(tabId) : undefined) ?? singlePaneRef.value;
 
-  if (showInfoPanel.value) {
-    infoPanelSlideVisible.value = false;
-    await hideInfoPanelAnimated();
-    showInfoPanel.value = false;
-    return;
+  try {
+    await pane?.navigateToPath?.(path);
   }
-
-  infoPanelSlideVisible.value = true;
-  showInfoPanel.value = true;
-  await showInfoPanelAnimated();
+  catch (caughtError: unknown) {
+    console.error('Failed to open directory from navigation panel:', caughtError);
+  }
 }
 
 function activateTabPane(tabId: string) {
@@ -459,6 +547,14 @@ function handleCurrentDirChange(entry: DirEntry | null) {
 function handlePaneFocus(tabId: string) {
   activateTabPane(tabId);
   syncActivePaneSelectionToGlobal();
+}
+
+function handlePaneEmptyAreaPointerDown(tabId: string, event: PointerEvent) {
+  if (event.button !== 0 || !isFileBrowserEmptyAreaClickTarget(event.target)) {
+    return;
+  }
+
+  handlePaneFocus(tabId);
 }
 
 function setPaneRef(element: FileBrowserInstance | null, tabId: string) {
@@ -629,17 +725,7 @@ function getNavigatorActionContext(currentDirectoryPath?: string) {
 }
 
 function getTabGroupFallbackPath(): string | undefined {
-  if (isSplitView.value && activeTabId.value) {
-    const activeTab = workspacesStore.currentTabGroup?.find(
-      tab => tab.id === activeTabId.value,
-    );
-
-    if (activeTab?.path) {
-      return activeTab.path;
-    }
-  }
-
-  return workspacesStore.currentTabGroup?.[0]?.path;
+  return activeSplitTab.value?.path || workspacesStore.currentTabGroup?.[0]?.path;
 }
 
 function getActiveCurrentPath(): string | undefined {
@@ -748,7 +834,7 @@ async function handleCopyCurrentDirectoryPathShortcut() {
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {
-            title: t('dialogs.localShareManagerDialog.addressCopiedToClipboard'),
+            title: t('lanShare.addressCopied'),
             description: actionContext.actionTargetPathsText,
           },
         },
@@ -771,7 +857,7 @@ async function handleCopyCurrentDirectoryPathShortcut() {
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
-          title: t('dialogs.localShareManagerDialog.addressCopiedToClipboard'),
+          title: t('lanShare.addressCopied'),
           description: currentPath,
         },
       },
@@ -903,7 +989,19 @@ function hasSelectedItems(): boolean {
   return getActivePaneSelectedEntries().length > 0;
 }
 
-async function handleQuickViewShortcut() {
+async function handleQuickViewShortcut(event?: KeyboardEvent | MouseEvent) {
+  if (isNavigationPanelFocused()) {
+    return false;
+  }
+
+  if (
+    event instanceof KeyboardEvent
+    && event.key === ' '
+    && isFileBrowserFilterTypingInProgress()
+  ) {
+    return false;
+  }
+
   const pane = getActivePaneRef();
   const activePaneSelection = getActivePaneSelectedEntries();
 
@@ -946,10 +1044,7 @@ async function openTerminalWithOptions(asAdmin: boolean) {
     return;
   }
 
-  const defaultTerminal = terminalsStore.terminals[0];
-  if (!defaultTerminal) return;
-
-  await terminalsStore.openTerminal(actionContext.actionDirectoryPath, defaultTerminal.id, asAdmin);
+  await terminalsStore.openConfiguredTerminal(actionContext.actionDirectoryPath, asAdmin);
 }
 
 async function handleOpenNewTabShortcut() {
@@ -974,6 +1069,7 @@ async function handleDuplicateCurrentTabShortcut() {
     case 'clone-path':
       await workspacesStore.openNewTabGroup(target.path);
       return;
+
     default: {
       const exhaustiveCheck: never = target;
       return exhaustiveCheck;
@@ -1009,51 +1105,71 @@ async function handleOpenTerminalAdminShortcut() {
   await openTerminalWithOptions(true);
 }
 
-function switchToPane(paneIndex: number): boolean {
-  if (!isSplitView.value) return false;
+function isNavigationPanelFocused(): boolean {
+  return navigationPanelFrameRef.value?.containsFocus() ?? false;
+}
 
-  const tabGroup = workspacesStore.currentTabGroup;
+function blurNavigationPanel() {
+  if (isNavigationPanelFocused() && document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
+}
 
-  if (!tabGroup || !tabGroup[paneIndex]) return false;
-
-  const targetTab = tabGroup[paneIndex];
-  activateTabPane(targetTab.id);
-
-  paneRefsMap.value.forEach((pane, tabId) => {
-    if (tabId !== targetTab.id) {
-      pane.clearSelection();
-    }
-  });
-
-  const targetPane = paneRefsMap.value.get(targetTab.id);
-
-  if (targetPane?.selectFirstEntry) {
-    targetPane.selectFirstEntry();
+function getFocusedItemRect(): DOMRect | null {
+  if (isNavigationPanelFocused()) {
+    return document.activeElement?.getBoundingClientRect() ?? null;
   }
 
+  return getNavigatorPaneRef()?.getFocusedEntryRect?.() ?? null;
+}
+
+function switchToPane(paneIndex: number): boolean {
+  const targetTab = workspacesStore.currentTabGroup?.[paneIndex];
+  const targetPane = targetTab ? paneRefsMap.value.get(targetTab.id) : singlePaneRef.value;
+
+  if (!targetPane) return false;
+
+  const sourceRect = getFocusedItemRect();
+  blurNavigationPanel();
+
+  if (targetTab && isSplitView.value) {
+    activateTabPane(targetTab.id);
+
+    paneRefsMap.value.forEach((pane, tabId) => {
+      if (tabId !== targetTab.id) {
+        pane.clearSelection();
+      }
+    });
+  }
+
+  targetPane.selectEntryNearestTo?.(sourceRect);
   return true;
 }
 
-function hasBlockingDismissalLayersForNavigatorShortcuts(): boolean {
-  for (const layer of dismissalLayerStore.layers.values()) {
-    if (layer.type !== 'filter') {
-      return true;
-    }
-  }
-
-  return false;
+function switchToNavigationPanel(): boolean {
+  clearAllSelections();
+  navigationPanelFrameRef.value?.focus();
+  return true;
 }
 
-function hasBlockingRekaDismissableLayersForNavigatorShortcuts(): boolean {
-  const nodes = document.querySelectorAll('[data-dismissable-layer]');
+function switchToAdjacentPane(direction: 'left' | 'right'): boolean {
+  const activePane = getNavigatorPaneRef();
+  const activePaneIndex = workspacesStore.currentTabGroup?.findIndex(
+    tab => paneRefsMap.value.get(tab.id) === activePane,
+  ) ?? 0;
+  const target = getNavigatorPaneSwitchTarget({
+    direction,
+    paneCount: workspacesStore.currentTabGroup?.length ?? 1,
+    activePaneIndex: Math.max(activePaneIndex, 0),
+    isNavigationPanelOpen: navigationPanelLayout.navigationPanelSlideVisible.value,
+    isNavigationPanelFocused: isNavigationPanelFocused(),
+  });
 
-  for (const node of nodes) {
-    if (!node.closest('[data-file-browser-toolbar-filter-popover]')) {
-      return true;
-    }
-  }
+  if (!target) return false;
 
-  return false;
+  return target.kind === 'navigation-panel'
+    ? switchToNavigationPanel()
+    : switchToPane(target.paneIndex);
 }
 
 function callActivePaneMethod(method: keyof Pick<
@@ -1072,6 +1188,32 @@ function callActivePaneMethod(method: keyof Pick<
   }
 
   return false;
+}
+
+function callActivePaneNavigate(
+  method: 'navigateUp' | 'navigateDown' | 'navigateLeft' | 'navigateRight',
+  event?: KeyboardEvent | MouseEvent,
+): boolean {
+  if (isNavigationPanelFocused()) return false;
+
+  if (hasBlockingDismissalLayersForNavigatorShortcuts()) return false;
+
+  if (hasBlockingRekaDismissableLayersForNavigatorShortcuts()) return false;
+
+  const pane = getActivePaneRef();
+
+  if (pane?.[method]) {
+    pane[method]!(isExtendSelectionShortcutEvent(event));
+    return true;
+  }
+
+  return false;
+}
+
+function handleOpenSelectedShortcut(): boolean {
+  if (isNavigationPanelFocused()) return false;
+
+  return callActivePaneMethod('openSelected');
 }
 
 function handleNavigateHistoryBackShortcut(): boolean {
@@ -1118,6 +1260,7 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('selectAll', handleSelectAllShortcut);
   shortcutsStore.registerHandler('delete', handleDeleteShortcut);
   shortcutsStore.registerHandler('deletePermanently', handleDeletePermanentlyShortcut);
+  shortcutsStore.registerHandler('undo', undoLastOperation);
   shortcutsStore.registerHandler('rename', () => {
     const pane = getActivePaneRef();
     const activePaneSelection = getActivePaneSelectedEntries();
@@ -1138,32 +1281,23 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('switchToPreviousTab', handleSwitchToPreviousTabShortcut);
   shortcutsStore.registerHandler('openTerminal', handleOpenTerminalShortcut);
   shortcutsStore.registerHandler('openTerminalAdmin', handleOpenTerminalAdminShortcut);
-  shortcutsStore.registerHandler('navigateUp', () => callActivePaneMethod('navigateUp'));
-  shortcutsStore.registerHandler('navigateDown', () => callActivePaneMethod('navigateDown'));
-  shortcutsStore.registerHandler('navigateLeft', () => callActivePaneMethod('navigateLeft'));
-  shortcutsStore.registerHandler('navigateRight', () => callActivePaneMethod('navigateRight'));
-  shortcutsStore.registerHandler('openSelected', () => callActivePaneMethod('openSelected'), { checkItemSelected: hasSelectedItems });
+  shortcutsStore.registerHandler('navigateUp', event => callActivePaneNavigate('navigateUp', event));
+  shortcutsStore.registerHandler('navigateDown', event => callActivePaneNavigate('navigateDown', event));
+  shortcutsStore.registerHandler('navigateLeft', event => callActivePaneNavigate('navigateLeft', event));
+  shortcutsStore.registerHandler('navigateRight', event => callActivePaneNavigate('navigateRight', event));
+  shortcutsStore.registerHandler('openSelected', handleOpenSelectedShortcut, { checkItemSelected: hasSelectedItems });
   shortcutsStore.registerHandler('navigateHistoryBack', handleNavigateHistoryBackShortcut);
   shortcutsStore.registerHandler('navigateHistoryForward', handleNavigateHistoryForwardShortcut);
   shortcutsStore.registerHandler('goUpDirectory', handleGoUpDirectoryShortcut);
-  shortcutsStore.registerHandler('switchToLeftPane', () => switchToPane(0));
-  shortcutsStore.registerHandler('switchToRightPane', () => switchToPane(1));
+  shortcutsStore.registerHandler('switchToLeftPane', () => switchToAdjacentPane('left'));
+  shortcutsStore.registerHandler('switchToRightPane', () => switchToAdjacentPane('right'));
   shortcutsStore.registerHandler('toggleSplitView', () => {
     if (globalSearchStore.isOpen) return false;
     handleToggleSplitView();
   });
+  shortcutsStore.registerHandler('toggleNavigationPanel', navigationPanelLayout.toggleNavigationPanel);
+  shortcutsStore.registerHandler('toggleInfoPanel', handleToggleInfoPanel);
 }
-
-watch(isInfoPanelVisibilityAnimating, (isAnimating, wasAnimating) => {
-  if (!isAnimating && wasAnimating && showInfoPanel.value) {
-    infoPanelSlideVisible.value = true;
-    return;
-  }
-
-  if (!isAnimating && !showInfoPanel.value) {
-    infoPanelSlideVisible.value = false;
-  }
-});
 
 onMounted(async () => {
   registerShortcutHandlers();
@@ -1182,16 +1316,16 @@ onMounted(async () => {
 onUnmounted(() => {
   navigatorSelectionStore.setSelectedDirEntries([]);
   clearPanelRefs();
+  navigationPanelLayout.disposeNavigationPanelLayout();
 });
 </script>
 
 <template>
+  <NavigationPanelToggle />
   <NavigatorToolbarActions
     :is-split-view="isSplitView"
     :show-info-panel="showInfoPanel"
     :is-global-search-open="globalSearchStore.isOpen"
-    :active-path="folderSettingsActivePath"
-    :can-use-folder-settings="canUseFolderSettings"
     @toggle-split-view="handleToggleSplitView"
     @toggle-info-panel="handleToggleInfoPanel"
   />
@@ -1212,161 +1346,181 @@ onUnmounted(() => {
           :is-current-dir="selectedEntries.length === 0 && !!currentDirEntry"
         />
       </div>
-      <ResizablePanelGroup
+      <div
         v-if="!isSmallScreen"
-        :key="`info-panel-width-${infoPanelLayoutSizingKey}`"
-        direction="horizontal"
-        class="navigator-page__main-resizable"
-        :class="{ 'navigator-page__main-resizable--info-panel-closed': isInfoPanelHandleCollapsed }"
+        class="navigator-page__workspace"
         :style="infoPanelTransitionStyle"
       >
-        <ResizablePanel
-          :order="1"
-          :default-size="100"
-          :min-size="mainPanelMinSize"
+        <NavigationPanelFrame
+          ref="navigationPanelFrameRef"
+          :active-path="navigationPanelPath"
+          @navigate="handleNavigationPanelNavigate"
+        />
+        <ResizablePanelGroup
+          :key="`info-panel-width-${infoPanelLayoutSizingKey}`"
+          direction="horizontal"
+          class="navigator-page__main-resizable"
+          :class="{
+            'navigator-page__main-resizable--info-panel-closed': isInfoPanelHandleCollapsed,
+          }"
         >
-          <div class="navigator-page__panes-wrapper">
-            <div class="navigator-page__panes-container">
-              <GlobalSearchView
-                ref="globalSearchViewRef"
-                v-show="globalSearchStore.isOpen"
-                class="navigator-page__search-panel"
-                @close="globalSearchStore.close()"
-                @open-entry="handleGlobalSearchOpenEntry"
-                @update:selected-entries="handleSearchSelectionChange"
-              />
-              <ResizablePanelGroup
-                direction="horizontal"
-                class="navigator-page__panes"
-              >
-                <template v-if="workspacesStore.currentTabGroup && isSplitView">
-                  <template
-                    v-for="(tab, index) in workspacesStore.currentTabGroup"
-                    :key="tab.id"
-                  >
-                    <ResizablePanel
-                      :default-size="50"
-                      :min-size="15"
-                      @mousedown="handlePaneFocus(tab.id)"
+          <ResizablePanel
+            :order="1"
+            :min-size="infoPanelLayout.MAIN_MIN_WIDTH_PERCENT"
+          >
+            <div class="navigator-page__panes-wrapper">
+              <div class="navigator-page__panes-container">
+                <GlobalSearchView
+                  ref="globalSearchViewRef"
+                  v-show="globalSearchStore.isOpen"
+                  class="navigator-page__search-panel"
+                  @close="globalSearchStore.close()"
+                  @open-entry="handleGlobalSearchOpenEntry"
+                  @update:selected-entries="handleSearchSelectionChange"
+                />
+                <ResizablePanelGroup
+                  direction="horizontal"
+                  class="navigator-page__panes"
+                >
+                  <template v-if="workspacesStore.currentTabGroup && isSplitView">
+                    <template
+                      v-for="(tab, index) in workspacesStore.currentTabGroup"
+                      :key="tab.id"
                     >
+                      <ResizablePanel
+                        :default-size="50"
+                        :min-size="15"
+                        @pointerdown="handlePaneEmptyAreaPointerDown(tab.id, $event)"
+                        @mousedown="handlePaneFocus(tab.id)"
+                      >
+                        <FileBrowser
+                          :ref="(el) => setPaneRef(el as FileBrowserInstance, tab.id)"
+                          :tab="tab"
+                          :pane-index="index"
+                          :layout="getLayoutForPath(tab.path)"
+                          :track-relative-time="trackNavigatorRelativeTime"
+                          :is-active-pane="activeTabId ? activeTabId === tab.id : index === 0"
+                          :is-split-view="true"
+                          class="navigator-page__pane"
+                          @update:selected-entries="(entries) => handleSelectionChange(entries, tab.id)"
+                          @update:current-dir-entry="handleCurrentDirChange"
+                        />
+                      </ResizablePanel>
+                      <ResizableHandle
+                        v-if="index === 0"
+                        with-handle
+                      />
+                    </template>
+                  </template>
+                  <template v-else-if="workspacesStore.currentTabGroup">
+                    <ResizablePanel :default-size="100">
                       <FileBrowser
-                        :ref="(el) => setPaneRef(el as FileBrowserInstance, tab.id)"
-                        :tab="tab"
-                        :pane-index="index"
-                        :layout="getLayoutForPath(tab.path)"
+                        :key="workspacesStore.currentTabGroup[0].id"
+                        :ref="(el) => setPaneRef(el as FileBrowserInstance, workspacesStore.currentTabGroup![0].id)"
+                        :tab="workspacesStore.currentTabGroup[0]"
+                        :pane-index="0"
+                        :layout="getLayoutForPath(workspacesStore.currentTabGroup[0].path)"
                         :track-relative-time="trackNavigatorRelativeTime"
-                        :is-active-pane="activeTabId ? activeTabId === tab.id : index === 0"
-                        :is-split-view="true"
+                        :is-active-pane="true"
                         class="navigator-page__pane"
-                        @update:selected-entries="(entries) => handleSelectionChange(entries, tab.id)"
+                        @update:selected-entries="(entries) => handleSelectionChange(entries, workspacesStore.currentTabGroup![0].id)"
                         @update:current-dir-entry="handleCurrentDirChange"
                       />
                     </ResizablePanel>
-                    <ResizableHandle
-                      v-if="index === 0"
-                      with-handle
-                    />
                   </template>
-                </template>
-                <template v-else-if="workspacesStore.currentTabGroup">
-                  <ResizablePanel :default-size="100">
+                  <ResizablePanel
+                    v-else
+                    :default-size="100"
+                  >
                     <FileBrowser
-                      :key="workspacesStore.currentTabGroup[0].id"
-                      :ref="(el) => setPaneRef(el as FileBrowserInstance, workspacesStore.currentTabGroup![0].id)"
-                      :tab="workspacesStore.currentTabGroup[0]"
-                      :pane-index="0"
-                      :layout="getLayoutForPath(workspacesStore.currentTabGroup[0].path)"
+                      ref="singlePaneRef"
+                      :layout="getLayoutForPath(currentActivePath)"
                       :track-relative-time="trackNavigatorRelativeTime"
                       :is-active-pane="true"
                       class="navigator-page__pane"
-                      @update:selected-entries="(entries) => handleSelectionChange(entries, workspacesStore.currentTabGroup![0].id)"
+                      @update:selected-entries="(entries) => handleSelectionChange(entries)"
                       @update:current-dir-entry="handleCurrentDirChange"
                     />
                   </ResizablePanel>
-                </template>
-                <ResizablePanel
-                  v-else
-                  :default-size="100"
-                >
-                  <FileBrowser
-                    ref="singlePaneRef"
-                    :layout="getLayoutForPath(currentActivePath)"
-                    :track-relative-time="trackNavigatorRelativeTime"
-                    :is-active-pane="true"
-                    class="navigator-page__pane"
-                    @update:selected-entries="(entries) => handleSelectionChange(entries)"
-                    @update:current-dir-entry="handleCurrentDirChange"
-                  />
-                </ResizablePanel>
-              </ResizablePanelGroup>
+                </ResizablePanelGroup>
+                <ExternalClipboardWidget v-if="!globalSearchStore.isOpen" />
+              </div>
+              <ClipboardToolbar
+                :current-path="singlePanePastePath"
+                :is-split-view="isSplitView"
+                :pane1-path="workspacesStore.currentTabGroup?.[0]?.path"
+                :pane2-path="workspacesStore.currentTabGroup?.[1]?.path"
+                @paste="handlePasteShortcut"
+                @paste-to-pane="handlePasteToPane"
+              />
+              <FileBrowserDragOverlay
+                :is-active="activeFileBrowserDragState.isActive"
+                :item-count="activeFileBrowserDragState.items.length"
+                :operation-type="activeFileBrowserDragState.operationType"
+                :is-operation-locked="activeFileBrowserDragState.isOperationLocked"
+                :cursor-x="activeFileBrowserDragState.cursorX"
+                :cursor-y="activeFileBrowserDragState.cursorY"
+              />
+              <FileBrowserConflictDialog
+                v-model:open="internalDropConflictDialogState.isOpen"
+                :conflicts="internalDropConflictDialogState.conflicts"
+                :operation-type="internalDropConflictDialogState.operationType"
+                :is-checking-conflicts="internalDropConflictDialogState.isCheckingConflicts"
+                @resolve="handleInternalDropConflictResolution"
+                @cancel="handleInternalDropConflictCancel"
+              />
+              <FileBrowserTopLevelConflictDialog
+                v-model:open="internalDropTopLevelNameConflictDialogState.isOpen"
+                :conflicts="internalDropTopLevelNameConflictDialogState.conflicts"
+                @rename="handleInternalDropTopLevelNameConflictRename"
+                @merge="handleInternalDropTopLevelNameConflictMerge"
+                @cancel="handleInternalDropTopLevelNameConflictCancel"
+              />
             </div>
-            <ClipboardToolbar
-              :current-path="currentActivePath"
-              :is-split-view="isSplitView"
-              :pane1-path="workspacesStore.currentTabGroup?.[0]?.path"
-              :pane2-path="workspacesStore.currentTabGroup?.[1]?.path"
-              @paste="handlePasteShortcut"
-              @paste-to-pane="handlePasteToPane"
-            />
-            <FileBrowserDragOverlay
-              :is-active="activeFileBrowserDragState.isActive"
-              :item-count="activeFileBrowserDragState.items.length"
-              :operation-type="activeFileBrowserDragState.operationType"
-              :cursor-x="activeFileBrowserDragState.cursorX"
-              :cursor-y="activeFileBrowserDragState.cursorY"
-            />
-            <FileBrowserConflictDialog
-              v-model:open="internalDropConflictDialogState.isOpen"
-              :conflicts="internalDropConflictDialogState.conflicts"
-              :operation-type="internalDropConflictDialogState.operationType"
-              :is-checking-conflicts="internalDropConflictDialogState.isCheckingConflicts"
-              @resolve="handleInternalDropConflictResolution"
-              @cancel="handleInternalDropConflictCancel"
-            />
-            <FileBrowserTopLevelConflictDialog
-              v-model:open="internalDropTopLevelNameConflictDialogState.isOpen"
-              :conflicts="internalDropTopLevelNameConflictDialogState.conflicts"
-              @rename="handleInternalDropTopLevelNameConflictRename"
-              @merge="handleInternalDropTopLevelNameConflictMerge"
-              @cancel="handleInternalDropTopLevelNameConflictCancel"
-            />
-          </div>
-        </ResizablePanel>
-        <ResizableHandle
-          class="navigator-page__info-panel-handle"
-          :class="{ 'navigator-page__info-panel-handle--collapsed': isInfoPanelHandleCollapsed }"
-          with-handle
-          @dragging="handleInfoPanelWidthHandleDragging"
-        />
-        <ResizablePanel
-          :ref="setInfoPanelWidthPanelRef"
-          :order="2"
-          :default-size="infoPanelWidthDefault"
-          collapsible
-          :collapsed-size="0"
-          size-unit="px"
-          :min-size="0"
-          :max-size="infoPanelLayout.MAX_WIDTH_PX"
-        >
-          <div
-            class="navigator-page__info-panel-slide"
-            :class="{ 'navigator-page__info-panel-slide--visible': infoPanelSlideVisible }"
-            :style="{
-              ...infoPanelTransitionStyle,
-              '--info-panel-content-min-width': `${infoPanelLayout.MIN_WIDTH_PX}px`,
-            }"
+          </ResizablePanel>
+          <ResizableHandle
+            class="navigator-page__info-panel-handle"
+            :class="{ 'navigator-page__info-panel-handle--collapsed': isInfoPanelHandleCollapsed }"
+            with-handle
+            @dragging="handleInfoPanelWidthHandleDragging"
+          />
+          <ResizablePanel
+            :ref="setInfoPanelWidthPanelRef"
+            class="navigator-page__info-panel"
+            :order="2"
+            :default-size="infoPanelDefaultSize"
+            collapsible
+            :collapsed-size="0"
+            size-unit="px"
+            :min-size="0"
+            :max-size="infoPanelLayout.MAX_WIDTH_PX"
           >
-            <InfoPanel
-              :selected-entry="infoPanelEntry"
-              :is-current-dir="selectedEntries.length === 0 && !!currentDirEntry"
-            />
-          </div>
-        </ResizablePanel>
-      </ResizablePanelGroup>
+            <div
+              class="navigator-page__info-panel-slide"
+              :class="{ 'navigator-page__info-panel-slide--visible': infoPanelSlideVisible }"
+              :style="{
+                ...infoPanelTransitionStyle,
+                '--info-panel-content-min-width': `${infoPanelLayout.MIN_WIDTH_PX}px`,
+              }"
+            >
+              <InfoPanel
+                :selected-entry="infoPanelEntry"
+                :is-current-dir="selectedEntries.length === 0 && !!currentDirEntry"
+              />
+            </div>
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      </div>
       <div
         v-else
         class="navigator-page__panes-wrapper"
       >
+        <NavigationPanelFrame
+          ref="navigationPanelFrameRef"
+          compact
+          :active-path="navigationPanelPath"
+          @navigate="handleNavigationPanelNavigate"
+        />
         <div class="navigator-page__panes-container">
           <GlobalSearchView
             ref="globalSearchViewRef"
@@ -1388,6 +1542,7 @@ onUnmounted(() => {
                 <ResizablePanel
                   :default-size="50"
                   :min-size="15"
+                  @pointerdown="handlePaneEmptyAreaPointerDown(tab.id, $event)"
                   @mousedown="handlePaneFocus(tab.id)"
                 >
                   <FileBrowser
@@ -1440,9 +1595,10 @@ onUnmounted(() => {
               />
             </ResizablePanel>
           </ResizablePanelGroup>
+          <ExternalClipboardWidget v-if="!globalSearchStore.isOpen" />
         </div>
         <ClipboardToolbar
-          :current-path="currentActivePath"
+          :current-path="singlePanePastePath"
           :is-split-view="isSplitView"
           :pane1-path="workspacesStore.currentTabGroup?.[0]?.path"
           :pane2-path="workspacesStore.currentTabGroup?.[1]?.path"
@@ -1453,6 +1609,7 @@ onUnmounted(() => {
           :is-active="activeFileBrowserDragState.isActive"
           :item-count="activeFileBrowserDragState.items.length"
           :operation-type="activeFileBrowserDragState.operationType"
+          :is-operation-locked="activeFileBrowserDragState.isOperationLocked"
           :cursor-x="activeFileBrowserDragState.cursorX"
           :cursor-y="activeFileBrowserDragState.cursorY"
         />
@@ -1495,17 +1652,29 @@ onUnmounted(() => {
   gap: 6px;
 }
 
+.navigator-page__workspace {
+  --navigator-workspace-gap: 6px;
+
+  display: flex;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  gap: var(--navigator-workspace-gap);
+}
+
 .navigator-page__main-resizable {
   overflow: hidden;
   min-width: 0;
   min-height: 0;
   flex: 1;
-  gap: 6px;
+  gap: var(--navigator-workspace-gap);
   transition: gap var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing);
 }
 
-.navigator-page__main-resizable--info-panel-closed {
-  gap: 0;
+.navigator-page__main-resizable--info-panel-closed :deep(.navigator-page__info-panel),
+.navigator-page__main-resizable--info-panel-closed :deep(.navigator-page__info-panel-handle) {
+  margin-inline-start: calc(-1 * var(--navigator-workspace-gap));
 }
 
 .navigator-page__main-resizable :deep(.navigator-page__info-panel-handle) {
@@ -1516,6 +1685,7 @@ onUnmounted(() => {
   opacity: 1;
   transition:
     max-width var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing),
+    margin-inline var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing),
     opacity var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing);
 }
 
@@ -1524,6 +1694,10 @@ onUnmounted(() => {
   max-width: 0;
   opacity: 0;
   pointer-events: none;
+}
+
+.navigator-page__main-resizable :deep(.navigator-page__info-panel) {
+  transition: margin-inline var(--info-panel-visibility-transition-ms) var(--info-panel-visibility-transition-easing);
 }
 
 .navigator-page__main-resizable :deep([data-panel]) {
@@ -1577,10 +1751,12 @@ onUnmounted(() => {
 }
 
 .navigator-page__panes-container {
+  position: relative;
   display: flex;
   overflow: hidden;
   min-width: 0;
   flex: 1;
+  container-type: inline-size;
   gap: 6px;
 }
 

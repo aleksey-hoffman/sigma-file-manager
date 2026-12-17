@@ -4,6 +4,7 @@
 
 use crate::file_operations::{
     copy_items_impl, move_items_impl, FileOperationResult, MovedPathPair, PathResolution,
+    TransferredPaths,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -90,6 +91,8 @@ pub async fn start_copy_move_job(
     let kind = request.kind;
     let source_paths = request.source_paths;
     let destination_path = request.destination_path;
+    let search_index_update =
+        TransferredPaths::new(&source_paths, &destination_path, kind == "move");
     let conflict_resolution = request.conflict_resolution;
     let per_path_resolutions = request.per_path_resolutions;
 
@@ -135,6 +138,7 @@ pub async fn start_copy_move_job(
         .await;
 
         let _ = emit_progress.await;
+        search_index_update.queue_search_index_update();
 
         let finished = match work_result {
             Ok((result, cancelled)) => CopyMoveJobFinishedPayload {

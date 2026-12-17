@@ -217,7 +217,7 @@ export function buildFileBrowserQuickSearchHaystack(
   if (entry.item_count !== null) {
     const count = entry.item_count;
     parts.push(String(count));
-    parts.push(i18n.global.t('fileBrowser.itemCount', { count }).toLowerCase());
+    parts.push(i18n.global.t('common.itemCount', { count }).toLowerCase());
   }
 
   const sizeInfo = dirSizesStore.getSize(entry.path);
@@ -272,7 +272,7 @@ function buildHaystackForProperty(
     if (entry.item_count !== null) {
       const count = entry.item_count;
       parts.push(String(count));
-      parts.push(i18n.global.t('fileBrowser.itemCount', { count }).toLowerCase());
+      parts.push(i18n.global.t('common.itemCount', { count }).toLowerCase());
     }
 
     const sizeInfo = dirSizesStore.getSize(entry.path);

@@ -274,6 +274,9 @@ export function useAppUpdater() {
 
     if (downloadedPath) {
       const savedName = fileBaseNameFromPath(downloadedPath);
+      const portableUpdateHint = platformStore.isPortable
+        ? `\n${t('notifications.portableUpdateSavedNextToApp')}`
+        : '';
       toast.custom(markRaw(ToastStatic), {
         id: toastId,
         duration: Infinity,
@@ -282,9 +285,10 @@ export function useAppUpdater() {
             title: `${t('notifications.updateAvailable')}: v${info.latestVersion}`,
             subtitle: t('notifications.updateDownloaded'),
             description:
-              `${t('currentVersion')}: v${info.currentVersion}\n`
-              + t('notifications.installerSavedAs', { name: savedName }),
-            actionText: t('openWith.open'),
+              `${t('settings.updates.currentVersion')}: v${info.currentVersion}\n`
+              + t('notifications.installerSavedAs', { name: savedName })
+              + portableUpdateHint,
+            actionText: t('common.open'),
             onAction: async () => {
               try {
                 await openPathDefault(downloadedPath);
@@ -313,8 +317,8 @@ export function useAppUpdater() {
         componentProps: {
           data: {
             title: `${t('notifications.updateAvailable')}: v${info.latestVersion}`,
-            description: `${t('currentVersion')}: v${info.currentVersion}`,
-            actionText: t('download'),
+            description: `${t('settings.updates.currentVersion')}: v${info.currentVersion}`,
+            actionText: t('common.download'),
             onAction: () => {
               void runInstallerDownload(info, toastId);
             },
@@ -335,7 +339,7 @@ export function useAppUpdater() {
       componentProps: {
         data: {
           title: `${t('notifications.updateAvailable')}: v${info.latestVersion}`,
-          description: `${t('currentVersion')}: v${info.currentVersion}`,
+          description: `${t('settings.updates.currentVersion')}: v${info.currentVersion}`,
           actionText: t('notifications.viewRelease'),
           onAction: () => {
             openUrl(info.releaseUrl);

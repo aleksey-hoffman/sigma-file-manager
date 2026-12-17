@@ -46,82 +46,66 @@ pub fn get_associated_programs(file_path: String) -> GetAssociatedProgramsResult
     }
 }
 
-#[tauri::command]
-pub fn open_with_program(
-    file_path: String,
-    program_path: String,
-    arguments: Vec<String>,
-) -> OpenWithResult {
-    #[cfg(windows)]
-    let native_file_path = path_for_selection(&file_path);
-    #[cfg(windows)]
-    let file = Path::new(&native_file_path);
-    #[cfg(not(windows))]
-    let file = Path::new(&file_path);
-
-    if !file.exists() {
-        return OpenWithResult {
-            success: false,
-            error: Some(format!("File not found: {}", file_path)),
-        };
+fn failed_result(error_message: String) -> OpenWithResult {
+    OpenWithResult {
+        success: false,
+        error: Some(error_message),
     }
+}
 
+fn successful_result() -> OpenWithResult {
+    OpenWithResult {
+        success: true,
+        error: None,
+    }
+}
+
+fn absolute_existing_path(file_path: &str) -> Option<String> {
     #[cfg(windows)]
-    let absolute_file_path = prepare_shell_path(&file_path);
-    #[cfg(not(windows))]
-    let absolute_file_path = canonicalize_path(file);
-
-    #[cfg(target_os = "windows")]
     {
-        if arguments.is_empty() {
-            let handler_result =
-                windows::invoke_handler_for_file(&program_path, &absolute_file_path);
-            if handler_result.success {
-                return handler_result;
-            }
+        if !Path::new(&path_for_selection(file_path)).exists() {
+            return None;
         }
+        Some(prepare_shell_path(file_path))
     }
-
-    #[cfg(target_os = "linux")]
+    #[cfg(not(windows))]
     {
-        if arguments.is_empty() {
-            if let Some(result) = linux::open_with_desktop_id(&program_path, &absolute_file_path) {
-                if result.success {
-                    return result;
-                }
-            }
+        let file = Path::new(file_path);
+        if !file.exists() {
+            return None;
         }
+        Some(canonicalize_path(file))
     }
+}
 
-    let program = Path::new(&program_path);
-    if !program.exists() {
-        return OpenWithResult {
-            success: false,
-            error: Some(format!("Program not found: {}", program_path)),
-        };
-    }
-
-    let mut command = Command::new(&program_path);
-
-    if arguments.is_empty() {
-        command.arg(&absolute_file_path);
-    } else {
-        let mut file_arg_added = false;
-        for arg in &arguments {
-            if arg.contains("%1") {
-                command.arg(arg.replace("%1", &absolute_file_path));
+fn arguments_for_single_file(arguments: &[String], absolute_file_path: &str) -> Vec<String> {
+    let mut file_arg_added = false;
+    let mut program_arguments: Vec<String> = arguments
+        .iter()
+        .map(|argument| {
+            if argument.contains("%1") {
                 file_arg_added = true;
-            } else if arg.contains("\"%1\"") {
-                command.arg(arg.replace("\"%1\"", &absolute_file_path));
-                file_arg_added = true;
+                argument.replace("%1", absolute_file_path)
             } else {
-                command.arg(arg);
+                argument.clone()
             }
-        }
-        if !file_arg_added {
-            command.arg(&absolute_file_path);
-        }
+        })
+        .collect();
+
+    if !file_arg_added {
+        program_arguments.push(absolute_file_path.to_string());
     }
+
+    program_arguments
+}
+
+fn spawn_program(
+    program_path: &str,
+    program_arguments: &[String],
+    working_file_path: &str,
+) -> OpenWithResult {
+    let mut command = Command::new(program_path);
+    command.args(program_arguments);
 
     #[cfg(target_os = "windows")]
     {
@@ -130,55 +114,105 @@ pub fn open_with_program(
         command.creation_flags(DETACHED_PROCESS);
     }
 
-    if let Some(parent_directory) = Path::new(&absolute_file_path).parent() {
+    if let Some(parent_directory) = Path::new(working_file_path).parent() {
         if parent_directory.exists() {
             command.current_dir(parent_directory);
         }
     }
 
     match command.spawn() {
-        Ok(_) => OpenWithResult {
-            success: true,
-            error: None,
-        },
-        Err(spawn_error) => OpenWithResult {
-            success: false,
-            error: Some(format!("Failed to start program: {}", spawn_error)),
-        },
+        Ok(_) => successful_result(),
+        Err(spawn_error) => failed_result(format!("Failed to start program: {}", spawn_error)),
     }
 }
 
 #[tauri::command]
-pub fn open_with_default(file_path: String) -> OpenWithResult {
+pub fn open_with_program(
+    file_paths: Vec<String>,
+    program_path: String,
+    arguments: Vec<String>,
+) -> OpenWithResult {
+    if file_paths.is_empty() {
+        return failed_result("No paths provided".to_string());
+    }
+
+    let mut absolute_file_paths: Vec<String> = Vec::with_capacity(file_paths.len());
+    for file_path in &file_paths {
+        match absolute_existing_path(file_path) {
+            Some(absolute_file_path) => absolute_file_paths.push(absolute_file_path),
+            None => return failed_result(format!("File not found: {}", file_path)),
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    if arguments.is_empty() {
+        absolute_file_paths =
+            windows::invoke_handler_for_files(&program_path, &absolute_file_paths);
+        if absolute_file_paths.is_empty() {
+            return successful_result();
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        if arguments.is_empty() {
+            if let Some(result) = linux::open_with_desktop_id(&program_path, &absolute_file_paths) {
+                if result.success {
+                    return result;
+                }
+            }
+        }
+    }
+
+    if !Path::new(&program_path).exists() {
+        return failed_result(format!("Program not found: {}", program_path));
+    }
+
+    let launches_once_per_file = arguments.iter().any(|argument| argument.contains("%1"));
+
+    if !launches_once_per_file {
+        let program_arguments: Vec<String> = arguments
+            .iter()
+            .chain(absolute_file_paths.iter())
+            .cloned()
+            .collect();
+        return spawn_program(&program_path, &program_arguments, &absolute_file_paths[0]);
+    }
+
+    for absolute_file_path in &absolute_file_paths {
+        let launch_result = spawn_program(
+            &program_path,
+            &arguments_for_single_file(&arguments, absolute_file_path),
+            absolute_file_path,
+        );
+        if !launch_result.success {
+            return launch_result;
+        }
+    }
+
+    successful_result()
+}
+
+#[tauri::command]
+pub fn open_with_default(file_paths: Vec<String>) -> OpenWithResult {
+    if file_paths.is_empty() {
+        return failed_result("No paths provided".to_string());
+    }
+
     #[cfg(target_os = "windows")]
     {
-        windows::open_path_default_impl(&file_path)
+        windows::open_paths_default_impl(&file_paths)
     }
     #[cfg(target_os = "macos")]
     {
-        match Command::new("open").arg(&file_path).spawn() {
-            Ok(_) => OpenWithResult {
-                success: true,
-                error: None,
-            },
-            Err(spawn_error) => OpenWithResult {
-                success: false,
-                error: Some(format!("Failed to open file: {}", spawn_error)),
-            },
+        match Command::new("open").args(&file_paths).spawn() {
+            Ok(_) => successful_result(),
+            Err(spawn_error) => failed_result(format!("Failed to open file: {}", spawn_error)),
         }
     }
     #[cfg(target_os = "linux")]
     {
-        match Command::new("xdg-open").arg(&file_path).spawn() {
-            Ok(_) => OpenWithResult {
-                success: true,
-                error: None,
-            },
-            Err(spawn_error) => OpenWithResult {
-                success: false,
-                error: Some(format!("Failed to open file: {}", spawn_error)),
-            },
-        }
+        linux::open_paths_with_default_apps(&file_paths)
     }
 }
 

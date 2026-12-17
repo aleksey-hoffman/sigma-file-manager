@@ -7,14 +7,15 @@ function ru(choice: number, choicesLength: number) {
     return 0;
   }
 
-  const teen = choice > 10 && choice < 20;
-  const endsWithOne = choice % 10 === 1;
+  const lastDigit = choice % 10;
+  const lastTwoDigits = choice % 100;
+  const isTeen = lastTwoDigits >= 11 && lastTwoDigits <= 14;
 
-  if (!teen && endsWithOne) {
+  if (!isTeen && lastDigit === 1) {
     return 1;
   }
 
-  if (!teen && choice % 10 >= 2 && choice % 10 <= 4) {
+  if (!isTeen && lastDigit >= 2 && lastDigit <= 4) {
     return 2;
   }
 
@@ -22,22 +23,29 @@ function ru(choice: number, choicesLength: number) {
 }
 
 function sl(choice: number, choicesLength: number) {
+  if (choicesLength < 5) {
+    return ru(choice, choicesLength);
+  }
+
   if (choice === 0) {
     return 0;
   }
 
-  const teen = choice > 10 && choice < 20;
-  const endsWithOne = choice % 10 === 1;
+  const lastTwoDigits = choice % 100;
 
-  if (!teen && endsWithOne) {
+  if (lastTwoDigits === 1) {
     return 1;
   }
 
-  if (!teen && choice % 10 >= 2 && choice % 10 <= 4) {
+  if (lastTwoDigits === 2) {
     return 2;
   }
 
-  return choicesLength < 4 ? 2 : 3;
+  if (lastTwoDigits === 3 || lastTwoDigits === 4) {
+    return 3;
+  }
+
+  return 4;
 }
 
 export const pluralRules = {

@@ -29,7 +29,7 @@ export function useCancelOperation() {
 
     statusCenterStore.updateOperation(operation.id, {
       status: 'cancelling',
-      message: t('statusCenter.cancelling'),
+      message: t('statusCenter.operationStatusShort.cancelling'),
     });
 
     if (operation.type === 'archive') {

@@ -21,19 +21,19 @@ export function translateArchiveErrorMessage(raw: string): string {
     trimmed === ARCHIVE_ERROR_CODE_DESTINATION_INSIDE_SELECTED_FOLDER
     || trimmed === LEGACY_EN_DESTINATION_INSIDE_SELECTED_FOLDER
   ) {
-    return i18n.global.t('fileBrowser.archive.errors.destinationInsideSelectedFolder');
+    return i18n.global.t('archive.errors.destinationInsideSelectedFolder');
   }
 
   if (trimmed === ARCHIVE_ERROR_CODE_OUTPUT_ALREADY_EXISTS) {
-    return i18n.global.t('errors.errorPathAlreadyExists');
+    return i18n.global.t('archive.errors.pathAlreadyExists');
   }
 
   if (trimmed === ARCHIVE_ERROR_CODE_WRONG_PASSWORD) {
-    return i18n.global.t('fileBrowser.archive.errors.wrongPassword');
+    return i18n.global.t('archive.errors.wrongPassword');
   }
 
   if (/encoding/i.test(trimmed)) {
-    return i18n.global.t('fileBrowser.archive.errors.encodingError');
+    return i18n.global.t('archive.errors.encodingError');
   }
 
   return raw;

@@ -18,6 +18,7 @@ import {
   isWindowsLocationsScopePath,
 } from '@/utils/system-mount-roots';
 import {
+  getUncServerName,
   isVirtualDirectoryPath,
   isVirtualLocationPath,
   isWslHostVirtualPath,
@@ -27,6 +28,7 @@ import {
 import { createDriveEntryMetadata } from '@/utils/drive-icon';
 
 export {
+  getUncServerName,
   isVirtualDirectoryPath,
   isVirtualLocationPath,
   isWslHostVirtualPath,
@@ -40,14 +42,14 @@ export function virtualLocationPathExists(path: string): boolean {
 
 export function getVirtualLocationDisplayName(path: string, translate: (key: string) => string): string | null {
   if (isVirtualLocationPath(path)) {
-    return translate('locations');
+    return translate('drives.locationsTitle');
   }
 
   if (isWslHostVirtualPath(path)) {
     return getPathDisplayName(WSL_HOST_VIRTUAL_PATH);
   }
 
-  return null;
+  return getUncServerName(path);
 }
 
 export function driveInfoToDirEntry(drive: DriveInfo): DirEntry {
@@ -72,7 +74,7 @@ export function driveInfoToDirEntry(drive: DriveInfo): DirEntry {
   };
 }
 
-function createVirtualDirectoryEntry(path: string, name: string, itemCount: number | null = null): DirEntry {
+export function createDirectoryEntry(path: string, name: string, itemCount: number | null = null): DirEntry {
   return {
     name,
     path,
@@ -91,11 +93,11 @@ function createVirtualDirectoryEntry(path: string, name: string, itemCount: numb
 }
 
 export function createLocationsDirEntry(): DirEntry {
-  return createVirtualDirectoryEntry(LOCATIONS_VIRTUAL_PATH, '');
+  return createDirectoryEntry(LOCATIONS_VIRTUAL_PATH, '');
 }
 
 export function createWslHostDirEntry(distributionCount: number | null = null): DirEntry {
-  return createVirtualDirectoryEntry(
+  return createDirectoryEntry(
     WSL_HOST_VIRTUAL_PATH,
     getPathDisplayName(WSL_HOST_VIRTUAL_PATH),
     distributionCount,
@@ -112,11 +114,14 @@ export function getWslDistributionDrives(drives: DriveInfo[]): DriveInfo[] {
 }
 
 export function buildLocationsDirectoryFromDrives(drives: DriveInfo[]): DirContents {
-  const entries = drives.map(drive => driveInfoToDirEntry(drive));
+  return buildDirectory(LOCATIONS_VIRTUAL_PATH, drives.map(driveInfoToDirEntry));
+}
+
+function buildDirectory(path: string, entries: DirEntry[]): DirContents {
   const directoryCount = entries.length;
 
   return {
-    path: LOCATIONS_VIRTUAL_PATH,
+    path,
     entries,
     total_count: directoryCount,
     dir_count: directoryCount,
@@ -160,21 +165,7 @@ export async function readLocationsDirectory(): Promise<DirContents> {
 }
 
 export function buildWslHostDirectoryFromDrives(drives: DriveInfo[]): DirContents {
-  const entries = getWslDistributionDrives(drives).map(drive => driveInfoToDirEntry(drive));
-  const directoryCount = entries.length;
-
-  return {
-    path: WSL_HOST_VIRTUAL_PATH,
-    entries,
-    total_count: directoryCount,
-    dir_count: directoryCount,
-    file_count: 0,
-    opened_directory_times: {
-      modified_time: 0,
-      accessed_time: 0,
-      created_time: 0,
-    },
-  };
+  return buildDirectory(WSL_HOST_VIRTUAL_PATH, getWslDistributionDrives(drives).map(driveInfoToDirEntry));
 }
 
 export async function readWslHostDirectory(): Promise<DirContents> {
@@ -206,6 +197,14 @@ export async function resolveDirectoryContents(
     return readWslHostDirectory();
   }
 
+  const host = getUncServerName(path);
+
+  if (host) {
+    const server = `//${host}`;
+    const shares = await invoke<string[]>('list_server_shares', { host });
+    return buildDirectory(server, shares.map(name => createDirectoryEntry(`${server}/${name}`, name)));
+  }
+
   return invoke<DirContents>('read_dir', {
     path,
     options,
@@ -222,6 +221,12 @@ export async function resolveDirEntry(
 
   if (isWslHostVirtualPath(path)) {
     return createWslHostDirEntry();
+  }
+
+  const host = getUncServerName(path);
+
+  if (host) {
+    return createDirectoryEntry(`//${host}`, host);
   }
 
   try {
@@ -247,7 +252,7 @@ export function getNavigableParentPath(path: string, platform: string | null): s
     return null;
   }
 
-  if (isWslHostVirtualPath(normalizedPath)) {
+  if (isWslHostVirtualPath(normalizedPath) || (platform === 'windows' && getUncServerName(normalizedPath))) {
     return LOCATIONS_VIRTUAL_PATH;
   }
 

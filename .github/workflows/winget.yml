@@ -9,6 +9,11 @@ on:
         description: 'Existing release tag to submit (e.g. v2.0.0)'
         required: true
         type: string
+      dry_run:
+        description: 'Check the submission without opening a pull request or changing the fork'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,13 +21,63 @@ permissions:
 jobs:
   submit:
     name: Submit manifest to microsoft/winget-pkgs
-    runs-on: windows-latest
+    runs-on: windows-2025
+    env:
+      KOMAC_VERSION: 2.17.2
+      KOMAC_SHA256: 38a5a53b2291e959157a46a9ed2f20c1c66e9e238666780519650fcc8d37ad58
+      PACKAGE_IDENTIFIER: AlekseyHoffman.SigmaFileManager
+      MAX_VERSIONS_TO_KEEP: 10
     steps:
+      - name: Install komac
+        shell: pwsh
+        run: |
+          $komacDirectory = Join-Path $env:RUNNER_TEMP 'komac'
+          New-Item -ItemType Directory -Force -Path $komacDirectory | Out-Null
+          $komacPath = Join-Path $komacDirectory 'komac.exe'
+          $komacUrl = "https://github.com/russellbanks/Komac/releases/download/v$env:KOMAC_VERSION/komac-$env:KOMAC_VERSION-x86_64-pc-windows-msvc.exe"
+          Invoke-WebRequest -Uri $komacUrl -OutFile $komacPath
+          $actualHash = (Get-FileHash -Path $komacPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualHash -ne $env:KOMAC_SHA256) {
+            throw "komac $env:KOMAC_VERSION checksum mismatch: expected $env:KOMAC_SHA256, got $actualHash"
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value $komacDirectory
+
       - name: Submit to winget-pkgs
-        uses: vedantmgoyal9/winget-releaser@v2
-        with:
-          identifier: AlekseyHoffman.SigmaFileManager
-          installers-regex: '-windows-setup\.exe$'
-          release-tag: ${{ github.event.inputs.tag || github.event.release.tag_name }}
-          token: ${{ secrets.WINGET_TOKEN }}
-          max-versions-to-keep: 10
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          KOMAC_FORK_OWNER: ${{ github.repository_owner }}
+          REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.inputs.tag || github.event.release.tag_name }}
+          DRY_RUN: ${{ github.event.inputs.dry_run == 'true' && 'true' || 'false' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $isDryRun = $env:DRY_RUN -eq 'true'
+
+          $release = gh api "repos/$env:REPOSITORY/releases/tags/$env:RELEASE_TAG" | ConvertFrom-Json
+          $version = $release.tag_name -replace '^v'
+          $installerUrls = @($release.assets | Where-Object { $_.name -match '-windows-setup\.exe$' } | ForEach-Object { $_.browser_download_url })
+          if ($installerUrls.Count -eq 0) {
+            throw "Release $env:RELEASE_TAG has no asset matching -windows-setup.exe"
+          }
+
+          if ($isDryRun) {
+            komac update $env:PACKAGE_IDENTIFIER --version $version --urls $installerUrls --dry-run
+          } else {
+            komac sync-fork
+            komac update $env:PACKAGE_IDENTIFIER --version $version --urls $installerUrls --submit
+            komac cleanup --only-merged
+          }
+
+          $publishedVersions = komac list-versions $env:PACKAGE_IDENTIFIER --json | ConvertFrom-Json -NoEnumerate
+          $versionsToRemove = @($publishedVersions | Select-Object -SkipLast ([int]$env:MAX_VERSIONS_TO_KEEP - 1))
+          $removalReason = 'This version is older than the publisher keeps in winget.'
+          foreach ($versionToRemove in $versionsToRemove) {
+            if ($isDryRun) {
+              Write-Output "Would remove $versionToRemove"
+              continue
+            }
+            komac remove $env:PACKAGE_IDENTIFIER --version $versionToRemove --reason $removalReason --submit
+          }

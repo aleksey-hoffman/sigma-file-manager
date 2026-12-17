@@ -2,9 +2,12 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+mod app_dirs;
 mod app_updater;
 mod archive;
 mod background_sources;
+#[cfg(any(test, all(feature = "cef", target_os = "linux")))]
+mod cef_launch;
 mod clipboard_source;
 mod clipboard_watcher;
 mod copy_move_job;
@@ -13,15 +16,22 @@ mod delete_job;
 mod dir_reader;
 mod dir_size;
 mod dir_watcher;
+mod elevated_process;
 mod extensions;
+mod file_dialog;
 mod file_operations;
+mod file_unlock;
 mod global_search;
 mod image_thumbnails;
 mod input_simulation;
 mod lan_share;
 mod link_operations;
+mod main_window;
+mod main_window_state;
 mod open_with;
 mod process_runner;
+mod raw_image_preview;
+mod startup_reveal;
 mod startup_storage_bootstrap;
 mod system_clipboard;
 mod system_icons;
@@ -31,9 +41,15 @@ mod terminal;
 mod url_drop;
 mod user_storage_files_config;
 pub mod utils;
+#[cfg(windows)]
+mod virtual_files;
+mod webview_compositing;
 mod windows_installation;
 #[cfg(windows)]
 mod windows_print_view_webview;
+
+#[cfg(all(feature = "cef", target_os = "linux"))]
+use std::os::unix::fs::MetadataExt;
 
 use serde::Serialize;
 use tauri::{Emitter, Manager};
@@ -147,8 +163,26 @@ fn delegate_shell_namespace_paths(paths: &[String]) {
     }
 }
 
+fn is_file_dialog_window(label: &str) -> bool {
+    #[cfg(windows)]
+    {
+        file_dialog::is_file_dialog_window(label)
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = label;
+        false
+    }
+}
+
 fn launched_from_autostart(args: &[String]) -> bool {
     args.iter().any(|arg| arg == SIGMA_AUTOSTART_CLI_FLAG)
+}
+
+#[cfg(windows)]
+fn launched_for_file_dialog(args: &[String]) -> bool {
+    args.iter().any(|arg| arg == file_dialog::LAUNCH_FLAG)
 }
 
 fn build_launch_context(
@@ -195,12 +229,26 @@ fn configure_webview_hide_pdf_more_settings(window: tauri::WebviewWindow) {
     }
 }
 
+/// Paths a later launch asked to open while SFM was running without its main window (started
+/// for a file dialog). The main window opens them once it has loaded.
+#[cfg(windows)]
+static MAIN_WINDOW_LAUNCH_CONTEXT: std::sync::Mutex<Option<LaunchContext>> =
+    std::sync::Mutex::new(None);
+
 #[tauri::command]
 fn get_launch_context() -> LaunchContext {
-    let raw_args: Vec<String> = std::env::args().collect();
-
     #[cfg(windows)]
     {
+        let deferred_launch_context = MAIN_WINDOW_LAUNCH_CONTEXT
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
+        if let Some(launch_context) = deferred_launch_context {
+            return launch_context;
+        }
+        let raw_args: Vec<String> = std::env::args()
+            .filter(|arg| arg != file_dialog::LAUNCH_FLAG)
+            .collect();
         let filter_result = filter_shell_namespace_args(raw_args);
         let had_delegated_shell_paths = filter_result.had_delegated_paths();
         build_launch_context(
@@ -212,27 +260,87 @@ fn get_launch_context() -> LaunchContext {
     }
     #[cfg(not(windows))]
     {
-        build_launch_context(raw_args, None, false, false)
+        build_launch_context(std::env::args().collect(), None, false, false)
     }
 }
 
-#[cfg(target_os = "linux")]
+fn handle_second_instance(app: &tauri::AppHandle, argv: Vec<String>, cwd: String) {
+    #[cfg(windows)]
+    {
+        // The dialog DLL started a second copy while this one was still opening its pipe.
+        if launched_for_file_dialog(&argv) {
+            return;
+        }
+
+        let filter_result = filter_shell_namespace_args(argv);
+        delegate_shell_namespace_paths(&filter_result.delegated_paths);
+        let has_filesystem_paths = filter_result.filtered_args.len() > 1;
+        let should_focus = has_filesystem_paths
+            || filter_result.had_absorbed_paths
+            || !filter_result.had_delegated_paths();
+
+        if has_filesystem_paths {
+            let had_delegated_shell_paths = filter_result.had_delegated_paths();
+            let launch_context = build_launch_context(
+                filter_result.filtered_args,
+                Some(cwd),
+                filter_result.had_absorbed_paths,
+                had_delegated_shell_paths,
+            );
+            if app.get_webview_window(main_window::LABEL).is_some() {
+                let _ = app.emit("app-launch-args", launch_context);
+            } else {
+                *MAIN_WINDOW_LAUNCH_CONTEXT
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(launch_context);
+            }
+        }
+
+        if should_focus {
+            system_tray::focus_main_window(app);
+        }
+    }
+
+    #[cfg(not(windows))]
+    {
+        system_tray::focus_main_window(app);
+        let launch_context = build_launch_context(argv, Some(cwd), false, false);
+        let _ = app.emit("app-launch-args", launch_context);
+    }
+}
+
+#[cfg(all(target_os = "linux", not(feature = "cef")))]
 fn is_wayland_session() -> bool {
     std::env::var_os("WAYLAND_DISPLAY").is_some()
         || std::env::var("XDG_SESSION_TYPE").is_ok_and(|value| value == "wayland")
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(all(target_os = "linux", not(feature = "cef")))]
 fn is_nvidia_driver_active() -> bool {
     std::path::Path::new("/proc/driver/nvidia/version").exists()
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+#[cfg_attr(
+    all(feature = "cef", target_os = "linux"),
+    tauri_runtime_cef::cef_entry_point
+)]
 pub fn run() {
+    #[cfg(windows)]
+    if let Some(exit_code) = file_unlock::run_helper_if_requested() {
+        std::process::exit(exit_code);
+    }
+
+    #[cfg(all(feature = "cef", target_os = "linux"))]
+    if let Err(message) = check_cef_display() {
+        eprintln!("{message}");
+        std::process::exit(1);
+    }
+
     // WebKitGTK's DMA-BUF renderer frequently crashes the webview on startup with
     // proprietary NVIDIA drivers under Wayland. Disable it unless the user already
     // set an explicit value (e.g. via their own desktop entry / shell profile).
-    #[cfg(target_os = "linux")]
+    #[cfg(all(target_os = "linux", not(feature = "cef")))]
     if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
         // SAFETY: called once, before any threads are spawned and before the
         // webview (which reads this variable) is created.
@@ -246,56 +354,54 @@ pub fn run() {
     // highlights appearing 1-2s late). Forcing GTK onto XWayland avoids that broken
     // sync path. Only applied when we can positively identify NVIDIA + Wayland, and
     // only if the user hasn't already chosen a backend themselves.
-    #[cfg(target_os = "linux")]
+    #[cfg(all(target_os = "linux", not(feature = "cef")))]
     if std::env::var_os("GDK_BACKEND").is_none() && is_wayland_session() && is_nvidia_driver_active() {
         unsafe {
             std::env::set_var("GDK_BACKEND", "x11");
         }
     }
 
-    tauri::Builder::default()
+    app_dirs::prepare_isolated_environment();
+    let mut context = tauri::generate_context!();
+    app_dirs::apply_portable_mode(&mut context);
+    #[cfg(windows)]
+    if launched_for_file_dialog(&std::env::args().collect::<Vec<_>>()) {
+        main_window::defer_creation(&mut context);
+    }
+
+    let mut window_state_plugin = tauri_plugin_window_state::Builder::default()
+        .with_state_flags(main_window_state::state_flags())
+        .with_denylist(&["quick-view"])
+        .with_filter(|label| !is_file_dialog_window(label))
+        .skip_initial_state("main");
+    if let Some(window_state_file) = app_dirs::window_state_file_override() {
+        window_state_plugin = window_state_plugin.with_filename(window_state_file);
+    }
+
+    let mut builder = tauri::Builder::default()
         .manage(startup_storage_bootstrap::StartupStorageBootstrapState::default())
-        .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
-            #[cfg(windows)]
-            {
-                let filter_result = filter_shell_namespace_args(argv);
-                delegate_shell_namespace_paths(&filter_result.delegated_paths);
-                let has_filesystem_paths = filter_result.filtered_args.len() > 1;
-                let should_focus = has_filesystem_paths
-                    || filter_result.had_absorbed_paths
-                    || !filter_result.had_delegated_paths();
+        .manage(startup_reveal::StartupRevealState::default());
+    // An isolated e2e instance must not hand its launch over to (or focus) an
+    // installed SFM that is already running with the real data.
+    if !app_dirs::is_isolated() {
+        builder = builder.plugin(tauri_plugin_single_instance::init(handle_second_instance));
+    }
+    if !app_dirs::is_portable() {
+        builder = builder.plugin(
+            tauri_plugin_autostart::Builder::new()
+                .args([SIGMA_AUTOSTART_CLI_FLAG])
+                .build(),
+        );
+    }
 
-                if should_focus {
-                    system_tray::focus_main_window(app);
-                }
+    #[cfg(all(feature = "cef", target_os = "linux"))]
+    {
+        builder = builder.runtime(build_cef_runtime());
+    }
 
-                if has_filesystem_paths {
-                    let had_delegated_shell_paths = filter_result.had_delegated_paths();
-                    let launch_context = build_launch_context(
-                        filter_result.filtered_args,
-                        Some(cwd),
-                        filter_result.had_absorbed_paths,
-                        had_delegated_shell_paths,
-                    );
-                    let _ = app.emit("app-launch-args", launch_context);
-                }
-            }
-
-            #[cfg(not(windows))]
-            {
-                system_tray::focus_main_window(app);
-                let launch_context = build_launch_context(argv, Some(cwd), false, false);
-                let _ = app.emit("app-launch-args", launch_context);
-            }
-        }))
+    builder
         .plugin(tauri_plugin_store::Builder::new().build())
-        .plugin({
-            use tauri_plugin_window_state::StateFlags;
-            tauri_plugin_window_state::Builder::default()
-                .with_state_flags(StateFlags::all() & !StateFlags::VISIBLE)
-                .with_denylist(&["quick-view"])
-                .build()
-        })
+        .plugin(window_state_plugin.build())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_dialog::init())
@@ -303,23 +409,28 @@ pub fn run() {
         .plugin(tauri_plugin_system_fonts::init())
         .plugin(tauri_plugin_drag::init())
         .plugin(tauri_plugin_clipboard_manager::init())
-        .plugin(
-            tauri_plugin_autostart::Builder::new()
-                .args([SIGMA_AUTOSTART_CLI_FLAG])
-                .build(),
-        )
         .invoke_handler(tauri::generate_handler![
+            app_dirs::get_app_dirs,
             configure_webview_hide_pdf_more_settings,
             get_launch_context,
             startup_storage_bootstrap::get_startup_storage_bootstrap,
+            startup_reveal::reveal_main_window_with_splash,
             default_file_manager::default_file_manager_available,
+            file_dialog::file_dialog_integration_status,
+            file_dialog::set_file_dialog_integration,
+            file_dialog::file_dialog_prelaunch,
+            file_dialog::file_dialog_get_session,
+            file_dialog::file_dialog_show_window,
+            file_dialog::file_dialog_answer,
             default_file_manager::is_default_file_manager,
             default_file_manager::set_default_file_manager,
             app_updater::check_for_updates,
             app_updater::download_release_installer,
             app_updater::app_updates_managed_externally,
+            webview_compositing::webview_compositing_disabled,
             system_tray::reload_webview,
             system_tray::update_tray_shortcut,
+            dir_reader::list_server_shares,
             dir_reader::read_dir,
             dir_reader::read_dir_with_timeout,
             dir_reader::get_dir_entry_with_timeout,
@@ -336,7 +447,6 @@ pub fn run() {
             dir_reader::path_comparison_volume_roots,
             dir_reader::get_mountable_devices,
             dir_reader::mount_drive,
-            dir_reader::unmount_drive,
             dir_reader::disconnect_drive,
             dir_reader::mount_network_share,
             dir_size::get_dir_size,
@@ -344,8 +454,11 @@ pub fn run() {
             dir_size::get_dir_size_progress,
             dir_size::get_active_calculations,
             dir_size::invalidate_dir_size_cache,
+            dir_size::remap_dir_size_cache,
             dir_size::clear_dir_size_cache,
             dir_size::cancel_dir_size,
+            dir_size::pin_dir_sizes,
+            dir_size::unpin_dir_sizes,
             file_operations::check_conflicts,
             file_operations::copy_items,
             file_operations::ensure_directory,
@@ -353,23 +466,30 @@ pub fn run() {
             file_operations::rename_item,
             file_operations::delete_items,
             file_operations::create_item,
+            file_unlock::find_locking_processes,
+            file_unlock::end_locking_processes,
+            file_unlock::close_locking_handles,
             link_operations::create_links,
             archive::jobs::start_archive_job,
             archive::jobs::cancel_archive_job,
+            archive::jobs::check_extract_conflicts,
             archive::encoding::check_archive,
             copy_move_job::start_copy_move_job,
             copy_move_job::cancel_copy_move_job,
+            delete_job::recycle_bin_unavailable_paths,
+            delete_job::restore_trashed_items,
             delete_job::start_delete_job,
             delete_job::cancel_delete_job,
             global_search::global_search_init,
             global_search::global_search_get_status,
             global_search::global_search_start_scan,
             global_search::global_search_cancel_scan,
-            global_search::global_search_index_paths,
             global_search::global_search_query,
             global_search::global_search_query_paths,
+            global_search::global_search_watch_folders,
             image_thumbnails::cache_video_thumbnail,
             image_thumbnails::generate_image_thumbnail,
+            image_thumbnails::generate_raw_image_view,
             image_thumbnails::get_cached_video_thumbnail,
             open_with::get_associated_programs,
             open_with::open_with_program,
@@ -382,6 +502,8 @@ pub fn run() {
             open_with::open_native_properties,
             system_clipboard::set_system_clipboard_files,
             system_clipboard::read_system_clipboard_files,
+            system_clipboard::stage_system_clipboard_virtual_files,
+            system_clipboard::discard_staged_virtual_files,
             system_clipboard::clear_system_clipboard_files,
             system_clipboard::read_system_clipboard_image_info,
             system_clipboard::save_system_clipboard_image_to_temp,
@@ -399,6 +521,8 @@ pub fn run() {
             terminal::get_available_terminals,
             terminal::get_terminal_icons,
             terminal::open_terminal,
+            terminal::open_custom_terminal,
+            terminal::validate_custom_terminal_program,
             dir_watcher::watch_directory,
             dir_watcher::unwatch_directory,
             dir_watcher::get_watched_directories,
@@ -422,6 +546,7 @@ pub fn run() {
             extensions::delete_file_binary,
             extensions::is_path_within_directory,
             extensions::extension_path_exists,
+            extensions::extension_paths_exist,
             extensions::run_extension_command,
             extensions::download_extension_file,
             extensions::extension_http_request,
@@ -456,6 +581,9 @@ pub fn run() {
                 if window.label() == "main" {
                     let _ = window.hide();
                     api.prevent_close();
+                } else if is_file_dialog_window(window.label()) {
+                    #[cfg(windows)]
+                    file_dialog::handle_close_requested(window, api);
                 } else {
                     handle_auxiliary_window_close_requested(window, api);
                 }
@@ -467,25 +595,161 @@ pub fn run() {
             }
         })
         .on_menu_event(system_tray::handle_menu_event)
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running tauri application");
+}
+
+#[cfg(all(feature = "cef", target_os = "linux"))]
+fn check_cef_display() -> Result<(), String> {
+    match std::env::var_os("DISPLAY") {
+        Some(display) if !display.is_empty() => Ok(()),
+        _ => Err(
+            "Sigma File Manager needs an X11 display (DISPLAY is not set). \
+             On a Wayland session, install and start XWayland."
+                .to_string(),
+        ),
+    }
+}
+
+#[cfg(all(feature = "cef", target_os = "linux"))]
+fn build_cef_runtime() -> tauri_runtime_cef::Cef {
+    let plan = cef_launch::ChromiumLaunchPlan::from_environment();
+    let sandbox_dropped = chromium_appimage_auto_disables_sandbox(
+        std::env::var_os("APPIMAGE").is_some_and(|path| !path.is_empty()),
+        chrome_devel_sandbox_is_usable(),
+        read_sysctl_u64("/proc/sys/kernel/apparmor_restrict_unprivileged_userns"),
+        read_sysctl_u64("/proc/sys/user/max_user_namespaces"),
+    );
+    let cache_dir = app_dirs::cef_cache_dir_override();
+    if !cef_launch::is_chromium_subprocess(&std::env::args().skip(1).collect::<Vec<_>>()) {
+        eprintln!("{}", plan.startup_report(sandbox_dropped));
+        match &cache_dir {
+            Some(cache_dir) => {
+                eprintln!("Chromium log file: {}/cef.log", cache_dir.display());
+            }
+            None => {
+                eprintln!("Chromium log file: cef.log in the Chromium cache directory");
+            }
+        }
+    }
+
+    let mut cef = cef_launch::apply(
+        &plan,
+        tauri_runtime_cef::Cef::default().sandbox(tauri_runtime_cef::SandboxPolicy::Auto),
+    );
+    if let Some(cache_dir) = cache_dir {
+        cef = cef.root_cache_path(cache_dir);
+    }
+
+    // SFM_CDP_PORT opens an unauthenticated DevTools server on localhost.
+    // Any local process can attach. Leave the variable unset in normal use.
+    match std::env::var("SFM_CDP_PORT").map(|port| port.parse::<u16>()) {
+        Ok(Ok(port)) => cef.remote_debugging(tauri_runtime_cef::RemoteDebugging::Port {
+            port,
+            allowed_origins: Vec::new(),
+        }),
+        _ => cef,
+    }
+}
+
+/// Same answer as the runtime's `SandboxPolicy::Auto` for an AppImage: the
+/// sandbox is dropped when the image cannot use a setuid helper and the kernel
+/// either restricts unprivileged user namespaces or disables them.
+#[cfg(any(test, all(feature = "cef", target_os = "linux")))]
+fn chromium_appimage_auto_disables_sandbox(
+    running_from_appimage: bool,
+    external_helper_usable: bool,
+    apparmor_restrict_unprivileged_userns: Option<u64>,
+    max_user_namespaces: Option<u64>,
+) -> bool {
+    if !running_from_appimage || external_helper_usable {
+        return false;
+    }
+
+    apparmor_restrict_unprivileged_userns == Some(1) || max_user_namespaces == Some(0)
+}
+
+#[cfg(all(feature = "cef", target_os = "linux"))]
+fn read_sysctl_u64(path: &str) -> Option<u64> {
+    std::fs::read_to_string(path).ok()?.trim().parse().ok()
+}
+
+#[cfg(all(feature = "cef", target_os = "linux"))]
+fn chrome_devel_sandbox_is_usable() -> bool {
+    let Some(path) = std::env::var_os("CHROME_DEVEL_SANDBOX").filter(|path| !path.is_empty())
+    else {
+        return false;
+    };
+    let Ok(metadata) = std::fs::metadata(&path) else {
+        return false;
+    };
+
+    const SETUID: u32 = 0o4000;
+    const OTHER_EXECUTE: u32 = 0o0001;
+    metadata.uid() == 0 && metadata.mode() & SETUID != 0 && metadata.mode() & OTHER_EXECUTE != 0
+}
+
+#[cfg(all(feature = "cef", target_os = "linux"))]
+fn warn_if_chromium_appimage_drops_sandbox() {
+    let running_from_appimage = std::env::var_os("APPIMAGE").is_some_and(|path| !path.is_empty());
+    let drops_sandbox = chromium_appimage_auto_disables_sandbox(
+        running_from_appimage,
+        chrome_devel_sandbox_is_usable(),
+        read_sysctl_u64("/proc/sys/kernel/apparmor_restrict_unprivileged_userns"),
+        read_sysctl_u64("/proc/sys/user/max_user_namespaces"),
+    );
+    if !drops_sandbox {
+        return;
+    }
+
+    let message = "Chromium sandbox is off for this AppImage. This distro restricts unprivileged \
+        user namespaces (for example Ubuntu 24.04), and the image cannot use the setuid \
+        chrome-sandbox helper. A compromised renderer process runs with the privileges of the \
+        current user.";
+    log::warn!("{message}");
+    eprintln!("{message}");
 }
 
 fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     if cfg!(debug_assertions) {
-        app.handle().plugin(
-            tauri_plugin_log::Builder::default()
-                .level(log::LevelFilter::Info)
-                .build(),
-        )?;
+        let mut log_plugin = tauri_plugin_log::Builder::default().level(log::LevelFilter::Info);
+        if let Some(log_dir) = app_dirs::log_dir_override() {
+            log_plugin = log_plugin.targets([
+                tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Stdout),
+                tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Folder {
+                    path: log_dir,
+                    file_name: None,
+                }),
+            ]);
+        }
+        app.handle().plugin(log_plugin.build())?;
     }
+
+    #[cfg(all(feature = "cef", target_os = "linux"))]
+    warn_if_chromium_appimage_drops_sandbox();
+
+    #[cfg(all(feature = "cef", target_os = "linux"))]
+    system_icons::init_gtk_thread(app.handle().clone())?;
 
     system_tray::setup_system_tray(app.handle())?;
     startup_storage_bootstrap::migrate_legacy_user_storage_filenames(app.handle());
+    startup_storage_bootstrap::recover_user_storage_files(
+        app.handle(),
+        app.state::<startup_storage_bootstrap::StartupStorageBootstrapState>()
+            .inner(),
+    );
+    // The migration can rewrite the user's real default-file-manager registry
+    // integration, which lives outside the app folders, so isolated e2e runs skip it.
     #[cfg(windows)]
-    if let Err(error) = default_file_manager::migrate_legacy_default_file_manager(app.handle()) {
+    if app_dirs::is_isolated() {
+        log::info!("Isolated e2e data folder in use; skipping default file manager migration");
+    } else if let Err(error) =
+        default_file_manager::migrate_legacy_default_file_manager(app.handle())
+    {
         eprintln!("Failed to migrate legacy default file manager integration: {error}");
     }
+    #[cfg(windows)]
+    file_dialog::setup(app.handle());
     startup_storage_bootstrap::start_preload(
         app.handle().clone(),
         app.state::<startup_storage_bootstrap::StartupStorageBootstrapState>()
@@ -500,6 +764,7 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
         let filter_result = filter_shell_namespace_args(raw_args.clone());
         delegate_shell_namespace_paths(&filter_result.delegated_paths);
         url_drop::setup(app.handle());
+        std::thread::spawn(virtual_files::remove_stale_staging_folders);
 
         let launched_only_with_delegated_paths = !filter_result.had_absorbed_paths
             && filter_result.had_delegated_paths()
@@ -511,9 +776,11 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
     #[cfg(not(windows))]
     let should_hide_main_window_on_startup = launched_from_autostart(&raw_args);
 
-    if !should_hide_main_window_on_startup {
-        if let Some(main_window) = app.get_webview_window("main") {
-            let _ = main_window.show();
+    if let Some(main_window) = app.get_webview_window("main") {
+        main_window_state::restore_main_window_state(&main_window);
+
+        if !should_hide_main_window_on_startup {
+            startup_reveal::reveal_when_page_painted(app.handle());
         }
     }
 
@@ -526,6 +793,58 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod chromium_sandbox_tests {
+    use super::chromium_appimage_auto_disables_sandbox;
+
+    #[test]
+    fn ubuntu_24_04_appimage_drops_the_sandbox() {
+        assert!(chromium_appimage_auto_disables_sandbox(
+            true,
+            false,
+            Some(1),
+            Some(1000),
+        ));
+    }
+
+    #[test]
+    fn an_external_setuid_helper_keeps_the_sandbox() {
+        assert!(!chromium_appimage_auto_disables_sandbox(
+            true,
+            true,
+            Some(1),
+            Some(0),
+        ));
+    }
+
+    #[test]
+    fn a_non_appimage_keeps_the_sandbox_even_when_namespaces_are_restricted() {
+        assert!(!chromium_appimage_auto_disables_sandbox(
+            false,
+            false,
+            Some(1),
+            Some(0),
+        ));
+    }
+
+    #[test]
+    fn missing_sysctl_files_keep_the_sandbox() {
+        assert!(!chromium_appimage_auto_disables_sandbox(
+            true, false, None, None,
+        ));
+    }
+
+    #[test]
+    fn a_zero_namespace_quota_drops_the_sandbox() {
+        assert!(chromium_appimage_auto_disables_sandbox(
+            true,
+            false,
+            Some(0),
+            Some(0),
+        ));
+    }
 }
 
 #[cfg(all(test, windows))]

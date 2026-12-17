@@ -4,3 +4,4 @@
 
 export { default as WindowAppLayout } from './app.vue';
 export { default as WindowQuickViewLayout } from './quick-view.vue';
+export { default as WindowFileDialogLayout } from './file-dialog.vue';

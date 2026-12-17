@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { isValidFileName } from '@/utils/is-valid-file-name';
 
 const props = defineProps<{
   entry: DirEntry | null;
@@ -53,19 +54,7 @@ const hasChanges = computed(() => {
   return fullNewName.value !== props.entry.name;
 });
 
-const isValid = computed(() => {
-  const trimmed = newName.value.trim();
-
-  if (!trimmed) return false;
-
-  const invalidChars = /[<>:"/\\|?*\x00-\x1f]/;
-
-  if (invalidChars.test(trimmed)) return false;
-
-  if (trimmed === '.' || trimmed === '..') return false;
-
-  return true;
-});
+const isValid = computed(() => isValidFileName(newName.value));
 
 watch(newName, () => {
   if (isSubmitting.value) {
@@ -153,7 +142,7 @@ function handleKeydown(event: KeyboardEvent) {
   <Dialog v-model:open="isOpen">
     <DialogContent class="file-browser-rename-dialog">
       <DialogHeader>
-        <DialogTitle>{{ t('dialogs.renameDirItemDialog.renameItem') }}</DialogTitle>
+        <DialogTitle>{{ t('fileBrowser.renameDialog.title') }}</DialogTitle>
       </DialogHeader>
 
       <div class="file-browser-rename-dialog__form">
@@ -162,7 +151,7 @@ function handleKeydown(event: KeyboardEvent) {
             for="rename-input"
             class="file-browser-rename-dialog__label"
           >
-            {{ t('dialogs.renameDirItemDialog.newName') }}
+            {{ t('fileBrowser.renameDialog.newName') }}
           </label>
           <div class="file-browser-rename-dialog__field">
             <Input
@@ -176,7 +165,7 @@ function handleKeydown(event: KeyboardEvent) {
               :disabled="!isValid || !hasChanges || isSubmitting"
               @click="handleSubmit"
             >
-              {{ t('save') }}
+              {{ t('common.save') }}
             </Button>
           </div>
         </div>

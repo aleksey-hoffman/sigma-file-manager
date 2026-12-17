@@ -375,7 +375,9 @@ unsafe fn parse_shell_item_id_list(path: &str) -> Result<*mut ITEMIDLIST, String
     Err(last_error)
 }
 
-unsafe fn create_shell_item_array(file_paths: &[String]) -> Result<IShellItemArray, String> {
+pub(super) unsafe fn create_shell_item_array(
+    file_paths: &[String],
+) -> Result<IShellItemArray, String> {
     let mut id_lists: Vec<*mut ITEMIDLIST> = Vec::with_capacity(file_paths.len());
 
     for path in file_paths {

@@ -21,15 +21,15 @@ export const FILE_BROWSER_SORT_COLUMNS: readonly ListSortColumn[] = [
 ];
 
 export const FILE_BROWSER_SORT_COLUMN_LABEL_KEYS: Record<ListSortColumn, string> = {
-  name: 'fileBrowser.name',
-  items: 'fileBrowser.items',
-  size: 'fileBrowser.size',
-  modified: 'fileBrowser.modified',
-  created: 'created',
-  tags: 'fileBrowser.tags',
-  kind: 'fileBrowser.kind',
-  links: 'fileBrowser.links',
-  linkStatus: 'fileBrowser.linkStatus',
+  name: 'fileProperties.name',
+  items: 'fileProperties.items',
+  size: 'fileProperties.size',
+  modified: 'fileProperties.modified',
+  created: 'fileProperties.created',
+  tags: 'fileProperties.tags',
+  kind: 'fileProperties.kind',
+  links: 'fileProperties.links',
+  linkStatus: 'fileProperties.linkStatus',
 };
 
 export type FileBrowserListColumnLabelId = ListSortColumn | 'linkTarget';
@@ -71,7 +71,7 @@ export function isLinkMetadataSortColumn(column: ListSortColumn | null): boolean
 
 export function getFileBrowserListColumnLabelKey(columnId: FileBrowserListColumnLabelId): string {
   if (columnId === 'linkTarget') {
-    return 'fileBrowser.linkTarget';
+    return 'fileProperties.linkTarget';
   }
 
   return FILE_BROWSER_SORT_COLUMN_LABEL_KEYS[columnId];

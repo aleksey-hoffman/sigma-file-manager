@@ -315,7 +315,10 @@ describe('clipboard store', () => {
   });
 
   it('saves a replacement clipboard image after a pending save finishes', async () => {
-    const firstSave = createDeferred<{ path: string; sizeBytes: number }>();
+    const firstSave = createDeferred<{
+      path: string;
+      sizeBytes: number;
+    }>();
     let saveCount = 0;
     invokeMock.mockImplementation(async (commandName: string) => {
       if (commandName === 'save_system_clipboard_image_to_temp') {
@@ -500,6 +503,62 @@ describe('clipboard store', () => {
     expect(store.clipboardItems[0].path).toBe('C:/Source/file.txt');
   });
 
+  it('pastes virtual files from apps like Outlook when the clipboard has no paths or image', async () => {
+    invokeMock.mockImplementation((command: string) => {
+      if (command === 'read_system_clipboard_files') {
+        return Promise.resolve({
+          paths: [],
+          operation: 'copy',
+        });
+      }
+
+      if (command === 'read_system_clipboard_image_info') {
+        return Promise.resolve(null);
+      }
+
+      if (command === 'stage_system_clipboard_virtual_files') {
+        return Promise.resolve(['C:/Temp/dropped-files/1/report.pdf']);
+      }
+
+      return Promise.resolve(null);
+    });
+    const store = useClipboardStore();
+
+    await expect(store.readSystemClipboardFilesForPaste()).resolves.toEqual({
+      paths: ['C:/Temp/dropped-files/1/report.pdf'],
+      operation: 'copy',
+      isStaged: true,
+    });
+  });
+
+  it('keeps pasting a clipboard image instead of reading virtual files', async () => {
+    invokeMock.mockImplementation((command: string) => {
+      if (command === 'read_system_clipboard_files') {
+        return Promise.resolve({
+          paths: [],
+          operation: 'copy',
+        });
+      }
+
+      if (command === 'read_system_clipboard_image_info') {
+        return Promise.resolve({
+          width: 10,
+          height: 10,
+          size_bytes: 400,
+        });
+      }
+
+      return Promise.resolve(['C:/Temp/dropped-files/1/image.png']);
+    });
+    const store = useClipboardStore();
+
+    await expect(store.readSystemClipboardFilesForPaste()).resolves.toEqual({
+      paths: [],
+      operation: 'copy',
+    });
+    expect(invokeMock).not.toHaveBeenCalledWith('stage_system_clipboard_virtual_files');
+  });
+
   it('does not log expected transient Windows clipboard access errors', async () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     invokeMock.mockRejectedValue('OpenClipboard failed: Access is denied. (0x80070005)');
@@ -557,7 +616,7 @@ describe('clipboard store', () => {
     expect(invalidateDirSizesMock).toHaveBeenCalledWith(['C:/Source/file.txt']);
   });
 
-  it('dismisses clipboard when the system clipboard no longer has file paths', async () => {
+  it('dismisses clipboard without emptying the system clipboard another app now owns', async () => {
     invokeMock.mockImplementation(async (commandName: string) => {
       if (commandName === 'path_exists') {
         return true;
@@ -588,6 +647,7 @@ describe('clipboard store', () => {
 
     expect(consumed).toBe(true);
     expect(store.hasItems).toBe(false);
+    expect(invokeMock).not.toHaveBeenCalledWith('clear_system_clipboard_files');
   });
 
   it('keeps copy clipboard when external apps leave the source paths and file list intact', async () => {
@@ -619,6 +679,48 @@ describe('clipboard store', () => {
     expect(store.hasFileItems).toBe(true);
   });
 
+  it('routes external file paths to the external widget instead of the toolbar', async () => {
+    invokeMock.mockImplementation(async (commandName: string, args?: unknown) => {
+      if (commandName === 'read_system_clipboard_files') {
+        return {
+          paths: ['C:/External/file.txt'],
+          operation: 'copy',
+        };
+      }
+
+      if (commandName === 'paths_are_directories') {
+        return [false];
+      }
+
+      if (commandName === 'get_dir_entry_with_timeout') {
+        return createEntry({
+          path: (args as { path: string }).path,
+        });
+      }
+
+      return undefined;
+    });
+    const store = useClipboardStore();
+
+    await store.syncFromSystemClipboard();
+
+    expect(store.showExternalClipboardWidget).toBe(true);
+    expect(store.showClipboardToolbar).toBe(false);
+  });
+
+  it('routes external images to the external widget instead of the toolbar', () => {
+    const store = useClipboardStore();
+
+    store.setClipboardImage({
+      width: 100,
+      height: 50,
+      sizeBytes: 20000,
+    });
+
+    expect(store.showExternalClipboardWidget).toBe(true);
+    expect(store.showClipboardToolbar).toBe(false);
+  });
+
   it('hides the toolbar for external file paths when the setting is disabled', async () => {
     clipboardSettingsMock.showToolbarForExternalPaths = false;
 
@@ -648,6 +750,7 @@ describe('clipboard store', () => {
 
     expect(store.hasItems).toBe(true);
     expect(store.showClipboardUi).toBe(false);
+    expect(store.showExternalClipboardWidget).toBe(false);
   });
 
   it('hides the clipboard UI for external images when the setting is disabled', async () => {
@@ -678,6 +781,7 @@ describe('clipboard store', () => {
 
     expect(store.hasItems).toBe(true);
     expect(store.showClipboardUi).toBe(false);
+    expect(store.showExternalClipboardWidget).toBe(false);
     expect(store.canPasteTo('C:/Target')).toBe(true);
   });
 
@@ -694,5 +798,58 @@ describe('clipboard store', () => {
     });
 
     expect(store.showClipboardUi).toBe(true);
+    expect(store.showClipboardToolbar).toBe(true);
+    expect(store.showExternalClipboardWidget).toBe(false);
+  });
+
+  it('captures external clipboard source app and preserves it across focus resyncs of the same content', async () => {
+    let sourceContextResponse: Record<string, string> = {
+      processName: 'msedge.exe',
+      processIconUrl: 'data:image/png;base64,edge',
+    };
+    let currentPath = 'C:/External/report.pdf';
+
+    invokeMock.mockImplementation(async (commandName: string, args?: unknown) => {
+      if (commandName === 'read_system_clipboard_files') {
+        return {
+          paths: [currentPath],
+          operation: 'copy',
+        };
+      }
+
+      if (commandName === 'get_clipboard_source_context') {
+        return sourceContextResponse;
+      }
+
+      if (commandName === 'paths_are_directories') {
+        return [false];
+      }
+
+      if (commandName === 'get_dir_entry_with_timeout') {
+        return createEntry({
+          path: (args as { path: string }).path,
+        });
+      }
+
+      return undefined;
+    });
+
+    const store = useClipboardStore();
+    await store.syncFromSystemClipboard();
+
+    expect(store.clipboardSourceAppName).toBe('Edge');
+    expect(store.clipboardSourceIconUrl).toBe('data:image/png;base64,edge');
+
+    sourceContextResponse = {};
+    await store.syncFromSystemClipboard();
+
+    expect(store.clipboardSourceAppName).toBe('Edge');
+    expect(store.clipboardSourceIconUrl).toBe('data:image/png;base64,edge');
+
+    currentPath = 'C:/External/other.pdf';
+    await store.syncFromSystemClipboard();
+
+    expect(store.clipboardSourceAppName).toBeUndefined();
+    expect(store.clipboardSourceIconUrl).toBeUndefined();
   });
 });

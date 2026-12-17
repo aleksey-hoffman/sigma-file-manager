@@ -152,7 +152,7 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
       </TooltipTrigger>
       <TooltipContent>
         <div class="file-browser-toolbar-nav-buttons__tooltip-row">
-          {{ t('fileBrowser.refresh') }}
+          {{ t('common.refresh') }}
           <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('reloadCurrentDirectory') }}</ContextMenuShortcut>
         </div>
       </TooltipContent>
@@ -166,7 +166,7 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
           variant="ghost"
           size="icon"
           class="file-browser-toolbar-nav-buttons__button"
-          :title="t('settingsCategories.navigation')"
+          :title="t('navigator.navigation')"
         >
           <EllipsisIcon class="file-browser-toolbar-nav-buttons__icon" />
         </Button>
@@ -212,7 +212,7 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
           @click="emit('refresh')"
         >
           <RefreshCwIcon :size="14" />
-          {{ t('fileBrowser.refresh') }}
+          {{ t('common.refresh') }}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
@@ -220,7 +220,7 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
           @click="emit('createNewDirectory')"
         >
           <FolderPlusIcon :size="14" />
-          <span>{{ t('navigator.newDirectory') }}</span>
+          <span>{{ t('fileBrowser.newItem.directory') }}</span>
           <ContextMenuShortcut>
             {{ shortcutsStore.getShortcutLabel('createNewDirectory') }}
           </ContextMenuShortcut>
@@ -230,7 +230,7 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
           @click="emit('createNewFile')"
         >
           <FilePlusIcon :size="14" />
-          <span>{{ t('navigator.newFile') }}</span>
+          <span>{{ t('fileBrowser.newItem.file') }}</span>
           <ContextMenuShortcut>
             {{ shortcutsStore.getShortcutLabel('createNewFile') }}
           </ContextMenuShortcut>

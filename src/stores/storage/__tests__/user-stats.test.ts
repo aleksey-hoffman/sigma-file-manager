@@ -3,14 +3,21 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import {
-  beforeEach, describe, expect, it, vi,
+  afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
+import { effectScope } from 'vue';
+import { invoke } from '@tauri-apps/api/core';
+import { useDeleteConfirm } from '@/composables/use-delete-confirm';
 import { createPinia, setActivePinia } from 'pinia';
 import type { StartupStorageFileBootstrap } from '@/stores/storage/utils/startup-storage-bootstrap';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { DEFAULT_USER_STATS } from '@/types/user-stats';
 import type { FavoriteItem, ItemTag, TaggedItem } from '@/types/user-stats';
 import { reorderMatchingItems } from '@/utils/reorder-matching-items';
+import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
+
+let pinsListener: (value: unknown) => void;
+let favoritesListener: (value: unknown) => void;
 
 const {
   lazyStoreSaveMock,
@@ -24,6 +31,12 @@ const {
 
 vi.mock('@tauri-apps/plugin-store', () => ({
   LazyStore: class {
+    async onKeyChange(key: string, callback: (value: unknown) => void) {
+      if (key === 'favorites') favoritesListener = callback;
+      if (key === 'pins') pinsListener = callback;
+      return vi.fn();
+    }
+
     async save(): Promise<void> {
       await lazyStoreSaveMock();
     }
@@ -90,6 +103,7 @@ function createStatsBootstrap(data: Record<string, unknown>): StartupStorageFile
     data,
     schemaVersion: 1,
     error: null,
+    recovery: null,
   };
 }
 
@@ -99,6 +113,93 @@ describe('user stats reorder setters', () => {
     storedValues.clear();
     lazyStoreSaveMock.mockReset();
     lazyStoreSetMock.mockReset();
+  });
+
+  it('keeps folder pins and favorite actions in sync after a case change or removal', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      favorites: [null, {}, createFavorite('C:/Items/File.txt')],
+    }));
+
+    expect(store.getFolderPinMatcher('C:/Other', true)).toBeUndefined();
+    expect(store.getFolderPinMatcher('C:/items/', true)?.('C:/items/file.txt')).toBe(true);
+    await store.addToFavorites('C:/items/file.txt');
+    expect(store.favorites).toHaveLength(1);
+    await store.removeFromFavorites('C:/items/file.txt');
+    expect(store.getFolderPinMatcher('C:/Items', true)).toBeUndefined();
+    expect(store.favorites).toEqual([]);
+  });
+
+  it('does not pin a different WSL file that varies only in case', async () => {
+    vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(true);
+    const store = useUserStatsStore();
+    const parent = '//wsl.localhost/Ubuntu/home';
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      favorites: [createFavorite(parent + '/Readme')],
+    }));
+
+    const matches = store.getFolderPinMatcher(parent, true);
+    expect(matches?.(parent + '/Readme')).toBe(true);
+    expect(matches?.(parent + '/README')).toBe(false);
+  });
+
+  it('does not overwrite a newer favorite when another window records history before the change event', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({ ...DEFAULT_USER_STATS }));
+    const saved = [createFavorite('/items/photo.jpg')];
+    storedValues.set('favorites', saved);
+
+    await store.recordItemOpen('/items', false);
+    expect(storedValues.get('favorites')).toEqual(saved);
+    favoritesListener(saved);
+    expect(store.getFolderPinMatcher('/items', true)?.('/items/photo.jpg')).toBe(true);
+    await store.removeFromFavorites('/items/photo.jpg');
+    expect(storedValues.get('favorites')).toEqual([]);
+  });
+
+  it('pins only missing items in a mixed selection and keeps favorites independent', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      favorites: [createFavorite('C:/docs/a')],
+      pins: [null, {}, { path: 'C:/docs/b' }],
+    }));
+
+    expect(store.getFolderPinMatcher('C:/docs', false)?.('C:/docs/a')).toBe(false);
+    expect(store.getFolderPinMatcher('C:/docs', true)?.('C:/docs/a')).toBe(true);
+    await store.togglePins(['C:/docs/a', 'C:/docs/b', 'C:/docs/a']);
+    expect(storedValues.get('pins')).toEqual([{ path: 'C:/docs/b' }, { path: 'C:/docs/a' }]);
+    expect(store.isFavorite('C:/docs/b')).toBe(false);
+    expect(store.getFolderPinMatcher('C:/other', true)).toBeUndefined();
+
+    await store.togglePins(['C:/docs/a', 'C:/docs/b']);
+    expect(store.getFolderPinMatcher('C:/docs', false)).toBeUndefined();
+    expect(store.isFavorite('C:/docs/a')).toBe(true);
+    expect(storedValues.get('pins')).toEqual([]);
+  });
+
+  it('keeps pins from another window through history writes, move, rename and trash undo', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({ ...DEFAULT_USER_STATS }));
+    const saved = [{ path: '/folder/child' }];
+    storedValues.set('pins', saved);
+    await store.recordItemOpen('/folder', false);
+    expect(storedValues.get('pins')).toEqual(saved);
+    pinsListener(saved);
+    expect(store.isPinned('/folder/child')).toBe(true);
+    await store.handlePathRenamed('/folder/child', '/folder/new');
+    await store.handlePathsMoved([{
+      from: '/folder',
+      to: '/moved',
+    }]);
+    expect(storedValues.get('pins')).toEqual([{ path: '/moved/new' }]);
+    const snapshot = store.getItemsUnderPaths(['/moved']);
+    await store.handlePathsDeleted(['/moved']);
+    expect(storedValues.get('pins')).toEqual([]);
+    await store.restoreItems(snapshot);
+    expect(store.isPinned('/moved/new')).toBe(true);
+    expect(store.isPinned('/folder/child')).toBe(false);
   });
 
   it('saves favorites in the UI order', async () => {
@@ -249,5 +350,343 @@ describe('user stats reorder setters', () => {
 
     expect(store.tags.map(tag => tag.id)).toEqual(['tag-work', 'tag-personal']);
     expect(lazyStoreSetMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('user stats tagged item removal', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    storedValues.clear();
+    lazyStoreSaveMock.mockReset();
+    lazyStoreSetMock.mockReset();
+  });
+
+  it('removes a tag from every item and drops emptied rows', async () => {
+    const tags = [
+      createTag('tag-work', 'Work'),
+      createTag('tag-personal', 'Personal'),
+    ];
+    const taggedItems = [
+      createTaggedItem('/work-1', ['tag-work']),
+      createTaggedItem('/both', ['tag-work', 'tag-personal']),
+      createTaggedItem('/personal-1', ['tag-personal']),
+    ];
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      tags,
+      taggedItems,
+    }));
+    lazyStoreSetMock.mockClear();
+
+    await store.removeTagFromAllItems('tag-work');
+
+    expect(store.taggedItems.map(item => ({
+      path: item.path,
+      tagIds: item.tagIds,
+    }))).toEqual([
+      {
+        path: '/both',
+        tagIds: ['tag-personal'],
+      },
+      {
+        path: '/personal-1',
+        tagIds: ['tag-personal'],
+      },
+    ]);
+    expect(lazyStoreSetMock).toHaveBeenCalledWith('taggedItems', store.taggedItems);
+  });
+
+  it('removes a tagged item by path', async () => {
+    const taggedItems = [
+      createTaggedItem('/work-1', ['tag-work']),
+      createTaggedItem('/personal-1', ['tag-personal']),
+    ];
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      taggedItems,
+    }));
+    lazyStoreSetMock.mockClear();
+
+    await store.removeTaggedItem('/work-1');
+
+    expect(store.taggedItems.map(item => item.path)).toEqual(['/personal-1']);
+    expect(lazyStoreSetMock).toHaveBeenCalledWith('taggedItems', store.taggedItems);
+  });
+});
+
+describe('deleting pinned items and favorites', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    storedValues.clear();
+    vi.mocked(invoke).mockResolvedValue([]);
+  });
+
+  it('cancels the whole selection when a folder contains a protected descendant', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      pins: [{ path: 'C:/docs/sub/a' }],
+      favorites: [createFavorite('C:/docs/sub/a'), createFavorite('C:/docs/b')],
+    }));
+    const scope = effectScope();
+    const dialog = scope.run(() => useDeleteConfirm())!;
+    const result = dialog.planDeletion([{ path: 'C:/DOCS/' }, { path: 'C:/other' }], true);
+    expect(dialog.pendingPaths.value).toEqual(['C:/docs/sub/a', 'C:/docs/b']);
+    expect(await dialog.planDeletion([{ path: 'C:/other' }], true)).toBeNull();
+    dialog.handleOpenChange(false);
+    expect(await result).toBeNull();
+
+    expect(await dialog.planDeletion([{ path: 'C:/docs-old' }], true)).toEqual([{
+      paths: ['C:/docs-old'],
+      useTrash: true,
+    }]);
+    scope.stop();
+  });
+
+  it('still requires permanent confirmation after approving deletion of a favorite', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({ favorites: [createFavorite('/docs/favorite')] }));
+    const scope = effectScope();
+    const dialog = scope.run(() => useDeleteConfirm())!;
+    const entries = [{ path: '/docs/favorite' }];
+    const result = dialog.planDeletion(entries, false);
+    expect(dialog.isProtected.value).toBe(true);
+    entries[0].path = '/other';
+    dialog.handleConfirm();
+    await vi.waitFor(() => expect(dialog.isProtected.value).toBe(false));
+    expect(dialog.pendingPaths.value).toEqual(['/docs/favorite']);
+    dialog.handleOpenChange(false);
+    expect(await result).toBeNull();
+    scope.stop();
+  });
+
+  it('trashes the original selection only after confirmation and cancels on unmount', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({ pins: [{ path: '/pinned' }] }));
+    const scope = effectScope();
+    const dialog = scope.run(() => useDeleteConfirm())!;
+    const entries = [{ path: '/pinned' }, { path: '/other' }];
+    const result = dialog.planDeletion(entries, true);
+    expect(dialog.isOpen.value).toBe(true);
+    dialog.handleConfirm();
+    expect(await result).toEqual([{
+      paths: ['/pinned', '/other'],
+      useTrash: true,
+    }]);
+    const pending = dialog.planDeletion(entries, true);
+    scope.stop();
+    expect(await pending).toBeNull();
+  });
+});
+
+describe('user stats restored paths', () => {
+  it('brings back deleted items without touching the ones added since', async () => {
+    setActivePinia(createPinia());
+    storedValues.clear();
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      favorites: [createFavorite('/docs/a.txt'), createFavorite('/keep.txt')],
+      taggedItems: [createTaggedItem('/docs/sub/b.txt', ['tag'])],
+    }));
+
+    const storedItems = store.getItemsUnderPaths(['/docs']);
+    await store.handlePathsDeleted(['/docs']);
+    expect(store.favorites.map(item => item.path)).toEqual(['/keep.txt']);
+
+    await store.restoreItems(storedItems);
+    await store.restoreItems(storedItems);
+
+    expect(store.favorites.map(item => item.path)).toEqual(['/keep.txt', '/docs/a.txt']);
+    expect(store.taggedItems.map(item => item.path)).toEqual(['/docs/sub/b.txt']);
+  });
+});
+
+describe('user stats moved paths', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    storedValues.clear();
+  });
+
+  it('follows moved items and drops an entry the move replaced', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      favorites: [createFavorite('/target/a.txt'), createFavorite('/source/a.txt')],
+      taggedItems: [createTaggedItem('/source/folder/child.txt', ['tag'])],
+    }));
+
+    await store.handlePathsMoved([
+      {
+        from: '/source/a.txt',
+        to: '/target/a.txt',
+      },
+      {
+        from: '/source/folder',
+        to: '/target/folder',
+      },
+    ]);
+
+    expect(store.favorites.map(item => item.path)).toEqual(['/target/a.txt']);
+    expect(store.taggedItems.map(item => item.path)).toEqual(['/target/folder/child.txt']);
+  });
+});
+
+describe('user stats path rename', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    storedValues.clear();
+    lazyStoreSaveMock.mockReset();
+    lazyStoreSetMock.mockReset();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('updates a tagged item and its children when only letter case changes', async () => {
+    vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(true);
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      taggedItems: [
+        createTaggedItem('C:/Notes/draft.txt', ['tag']),
+        createTaggedItem('C:/Notes/folder/child.txt', ['tag']),
+      ],
+    }));
+
+    await store.handlePathRenamed('C:/Notes/draft.txt', 'C:/Notes/Draft.txt');
+
+    expect(store.taggedItems.map(item => item.path)).toEqual([
+      'C:/Notes/Draft.txt',
+      'C:/Notes/folder/child.txt',
+    ]);
+
+    await store.handlePathRenamed('C:/Notes', 'C:/notes');
+
+    expect(store.taggedItems.map(item => item.path)).toEqual([
+      'C:/notes/Draft.txt',
+      'C:/notes/folder/child.txt',
+    ]);
+  });
+
+  it('does not retarget a different stored case when folding is off', async () => {
+    vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(false);
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      taggedItems: [createTaggedItem('/tmp/Draft.txt', ['tag'])],
+    }));
+
+    await store.handlePathRenamed('/tmp/draft.txt', '/tmp/Draft.txt');
+
+    expect(store.taggedItems.map(item => item.path)).toEqual(['/tmp/Draft.txt']);
+  });
+
+  it('updates an exactly matching path when folding is off', async () => {
+    vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(false);
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      taggedItems: [createTaggedItem('/tmp/draft.txt', ['tag'])],
+    }));
+
+    await store.handlePathRenamed('/tmp/draft.txt', '/tmp/Draft.txt');
+
+    expect(store.taggedItems.map(item => item.path)).toEqual(['/tmp/Draft.txt']);
+  });
+
+  it('updates favorites, history, and frequent items when only letter case changes', async () => {
+    vi.spyOn(pathComparisonCache, 'shouldFoldPathCaseForComparison').mockReturnValue(true);
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      favorites: [createFavorite('C:/Notes/draft.txt')],
+      history: [{
+        path: 'C:/Notes/folder/child.txt',
+        openedAt: 1,
+        isFile: true,
+      }],
+      frequentItems: [{
+        path: 'C:/Notes',
+        openCount: 2,
+        lastOpenedAt: 3,
+        isFile: false,
+      }],
+    }));
+
+    await store.handlePathRenamed('C:/Notes', 'C:/notes');
+
+    expect(store.favorites.map(item => item.path)).toEqual(['C:/notes/draft.txt']);
+    expect(store.history.map(item => item.path)).toEqual(['C:/notes/folder/child.txt']);
+    expect(store.frequentItems.map(item => item.path)).toEqual(['C:/notes']);
+  });
+});
+
+describe('user stats default tag names', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    storedValues.clear();
+    lazyStoreSaveMock.mockReset();
+    lazyStoreSetMock.mockReset();
+  });
+
+  async function initStoreWithTags(tags: ItemTag[]) {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...DEFAULT_USER_STATS,
+      tags,
+      taggedItems: [createTaggedItem('C:/notes', ['tag-work', 'tag-custom'])],
+    }));
+    lazyStoreSetMock.mockClear();
+    lazyStoreSaveMock.mockClear();
+    return store;
+  }
+
+  it('shows untouched default tags in the UI language and keeps other names as typed', async () => {
+    const store = await initStoreWithTags([
+      createTag('tag-important', 'Important'),
+      createTag('tag-work', 'Work'),
+      createTag('tag-personal', 'Family'),
+      createTag('tag-custom', 'Archive'),
+    ]);
+
+    expect(store.tags.map(tag => tag.name)).toEqual([
+      'tags.defaults.important',
+      'tags.defaults.work',
+      'Family',
+      'Archive',
+    ]);
+    expect(store.getItemTags('C:/notes').map(tag => tag.name)).toEqual([
+      'tags.defaults.work',
+      'Archive',
+    ]);
+  });
+
+  it('saves the stored names when tags are reordered from the displayed list', async () => {
+    const store = await initStoreWithTags([
+      createTag('tag-work', 'Work'),
+      createTag('tag-custom', 'Clients'),
+    ]);
+
+    await store.setTags([...store.tags].reverse());
+
+    expect(lazyStoreSetMock).toHaveBeenCalledWith('tags', [
+      createTag('tag-custom', 'Clients'),
+      createTag('tag-work', 'Work'),
+    ]);
+  });
+
+  it('does not rename a tag to the displayed name of a default tag', async () => {
+    const store = await initStoreWithTags([
+      createTag('tag-work', 'Work'),
+      createTag('tag-custom', 'Clients'),
+    ]);
+
+    await store.renameTag('tag-custom', 'tags.defaults.work');
+
+    expect(store.tags.map(tag => tag.name)).toEqual(['tags.defaults.work', 'Clients']);
+    expect(lazyStoreSaveMock).not.toHaveBeenCalled();
   });
 });

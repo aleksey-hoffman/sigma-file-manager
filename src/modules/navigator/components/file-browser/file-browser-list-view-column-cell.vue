@@ -5,12 +5,13 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { LoaderCircleIcon } from '@lucide/vue';
 import type { ListReorderableColumnId } from '@/types/user-settings';
 import type { ItemTag } from '@/types/user-stats';
 import { Skeleton } from '@/components/ui/skeleton';
-import { TagOverflowList, TagSelector } from '@/components/ui/tag-selector';
+import { ItemTagsField } from '@/components/ui/tag-selector';
 import type { DirEntry } from '@/types/dir-entry';
+import FileBrowserListSizeSpinner from './file-browser-list-size-spinner.vue';
+import FileBrowserListSizeValue from './file-browser-list-size-value.vue';
 
 interface FileBrowserListDateDisplay {
   primary: string;
@@ -28,6 +29,7 @@ interface FileBrowserListViewColumnRow {
   entry: DirEntry;
   itemsDisplay: string;
   sizeDisplay: string | null;
+  sizeTitle?: string;
   isDirLoadingWithProgress: boolean;
   isSizeSkeletonVisible: boolean;
   modifiedDate: FileBrowserListDateDisplay;
@@ -83,19 +85,19 @@ const tagsColumnInteractionAttrs = computed(() => {
       {{ props.row.itemsDisplay }}
     </template>
     <template v-else-if="props.columnId === 'size'">
-      <LoaderCircleIcon
+      <FileBrowserListSizeSpinner
         v-if="props.row.isDirLoadingWithProgress"
-        :size="12"
-        class="file-browser-list-view__spinner"
+        v-memo="[props.row.isDirLoadingWithProgress]"
       />
       <Skeleton
         v-if="props.row.isSizeSkeletonVisible"
         class="file-browser-list-view__size-skeleton"
       />
-      <span
+      <FileBrowserListSizeValue
         v-else
-        class="file-browser-list-view__column-value"
-      >{{ props.row.sizeDisplay }}</span>
+        :display="props.row.sizeDisplay"
+        :title="props.row.sizeTitle"
+      />
     </template>
     <template v-else-if="props.columnId === 'modified'">
       <span
@@ -124,38 +126,19 @@ const tagsColumnInteractionAttrs = computed(() => {
       >{{ props.row.createdDate.primary }}</span>
     </template>
     <template v-else-if="props.columnId === 'tags'">
-      <TagSelector
-        v-if="props.row.isTagSelectorMounted"
+      <ItemTagsField
         :tags="props.availableTags"
         :selected-tag-ids="props.row.selectedTagIds"
-        :allow-create="true"
-        :full-width="true"
-        :open-on-mount="true"
-        trigger-variant="default"
-        align="end"
-        side="bottom"
+        :is-selector-mounted="props.row.isTagSelectorMounted"
+        :tag-summary="props.row.tagSummary"
+        @open="emit('openTagSelector', props.row.entry.path)"
+        @open-change="open => emit('tagsOpenChange', props.row.entry.path, open)"
         @toggle-tag="tagId => emit('toggleTag', props.row.entry, tagId)"
         @create-tag="name => emit('createTag', props.row.entry, name)"
         @rename-tag="(tagId, name) => emit('renameTag', tagId, name)"
         @update-tag-color="(tagId, color) => emit('updateTagColor', tagId, color)"
         @reorder-tags="nextTags => emit('reorderTags', nextTags)"
-        @open-change="open => emit('tagsOpenChange', props.row.entry.path, open)"
       />
-      <button
-        v-else
-        type="button"
-        class="file-browser-list-view__entry-tags-static"
-        :title="props.row.tagSummary"
-        @click="emit('openTagSelector', props.row.entry.path)"
-      >
-        <template v-if="props.row.tagBadges.length > 0">
-          <TagOverflowList :tags="props.row.tagBadges" />
-        </template>
-        <span
-          v-else
-          class="file-browser-list-view__entry-tags-empty"
-        >—</span>
-      </button>
     </template>
     <template v-else-if="props.columnId === 'kind'">
       {{ props.row.kindLabel }}

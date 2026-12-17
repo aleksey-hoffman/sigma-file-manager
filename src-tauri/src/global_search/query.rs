@@ -11,9 +11,10 @@ use tantivy::collector::TopDocs;
 use tantivy::query::{AllQuery, BooleanQuery, FuzzyTermQuery, Occur, Query, TermQuery};
 use tantivy::schema::{IndexRecordOption, Value};
 use tantivy::Term;
-use tauri::Manager;
 
-use super::ignore::{builtin_ignored_paths, get_drive_root, normalize_case, IgnoredPathMatcher};
+use super::ignore::{
+    builtin_ignored_paths, find_scan_root, get_drive_root, normalize_case, IgnoredPathMatcher,
+};
 use super::index::{index_dir, open_or_create_index};
 use super::scoring::{calculate_similarity_score, get_min_score_for_query_length};
 use super::state::{GlobalSearchIndexFields, GLOBAL_SEARCH_STATE};
@@ -127,10 +128,8 @@ pub async fn global_search_query(
     query: String,
     options: GlobalSearchQueryOptions,
 ) -> Result<Vec<GlobalSearchResultEntry>, String> {
-    let base_dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|error: tauri::Error| error.to_string())?;
+    let base_dir =
+        crate::app_dirs::app_data_dir(&app).map_err(|error: tauri::Error| error.to_string())?;
 
     tauri::async_runtime::spawn_blocking(move || {
         global_search_query_blocking(base_dir, query, options)
@@ -218,7 +217,10 @@ fn global_search_query_blocking(
                 .and_then(|value| value.as_str())?
                 .to_string();
 
-            if internal_ignored_matcher.is_ignored(&path_value) {
+            let scan_root =
+                find_scan_root(&state.status.indexed_drive_roots, &path_value).unwrap_or_default();
+
+            if internal_ignored_matcher.is_ignored(scan_root, &path_value) {
                 return None;
             }
 

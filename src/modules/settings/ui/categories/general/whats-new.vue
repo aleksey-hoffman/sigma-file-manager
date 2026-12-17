@@ -31,11 +31,11 @@ function openChangelog() {
 
 <template>
   <SettingsItem
-    :title="t('changelog.settingsTitle')"
+    :title="t('changelog.title')"
     :icon="SparklesIcon"
   >
     <template #description>
-      <div>
+      <div class="whats-new-settings__description">
         {{ t('changelog.settingsDescription') }}
       </div>
 
@@ -84,6 +84,12 @@ function openChangelog() {
 .whats-new-settings__label {
   color: hsl(var(--foreground));
   font-size: 0.875rem;
+}
+
+.whats-new-settings__description {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.875rem;
+  line-height: 1.4;
 }
 
 .whats-new-settings__button {

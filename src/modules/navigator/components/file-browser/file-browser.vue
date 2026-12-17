@@ -14,15 +14,17 @@ import { provideFileBrowserContext } from './composables/use-file-browser-contex
 import FileBrowserContent from './file-browser-content.vue';
 import FileBrowserToolbar from './file-browser-toolbar.vue';
 import FileBrowserStatusBar from './file-browser-status-bar.vue';
+import { useExternalClipboardContext } from '@/modules/navigator/components/clipboard-toolbar/external-clipboard-context';
 import FileBrowserRenameDialog from './file-browser-rename-dialog.vue';
 import FileBrowserNewItemDialog from './file-browser-new-item-dialog.vue';
 import FileBrowserOpenWithDialog from './file-browser-open-with-dialog.vue';
 import FileBrowserInboundDragOverlay from './file-browser-inbound-drag-overlay.vue';
 import FileBrowserConflictDialog from './file-browser-conflict-dialog.vue';
 import FileBrowserTopLevelConflictDialog from './file-browser-top-level-conflict-dialog.vue';
-import PermanentDeleteConfirmDialog from './permanent-delete-confirm-dialog.vue';
+import DeleteConfirmDialog from './delete-confirm-dialog.vue';
 import AddressBarEditorDialog from './address-bar-editor-dialog.vue';
 import type { AddressBarEditorMode } from './address-bar-editor-utils';
+import type { FileBrowserEntryRank } from './file-browser-entry-groups';
 import ArchiveOptionsDialog, { type ArchiveOptions } from './archive-options-dialog.vue';
 
 const props = withDefaults(defineProps<{
@@ -37,6 +39,9 @@ const props = withDefaults(defineProps<{
   trackRelativeTime?: boolean;
   isActivePane?: boolean;
   isSplitView?: boolean;
+  entryFilter?: (entry: DirEntry) => boolean;
+  entryRank?: FileBrowserEntryRank;
+  interceptFileOpen?: boolean;
 }>(), {
   tab: undefined,
   paneIndex: undefined,
@@ -47,6 +52,9 @@ const props = withDefaults(defineProps<{
   trackRelativeTime: true,
   isActivePane: undefined,
   isSplitView: false,
+  entryFilter: undefined,
+  entryRank: undefined,
+  interceptFileOpen: false,
 });
 
 const emit = defineEmits<{
@@ -75,10 +83,37 @@ const fb = useFileBrowser({
   isActivePane: () => props.isActivePane ?? (props.paneIndex === 0 || props.paneIndex === undefined),
   entryDescription: props.entryDescription,
   scrollStateKey: getScrollStateKey,
+  entryFilter: () => props.entryFilter,
+  entryRank: () => props.entryRank,
+  interceptFileOpen: props.interceptFileOpen,
 });
 
-const permanentDeleteIsOpen = fb.permanentDeleteConfirm.isOpen;
-const permanentDeletePendingEntries = fb.permanentDeleteConfirm.pendingEntries;
+const externalClipboardContext = useExternalClipboardContext();
+
+const folderOptionsPath = computed(() => {
+  if (props.tab?.type === 'search') {
+    return '';
+  }
+
+  return fb.currentPath.value;
+});
+
+const reserveExternalClipboardFootprint = computed(() => !fb.isExternalMode
+  && !props.hideStatusBar
+  && (props.paneIndex === 0 || props.paneIndex === undefined));
+
+const footerStyle = computed(() => {
+  const footprintPx = reserveExternalClipboardFootprint.value
+    ? (externalClipboardContext?.restFootprintPx.value ?? 0)
+    : 0;
+
+  return footprintPx > 0
+    ? { '--external-clipboard-footprint': `${footprintPx}px` }
+    : undefined;
+});
+
+const deleteIsOpen = fb.deleteConfirm.isOpen;
+const deletePendingPaths = fb.deleteConfirm.pendingPaths;
 
 const showArchiveOptions = ref(false);
 const archiveNeedsPassword = ref(false);
@@ -130,6 +165,7 @@ async function revealAddressBarEntry(parentPath: string, entryPath: string) {
 }
 
 provideFileBrowserContext({
+  grouping: fb.grouping,
   entries: fb.entries,
   directoryEntryCount: computed(() => fb.dirContents.value?.total_count ?? 0),
   currentPath: fb.currentPath,
@@ -175,6 +211,7 @@ provideFileBrowserContext({
   requestFocusEntryAfterRefresh: fb.requestFocusEntryAfterRefresh,
   entryDescription: props.entryDescription,
   requestArchiveOptions,
+  requestConflictResolution: loadConflicts => fb.showConflictDialog('copy', loadConflicts),
 });
 
 defineExpose({
@@ -195,7 +232,8 @@ defineExpose({
   selectAll: fb.selectAll,
   requestFocusEntryAfterRefresh: fb.requestFocusEntryAfterRefresh,
   armFocusRevealStaleRestoreGuard: fb.armFocusRevealStaleRestoreGuard,
-  selectFirstEntry: fb.selectFirstEntry,
+  getFocusedEntryRect: fb.getFocusedEntryRect,
+  selectEntryNearestTo: fb.selectEntryNearestTo,
   navigateUp: fb.navigateUp,
   navigateDown: fb.navigateDown,
   navigateLeft: fb.navigateLeft,
@@ -234,6 +272,7 @@ defineExpose({
       :can-go-up="!!fb.parentPath.value"
       :is-loading="fb.isLoading.value || fb.isRefreshing.value"
       :is-split-view="props.isSplitView"
+      :folder-path="folderOptionsPath"
       @go-back="fb.goBack"
       @go-forward="fb.goForward"
       @go-up="fb.navigateToParent"
@@ -261,18 +300,24 @@ defineExpose({
       :track-relative-time="props.trackRelativeTime"
     />
 
-    <FileBrowserStatusBar
+    <div
       v-if="!hideStatusBar"
-      :dir-contents="fb.dirContents.value"
-      :filtered-count="fb.entries.value.length"
-      :selected-count="fb.selectedEntries.value.length"
-      :selected-entries="fb.selectedEntries.value"
-      :is-split-view="props.isSplitView"
-      :is-active-pane="props.isActivePane ?? true"
-      @select-all="fb.selectAll"
-      @deselect-all="fb.clearSelection"
-      @remove-from-selection="fb.removeFromSelection"
-    />
+      class="file-browser__footer"
+      :style="footerStyle"
+    >
+      <FileBrowserStatusBar
+        :dir-contents="fb.dirContents.value"
+        :filtered-count="fb.entries.value.length"
+        :selected-count="fb.selectedEntries.value.length"
+        :selected-entries="fb.selectedEntries.value"
+        :is-split-view="props.isSplitView"
+        :is-active-pane="props.isActivePane ?? true"
+        class="file-browser__status-bar"
+        @select-all="fb.selectAll"
+        @deselect-all="fb.clearSelection"
+        @remove-from-selection="fb.removeFromSelection"
+      />
+    </div>
 
     <FileBrowserRenameDialog
       v-model:open="fb.isRenameDialogOpen.value"
@@ -306,7 +351,7 @@ defineExpose({
       :is-active="fb.isExternalDragActive.value"
       :item-count="fb.externalDragItemCount.value"
       :operation-type="fb.externalDragOperationType.value"
-      :is-url-drop="fb.isUrlDrop.value"
+      :is-copy-only="fb.isCopyOnlyDrop.value"
       :current-dir-locked="fb.isCurrentDirLocked.value"
       :targeting-entry="fb.isTargetingEntry.value"
     />
@@ -328,11 +373,12 @@ defineExpose({
       @cancel="fb.handleTopLevelNameConflictCancel"
     />
 
-    <PermanentDeleteConfirmDialog
-      :open="permanentDeleteIsOpen"
-      :entries="permanentDeletePendingEntries"
-      @update:open="fb.permanentDeleteConfirm.handleOpenChange"
-      @confirm="fb.permanentDeleteConfirm.handleConfirm"
+    <DeleteConfirmDialog
+      :open="deleteIsOpen"
+      :paths="deletePendingPaths"
+      :protected-items="fb.deleteConfirm.isProtected.value"
+      @update:open="fb.deleteConfirm.handleOpenChange"
+      @confirm="fb.deleteConfirm.handleConfirm"
     />
 
     <ArchiveOptionsDialog
@@ -352,6 +398,18 @@ defineExpose({
   overflow: hidden;
   height: 100%;
   flex-direction: column;
+}
+
+.file-browser__footer {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-end;
+  padding-inline-start: min(var(--external-clipboard-footprint, 0px), 100%);
+}
+
+.file-browser__status-bar {
+  min-width: 0;
+  flex: 1;
 }
 
 .cross-pane-drop-overlay {

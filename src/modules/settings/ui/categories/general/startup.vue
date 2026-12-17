@@ -4,37 +4,22 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RocketIcon } from '@lucide/vue';
 import { SettingsItem } from '@/modules/settings';
+import SettingsAvailabilityBadge from '@/modules/settings/ui/availability-badge.vue';
+import { useLaunchAtStartup } from '@/modules/settings/composables/use-launch-at-startup';
 import { Switch } from '@/components/ui/switch';
-import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import { applyLaunchAtStartupPreference } from '@/utils/autostart-sync';
+import { usePlatformStore } from '@/stores/runtime/platform';
 
 const { t } = useI18n();
-const userSettingsStore = useUserSettingsStore();
-
-const launchAtStartup = computed(() => userSettingsStore.userSettings.launchAtStartup);
-const launchAtStartupHidden = computed(() => userSettingsStore.userSettings.launchAtStartupHidden);
-
-async function onLaunchAtStartupChange(enabled: boolean) {
-  try {
-    await applyLaunchAtStartupPreference(enabled);
-    await userSettingsStore.set('launchAtStartup', enabled);
-
-    if (!enabled && launchAtStartupHidden.value) {
-      await userSettingsStore.set('launchAtStartupHidden', false);
-    }
-  }
-  catch (error) {
-    console.error('Failed to update launch at startup:', error);
-  }
-}
-
-async function onLaunchAtStartupHiddenChange(enabled: boolean) {
-  await userSettingsStore.set('launchAtStartupHidden', enabled);
-}
+const platformStore = usePlatformStore();
+const {
+  launchAtStartup,
+  launchAtStartupHidden,
+  setLaunchAtStartup: onLaunchAtStartupChange,
+  setLaunchAtStartupHidden: onLaunchAtStartupHiddenChange,
+} = useLaunchAtStartup();
 </script>
 
 <template>
@@ -42,6 +27,11 @@ async function onLaunchAtStartupHiddenChange(enabled: boolean) {
     :title="t('settings.general.startupBehavior')"
     :icon="RocketIcon"
   >
+    <template #title-suffix>
+      <SettingsAvailabilityBadge v-if="platformStore.isPortable">
+        {{ t('settings.unavailableInPortableVersion') }}
+      </SettingsAvailabilityBadge>
+    </template>
     <div class="startup-section">
       <div class="startup-section__toggle">
         <label
@@ -52,6 +42,7 @@ async function onLaunchAtStartupHiddenChange(enabled: boolean) {
         </label>
         <Switch
           id="launch-at-startup"
+          :disabled="platformStore.isPortable"
           :model-value="launchAtStartup"
           @update:model-value="onLaunchAtStartupChange"
         />
@@ -65,7 +56,7 @@ async function onLaunchAtStartupHiddenChange(enabled: boolean) {
         </label>
         <Switch
           id="launch-at-startup-hidden"
-          :disabled="!launchAtStartup"
+          :disabled="platformStore.isPortable || !launchAtStartup"
           :model-value="launchAtStartupHidden"
           @update:model-value="onLaunchAtStartupHiddenChange"
         />

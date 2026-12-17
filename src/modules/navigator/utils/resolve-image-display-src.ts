@@ -3,8 +3,10 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import type { DirEntry } from '@/types/dir-entry';
+import { RAW_IMAGE_EXTENSIONS } from '@/constants';
 
 const ORIGINAL_ONLY_IMAGE_EXTENSIONS = new Set(['svg']);
+const THUMBNAIL_ONLY_IMAGE_EXTENSIONS = new Set(RAW_IMAGE_EXTENSIONS);
 
 export function shouldAlwaysUseOriginalImageEntry(entry: DirEntry): boolean {
   const extension = entry.ext?.toLowerCase();
@@ -12,7 +14,15 @@ export function shouldAlwaysUseOriginalImageEntry(entry: DirEntry): boolean {
   return extension ? ORIGINAL_ONLY_IMAGE_EXTENSIONS.has(extension) : false;
 }
 
+export function isRawImageExtension(extension: string | null | undefined): boolean {
+  return extension ? THUMBNAIL_ONLY_IMAGE_EXTENSIONS.has(extension.toLowerCase()) : false;
+}
+
 export function shouldUseImageThumbnail(entry: DirEntry, preferOriginal: boolean): boolean {
+  if (isRawImageExtension(entry.ext)) {
+    return true;
+  }
+
   return !preferOriginal && !shouldAlwaysUseOriginalImageEntry(entry);
 }
 

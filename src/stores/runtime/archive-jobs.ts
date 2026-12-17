@@ -9,6 +9,7 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
 import { translateArchiveErrorMessage } from '@/utils/translate-archive-error-message';
+import type { PathResolutionEntry } from '@/stores/runtime/clipboard';
 import uniqueId from '@/utils/unique-id';
 import { useStatusCenterStore } from './status-center';
 
@@ -19,12 +20,14 @@ export type StartArchiveJobRequest
     destinationDir: string;
     password?: string;
     encoding?: string;
+    perPathResolutions?: PathResolutionEntry[];
   }
   | {
     kind: 'extractToNamedFolder';
     archivePath: string;
     password?: string;
     encoding?: string;
+    perPathResolutions?: PathResolutionEntry[];
   }
   | {
     kind: 'compress';
@@ -100,7 +103,7 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
         }
         else {
           const rawError
-            = payload.error ?? i18n.global.t('fileBrowser.archive.unknownError');
+            = payload.error ?? i18n.global.t('archive.unknownError');
           const errorText = translateArchiveErrorMessage(rawError);
           statusCenterStore.completeOperation(
             payload.jobId,
@@ -110,7 +113,7 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
           toast.custom(markRaw(ToastStatic), {
             componentProps: {
               data: {
-                title: i18n.global.t('fileBrowser.archive.operationErrorTitle'),
+                title: i18n.global.t('archive.operationErrorTitle'),
                 description: errorText,
               },
             },

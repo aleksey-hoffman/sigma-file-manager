@@ -7,8 +7,10 @@ import {
 } from 'vue';
 import type { DirEntry, ReadDirOptions } from '@/types/dir-entry';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
+import { getUncServerName } from '@/utils/virtual-path-constants';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { FileBrowserVirtualRow } from './use-file-browser-virtual-layout';
+import { getVirtualRowEntries } from '../utils/file-browser-virtual-rows';
 import {
   getNavigatorSortSettingsForLayout,
   isLinkMetadataSortColumn,
@@ -59,6 +61,10 @@ export function useFileBrowserLinkMetadata(options: UseFileBrowserLinkMetadataOp
   });
 
   const shouldLoadVisibleMetadata = computed(() => {
+    if (getUncServerName(options.currentPath.value)) {
+      return false;
+    }
+
     const columnVisibility = userSettingsStore.userSettings.navigator.listColumnVisibility;
 
     return (
@@ -69,6 +75,10 @@ export function useFileBrowserLinkMetadata(options: UseFileBrowserLinkMetadataOp
     );
   });
   const shouldHydrateDirectoryMetadata = computed(() => {
+    if (getUncServerName(options.currentPath.value)) {
+      return false;
+    }
+
     const activeSortColumn = getNavigatorSortSettingsForLayout(
       appliedFolderSettings.value,
       options.layout(),
@@ -92,7 +102,7 @@ export function useFileBrowserLinkMetadata(options: UseFileBrowserLinkMetadataOp
           return;
         }
 
-        const visiblePaths = getVisibleLinkMetadataEntries(visibleRows)
+        const visiblePaths = getVirtualRowEntries(visibleRows)
           .map(entry => entry.path);
 
         if (visiblePaths.length === 0) {
@@ -164,7 +174,7 @@ export function useFileBrowserLinkMetadata(options: UseFileBrowserLinkMetadataOp
           linkMetadataStore.setSortMetadataScope(paths);
           const pathsNeedingMetadata = getPrioritizedLinkMetadataPaths(
             paths,
-            getVisibleLinkMetadataEntries(options.visibleRows.value).map(entry => entry.path),
+            getVirtualRowEntries(options.visibleRows.value).map(entry => entry.path),
             path => linkMetadataStore.hasSufficientMetadata(path, requestOptions),
           );
 
@@ -224,21 +234,6 @@ export function useFileBrowserLinkMetadata(options: UseFileBrowserLinkMetadataOp
   return {
     isLinkMetadataLoading: computed(() => isHydratingDirectoryLinkMetadata.value),
   };
-}
-
-function getVisibleLinkMetadataEntries(rows: FileBrowserVirtualRow[]): DirEntry[] {
-  const entries: DirEntry[] = [];
-
-  for (const row of rows) {
-    if (row.type === 'list-entry') {
-      entries.push(row.entry);
-    }
-    else if (row.type === 'grid-items') {
-      entries.push(...row.entries);
-    }
-  }
-
-  return entries;
 }
 
 function getPrioritizedLinkMetadataPaths(

@@ -7,7 +7,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { appDataDir, appConfigDir, appLogDir } from '@tauri-apps/api/path';
+import { appDataDir, appConfigDir, appLogDir } from '@/utils/app-dirs';
 import {
   FolderIcon,
   ExternalLinkIcon,
@@ -174,21 +174,21 @@ function openReleasesPage() {
               :size="16"
               class="settings-actions__links-menu-icon"
             />
-            {{ t('projectGithubButtons.projectPage') }}
+            {{ t('settings.actions.projectPage') }}
           </DropdownMenuItem>
           <DropdownMenuItem @click="openIssuesPage">
             <ExternalLinkIcon
               :size="16"
               class="settings-actions__links-menu-icon"
             />
-            {{ t('projectGithubButtons.requestsIssues') }}
+            {{ t('settings.actions.requestsIssues') }}
           </DropdownMenuItem>
           <DropdownMenuItem @click="openDiscussionsPage">
             <ExternalLinkIcon
               :size="16"
               class="settings-actions__links-menu-icon"
             />
-            {{ t('projectGithubButtons.discussions') }}
+            {{ t('settings.actions.discussions') }}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem @click="openChangelogPage">

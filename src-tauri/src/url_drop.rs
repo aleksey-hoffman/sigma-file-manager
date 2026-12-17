@@ -14,7 +14,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use windows::core::implement;
 use windows::Win32::Foundation::{BOOL, HWND, LPARAM, POINT, POINTL};
 use windows::Win32::Graphics::Gdi::ScreenToClient;
-use windows::Win32::System::Com::{IDataObject, DVASPECT_CONTENT, FORMATETC, TYMED_HGLOBAL};
+use windows::Win32::System::Com::{IDataObject, TYMED_HGLOBAL};
 use windows::Win32::System::Memory::{GlobalLock, GlobalUnlock};
 use windows::Win32::System::Ole::{
     IDropTarget, IDropTarget_Impl, RegisterDragDrop, ReleaseStgMedium, RevokeDragDrop, CF_HDROP,
@@ -23,6 +23,8 @@ use windows::Win32::System::Ole::{
 use windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
 use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
 use windows::Win32::UI::WindowsAndMessaging::EnumChildWindows;
+
+use crate::virtual_files;
 
 static APP_HANDLE: OnceLock<AppHandle> = OnceLock::new();
 
@@ -50,6 +52,16 @@ struct DragDropPayload {
 }
 
 #[derive(Serialize, Clone)]
+struct VirtualFilesDragEnterPayload {
+    count: usize,
+}
+
+#[derive(Serialize, Clone)]
+struct VirtualFilesDropFailedPayload {
+    error: String,
+}
+
+#[derive(Serialize, Clone)]
 struct UrlDropPayload {
     urls: Vec<String>,
     position: DragPosition,
@@ -71,13 +83,7 @@ fn to_client_position(hwnd: HWND, pt: &POINTL) -> DragPosition {
 }
 
 unsafe fn extract_file_paths(data_obj: &IDataObject) -> Vec<String> {
-    let format = FORMATETC {
-        cfFormat: CF_HDROP.0,
-        ptd: ptr::null_mut(),
-        dwAspect: DVASPECT_CONTENT.0,
-        lindex: -1,
-        tymed: TYMED_HGLOBAL.0 as u32,
-    };
+    let format = virtual_files::data_format(CF_HDROP.0, -1, TYMED_HGLOBAL.0 as u32);
 
     match unsafe { data_obj.GetData(&format) } {
         Ok(mut medium) => {
@@ -104,13 +110,7 @@ unsafe fn extract_file_paths(data_obj: &IDataObject) -> Vec<String> {
 unsafe fn extract_urls(data_obj: &IDataObject) -> Vec<String> {
     let mut urls = Vec::new();
 
-    let format = FORMATETC {
-        cfFormat: CF_UNICODETEXT.0,
-        ptd: ptr::null_mut(),
-        dwAspect: DVASPECT_CONTENT.0,
-        lindex: -1,
-        tymed: TYMED_HGLOBAL.0 as u32,
-    };
+    let format = virtual_files::data_format(CF_UNICODETEXT.0, -1, TYMED_HGLOBAL.0 as u32);
 
     if let Ok(mut medium) = unsafe { data_obj.GetData(&format) } {
         let hglobal = unsafe { medium.u.hGlobal };
@@ -150,6 +150,7 @@ struct UrlAwareDropTarget {
     hwnd: HWND,
     cursor_effect: UnsafeCell<DROPEFFECT>,
     is_valid_drag: UnsafeCell<bool>,
+    is_virtual_files_drag: UnsafeCell<bool>,
 }
 
 impl UrlAwareDropTarget {
@@ -158,6 +159,7 @@ impl UrlAwareDropTarget {
             hwnd,
             cursor_effect: UnsafeCell::new(DROPEFFECT_NONE),
             is_valid_drag: UnsafeCell::new(false),
+            is_virtual_files_drag: UnsafeCell::new(false),
         }
     }
 }
@@ -183,10 +185,17 @@ impl IDropTarget_Impl for UrlAwareDropTarget_Impl {
 
         let paths = unsafe { extract_file_paths(data_obj) };
         let urls = unsafe { extract_urls(data_obj) };
-        let is_valid = !paths.is_empty() || !urls.is_empty();
+        let virtual_file_count = if paths.is_empty() && urls.is_empty() {
+            unsafe { virtual_files::count_virtual_files(data_obj) }
+        } else {
+            0
+        };
+        let is_virtual_files_drag = virtual_file_count > 0;
+        let is_valid = !paths.is_empty() || !urls.is_empty() || is_virtual_files_drag;
 
         unsafe {
             *self.is_valid_drag.get() = is_valid;
+            *self.is_virtual_files_drag.get() = is_virtual_files_drag;
         }
 
         if !is_valid {
@@ -196,6 +205,13 @@ impl IDropTarget_Impl for UrlAwareDropTarget_Impl {
             }
             return Ok(());
         }
+
+        emit_event(
+            "app://virtual-files-drag-enter",
+            VirtualFilesDragEnterPayload {
+                count: virtual_file_count,
+            },
+        );
 
         emit_event(
             "tauri://drag-enter",
@@ -245,7 +261,7 @@ impl IDropTarget_Impl for UrlAwareDropTarget_Impl {
         pDataObj: Option<&IDataObject>,
         _grfKeyState: MODIFIERKEYS_FLAGS,
         pt: &POINTL,
-        _pdwEffect: *mut DROPEFFECT,
+        pdwEffect: *mut DROPEFFECT,
     ) -> windows::core::Result<()> {
         if !unsafe { *self.is_valid_drag.get() } {
             return Ok(());
@@ -256,6 +272,31 @@ impl IDropTarget_Impl for UrlAwareDropTarget_Impl {
         };
 
         let position = to_client_position(self.hwnd, pt);
+
+        if unsafe { *self.is_virtual_files_drag.get() } {
+            let paths = match unsafe { virtual_files::stage_virtual_files(data_obj) } {
+                Ok(paths) => paths,
+                Err(error) => {
+                    log::error!("Failed to read dropped virtual files: {error}");
+                    emit_event(
+                        "app://virtual-files-drop-failed",
+                        VirtualFilesDropFailedPayload { error },
+                    );
+                    Vec::new()
+                }
+            };
+
+            unsafe {
+                *pdwEffect = if paths.is_empty() {
+                    DROPEFFECT_NONE
+                } else {
+                    DROPEFFECT_COPY
+                };
+            }
+
+            emit_event("tauri://drag-drop", DragDropPayload { paths, position });
+            return Ok(());
+        }
 
         let paths = unsafe { extract_file_paths(data_obj) };
         let urls = unsafe { extract_urls(data_obj) };

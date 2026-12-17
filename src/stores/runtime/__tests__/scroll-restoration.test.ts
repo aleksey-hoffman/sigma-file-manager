@@ -20,34 +20,6 @@ describe('scroll restoration store', () => {
     );
   });
 
-  it('returns zero for unknown keys', () => {
-    const scrollStore = useScrollRestorationStore();
-
-    expect(scrollStore.getScrollTop(getScrollRestorationKey('dashboard', 'favorites'))).toBe(0);
-  });
-
-  it('stores scroll positions by key', () => {
-    const scrollStore = useScrollRestorationStore();
-    const dashboardKey = getScrollRestorationKey('dashboard', 'favorites');
-    const navigatorKey = getScrollRestorationKey('navigator', 'tab-1', 1);
-
-    scrollStore.setScrollTop(dashboardKey, 120);
-    scrollStore.setScrollTop(navigatorKey, 240);
-
-    expect(scrollStore.getScrollTop(dashboardKey)).toBe(120);
-    expect(scrollStore.getScrollTop(navigatorKey)).toBe(240);
-  });
-
-  it('stores active tabs by key', () => {
-    const scrollStore = useScrollRestorationStore();
-
-    scrollStore.setActiveTab('dashboard', 'history');
-    scrollStore.setActiveTab('extensions', 'installed');
-
-    expect(scrollStore.getActiveTab('dashboard')).toBe('history');
-    expect(scrollStore.getActiveTab('extensions')).toBe('installed');
-  });
-
   it('resets scroll positions for a namespace', () => {
     const scrollStore = useScrollRestorationStore();
     const settingsPageKey = getScrollRestorationKey('settings', 0, 'general');

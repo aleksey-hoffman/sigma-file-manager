@@ -1,28 +1,37 @@
 name: CI
 
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - README.md
+      - PRIVACY_POLICY.md
+      - SECURITY.md
   pull_request:
     types: [opened, synchronize, reopened]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'push' && github.sha || github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Volta
-        uses: volta-cli/action@v4
+        uses: volta-cli/action@615a78f6c83e116339c53b94f3f82b4d6c0b7d18 # v5.0.0
+        with:
+          volta-version: "2.0.2"
 
       - name: Cache npm
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm
           key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
@@ -48,33 +57,324 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Linux dependencies
         uses: ./.github/actions/install-linux-tauri-deps
 
       - name: Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cargo test (lib)
-        run: cargo test --manifest-path src-tauri/Cargo.toml --lib
-
-  tauri-windows:
-    runs-on: windows-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
 
       - name: Rust cache
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: ci-linux
+          workspaces: src-tauri
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Cargo test (lib)
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked --lib
+
+  tauri-linux-cef:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Linux dependencies
+        uses: ./.github/actions/install-linux-tauri-deps
+        with:
+          pin-webkit: false
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: ci-linux-cef
+          workspaces: src-tauri
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Cargo check (cef lib)
+        shell: bash
+        run: |
+          cp src-tauri/Cargo.lock src-tauri/Cargo.lock.wry
+          cp src-tauri/Cargo.cef.lock src-tauri/Cargo.lock
+          trap 'mv -f src-tauri/Cargo.lock.wry src-tauri/Cargo.lock' EXIT
+          node scripts/cef-download-mirror.mjs cargo check --manifest-path src-tauri/Cargo.toml --locked --lib --no-default-features --features cef --config src-tauri/.cargo/cef.toml
+
+  linux-chromium-appimage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Volta
+        uses: volta-cli/action@615a78f6c83e116339c53b94f3f82b4d6c0b7d18 # v5.0.0
+        with:
+          volta-version: "2.0.2"
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: ci-linux-chromium-appimage
+          workspaces: src-tauri
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Resolve npm cache directory
+        id: npm-cache-dir
+        shell: bash
+        run: echo "dir=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache npm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm-cache-dir.outputs.dir }}
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      - name: Install Linux dependencies
+        uses: ./.github/actions/install-linux-tauri-deps
+        with:
+          pin-webkit: false
+
+      - name: Install Chromium AppImage dependencies
+        run: |
+          sudo apt-get install -y \
+            libasound2-dev \
+            libnss3 \
+            libpulse0 \
+            libspeechd2 \
+            libxkbcommon-x11-0 \
+            xvfb \
+            squashfs-tools \
+            zstd \
+            desktop-file-utils \
+            file \
+            gcc
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build Linux Chromium AppImage
+        env:
+          NO_STRIP: "1"
+        shell: bash
+        run: script -qfec "npm run tauri:linux-cef -- build --bundles appimage" /dev/null
+
+      - name: Upload Linux Chromium AppImage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-chromium-appimage
+          path: src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+          retention-days: 7
+
+  tauri-macos:
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: ci-macos
+          workspaces: src-tauri
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Cargo test (lib)
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked --lib
+
+  # Run CI by hand on a branch to get a test .dmg before a release depends on it.
+  macos-dmg:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Volta
+        uses: volta-cli/action@615a78f6c83e116339c53b94f3f82b4d6c0b7d18 # v5.0.0
+        with:
+          volta-version: "2.0.2"
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: ci-macos-dmg
+          workspaces: src-tauri
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build macOS app bundle
+        run: npm run tauri:build -- --target aarch64-apple-darwin --bundles app,dmg
+
+      - name: Upload macOS dmg
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-aarch64-dmg
+          path: src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 7
+
+  tauri-windows:
+    runs-on: windows-2025
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
           shared-key: ci-windows
           workspaces: src-tauri
           cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Cargo check release lib
-        run: cargo check --manifest-path src-tauri/Cargo.toml --release --lib
+        run: cargo check --manifest-path src-tauri/Cargo.toml --locked --release --lib
+
+  e2e-windows:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      SFM_E2E_ARTIFACTS_DIR: ${{ github.workspace }}\e2e-webdriver\artifacts
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Volta
+        uses: volta-cli/action@615a78f6c83e116339c53b94f3f82b4d6c0b7d18 # v5.0.0
+        with:
+          volta-version: "2.0.2"
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: ci-windows-e2e
+          workspaces: src-tauri
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Resolve npm cache directory
+        id: npm-cache-dir
+        shell: bash
+        run: echo "dir=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache npm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm-cache-dir.outputs.dir }}
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install e2e dependencies
+        run: npm ci --prefix e2e-webdriver
+
+      - name: Install tauri-driver
+        run: cargo install tauri-driver --locked --version 2.1.0
+
+      - name: Install msedgedriver matching WebView2
+        run: npm run test:e2e:webdriver:install-edge-driver
+
+      # WebView2 Runtime 150+ ignores WEBVIEW2_* environment variables for
+      # elevated host processes, and runner processes are elevated, so the
+      # --remote-debugging-port that msedgedriver passes that way never reaches
+      # the app's WebView2. The HKLM policy is still honored under elevation.
+      - name: Allow WebDriver to attach to the app's WebView2
+        shell: pwsh
+        run: |
+          $policyKey = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item -Path $policyKey -Force | Out-Null
+          New-ItemProperty -Path $policyKey -Name 'sigma-file-manager.exe' -PropertyType String -Value '--remote-debugging-port=0' -Force | Out-Null
+
+      - name: Build app (debug)
+        timeout-minutes: 30
+        shell: bash
+        run: npm run tauri -- build --debug --no-bundle
+
+      - name: Run WebDriver e2e tests
+        timeout-minutes: 15
+        run: npm run test:e2e:webdriver:skip-build
+
+      # The suite keeps all app data in a temp folder (see e2e-webdriver/wdio.conf.js).
+      # On this fresh runner the app's default folders must therefore stay empty.
+      - name: Check that the e2e run left no app data behind
+        shell: pwsh
+        run: |
+          $leaks = @()
+          $roamingDirectory = Join-Path $env:APPDATA 'com.sigma-file-manager.app'
+          if (Test-Path $roamingDirectory) { $leaks += $roamingDirectory }
+          # Tauri creates this folder for the WebView profile before the
+          # WEBVIEW2_USER_DATA_FOLDER override applies; it must stay empty.
+          $localDirectory = Join-Path $env:LOCALAPPDATA 'com.sigma-file-manager.app'
+          if ((Test-Path $localDirectory) -and (Get-ChildItem -Force $localDirectory | Select-Object -First 1)) { $leaks += $localDirectory }
+          $leftoverRunDirectories = Get-ChildItem -Force -Directory -Path ([System.IO.Path]::GetTempPath()) -Filter 'sfm-e2e-*' -ErrorAction SilentlyContinue
+          foreach ($runDirectory in $leftoverRunDirectories) { $leaks += $runDirectory.FullName }
+          if ($leaks.Count -gt 0) {
+            Write-Host "Unexpected app data after the e2e run:"
+            $leaks | ForEach-Object { Write-Host "  $_"; Get-ChildItem -Force -Recurse $_ -ErrorAction SilentlyContinue | Select-Object -First 20 -ExpandProperty FullName }
+            exit 1
+          }
+          Write-Host 'No app data outside the run folder.'
+
+      - name: Upload e2e artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-windows-artifacts
+          path: e2e-webdriver/artifacts
+          if-no-files-found: ignore
+          retention-days: 7

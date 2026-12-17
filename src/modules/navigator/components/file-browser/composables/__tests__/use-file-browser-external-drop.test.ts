@@ -33,6 +33,8 @@ const setFocusMock = vi.fn();
 const registerLayerMock = vi.fn(() => 'drag-layer');
 const unregisterLayerMock = vi.fn();
 let dragDropHandler: ((event: { payload: DragDropEventPayload }) => void) | null = null;
+const eventHandlers = new Map<string, (event: { payload: unknown }) => void>();
+const invokeMock = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 
 vi.mock('pinia', () => ({
   storeToRefs: () => ({
@@ -59,8 +61,30 @@ vi.mock('@tauri-apps/api/window', () => ({
   }),
 }));
 
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke: invokeMock,
+}));
+
+vi.mock('@/components/ui/toaster', () => ({
+  toast: {
+    custom: vi.fn(),
+  },
+  ToastStatic: {},
+}));
+
+vi.mock('@/localization', () => ({
+  i18n: {
+    global: {
+      t: (key: string) => key,
+    },
+  },
+}));
+
 vi.mock('@tauri-apps/api/event', () => ({
-  listen: vi.fn(() => Promise.resolve(vi.fn())),
+  listen: vi.fn((eventName: string, handler: (event: { payload: unknown }) => void) => {
+    eventHandlers.set(eventName, handler);
+    return Promise.resolve(vi.fn());
+  }),
 }));
 
 vi.mock('@/stores/runtime/dismissal-layer', () => ({
@@ -162,6 +186,7 @@ async function mountExternalDrop() {
 describe('useFileBrowserExternalDrop', () => {
   beforeEach(() => {
     dragDropHandler = null;
+    invokeMock.mockClear();
     setFocusMock.mockClear();
     registerLayerMock.mockClear();
     unregisterLayerMock.mockClear();
@@ -235,5 +260,118 @@ describe('useFileBrowserExternalDrop', () => {
     });
 
     expect(mounted.onDrop).toHaveBeenCalledWith(['source.txt'], 'folder-b', 'move');
+  });
+
+  function emitVirtualFileCount(count: number) {
+    eventHandlers.get('app://virtual-files-drag-enter')?.({
+      payload: {
+        count,
+      },
+    });
+  }
+
+  function emitDrop(paths: string[]) {
+    eventHandlers.get('tauri://drag-drop')?.({
+      payload: {
+        paths,
+      },
+    });
+    dragDropHandler?.({
+      payload: {
+        type: 'drop',
+        paths,
+      },
+    });
+  }
+
+  function enterAt(x: number, y: number) {
+    dragDropHandler?.({
+      payload: {
+        type: 'enter',
+        paths: [],
+        position: {
+          x,
+          y,
+        },
+      },
+    });
+  }
+
+  async function mountWideExternalDrop() {
+    const mounted = await mountExternalDrop();
+    mountedWrapper = mounted.wrapper;
+
+    setElementRect(mounted.componentRef.value, {
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 200,
+    });
+
+    return mounted;
+  }
+
+  it('copies virtual files from apps like Outlook, then removes the staging folder', async () => {
+    const mounted = await mountWideExternalDrop();
+    const stagedPaths = ['staging/report.pdf', 'staging/drawing.dwg'];
+
+    emitVirtualFileCount(2);
+    enterAt(150, 150);
+
+    expect(mounted.externalDrop.externalDragItemCount.value).toBe(2);
+    expect(mounted.externalDrop.isCopyOnlyDrop.value).toBe(true);
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }));
+
+    expect(mounted.externalDrop.externalDragOperationType.value).toBe('copy');
+
+    emitDrop(stagedPaths);
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith('discard_staged_virtual_files', { paths: stagedPaths });
+    });
+
+    await new Promise(resolve => setTimeout(resolve, 10));
+
+    expect(mounted.onDrop).toHaveBeenCalledWith(stagedPaths, '/current', 'copy');
+    expect(invokeMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('removes staged virtual files that were dropped outside every pane', async () => {
+    const mounted = await mountWideExternalDrop();
+    const stagedPaths = ['staging/report.pdf'];
+
+    emitVirtualFileCount(1);
+    enterAt(500, 500);
+    emitDrop(stagedPaths);
+
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith('discard_staged_virtual_files', { paths: stagedPaths });
+    });
+    expect(mounted.onDrop).not.toHaveBeenCalled();
+  });
+
+  it('treats a regular drag after a virtual one as a regular drag', async () => {
+    const mounted = await mountWideExternalDrop();
+
+    emitVirtualFileCount(1);
+    dragDropHandler?.({
+      payload: {
+        type: 'leave',
+      },
+    });
+    emitVirtualFileCount(0);
+    dragDropHandler?.({
+      payload: {
+        type: 'enter',
+        paths: ['C:/Source/file.txt'],
+        position: {
+          x: 150,
+          y: 150,
+        },
+      },
+    });
+
+    expect(mounted.externalDrop.isCopyOnlyDrop.value).toBe(false);
+    expect(mounted.externalDrop.externalDragOperationType.value).toBe('move');
   });
 });

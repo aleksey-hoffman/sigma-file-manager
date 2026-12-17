@@ -33,16 +33,16 @@ function handleCreateDirectory() {
   <ContextMenuSub>
     <ContextMenuSubTrigger class="file-browser-new-submenu__trigger">
       <PlusIcon :size="16" />
-      <span>{{ t('new') }}</span>
+      <span>{{ t('common.new') }}</span>
     </ContextMenuSubTrigger>
     <ContextMenuSubContent class="file-browser-new-submenu">
       <ContextMenuItem @select="handleCreateDirectory">
         <FolderPlusIcon :size="14" />
-        {{ t('navigator.newDirectory') }}
+        {{ t('fileBrowser.newItem.directory') }}
       </ContextMenuItem>
       <ContextMenuItem @select="handleCreateFile">
         <FilePlusIcon :size="14" />
-        {{ t('navigator.newFile') }}
+        {{ t('fileBrowser.newItem.file') }}
       </ContextMenuItem>
     </ContextMenuSubContent>
   </ContextMenuSub>

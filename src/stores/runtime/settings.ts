@@ -22,6 +22,7 @@ import { useGlobalShortcutsStore } from '@/stores/runtime/global-shortcuts';
 import { useExtensionsStore } from '@/stores/runtime/extensions';
 import {
   filterSettingsSections,
+  globalSearchSectionMatchesSearch,
   shortcutSearchItemMatches,
 } from '@/modules/settings/utils/settings-search';
 
@@ -38,42 +39,44 @@ export interface SettingsTab {
   labelKey: string;
 }
 
+const WINDOWS_ONLY_SECTION_KEYS = new Set(['defaultFileManager', 'fileDialog']);
+
 const settingsTabs: SettingsTab[] = [
   {
     name: 'general',
-    labelKey: 'settingsTabs.general',
+    labelKey: 'settings.categories.general',
   },
   {
     name: 'appearance',
-    labelKey: 'settingsTabs.uiAppearance',
+    labelKey: 'settings.categories.appearance',
   },
   {
     name: 'shortcuts',
-    labelKey: 'settingsTabs.shortcuts',
+    labelKey: 'settings.categories.shortcuts',
   },
   {
     name: 'tabs',
-    labelKey: 'settingsTabs.tabsWorkspaces',
+    labelKey: 'settings.categories.tabs',
   },
   {
     name: 'search',
-    labelKey: 'settingsTabs.search',
+    labelKey: 'settings.categories.search',
   },
   {
     name: 'storage',
-    labelKey: 'settingsTabs.dataStorage',
+    labelKey: 'settings.categories.storage',
   },
   {
     name: 'extensions',
-    labelKey: 'settingsTabs.extensions',
+    labelKey: 'settings.categories.extensions',
   },
   {
     name: 'stats',
-    labelKey: 'settingsTabs.stats',
+    labelKey: 'settings.categories.stats',
   },
   {
     name: 'experimental',
-    labelKey: 'settingsTabs.experimental',
+    labelKey: 'settings.categories.experimental',
   },
 ];
 
@@ -171,7 +174,7 @@ export const useSettingsStore = defineStore('settings', () => {
   const isInitialized = ref(false);
 
   const sections = computed(() => allSections.value.filter(
-    section => section.key !== 'defaultFileManager' || platformStore.isWindows,
+    section => !WINDOWS_ONLY_SECTION_KEYS.has(section.key) || platformStore.isWindows,
   ));
   const tabs = computed(() =>
     settingsTabs
@@ -197,6 +200,7 @@ export const useSettingsStore = defineStore('settings', () => {
       { default: StartupPageSection },
       { default: PerformanceSection },
       { default: FileViewSection },
+      { default: DefaultTerminalSection },
       { default: ThemeSection },
       { default: HomePageMediaBannerSection },
       { default: DriveCardSection },
@@ -204,6 +208,7 @@ export const useSettingsStore = defineStore('settings', () => {
       { default: VisualFiltersSection },
       { default: SystemIconsSection },
       { default: ShowHiddenItemsSection },
+      { default: GroupingSection },
       { default: FontsSection },
       { default: DropdownFocusSection },
       { default: QuickAccessHoverSection },
@@ -221,6 +226,7 @@ export const useSettingsStore = defineStore('settings', () => {
       { default: TabAppearanceSection },
       { default: ExtensionsListSection },
       { default: DefaultFileManagerSection },
+      { default: FileDialogSection },
     ] = await Promise.all([
       import('@/modules/settings/ui/categories/general/language.vue'),
       import('@/modules/settings/ui/categories/general/date-time.vue'),
@@ -230,6 +236,7 @@ export const useSettingsStore = defineStore('settings', () => {
       import('@/modules/settings/ui/categories/general/startup-page.vue'),
       import('@/modules/settings/ui/categories/general/performance.vue'),
       import('@/modules/settings/ui/categories/general/file-view.vue'),
+      import('@/modules/settings/ui/categories/general/default-terminal.vue'),
       import('@/modules/settings/ui/categories/appearance/theme.vue'),
       import('@/modules/settings/ui/categories/appearance/home-page-media-banner.vue'),
       import('@/modules/settings/ui/categories/appearance/drive-card.vue'),
@@ -237,6 +244,7 @@ export const useSettingsStore = defineStore('settings', () => {
       import('@/modules/settings/ui/categories/appearance/visual-filters.vue'),
       import('@/modules/settings/ui/categories/appearance/system-icons.vue'),
       import('@/modules/settings/ui/categories/appearance/show-hidden-items.vue'),
+      import('@/modules/settings/ui/categories/appearance/grouping.vue'),
       import('@/modules/settings/ui/categories/appearance/fonts.vue'),
       import('@/modules/settings/ui/categories/appearance/dropdown-focus.vue'),
       import('@/modules/settings/ui/categories/appearance/quick-access-hover.vue'),
@@ -254,27 +262,28 @@ export const useSettingsStore = defineStore('settings', () => {
       import('@/modules/settings/ui/categories/tabs/tab-appearance.vue'),
       import('@/modules/settings/ui/categories/extensions/extensions-list.vue'),
       import('@/modules/settings/ui/categories/experimental/default-file-manager.vue'),
+      import('@/modules/settings/ui/categories/experimental/file-dialog.vue'),
     ]);
 
     allSections.value = [
       {
         key: 'language',
-        titleKey: 'language.language',
-        tags: 'settingsTags.language',
+        titleKey: 'settings.language.title',
+        tags: 'settings.searchTags.language',
         component: markRaw(LanguageSection),
         category: 'general',
       },
       {
         key: 'uiScaling',
         titleKey: 'settings.general.windowScaling',
-        tags: 'settingsTags.uiScaling',
+        tags: 'settings.searchTags.uiScaling',
         component: markRaw(WindowScalingSection),
         category: 'general',
       },
       {
         key: 'whatsNew',
-        titleKey: 'changelog.settingsTitle',
-        tags: 'settingsTags.whatsNew',
+        titleKey: 'changelog.title',
+        tags: 'settings.searchTags.whatsNew',
         component: markRaw(WhatsNewSection),
         category: 'general',
       },
@@ -283,8 +292,8 @@ export const useSettingsStore = defineStore('settings', () => {
         : [
             {
               key: 'appUpdates',
-              titleKey: 'appUpdates',
-              tags: 'settingsTags.updates',
+              titleKey: 'settings.updates.title',
+              tags: 'settings.searchTags.updates',
               component: markRaw(AppUpdatesSection),
               category: 'general',
             },
@@ -292,197 +301,218 @@ export const useSettingsStore = defineStore('settings', () => {
       {
         key: 'startup',
         titleKey: 'settings.general.startupBehavior',
-        tags: 'settingsTags.autostart',
+        tags: 'settings.searchTags.autostart',
         component: markRaw(StartupSection),
         category: 'general',
       },
       {
         key: 'startupPage',
         titleKey: 'settings.general.startupPage.title',
-        tags: 'settingsTags.startupPage',
+        tags: 'settings.searchTags.startupPage',
         component: markRaw(StartupPageSection),
         category: 'general',
       },
       {
         key: 'performance',
         titleKey: 'settings.general.performance.title',
-        tags: 'settingsTags.performance',
+        tags: 'settings.searchTags.performance',
         component: markRaw(PerformanceSection),
         category: 'general',
       },
       {
         key: 'fileView',
         titleKey: 'settings.general.fileView.title',
-        tags: 'settingsTags.fileView',
+        tags: 'settings.searchTags.fileView',
         component: markRaw(FileViewSection),
         category: 'general',
       },
       {
+        key: 'defaultTerminal',
+        titleKey: 'settings.general.defaultTerminal.title',
+        tags: 'settings.searchTags.defaultTerminal',
+        component: markRaw(DefaultTerminalSection),
+        category: 'general',
+      },
+      {
         key: 'dateTime',
-        titleKey: 'settings.dateTime.dateTime',
-        tags: 'settingsTags.dateTime',
+        titleKey: 'settings.dateTime.title',
+        tags: 'settings.searchTags.dateTime',
         component: markRaw(DateTimeSection),
         category: 'general',
       },
       {
         key: 'theme',
-        titleKey: 'settings.homeBannerEffects.theme.title',
-        tags: 'settingsTags.theme',
+        titleKey: 'settings.theme.title',
+        tags: 'settings.searchTags.theme',
         component: markRaw(ThemeSection),
         category: 'appearance',
       },
       {
         key: 'systemIcons',
-        titleKey: 'settings.navigator.systemIcons',
-        tags: 'settingsTags.systemIcons',
+        titleKey: 'settings.iconTheme.title',
+        tags: 'settings.searchTags.systemIcons',
         component: markRaw(SystemIconsSection),
         category: 'appearance',
       },
       {
         key: 'homePageMediaBanner',
         titleKey: 'settings.homePageMediaBanner.title',
-        tags: 'settingsTags.homePageMediaBanner',
+        tags: 'settings.searchTags.homePageMediaBanner',
         component: markRaw(HomePageMediaBannerSection),
         category: 'appearance',
       },
       {
         key: 'visualEffects',
         titleKey: 'settings.visualEffects.title',
-        tags: 'settingsTags.visualEffects',
+        tags: 'settings.searchTags.visualEffects',
         component: markRaw(VisualEffectsSection),
         category: 'appearance',
       },
       {
         key: 'visualFilters',
         titleKey: 'settings.visualFilters.title',
-        tags: 'settingsTags.visualFilters',
+        tags: 'settings.searchTags.visualFilters',
         component: markRaw(VisualFiltersSection),
         category: 'appearance',
       },
       {
         key: 'driveCard',
         titleKey: 'settings.uiElements.showDriveSpaceIndicator',
-        tags: 'settingsTags.driveCard',
+        tags: 'settings.searchTags.driveCard',
         component: markRaw(DriveCardSection),
         category: 'appearance',
       },
       {
         key: 'showHiddenItems',
         titleKey: 'filter.showHiddenItems',
-        tags: 'settingsTags.navigator',
+        tags: 'settings.searchTags.navigator',
         component: markRaw(ShowHiddenItemsSection),
         category: 'appearance',
       },
       {
+        key: 'grouping',
+        titleKey: 'navigator.grouping.title',
+        tags: 'settings.searchTags.navigator',
+        component: markRaw(GroupingSection),
+        category: 'appearance',
+      },
+      {
         key: 'fonts',
-        titleKey: 'settings.fonts.fonts',
-        tags: 'settingsTags.fonts',
+        titleKey: 'settings.fonts.title',
+        tags: 'settings.searchTags.fonts',
         component: markRaw(FontsSection),
         category: 'appearance',
       },
       {
         key: 'dropdownFocus',
         titleKey: 'settings.uiElements.preventDropdownCloseFocusReturn',
-        tags: 'settingsTags.uiElements',
+        tags: 'settings.searchTags.uiElements',
         component: markRaw(DropdownFocusSection),
         category: 'appearance',
       },
       {
         key: 'quickAccessHover',
         titleKey: 'settings.uiElements.quickAccessOnHover',
-        tags: 'settingsTags.quickAccess',
+        tags: 'settings.searchTags.quickAccess',
         component: markRaw(QuickAccessHoverSection),
         category: 'appearance',
       },
       {
         key: 'tooltips',
         titleKey: 'settings.tooltips.title',
-        tags: 'settingsTags.tooltips',
+        tags: 'settings.searchTags.tooltips',
         component: markRaw(TooltipsSection),
         category: 'appearance',
       },
       {
         key: 'clipboard',
         titleKey: 'settings.clipboard.title',
-        tags: 'settingsTags.clipboard',
+        tags: 'settings.searchTags.clipboard',
         component: markRaw(ClipboardSection),
         category: 'appearance',
       },
       {
         key: 'infoPanel',
         titleKey: 'settings.infoPanel.title',
-        tags: 'settingsTags.infoPanelPreview',
+        tags: 'settings.searchTags.infoPanelPreview',
         component: markRaw(InfoPanelSection),
         category: 'appearance',
       },
       {
         key: 'globalSearch',
         titleKey: 'settings.globalSearch.title',
-        tags: 'settingsTags.globalSearch',
+        tags: 'settings.searchTags.globalSearch',
         component: markRaw(GlobalSearchSection),
         category: 'search',
       },
       {
         key: 'shortcuts',
-        titleKey: 'settingsTabs.shortcuts',
-        tags: 'settingsTags.shortcuts',
+        titleKey: 'settings.categories.shortcuts',
+        tags: 'settings.searchTags.shortcuts',
         component: markRaw(ShortcutsSection),
         category: 'shortcuts',
       },
       {
         key: 'lastTabCloseBehavior',
         titleKey: 'settings.tabs.lastTabCloseBehavior.title',
-        tags: 'settingsTags.tabsWorkspaces',
+        tags: 'settings.searchTags.tabsWorkspaces',
         component: markRaw(LastTabCloseBehaviorSection),
         category: 'tabs',
       },
       {
         key: 'defaultDirectory',
         titleKey: 'settings.tabs.defaultDirectory.title',
-        tags: 'settingsTags.defaultDirectory',
+        tags: 'settings.searchTags.defaultDirectory',
         component: markRaw(DefaultDirectorySection),
         category: 'tabs',
       },
       {
         key: 'tabAppearance',
         titleKey: 'settings.tabs.tabAppearance.title',
-        tags: 'settingsTags.tabAppearance',
+        tags: 'settings.searchTags.tabAppearance',
         component: markRaw(TabAppearanceSection),
         category: 'tabs',
       },
       {
         key: 'userData',
         titleKey: 'settings.stats.title',
-        tags: 'settingsTags.stats',
+        tags: 'settings.searchTags.stats',
         component: markRaw(UserDataSection),
         category: 'stats',
       },
       {
         key: 'driveDetection',
         titleKey: 'settings.drives.driveDetection',
-        tags: 'settingsTags.driveDetection',
+        tags: 'settings.searchTags.driveDetection',
         component: markRaw(DriveDetectionSection),
         category: 'storage',
       },
       {
         key: 'autoplay',
         titleKey: 'settings.drives.autoplaySettings',
-        tags: 'settingsTags.autoplay',
+        tags: 'settings.searchTags.autoplay',
         component: markRaw(AutoplaySection),
         category: 'storage',
       },
       {
         key: 'extensionSettings',
         titleKey: 'extensions.settings.title',
-        tags: 'settingsTags.extensions',
+        tags: 'settings.searchTags.extensions',
         component: markRaw(ExtensionsListSection),
         category: 'extensions',
       },
       {
         key: 'defaultFileManager',
         titleKey: 'settings.experimental.defaultFileManager.title',
-        tags: 'settingsTags.experimental',
+        tags: 'settings.searchTags.experimental',
         component: markRaw(DefaultFileManagerSection),
+        category: 'experimental',
+      },
+      {
+        key: 'fileDialog',
+        titleKey: 'settings.experimental.fileDialog.title',
+        tags: 'settings.searchTags.experimental',
+        component: markRaw(FileDialogSection),
         category: 'experimental',
       },
     ];
@@ -510,6 +540,7 @@ export const useSettingsStore = defineStore('settings', () => {
     currentTab.value,
     {
       shortcuts: shortcutsSectionMatchesSearch,
+      globalSearch: globalSearchSectionMatchesSearch,
     },
   ));
 
