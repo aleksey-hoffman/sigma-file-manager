@@ -21,7 +21,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [features]
 default = ["wry"]
 devtools = []
-wry = ["dep:gtk", "tauri-plugin-dialog/gtk3"]
+wry = ["tauri-plugin-dialog/gtk3"]
 cef = ["dep:tauri-runtime-cef", "dep:gtk", "tauri-plugin-dialog/xdg-portal"]
 
 [build-dependencies]

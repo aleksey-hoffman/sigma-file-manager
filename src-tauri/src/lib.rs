@@ -309,29 +309,6 @@ fn handle_second_instance(app: &tauri::AppHandle, argv: Vec<String>, cwd: String
     }
 }
 
-#[cfg(all(target_os = "linux", feature = "wry", not(feature = "cef")))]
-fn configure_nvidia_wayland() {
-    let wayland = std::env::var_os("WAYLAND_DISPLAY").is_some_and(|name| !name.is_empty())
-        || std::env::var_os("XDG_SESSION_TYPE").as_deref() == Some("wayland".as_ref());
-    if !wayland || !std::path::Path::new("/proc/driver/nvidia/version").exists() {
-        return;
-    }
-
-    // Avoid WebKitGTK startup crashes, including when launched through autostart.
-    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-        // SAFETY: startup is still single-threaded, before GTK and Tauri initialize.
-        unsafe { std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1") };
-    }
-
-    // Prefer XWayland for smoother repaints, but keep native Wayland available
-    // when X11 is unreachable. Don't change the backend of apps opened by SFM.
-    if std::env::var_os("GDK_BACKEND").is_none()
-        && std::env::var_os("DISPLAY").is_some_and(|name| !name.is_empty())
-    {
-        gtk::gdk::set_allowed_backends("x11,wayland");
-    }
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 #[cfg_attr(
     all(feature = "cef", target_os = "linux"),
@@ -348,9 +325,6 @@ pub fn run() {
         eprintln!("{message}");
         std::process::exit(1);
     }
-
-    #[cfg(all(target_os = "linux", feature = "wry", not(feature = "cef")))]
-    configure_nvidia_wayland();
 
     app_dirs::prepare_isolated_environment();
     let mut context = tauri::generate_context!();
