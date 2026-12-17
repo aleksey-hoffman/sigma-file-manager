@@ -57,33 +57,24 @@ const MODIFIED_SECTION_LABEL_KEYS: Record<FileBrowserModifiedSectionId, string> 
   older: 'navigator.grouping.older',
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const imageExtensions = new Set(FILE_EXTENSIONS.IMAGE);
+const videoExtensions = new Set(FILE_EXTENSIONS.VIDEO);
 
 export function isFileBrowserImageEntry(entry: DirEntry): boolean {
-  if (entry.is_dir) return false;
-  const extension = entry.ext?.toLowerCase();
-  return extension ? FILE_EXTENSIONS.IMAGE.includes(extension) : false;
+  return getFileBrowserGridEntryVariant(entry) === 'image';
 }
 
 export function isFileBrowserVideoEntry(entry: DirEntry): boolean {
-  if (entry.is_dir) return false;
-  const extension = entry.ext?.toLowerCase();
-  return extension ? FILE_EXTENSIONS.VIDEO.includes(extension) : false;
+  return getFileBrowserGridEntryVariant(entry) === 'video';
 }
 
 export function getFileBrowserGridEntryVariant(entry: DirEntry): 'dir' | 'image' | 'video' | 'other' {
-  if (entry.is_dir) {
-    return 'dir';
-  }
+  if (entry.is_dir) return 'dir';
 
-  if (isFileBrowserImageEntry(entry)) {
-    return 'image';
-  }
-
-  if (isFileBrowserVideoEntry(entry)) {
-    return 'video';
-  }
-
+  const extension = entry.ext?.toLowerCase();
+  if (!extension) return 'other';
+  if (imageExtensions.has(extension)) return 'image';
+  if (videoExtensions.has(extension)) return 'video';
   return 'other';
 }
 
@@ -125,50 +116,27 @@ export function groupFileBrowserEntries(entries: readonly DirEntry[]): GroupedEn
   };
 }
 
-function startOfLocalDay(time: number): number {
-  const date = new Date(time);
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-}
+function createModifiedSectionClassifier(now: number) {
+  const date = new Date(now);
+  const year = date.getFullYear();
+  const month = date.getMonth();
+  const day = date.getDate();
+  const daysSinceMonday = (date.getDay() + 6) % 7;
 
-function startOfLocalWeek(dayStart: number): number {
-  const date = new Date(dayStart);
-  const weekday = date.getDay();
-  const daysSinceMonday = weekday === 0 ? 6 : weekday - 1;
-  return dayStart - (daysSinceMonday * DAY_MS);
-}
+  // Local days can be shorter or longer than 24 hours.
+  const today = new Date(year, month, day).getTime();
+  const yesterday = new Date(year, month, day - 1).getTime();
+  const monday = new Date(year, month, day - daysSinceMonday).getTime();
+  const monthStart = new Date(year, month, 1).getTime();
 
-export function getFileBrowserModifiedSectionId(
-  modifiedTime: number,
-  now: number,
-): FileBrowserModifiedSectionId {
-  if (!Number.isFinite(modifiedTime) || modifiedTime <= 0) {
+  return (time: number): FileBrowserModifiedSectionId => {
+    if (!Number.isFinite(time) || time <= 0) return 'older';
+    if (time >= today) return 'today';
+    if (time >= yesterday) return 'yesterday';
+    if (time >= monday) return 'thisWeek';
+    if (time >= monthStart) return 'thisMonth';
     return 'older';
-  }
-
-  const todayStart = startOfLocalDay(now);
-  const entryDayStart = startOfLocalDay(modifiedTime);
-  const dayDelta = Math.round((todayStart - entryDayStart) / DAY_MS);
-
-  if (dayDelta <= 0) {
-    return 'today';
-  }
-
-  if (dayDelta === 1) {
-    return 'yesterday';
-  }
-
-  if (entryDayStart >= startOfLocalWeek(todayStart)) {
-    return 'thisWeek';
-  }
-
-  const today = new Date(todayStart);
-  const monthStart = new Date(today.getFullYear(), today.getMonth(), 1).getTime();
-
-  if (entryDayStart >= monthStart) {
-    return 'thisMonth';
-  }
-
-  return 'older';
+  };
 }
 
 function putDirectoriesFirst(entries: readonly DirEntry[]): DirEntry[] {
@@ -219,10 +187,11 @@ function createKindSections(entries: readonly DirEntry[]): FileBrowserEntrySecti
 }
 
 function createModifiedSections(entries: readonly DirEntry[], now: number): FileBrowserEntrySection[] {
+  const classify = createModifiedSectionClassifier(now);
   const entriesBySection = new Map<FileBrowserModifiedSectionId, DirEntry[]>();
 
   for (const entry of entries) {
-    const sectionId = getFileBrowserModifiedSectionId(Number(entry.modified_time), now);
+    const sectionId = classify(Number(entry.modified_time));
     const sectionEntries = entriesBySection.get(sectionId) ?? [];
     sectionEntries.push(entry);
     entriesBySection.set(sectionId, sectionEntries);

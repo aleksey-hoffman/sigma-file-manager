@@ -50,43 +50,42 @@ export function useFileBrowserEntries(
 
   const entries = computed(() => {
     if (!dirContents.value) return [];
-    let items = dirContents.value.entries;
+    const includeHidden = showHiddenFiles.value;
+    const query = filterQuery.value;
+    const matchesSearch = query.trim()
+      ? createFileBrowserQuickSearchMatcher(query, dirSizesStore, quickSearchCache.value)
+      : null;
 
-    items = items.filter(item => !isAlwaysHiddenWindowsSystemEntry(item.path, item.name));
-
-    if (!showHiddenFiles.value) {
-      items = items.filter(item => !isHiddenFile(item));
-    }
-
-    if (filterQuery.value.trim()) {
-      const matchesQuickSearch = createFileBrowserQuickSearchMatcher(
-        filterQuery.value,
-        dirSizesStore,
-        quickSearchCache.value,
-      );
-
-      items = items.filter(matchesQuickSearch);
-    }
+    let items = dirContents.value.entries.filter((entry) => {
+      if (!includeHidden && isHiddenFile(entry)) return false;
+      if (isAlwaysHiddenWindowsSystemEntry(entry.path, entry.name)) return false;
+      return !matchesSearch || matchesSearch(entry);
+    });
 
     if (applySort.value) {
       const column = sortColumn.value ?? 'name';
-      let entriesForSort = items;
-      const sortContext: FileBrowserEntrySortTagContext = {
-        tags: userStatsStore.tags,
-        taggedItems: userStatsStore.taggedItems,
-      };
+      let sortContext: FileBrowserEntrySortTagContext | undefined;
 
-      if (column === 'items') {
-        void itemCountsStore.sortRevision;
-        entriesForSort = items.map(entry => itemCountsStore.mergeEntry(entry));
+      if (column === 'tags') {
+        sortContext = {
+          tags: userStatsStore.tags,
+          taggedItems: userStatsStore.taggedItems,
+        };
       }
-
-      if (isLinkMetadataSortColumn(column) && linkMetadataStore.sortRevision >= 0) {
-        sortContext.getLinkSortFields = entry => linkMetadataStore.getSortFields(entry);
+      else if (column === 'items') {
+        void itemCountsStore.sortRevision;
+        items = items.map(entry => itemCountsStore.mergeEntry(entry));
+      }
+      else if (isLinkMetadataSortColumn(column) && linkMetadataStore.sortRevision >= 0) {
+        sortContext = {
+          tags: [],
+          taggedItems: [],
+          getLinkSortFields: entry => linkMetadataStore.getSortFields(entry),
+        };
       }
 
       items = sortFileBrowserEntries(
-        entriesForSort,
+        items,
         column,
         sortDirection.value,
         sortContext,

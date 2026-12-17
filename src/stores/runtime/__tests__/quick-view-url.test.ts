@@ -11,7 +11,13 @@ import {
   isHttpOrHttpsUrl,
 } from '@/stores/runtime/quick-view';
 
-describe('quick-view http(s) urls', () => {
+describe('Quick View paths and URLs', () => {
+  it('distinguishes local file names from URL fragments and directory suffixes', () => {
+    expect(getFileExtension('C:\\photos.v2\\trip #2.JPG')).toBe('jpg');
+    expect(getFileExtension('/photos.v2/README')).toBe('');
+    expect(getFileExtension('https://example.com/trip.jpg#notes.txt')).toBe('jpg');
+  });
+
   it('detects http(s) urls', () => {
     expect(isHttpOrHttpsUrl('https://raw.githubusercontent.com/a/b/c.png')).toBe(true);
     expect(isHttpOrHttpsUrl('http://example.com/x.png')).toBe(true);

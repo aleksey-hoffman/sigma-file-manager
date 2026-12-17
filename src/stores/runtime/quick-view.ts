@@ -22,11 +22,20 @@ import {
 
 export type QuickViewFileType = 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'unsupported';
 
-const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'ico', 'tiff', 'tif', 'avif', ...RAW_IMAGE_EXTENSIONS];
-const VIDEO_EXTENSIONS = ['mp4', 'webm', 'ogg', 'ogv', 'mov', 'avi', 'mkv', 'm4v', 'wmv', 'flv'];
-const AUDIO_EXTENSIONS = ['mp3', 'wav', 'ogg', 'oga', 'flac', 'aac', 'm4a', 'wma', 'opus'];
-const PDF_EXTENSIONS = ['pdf'];
-const TEXT_EXTENSIONS = ['txt', 'md', 'json', 'xml', 'html', 'css', 'js', 'ts', 'vue', 'jsx', 'tsx', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf', 'log', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'cmd', 'py', 'rb', 'rs', 'go', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'swift', 'kt', 'php', 'sql', 'graphql', 'env', 'gitignore', 'dockerignore', 'editorconfig', 'prettierrc', 'eslintrc'];
+const fileNameCollator = new Intl.Collator(undefined, { sensitivity: 'base' });
+const fileTypes = new Map<string, QuickViewFileType>();
+
+function registerExtensions(type: QuickViewFileType, extensions: string[]) {
+  for (const extension of extensions) {
+    fileTypes.set(extension, type);
+  }
+}
+
+registerExtensions('image', ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp', 'ico', 'tiff', 'tif', 'avif', ...RAW_IMAGE_EXTENSIONS]);
+registerExtensions('video', ['mp4', 'webm', 'ogg', 'ogv', 'mov', 'avi', 'mkv', 'm4v', 'wmv', 'flv']);
+registerExtensions('audio', ['mp3', 'wav', 'oga', 'flac', 'aac', 'm4a', 'wma', 'opus']);
+registerExtensions('pdf', ['pdf']);
+registerExtensions('text', ['txt', 'md', 'json', 'xml', 'html', 'css', 'js', 'ts', 'vue', 'jsx', 'tsx', 'yaml', 'yml', 'toml', 'ini', 'cfg', 'conf', 'log', 'sh', 'bash', 'zsh', 'ps1', 'bat', 'cmd', 'py', 'rb', 'rs', 'go', 'java', 'c', 'cpp', 'h', 'hpp', 'cs', 'swift', 'kt', 'php', 'sql', 'graphql', 'env', 'gitignore', 'dockerignore', 'editorconfig', 'prettierrc', 'eslintrc']);
 
 export function isHttpOrHttpsUrl(value: string): boolean {
   return /^https?:\/\//i.test(value);
@@ -40,15 +49,15 @@ export function getFileExtension(path: string): string {
       candidate = new URL(path).pathname;
     }
     catch {
-      candidate = path.split('?')[0]?.split('#')[0] ?? path;
+      candidate = path.split(/[?#]/, 1)[0];
     }
   }
-  else {
-    candidate = path.split('?')[0]?.split('#')[0] ?? path;
-  }
 
-  const parts = candidate.split('.');
-  return parts.length > 1 ? parts[parts.length - 1].toLowerCase() : '';
+  const dot = candidate.lastIndexOf('.');
+  if (dot === -1) return '';
+
+  const extension = candidate.slice(dot + 1);
+  return extension.includes('/') || extension.includes('\\') ? '' : extension.toLowerCase();
 }
 
 export function getFileName(path: string): string {
@@ -62,21 +71,12 @@ export function getFileName(path: string): string {
     }
   }
 
-  const normalized = path.replace(/\\/g, '/');
-  const parts = normalized.split('/');
-  return parts[parts.length - 1] || '';
+  const separator = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
+  return path.slice(separator + 1);
 }
 
 export function determineFileType(path: string): QuickViewFileType {
-  const extension = getFileExtension(path);
-
-  if (IMAGE_EXTENSIONS.includes(extension)) return 'image';
-  if (VIDEO_EXTENSIONS.includes(extension)) return 'video';
-  if (AUDIO_EXTENSIONS.includes(extension)) return 'audio';
-  if (PDF_EXTENSIONS.includes(extension)) return 'pdf';
-  if (TEXT_EXTENSIONS.includes(extension)) return 'text';
-
-  return 'unsupported';
+  return fileTypes.get(getFileExtension(path)) ?? 'unsupported';
 }
 
 export function isQuickViewSupported(path: string): boolean {
@@ -115,10 +115,8 @@ export async function fetchQuickViewSiblingPathsFromDisk(filePath: string): Prom
     const contents = await invoke<DirContents>('read_dir', { path: parentDir });
     const paths = contents.entries
       .filter(entry => entry.is_file && isQuickViewSupported(entry.path))
-      .map(entry => entry.path)
-      .sort((pathA, pathB) =>
-        getFileName(pathA).localeCompare(getFileName(pathB), undefined, { sensitivity: 'base' }),
-      );
+      .sort((left, right) => fileNameCollator.compare(left.name, right.name))
+      .map(entry => entry.path);
 
     if (paths.length === 0) {
       return [filePath];

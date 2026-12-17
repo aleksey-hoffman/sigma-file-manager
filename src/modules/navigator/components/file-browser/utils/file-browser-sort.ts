@@ -52,7 +52,7 @@ export function sortFileBrowserEntries(
   tagContext?: FileBrowserEntrySortTagContext,
 ): DirEntry[] {
   const multiplier = direction === 'asc' ? 1 : -1;
-  const tagNamesByPath = tagContext ? createTagNamesByPath(tagContext) : new Map<string, string[]>();
+  const tagNamesByPath = column === 'tags' && tagContext ? createTagNamesByPath(tagContext) : undefined;
   const getLinkSortFields = tagContext?.getLinkSortFields;
 
   return [...items].sort((entryA, entryB) => {
@@ -115,8 +115,8 @@ export function sortFileBrowserEntries(
     }
     else if (column === 'tags') {
       comparison = compareTagNameLists(
-        tagNamesByPath.get(entryA.path) ?? [],
-        tagNamesByPath.get(entryB.path) ?? [],
+        tagNamesByPath?.get(entryA.path) ?? [],
+        tagNamesByPath?.get(entryB.path) ?? [],
       );
 
       if (comparison === 0) {

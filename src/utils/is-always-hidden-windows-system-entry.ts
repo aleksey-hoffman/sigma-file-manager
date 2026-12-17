@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import normalizePath, {
+import {
   getParentPath,
   getPathLeafName,
   isWindowsDriveRootPath,
@@ -22,14 +22,12 @@ export const ALWAYS_HIDDEN_WINDOWS_DRIVE_ROOT_ENTRY_NAMES = new Set([
 ]);
 
 export function isAlwaysHiddenWindowsSystemEntry(path: string, entryName?: string): boolean {
-  const normalizedPath = normalizePath(path);
-  const parentPath = getParentPath(normalizedPath);
+  const name = entryName ?? getPathLeafName(path);
 
-  if (!parentPath || !isWindowsDriveRootPath(parentPath)) {
+  if (!ALWAYS_HIDDEN_WINDOWS_DRIVE_ROOT_ENTRY_NAMES.has(name.toLowerCase())) {
     return false;
   }
 
-  const name = (entryName ?? getPathLeafName(normalizedPath)).toLowerCase();
-
-  return ALWAYS_HIDDEN_WINDOWS_DRIVE_ROOT_ENTRY_NAMES.has(name);
+  const parent = getParentPath(path);
+  return parent !== null && isWindowsDriveRootPath(parent);
 }
