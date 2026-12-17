@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import {
-  ref, markRaw, nextTick, watch, type Ref,
+  computed, ref, markRaw, nextTick, watch, type Ref,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -33,6 +33,7 @@ import {
   arePathsEquivalent,
   getSharedSourceDirectory,
   isDestinationInsideAnySourceDirectory,
+  normalizePathForComparison,
   remapDirEntry,
 } from '@/utils/file-operation-paths';
 import { getRenameConflictError } from '@/utils/rename-conflict';
@@ -89,6 +90,16 @@ export function useFileBrowserSelection(
     handleTopLevelNameConflictCancel,
   } = useCopyMoveWithConflicts();
   const selectedEntries = ref<DirEntry[]>([]);
+  const selectedPaths = computed(() => {
+    const paths = new Set<string>();
+
+    for (const entry of selectedEntries.value) {
+      paths.add(normalizePathForComparison(entry.path));
+    }
+
+    return paths;
+  });
+
   const lastSelectedEntry = ref<DirEntry | null>(null);
   const focusedEntry = ref<DirEntry | null>(null);
 
@@ -203,7 +214,7 @@ export function useFileBrowserSelection(
   }
 
   function isEntrySelected(entry: DirEntry): boolean {
-    return selectedEntries.value.some(selectedEntry => arePathsEquivalent(selectedEntry.path, entry.path));
+    return selectedPaths.value.size > 0 && selectedPaths.value.has(normalizePathForComparison(entry.path));
   }
 
   function selectRange(fromEntry: DirEntry, toEntry: DirEntry, additive = false) {
