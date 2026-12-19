@@ -169,11 +169,12 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   }
 
   function createClosedTabSnapshot(tab: Tab): Tab {
-    const tabSnapshot = clone(tab);
-    tabSnapshot.id = uniqueId();
-    tabSnapshot.dirEntries = [];
-    tabSnapshot.selectedDirEntries = [];
-    return tabSnapshot;
+    return {
+      ...tab,
+      id: uniqueId(),
+      dirEntries: [],
+      selectedDirEntries: [],
+    };
   }
 
   function createClosedTabGroupSnapshot(tabGroup: TabGroup): TabGroup {
@@ -669,23 +670,32 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     setCurrentTabGroupIndex(newCurrentTabGroupIndex);
   }
 
+  const preloadVersions = new WeakMap<Tab, number>();
+
   async function loadTabGroupDirEntries(tabGroup: TabGroup, options: { timeoutMs?: number } = {}) {
     await Promise.all(tabGroup.map(async (tab: Tab) => {
       if (tab.type === 'directory') {
         const requestedPath = normalizePath(tab.path);
+        const previousEntries = tab.dirEntries;
+        const version = (preloadVersions.get(tab) ?? 0) + 1;
+        preloadVersions.set(tab, version);
         const dirEntries = await getDirEntries({
           path: tab.path,
           timeoutMs: options.timeoutMs,
         });
 
-        if (tab.type === 'directory' && normalizePath(tab.path) === requestedPath) {
+        if (preloadVersions.get(tab) === version && tab.dirEntries === previousEntries
+          && tab.type === 'directory' && normalizePath(tab.path) === requestedPath) {
           tab.dirEntries = dirEntries;
         }
       }
     }));
   }
 
-  async function openTabGroup(tabGroup: TabGroup, options: { dirEntryTimeoutMs?: number } = {}) {
+  async function openTabGroup(tabGroup: TabGroup, options: {
+    dirEntryTimeoutMs?: number;
+    preload?: boolean;
+  } = {}) {
     try {
       const tabGroupIndex = getTabGroupIndex(currentWorkspace.value, tabGroup);
 
@@ -694,7 +704,11 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
       }
 
       setCurrentTabGroupIndex(tabGroupIndex);
-      await loadTabGroupDirEntries(tabGroup, { timeoutMs: options.dirEntryTimeoutMs });
+
+      // A newly mounted navigator pane owns the live listing and paints cached rows first.
+      if (options.preload !== false) {
+        await loadTabGroupDirEntries(tabGroup, { timeoutMs: options.dirEntryTimeoutMs });
+      }
     }
     catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);

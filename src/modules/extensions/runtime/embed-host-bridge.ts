@@ -31,52 +31,37 @@ type EmbedBridgeMessage = {
 };
 
 type EmbedHostState = {
+  disposed: boolean;
+  pending: Map<string, {
+    resolve: (value: unknown) => void;
+    reject: (error: Error) => void;
+  }>;
   clipboardDisposables: Map<string, { dispose: () => void }>;
   modalHandles: Map<string, ModalHandle>;
 };
 
-const hostStateByExtension = new Map<string, EmbedHostState>();
-const pendingEmbedHandlerResults = new Map<string, {
-  resolve: (value: unknown) => void;
-  reject: (error: Error) => void;
-}>();
-
-function getHostState(extensionId: string): EmbedHostState {
-  const existingState = hostStateByExtension.get(extensionId);
-
-  if (existingState) {
-    return existingState;
-  }
-
-  const nextState: EmbedHostState = {
+export function createEmbedHostState(): EmbedHostState {
+  return {
+    disposed: false,
+    pending: new Map(),
     clipboardDisposables: new Map(),
     modalHandles: new Map(),
   };
-  hostStateByExtension.set(extensionId, nextState);
-  return nextState;
 }
 
-function waitForEmbedHandlerResult(requestId: string): Promise<unknown> {
-  return new Promise((resolve, reject) => {
-    pendingEmbedHandlerResults.set(requestId, {
-      resolve,
-      reject,
-    });
-  });
-}
-
-export function resolveEmbedHandlerResult(
+function resolveEmbedHandlerResult(
+  hostState: EmbedHostState,
   requestId: string,
   result: unknown,
   error?: string,
 ): void {
-  const pending = pendingEmbedHandlerResults.get(requestId);
+  const pending = hostState.pending.get(requestId);
 
   if (!pending) {
     return;
   }
 
-  pendingEmbedHandlerResults.delete(requestId);
+  hostState.pending.delete(requestId);
 
   if (error) {
     pending.reject(new Error(error));
@@ -86,12 +71,14 @@ export function resolveEmbedHandlerResult(
   pending.resolve(result);
 }
 
-export function clearEmbedHostState(extensionId: string): void {
-  const hostState = hostStateByExtension.get(extensionId);
+export function clearEmbedHostState(hostState: EmbedHostState): void {
+  hostState.disposed = true;
 
-  if (!hostState) {
-    return;
+  for (const pending of hostState.pending.values()) {
+    pending.resolve(false);
   }
+
+  hostState.pending.clear();
 
   for (const disposable of hostState.clipboardDisposables.values()) {
     disposable.dispose();
@@ -101,45 +88,61 @@ export function clearEmbedHostState(extensionId: string): void {
     modalHandle.close();
   }
 
-  hostStateByExtension.delete(extensionId);
+  hostState.clipboardDisposables.clear();
+  hostState.modalHandles.clear();
 }
 
 async function dispatchEmbedModalEvent(
+  hostState: EmbedHostState,
   postMessageToEmbed: EmbedPostMessage,
   modalId: string,
   eventName: string,
   handlerId: string,
   args: unknown[],
 ): Promise<unknown> {
+  if (hostState.disposed) return false;
+
   const requestId = `${modalId}:${eventName}:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
 
-  postMessageToEmbed({
-    type: 'embed-modal-event',
-    modalId,
-    requestId,
-    eventName,
-    handlerId,
-    args,
-  });
+  return new Promise((resolve, reject) => {
+    hostState.pending.set(requestId, {
+      resolve,
+      reject,
+    });
 
-  return waitForEmbedHandlerResult(requestId);
+    try {
+      postMessageToEmbed({
+        type: 'embed-modal-event',
+        modalId,
+        requestId,
+        eventName,
+        handlerId,
+        args,
+      });
+    }
+    catch (error) {
+      hostState.pending.delete(requestId);
+      reject(error);
+    }
+  });
 }
 
 export async function handleEmbedBridgeMessage(
-  extensionId: string,
+  hostState: EmbedHostState,
   api: SigmaExtensionAPI,
   message: EmbedBridgeMessage,
   postMessageToEmbed: EmbedPostMessage,
 ): Promise<void> {
-  const hostState = getHostState(extensionId);
+  if (hostState.disposed) return;
 
   if (message.type === 'embed-handler-result' && message.requestId) {
-    resolveEmbedHandlerResult(message.requestId, message.result, message.error);
+    resolveEmbedHandlerResult(hostState, message.requestId, message.result, message.error);
     return;
   }
 
   if (message.type === 'embed-subscribe-clipboard' && message.handlerId) {
     await ensureClipboardChangeBridge();
+    if (hostState.disposed) return;
     const disposable = api.ui.onClipboardChange(() => {
       postMessageToEmbed({
         type: 'embed-clipboard-changed',
@@ -163,6 +166,7 @@ export async function handleEmbedBridgeMessage(
     if (message.submitHandlerId) {
       modalHandle.onSubmit(async (values, buttonId) => {
         const result = await dispatchEmbedModalEvent(
+          hostState,
           postMessageToEmbed,
           message.modalId!,
           'submit',
@@ -179,6 +183,7 @@ export async function handleEmbedBridgeMessage(
         hostState.modalHandles.delete(message.modalId!);
 
         await dispatchEmbedModalEvent(
+          hostState,
           postMessageToEmbed,
           message.modalId!,
           'close',
@@ -191,6 +196,7 @@ export async function handleEmbedBridgeMessage(
     if (message.valueChangeHandlerId) {
       modalHandle.onValueChange(async (elementId, value, allValues) => {
         await dispatchEmbedModalEvent(
+          hostState,
           postMessageToEmbed,
           message.modalId!,
           'valueChange',
@@ -203,6 +209,7 @@ export async function handleEmbedBridgeMessage(
     if (message.selectionChangeHandlerId) {
       modalHandle.onSelectionChange(async (itemId) => {
         await dispatchEmbedModalEvent(
+          hostState,
           postMessageToEmbed,
           message.modalId!,
           'selectionChange',
@@ -215,6 +222,7 @@ export async function handleEmbedBridgeMessage(
     if (message.searchChangeHandlerId) {
       modalHandle.onSearchChange(async (searchQuery) => {
         await dispatchEmbedModalEvent(
+          hostState,
           postMessageToEmbed,
           message.modalId!,
           'searchChange',
@@ -227,6 +235,7 @@ export async function handleEmbedBridgeMessage(
     if (message.filterChangeHandlerId) {
       modalHandle.onFilterChange(async (filterValue) => {
         await dispatchEmbedModalEvent(
+          hostState,
           postMessageToEmbed,
           message.modalId!,
           'filterChange',

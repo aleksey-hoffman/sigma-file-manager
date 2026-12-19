@@ -7,17 +7,18 @@ import type { DirEntry } from '@/types/dir-entry';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import type { ItemTag } from '@/types/user-stats';
 import { getTagsByIdsInListOrder } from '@/utils/item-tag-order';
+import { normalizePathForComparison } from '@/utils/file-operation-paths';
 import { pickRandomTagColor } from '@/utils/tag-colors';
 
 export function useFileBrowserTags() {
   const userStatsStore = useUserStatsStore();
   const availableTags = computed(() => userStatsStore.tags);
   const tagIdsByPath = computed(() => {
-    return new Map(userStatsStore.taggedItems.map(item => [item.path, item.tagIds]));
+    return new Map(userStatsStore.taggedItems.map(item => [normalizePathForComparison(item.path), item.tagIds]));
   });
 
   function getEntryTagIds(entry: DirEntry): string[] {
-    return tagIdsByPath.value.get(entry.path) ?? [];
+    return tagIdsByPath.value.get(normalizePathForComparison(entry.path)) ?? [];
   }
 
   function getEntryTags(entry: DirEntry): ItemTag[] {
@@ -45,23 +46,17 @@ export function useFileBrowserTags() {
   async function toggleTagForEntries(entries: DirEntry[], tagId: string) {
     const isCurrentlySelected = getEntriesSharedTagIds(entries).includes(tagId);
 
-    for (const entry of entries) {
-      if (isCurrentlySelected) {
-        await userStatsStore.removeTagFromItem(entry.path, tagId);
-      }
-      else {
-        await userStatsStore.addTagToItem(entry.path, tagId, entry.is_file);
-      }
-    }
+    await userStatsStore.setItemTag(entries.map(entry => ({
+      path: entry.path,
+      isFile: entry.is_file,
+    })), tagId, !isCurrentlySelected);
   }
 
   async function createTagForEntries(entries: DirEntry[], name: string) {
     const randomColor = pickRandomTagColor();
     const newTag = await userStatsStore.createTag(name, randomColor);
 
-    for (const entry of entries) {
-      await userStatsStore.addTagToItem(entry.path, newTag.id, entry.is_file);
-    }
+    await toggleTagForEntries(entries, newTag.id);
   }
 
   return {

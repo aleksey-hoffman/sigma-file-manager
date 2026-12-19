@@ -89,32 +89,14 @@ export function useCopyMoveWithConflicts() {
 
     let conflictResolution: ConflictResolution | null = null;
     let perPathResolutions: PathResolutionEntry[] | undefined;
-    const topLevelConflicts = await getTopLevelNameConflicts(remainingSourcePaths, destinationPath);
 
-    if (topLevelConflicts.length > 0) {
-      const topLevelConflictDecision = await showTopLevelNameConflictDialog(topLevelConflicts);
+    try {
+      const topLevelConflicts = await getTopLevelNameConflicts(remainingSourcePaths, destinationPath);
 
-      if (topLevelConflictDecision === null) {
-        return {
-          success: false,
-          copiedCount: 0,
-          cancelled: true,
-          sourcePathIsDir,
-        };
-      }
+      if (topLevelConflicts.length > 0) {
+        const topLevelConflictDecision = await showTopLevelNameConflictDialog(topLevelConflicts);
 
-      if (topLevelConflictDecision === 'rename') {
-        conflictResolution = 'auto-rename';
-      }
-      else {
-        const resolutionPayload = await showConflictDialog(operation, () =>
-          invoke<ConflictItem[]>('check_conflicts', {
-            sourcePaths: remainingSourcePaths,
-            destinationPath,
-          }),
-        );
-
-        if (resolutionPayload === null) {
+        if (topLevelConflictDecision === null) {
           return {
             success: false,
             copiedCount: 0,
@@ -123,13 +105,32 @@ export function useCopyMoveWithConflicts() {
           };
         }
 
-        perPathResolutions = resolutionPayload?.perPathResolutions ?? [];
+        if (topLevelConflictDecision === 'rename') {
+          conflictResolution = 'auto-rename';
+        }
+        else {
+          const resolutionPayload = await showConflictDialog(operation, () =>
+            invoke<ConflictItem[]>('check_conflicts', {
+              sourcePaths: remainingSourcePaths,
+              destinationPath,
+            }),
+          );
+
+          if (resolutionPayload === null) {
+            return {
+              success: false,
+              copiedCount: 0,
+              cancelled: true,
+              sourcePathIsDir,
+            };
+          }
+
+          perPathResolutions = resolutionPayload?.perPathResolutions ?? [];
+        }
       }
-    }
 
-    const displayPath = destinationPath.split(/[/\\]/).pop() ?? destinationPath;
+      const displayPath = destinationPath.split(/[/\\]/).pop() ?? destinationPath;
 
-    try {
       const samePathCopyResult = samePathSourcePaths.length > 0
         ? await copyMoveJobsStore.startJob(
             'copy',

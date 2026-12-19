@@ -166,6 +166,7 @@ async function revealAddressBarEntry(parentPath: string, entryPath: string) {
 }
 
 provideFileBrowserContext({
+  showHiddenFiles: fb.showHiddenFiles,
   grouping: fb.grouping,
   entries: fb.entries,
   directoryEntryCount: computed(() => fb.dirContents.value?.total_count ?? 0),

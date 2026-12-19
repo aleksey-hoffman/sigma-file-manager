@@ -50,12 +50,13 @@ pub fn minimize_delete_paths(paths: Vec<String>) -> Vec<String> {
         .map(|path| normalize_path(&path))
         .filter(|path| !path.trim().is_empty())
         .collect();
-    let normalized: Vec<String> = normalized.into_iter().collect();
-    let mut kept: Vec<String> = Vec::new();
+    // Look up component boundaries instead of comparing every pair of siblings.
+    let mut kept = Vec::new();
     for candidate in &normalized {
-        let has_ancestor = normalized
-            .iter()
-            .any(|other| path_is_descendant_of(candidate, other));
+        let has_ancestor = candidate.match_indices('/').any(|(index, _)| {
+            (index > 0 && normalized.contains(&candidate[..index]))
+                || (index + 1 < candidate.len() && normalized.contains(&candidate[..=index]))
+        });
         if !has_ancestor {
             kept.push(candidate.clone());
         }
@@ -140,7 +141,7 @@ pub fn path_entry_exists(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok()
 }
 
-fn remove_symlink(path: &Path, metadata: &Metadata) -> std::io::Result<()> {
+pub(crate) fn remove_symlink(path: &Path, metadata: &Metadata) -> std::io::Result<()> {
     #[cfg(windows)]
     {
         use std::os::windows::fs::FileTypeExt;
@@ -537,6 +538,22 @@ mod path_minimize_tests {
         let result =
             minimize_delete_paths(vec!["/project/a".to_string(), "/project/a/b".to_string()]);
         assert_eq!(result, vec!["/project/a"]);
+    }
+
+    #[test]
+    fn minimize_preserves_drive_roots_and_sibling_prefixes() {
+        let mut result = minimize_delete_paths(
+            ["D:/", "D:/a/b", "C:/a/", "C:/a/dir", "C:/ab"]
+                .into_iter()
+                .map(str::to_string)
+                .collect(),
+        );
+        result.sort();
+        assert_eq!(result, ["C:/a/", "C:/ab", "D:/"]);
+        assert_eq!(
+            minimize_delete_paths(vec!["/".into(), "/a".into()]),
+            vec!["/"]
+        );
     }
 
     #[test]

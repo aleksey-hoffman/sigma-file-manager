@@ -182,6 +182,7 @@ function createStatus(overrides: Partial<{
 }
 
 function resetUserSettings() {
+  userSettings.globalSearch.resultLimit = 100;
   userSettings.globalSearch.scanDepth = 7;
   userSettings.globalSearch.autoScanPeriodMinutes = 60;
   userSettings.globalSearch.autoReindexWhenIdle = true;
@@ -237,6 +238,49 @@ describe('global search store', () => {
     await globalSearchStore.refreshStatus();
 
     expect(globalSearchStore.indexedDriveRoots).toEqual(['C:/', 'D:/']);
+  });
+
+  it('keeps distinct case-sensitive paths and caps the combined results after ranking', async () => {
+    vi.useFakeTimers();
+    userSettings.globalSearch.resultLimit = 2;
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'global_search_query_paths') {
+        return [{
+          path: '/tmp/Readme',
+          name: 'Readme',
+          score: 9,
+        }];
+      }
+
+      if (command === 'global_search_query') {
+        return [
+          {
+            path: '/tmp/README',
+            name: 'README',
+            score: 10,
+          },
+          {
+            path: '/tmp/Readme',
+            name: 'Readme',
+            score: 7,
+          },
+          {
+            path: '/tmp/low',
+            name: 'low',
+            score: 1,
+          },
+        ];
+      }
+
+      return [];
+    });
+
+    const store = useGlobalSearchStore();
+    store.indexedItemCount = 1;
+    store.setQuery('readme');
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(store.results.map(item => item.path)).toEqual(['/tmp/README', '/tmp/Readme']);
   });
 
   it('ignores stale search results from earlier input', async () => {

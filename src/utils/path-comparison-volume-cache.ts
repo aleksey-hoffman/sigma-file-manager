@@ -4,7 +4,7 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { getPlatformInfo, isPlatformInfoInitialized } from '@/utils/platform-info';
-import { canonicalizePath } from '@/utils/normalize-path';
+import { canonicalizePath, isWslPath } from '@/utils/normalize-path';
 
 const volumeCaseSensitiveByKey = new Map<string, boolean>();
 
@@ -81,7 +81,7 @@ export function shouldFoldPathCaseForComparison(normalizedPath: string): boolean
   const { isWindows, isMacos } = getPlatformInfo();
 
   if (isWindows) {
-    return true;
+    return !isWslPath(forward);
   }
 
   if (!isMacos) {

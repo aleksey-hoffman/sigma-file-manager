@@ -26,28 +26,49 @@ const MAX_ITEM_COUNT_CACHE_ENTRIES = 5000;
 const ITEM_COUNT_LOADING_RETRY_MS = 15000;
 
 export const useItemCountsStore = defineStore('item-counts', () => {
-  const countsByPath = new Map<string, ItemCountCacheEntry>();
+  function createBucket() {
+    return {
+      counts: new Map<string, ItemCountCacheEntry>(),
+      retained: new Map<string, number>(),
+    };
+  }
+
+  const buckets = [createBucket(), createBucket()];
+
+  function bucket(includeHidden: boolean) {
+    return buckets[Number(includeHidden)];
+  }
+
   const displayRevision = ref(0);
   const sortRevision = ref(0);
   let requestSequence = 0;
-  let includeHiddenFiles = false;
 
-  function syncIncludeHiddenFiles(includeHidden: boolean): void {
-    if (includeHiddenFiles === includeHidden) {
-      return;
+  function retainCounts(paths: string[], includeHidden: boolean) {
+    const cache = bucket(includeHidden);
+    const keys = new Set(paths.map(path => normalizePath(path)));
+
+    for (const key of keys) {
+      cache.retained.set(key, (cache.retained.get(key) ?? 0) + 1);
     }
 
-    includeHiddenFiles = includeHidden;
-    countsByPath.clear();
-    displayRevision.value++;
+    return () => {
+      for (const key of keys) {
+        const remaining = (cache.retained.get(key) ?? 1) - 1;
+
+        if (remaining > 0) cache.retained.set(key, remaining);
+        else cache.retained.delete(key);
+      }
+
+      trimCache(cache);
+    };
   }
 
-  function getItemCount(path: string): number | undefined {
+  function getItemCount(path: string, includeHidden = false): number | undefined {
     if (!isDisplayRevisionActive()) {
       return undefined;
     }
 
-    return getDisplayedItemCount(countsByPath.get(normalizePath(path)));
+    return getDisplayedItemCount(bucket(includeHidden).counts.get(normalizePath(path)));
   }
 
   function getDisplayedItemCount(entry: ItemCountCacheEntry | undefined): number | undefined {
@@ -58,16 +79,16 @@ export const useItemCountsStore = defineStore('item-counts', () => {
     return undefined;
   }
 
-  function isLoading(path: string): boolean {
+  function isLoading(path: string, includeHidden = false): boolean {
     if (!isDisplayRevisionActive()) {
       return false;
     }
 
-    return countsByPath.get(normalizePath(path))?.status === 'loading';
+    return bucket(includeHidden).counts.get(normalizePath(path))?.status === 'loading';
   }
 
-  function hasSufficientItemCount(path: string): boolean {
-    const entry = countsByPath.get(normalizePath(path));
+  function hasSufficientItemCount(path: string, includeHidden = false): boolean {
+    const entry = bucket(includeHidden).counts.get(normalizePath(path));
 
     if (!entry || entry.status === 'error') {
       return false;
@@ -80,13 +101,13 @@ export const useItemCountsStore = defineStore('item-counts', () => {
     return !entry.isStale;
   }
 
-  function getPathsNeedingItemCounts(paths: string[]): string[] {
+  function getPathsNeedingItemCounts(paths: string[], includeHidden = false): string[] {
     return Array.from(new Set(paths.map(path => normalizePath(path))))
-      .filter(path => !hasSufficientItemCount(path));
+      .filter(path => !hasSufficientItemCount(path, includeHidden));
   }
 
-  function mergeEntry(entry: DirEntry): DirEntry {
-    const itemCount = getItemCount(entry.path);
+  function mergeEntry(entry: DirEntry, includeHidden = false): DirEntry {
+    const itemCount = getItemCount(entry.path, includeHidden);
 
     if (!entry.is_dir || itemCount === undefined) {
       return entry;
@@ -102,8 +123,9 @@ export const useItemCountsStore = defineStore('item-counts', () => {
     entries: DirEntry[],
     options?: ItemCountBatchRequestOptions,
   ): void {
-    const includeHidden = options?.includeHiddenFiles ?? includeHiddenFiles;
-    syncIncludeHiddenFiles(includeHidden);
+    const includeHidden = options?.includeHiddenFiles ?? false;
+    const cache = bucket(includeHidden);
+    const countsByPath = cache.counts;
 
     let updatedEntries = 0;
 
@@ -123,7 +145,7 @@ export const useItemCountsStore = defineStore('item-counts', () => {
     }
 
     if (updatedEntries > 0) {
-      trimCache();
+      trimCache(cache);
       displayRevision.value++;
       sortRevision.value++;
     }
@@ -133,9 +155,10 @@ export const useItemCountsStore = defineStore('item-counts', () => {
     paths: string[],
     options?: ItemCountBatchRequestOptions,
   ): Promise<boolean> {
-    const includeHidden = options?.includeHiddenFiles ?? includeHiddenFiles;
-    syncIncludeHiddenFiles(includeHidden);
-    const pathsToFetch = getPathsNeedingItemCounts(paths);
+    const includeHidden = options?.includeHiddenFiles ?? false;
+    const cache = bucket(includeHidden);
+    const countsByPath = cache.counts;
+    const pathsToFetch = getPathsNeedingItemCounts(paths, includeHidden);
 
     if (pathsToFetch.length === 0) {
       return false;
@@ -157,7 +180,7 @@ export const useItemCountsStore = defineStore('item-counts', () => {
       });
     }
 
-    trimCache();
+    trimCache(cache);
     displayRevision.value++;
 
     try {
@@ -189,7 +212,7 @@ export const useItemCountsStore = defineStore('item-counts', () => {
         updatedEntries++;
       }
 
-      trimCache();
+      trimCache(cache);
       displayRevision.value++;
       return updatedEntries > 0;
     }
@@ -213,13 +236,17 @@ export const useItemCountsStore = defineStore('item-counts', () => {
         updatedEntries++;
       }
 
-      trimCache();
+      trimCache(cache);
       displayRevision.value++;
       return updatedEntries > 0;
     }
   }
 
   function invalidate(paths: string[]): void {
+    for (const cache of buckets) invalidateBucket(cache.counts, paths);
+  }
+
+  function invalidateBucket(countsByPath: Map<string, ItemCountCacheEntry>, paths: string[]) {
     let didRemoveEntries = false;
 
     for (const path of paths) {
@@ -245,15 +272,15 @@ export const useItemCountsStore = defineStore('item-counts', () => {
   }
 
   function clear(): void {
-    countsByPath.clear();
+    for (const cache of buckets) cache.counts.clear();
     displayRevision.value++;
   }
 
   function remapPath(oldPath: string, newPath: string): void {
-    const changed = rekeyPathMap(countsByPath, oldPath, newPath, (entry, nextPath) => ({
+    const changed = buckets.map(cache => rekeyPathMap(cache.counts, oldPath, newPath, (entry, nextPath) => ({
       ...entry,
       path: nextPath,
-    }));
+    }))).includes(true);
 
     if (changed) {
       displayRevision.value++;
@@ -265,15 +292,15 @@ export const useItemCountsStore = defineStore('item-counts', () => {
     sortRevision.value++;
   }
 
-  function trimCache(): void {
-    while (countsByPath.size > MAX_ITEM_COUNT_CACHE_ENTRIES) {
-      const oldestPath = countsByPath.keys().next().value;
+  function trimCache(cache: ReturnType<typeof createBucket>): void {
+    // Active sort keys and visible rows live until the last pane releases them.
+    const limit = MAX_ITEM_COUNT_CACHE_ENTRIES + cache.retained.size;
 
-      if (!oldestPath) {
-        return;
-      }
+    if (cache.counts.size <= limit) return;
 
-      countsByPath.delete(oldestPath);
+    for (const key of cache.counts.keys()) {
+      if (!cache.retained.has(key)) cache.counts.delete(key);
+      if (cache.counts.size <= limit) break;
     }
   }
 
@@ -292,7 +319,7 @@ export const useItemCountsStore = defineStore('item-counts', () => {
     mergeEntry,
     primeItemCounts,
     requestItemCountsBatch,
-    syncIncludeHiddenFiles,
+    retainCounts,
     remapPath,
     invalidate,
     clear,

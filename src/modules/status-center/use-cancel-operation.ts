@@ -27,6 +27,15 @@ export function useCancelOperation() {
       return;
     }
 
+    if (operation.type === 'deleteTrash' || operation.type === 'deletePermanent') {
+      const accepted = await deleteJobsStore.cancelJob(operation.id);
+      const current = statusCenterStore.getOperation(operation.id);
+
+      if (!accepted || (current?.status !== 'in-progress' && current?.status !== 'pending')) {
+        return;
+      }
+    }
+
     statusCenterStore.updateOperation(operation.id, {
       status: 'cancelling',
       message: t('statusCenter.operationStatusShort.cancelling'),
@@ -34,9 +43,6 @@ export function useCancelOperation() {
 
     if (operation.type === 'archive') {
       await archiveJobsStore.cancelJob(operation.id);
-    }
-    else if (operation.type === 'deleteTrash' || operation.type === 'deletePermanent') {
-      await deleteJobsStore.cancelJob(operation.id);
     }
     else if (operation.type === 'copy' || operation.type === 'move') {
       await copyMoveJobsStore.cancelJob(operation.id);

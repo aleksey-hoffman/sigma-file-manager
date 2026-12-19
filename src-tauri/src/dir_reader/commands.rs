@@ -125,6 +125,40 @@ pub fn get_parent_dir(path: String) -> Option<String> {
 }
 
 #[tauri::command]
+pub async fn directory_is_accessible(path: String) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || std::fs::read_dir(path).is_ok())
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn existing_transfer_targets(
+    paths: Vec<String>,
+    sources: Vec<String>,
+) -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut existing = Vec::new();
+        if paths.len() != sources.len() {
+            return Err("Missing source or destination".into());
+        }
+        for (path, source) in paths.into_iter().zip(sources) {
+            crate::file_operations::check_copy_destination(
+                std::path::Path::new(&source),
+                std::path::Path::new(&path),
+            )?;
+            match std::fs::symlink_metadata(&path) {
+                Ok(_) => existing.push(path),
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(format!("{path}: {error}")),
+            }
+        }
+        Ok(existing)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
 pub fn path_exists(path: String) -> bool {
     path_helpers::path_exists(path)
 }

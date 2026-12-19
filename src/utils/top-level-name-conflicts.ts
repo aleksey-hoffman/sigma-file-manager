@@ -43,28 +43,26 @@ export async function getTopLevelNameConflicts(
   sourcePaths: string[],
   destinationPath: string,
 ): Promise<TopLevelNameConflictItem[]> {
-  const conflictItems = await Promise.all(sourcePaths.map(async (sourcePath) => {
+  const candidates: TopLevelNameConflictItem[] = [];
+
+  for (const sourcePath of sourcePaths) {
     const name = getPathLeafName(sourcePath);
 
-    if (!name) {
-      return null;
+    if (name) {
+      candidates.push({
+        sourcePath,
+        destinationPath: joinPath(destinationPath, name),
+        name,
+      });
     }
+  }
 
-    const targetPath = joinPath(destinationPath, name);
-    const exists = await invoke<boolean>('path_exists', {
-      path: targetPath,
-    }).catch(() => false);
+  if (!candidates.length) return [];
 
-    if (!exists) {
-      return null;
-    }
-
-    return {
-      sourcePath,
-      destinationPath: targetPath,
-      name,
-    };
+  const existing = new Set(await invoke<string[]>('existing_transfer_targets', {
+    sources: candidates.map(item => item.sourcePath),
+    paths: candidates.map(item => item.destinationPath),
   }));
 
-  return conflictItems.filter((item): item is TopLevelNameConflictItem => item !== null);
+  return candidates.filter(item => existing.has(item.destinationPath));
 }

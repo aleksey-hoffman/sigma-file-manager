@@ -128,11 +128,7 @@ export function useFileBrowserNavigation(
     }
 
     try {
-      await invoke<DirContents>('read_dir', {
-        path,
-        options: readDirExistenceOptions,
-      });
-      return true;
+      return await invoke<boolean>('directory_is_accessible', { path });
     }
     catch {
       return false;
@@ -159,12 +155,6 @@ export function useFileBrowserNavigation(
   let readGeneration = 0;
   let silentRefreshGeneration = 0;
   let isDisposed = false;
-
-  const readDirExistenceOptions: ReadDirOptions = {
-    includeShortcutTargets: false,
-    includeHardLinkCounts: false,
-    includeItemCounts: false,
-  };
 
   function createReadDirOptions(path = currentPath.value): ReadDirOptions {
     const appliedFolderSettings = resolveNavigatorFolderSettings(

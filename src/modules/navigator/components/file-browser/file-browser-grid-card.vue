@@ -309,7 +309,7 @@ function getDirSizeHint(entry: DirEntry): string | undefined {
 }
 
 function getDirItemCount(entry: DirEntry): number | null {
-  return itemCountsStore.getItemCount(entry.path) ?? entry.item_count;
+  return itemCountsStore.getItemCount(entry.path, ctx.showHiddenFiles.value) ?? entry.item_count;
 }
 
 function shouldShowSizeSkeleton(entry: DirEntry): boolean {

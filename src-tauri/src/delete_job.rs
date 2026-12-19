@@ -53,6 +53,7 @@ fn run_delete_blocking(
     cancel: Arc<AtomicBool>,
     progress_tx: UnboundedSender<(u32, String, Option<u64>, Option<u64>)>,
 ) -> DeleteJobOutcome {
+    let paths = minimize_delete_paths(paths);
     let total = paths.len().max(1) as u32;
     let total_paths = paths.len() as u64;
     let mut deleted_paths = Vec::new();
@@ -96,6 +97,15 @@ fn run_delete_blocking(
                 Some(total_paths),
             ));
             continue;
+        }
+
+        if cancel.load(Ordering::Relaxed) {
+            return DeleteJobOutcome {
+                deleted_paths,
+                cancelled: true,
+                failed_count,
+                last_error,
+            };
         }
 
         let result = if use_trash {
@@ -237,8 +247,7 @@ pub async fn start_delete_job(
     use_trash: bool,
     job_id: String,
 ) -> Result<(), String> {
-    let paths = minimize_delete_paths(paths);
-    if paths.is_empty() {
+    if paths.iter().all(|path| path.trim().is_empty()) {
         return Err("No paths to delete".to_string());
     }
 
@@ -247,6 +256,9 @@ pub async fn start_delete_job(
         let mut guard = DELETE_JOBS
             .lock()
             .map_err(|_| "Delete job registry lock failed".to_string())?;
+        if guard.contains_key(&job_id) {
+            return Err("Delete job already running".into());
+        }
         guard.insert(job_id.clone(), cancel.clone());
     }
 
@@ -404,6 +416,26 @@ mod tests {
 
         let missing = original_parent.join("c.txt").to_string_lossy().to_string();
         assert!(super::select_trashed_items(Vec::new(), &[missing]).is_err());
+    }
+
+    #[test]
+    fn cancelled_before_preparation_preserves_the_whole_selection() {
+        let temp = tempfile::tempdir().unwrap();
+        let file = temp.path().join("notes");
+        fs::write(&file, b"keep").unwrap();
+        let (tx, _rx) = unbounded_channel();
+        let result = run_delete_blocking(
+            vec![
+                file.to_string_lossy().into_owned(),
+                temp.path().to_string_lossy().into_owned(),
+            ],
+            false,
+            Arc::new(AtomicBool::new(true)),
+            tx,
+        );
+        assert!(result.cancelled);
+        assert!(result.deleted_paths.is_empty());
+        assert_eq!(fs::read(file).unwrap(), b"keep");
     }
 
     #[test]

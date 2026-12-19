@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import {
-  ref, computed, nextTick, toRef, onMounted, onUnmounted, watch,
+  ref, computed, nextTick, toRef, onUnmounted, watch,
 } from 'vue';
 import type { Ref, ComputedRef, ComponentPublicInstance } from 'vue';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
@@ -12,18 +12,6 @@ import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { useQuickViewStore } from '@/stores/runtime/quick-view';
 import { useGlobalSearchStore } from '@/stores/runtime/global-search';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
-import {
-  registerNavigationProvider,
-  unregisterNavigationProvider,
-  emitPathChange,
-  emitSelectionChange,
-} from '@/modules/extensions/context';
-import {
-  registerNavigateToPath,
-  registerOpenNavigatorFile,
-  unregisterNavigateToPath,
-  unregisterOpenNavigatorFile,
-} from '@/modules/extensions/builtin-commands';
 import { useScrollRestoration } from '@/composables/use-scroll-restoration';
 import type { DirEntry, DirContents } from '@/types/dir-entry';
 import type { NavigatorGrouping } from '@/types/user-settings';
@@ -88,6 +76,7 @@ export interface UseFileBrowserOptions {
 interface DataSource {
   entries: ComputedRef<DirEntry[]>;
   grouping: ComputedRef<NavigatorGrouping>;
+  showHiddenFiles: ComputedRef<boolean>;
   currentPath: ComputedRef<string>;
   isDirectoryEmpty: ComputedRef<boolean>;
   dirContents: Ref<DirContents | null>;
@@ -193,6 +182,7 @@ function setupNavigationDataSource(
       return entryFilter ? filteredEntries.value.filter(entryFilter) : filteredEntries.value;
     }),
     grouping,
+    showHiddenFiles,
     currentPath: computed(() => navigation.currentPath.value),
     isDirectoryEmpty: computed(() => filteredIsDirectoryEmpty.value),
     dirContents: navigation.dirContents,
@@ -260,6 +250,7 @@ function setupExternalDataSource(options: UseFileBrowserOptions): DataSource {
   return {
     entries: sortedEntries,
     grouping,
+    showHiddenFiles: showAllEntries,
     currentPath: computed(() => getBasePath()),
     isDirectoryEmpty,
     dirContents: ref(null),
@@ -631,38 +622,20 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   });
 
   if (!isExternalMode) {
-    onMounted(() => {
-      registerNavigationProvider({
-        getCurrentPath: () => dataSource.currentPath.value || null,
-        getSelectedEntries: () => selection.selectedEntries.value,
-      });
-
-      registerNavigateToPath(dataSource.navigateToPath);
-      registerOpenNavigatorFile(dataSource.openFile);
-    });
-
     onUnmounted(() => {
       imageThumbnails.clearThumbnails();
       videoThumbnails.clearThumbnails();
-      unregisterNavigationProvider();
-      unregisterNavigateToPath();
-      unregisterOpenNavigatorFile();
     });
 
-    watch(dataSource.currentPath, (newPath) => {
+    watch(dataSource.currentPath, () => {
       imageThumbnails.clearThumbnails();
       videoThumbnails.clearThumbnails();
-      emitPathChange(newPath);
     });
-
-    watch(selection.selectedEntries, (newSelection) => {
-      emitSelectionChange(newSelection);
-    }, { deep: true });
   }
 
   return {
     isExternalMode,
-
+    showHiddenFiles: dataSource.showHiddenFiles,
     grouping,
     entries: visualEntries,
     currentPath: dataSource.currentPath,

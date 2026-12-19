@@ -807,10 +807,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
       stalePaths.delete(path);
     }
 
-    return Promise.all([
-      invoke('invalidate_dir_size_cache', { paths }),
-      ...paths.map(path => invoke('cancel_dir_size', { path })),
-    ]).then(() => undefined).catch((error: unknown) => {
+    return invoke<void>('invalidate_dir_size_cache', { paths }).catch((error: unknown) => {
       console.error('Failed to invalidate cache:', error);
     });
   }

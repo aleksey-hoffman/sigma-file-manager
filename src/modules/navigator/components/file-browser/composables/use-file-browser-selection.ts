@@ -5,6 +5,7 @@
 import {
   computed, ref, markRaw, nextTick, watch, type Ref,
 } from 'vue';
+import { onPathsMoved } from '@/composables/record-moved-paths';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { invoke } from '@tauri-apps/api/core';
@@ -21,8 +22,8 @@ import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
 import { useDeleteJobsStore } from '@/stores/runtime/delete-jobs';
 import { toast, ToastProgress, ToastStatic } from '@/components/ui/toaster';
-import { recordRenamedPath, recordStrandedRename } from '@/composables/record-renamed-path';
-import { createTrashUndo, showRenamedToast } from '@/composables/file-operation-undo';
+import { renameEntry } from '@/composables/rename-entry';
+import { createTrashUndo } from '@/composables/file-operation-undo';
 import { showOperationErrorToast } from '@/utils/operation-toast';
 import { useFileUnlockStore } from '@/stores/runtime/file-unlock';
 import { useLanShare } from '@/composables/use-lan-share';
@@ -243,23 +244,39 @@ export function useFileBrowserSelection(
     }
   }
 
-  function removeFromSelection(entry: DirEntry) {
-    selectedEntries.value = selectedEntries.value.filter(
-      selectedEntry => !arePathsEquivalent(selectedEntry.path, entry.path),
-    );
-
-    if (lastSelectedEntry.value && arePathsEquivalent(lastSelectedEntry.value.path, entry.path)) {
-      const lastEntry = selectedEntries.value.length > 0
-        ? selectedEntries.value[selectedEntries.value.length - 1]
-        : null;
-      lastSelectedEntry.value = lastEntry;
+  function deselectPaths(paths: Set<string>) {
+    function removed(entry: DirEntry) {
+      return paths.has(normalizePathForComparison(entry.path));
     }
 
-    if (focusedEntry.value && arePathsEquivalent(focusedEntry.value.path, entry.path)) {
+    const remaining = selectedEntries.value.filter(entry => !removed(entry));
+
+    if (remaining.length === selectedEntries.value.length) {
+      return;
+    }
+
+    if (remaining.length === 0) {
+      clearSelection();
+      return;
+    }
+
+    selectedEntries.value = remaining;
+
+    if (lastSelectedEntry.value && removed(lastSelectedEntry.value)) {
+      lastSelectedEntry.value = remaining[remaining.length - 1];
+    }
+
+    if (focusedEntry.value && removed(focusedEntry.value)) {
       focusedEntry.value = lastSelectedEntry.value;
     }
 
-    onSelect(selectedEntries.value);
+    onSelect(remaining);
+  }
+
+  onPathsMoved(deselectPaths);
+
+  function removeFromSelection(entry: DirEntry) {
+    deselectPaths(new Set([normalizePathForComparison(entry.path)]));
   }
 
   function replaceSelection(entry: DirEntry) {
@@ -853,22 +870,13 @@ export function useFileBrowserSelection(
     }
 
     try {
-      const result = await invoke<FileOperationResult>('rename_item', {
-        sourcePath: entry.path,
-        newName: trimmedName,
-      });
+      const result = await renameEntry(entry.path, trimmedName);
 
       if (result.success) {
-        const oldPath = entry.path;
-        const newPath = joinPath(getParentDirectory(oldPath), trimmedName);
-
-        showRenamedToast(oldPath, newPath);
-        await recordRenamedPath(oldPath, newPath);
         cancelRename();
         return true;
       }
       else {
-        await recordStrandedRename(result);
         showOperationErrorToast({
           title: t('notifications.failedToRenameItem'),
           error: result.error,
@@ -1071,14 +1079,7 @@ export function useFileBrowserSelection(
   async function toggleFavorites(entries: DirEntry[]) {
     const allAreFavorites = entries.every(entry => userStatsStore.isFavorite(entry.path));
 
-    for (const entry of entries) {
-      if (allAreFavorites) {
-        await userStatsStore.removeFromFavorites(entry.path);
-      }
-      else if (!userStatsStore.isFavorite(entry.path)) {
-        await userStatsStore.addToFavorites(entry.path);
-      }
-    }
+    await userStatsStore.setFavoritePaths(entries.map(entry => entry.path), !allAreFavorites);
 
     const message = allAreFavorites
       ? t('notifications.removedFromFavorites', entries.length)

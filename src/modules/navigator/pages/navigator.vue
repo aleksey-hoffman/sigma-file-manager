@@ -86,6 +86,18 @@ import {
 } from '@/modules/navigator/utils/linked-split-sync';
 import { getNavigatorPaneSwitchTarget } from '@/modules/navigator/utils/navigator-pane-switch';
 import { getPathDisplayName } from '@/utils/normalize-path';
+import {
+  registerNavigationProvider,
+  unregisterNavigationProvider,
+  emitPathChange,
+  emitSelectionChange,
+} from '@/modules/extensions/context';
+import {
+  registerNavigateToPath,
+  registerOpenNavigatorFile,
+  unregisterNavigateToPath,
+  unregisterOpenNavigatorFile,
+} from '@/modules/extensions/builtin-commands';
 import { undoLastOperation } from '@/utils/operation-toast';
 
 type FileBrowserInstance = InstanceType<typeof FileBrowser> & {
@@ -1295,7 +1307,23 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('toggleInfoPanel', handleToggleInfoPanel);
 }
 
+watch(getActiveCurrentPath, path => emitPathChange(path ?? null));
+watch(selectedEntries, entries => emitSelectionChange(entries), { deep: true });
+
 onMounted(async () => {
+  registerNavigationProvider({
+    getCurrentPath: () => getActiveCurrentPath() ?? null,
+    getSelectedEntries: getActivePaneSelectedEntries,
+  });
+
+  registerNavigateToPath(async (path) => {
+    await getNavigatorPaneRef()?.navigateToPath(path);
+  });
+
+  registerOpenNavigatorFile(async (path) => {
+    await getNavigatorPaneRef()?.openFile(path);
+  });
+
   registerShortcutHandlers();
   dirSizesStore.recoverActiveCalculations();
 
@@ -1310,6 +1338,9 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  unregisterNavigationProvider();
+  unregisterNavigateToPath();
+  unregisterOpenNavigatorFile();
   navigatorSelectionStore.setSelectedDirEntries([]);
   clearPanelRefs();
   navigationPanelLayout.disposeNavigationPanelLayout();

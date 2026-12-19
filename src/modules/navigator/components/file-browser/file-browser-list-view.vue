@@ -359,7 +359,7 @@ function getEntryStyle(row: FileBrowserListVirtualRow): Record<string, string> {
 
 function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDisplayRow {
   const visible = columnVisibility.value;
-  const entry = itemCountsStore.mergeEntry(linkMetadataStore.mergeEntry(row.entry));
+  const entry = itemCountsStore.mergeEntry(linkMetadataStore.mergeEntry(row.entry), ctx.showHiddenFiles.value);
   const sizeDisplay = visible.size ? getEntrySizeDisplay(entry) : emptySizeDisplay;
   const selectedTagIds = visible.tags ? getEntryTagIds(entry) : [];
   const selectedTags = visible.tags ? getEntryTags(entry) : [];

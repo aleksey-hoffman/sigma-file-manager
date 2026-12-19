@@ -160,7 +160,7 @@ describe('item counts store', () => {
     await firstRequestPromise;
   });
 
-  it('clears cached counts when hidden-file visibility changes', async () => {
+  it('isolates counts for panes with different hidden-file visibility', async () => {
     invokeMock
       .mockResolvedValueOnce([
         {
@@ -186,7 +186,25 @@ describe('item counts store', () => {
         includeHidden: true,
       },
     });
-    expect(store.getItemCount('/folder')).toBe(5);
+    expect(store.getItemCount('/folder', true)).toBe(5);
+    expect(store.getItemCount('/folder', false)).toBe(2);
+  });
+
+  it('retains the first sorted row while a second pane loads another large folder', () => {
+    const store = useItemCountsStore();
+    const release = store.retainCounts(['/first'], false);
+    store.primeItemCounts([createEntry({
+      path: '/first',
+      item_count: 21,
+    })]);
+    store.primeItemCounts(Array.from({ length: 5100 }, (_, index) =>
+      createEntry({
+        path: '/other/' + index,
+        item_count: 1,
+      })));
+    expect(store.getItemCount('/first', false)).toBe(21);
+    release();
+    expect(store.getItemCount('/first', false)).toBeUndefined();
   });
 
   it('invalidates selected paths', async () => {
