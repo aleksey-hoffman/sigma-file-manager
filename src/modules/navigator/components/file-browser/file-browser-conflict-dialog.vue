@@ -5,6 +5,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import { computed, ref, useId, watch } from 'vue';
+import { useVirtualList } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import {
   AlertTriangleIcon,
@@ -26,7 +27,6 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   Select,
   SelectContent,
@@ -97,6 +97,18 @@ const visibleConflicts = computed(() => {
   return props.conflicts.filter(conflict => !isIdenticalFileConflict(conflict));
 });
 
+const {
+  list: conflictRows,
+  containerProps,
+  wrapperProps,
+  scrollTo,
+} = useVirtualList(visibleConflicts, {
+  itemHeight: 76,
+  overscan: 5,
+});
+
+watch([skipIdenticalFiles, () => props.conflicts], () => scrollTo(0), { flush: 'post' });
+
 const descriptionTotal = computed(() => props.conflicts.length);
 const conflictCount = computed(() => visibleConflicts.value.length);
 
@@ -130,7 +142,6 @@ watch(
   },
   {
     immediate: true,
-    deep: true,
   },
 );
 
@@ -163,10 +174,7 @@ function setRowResolution(destinationPath: string, value: unknown) {
     return;
   }
 
-  rowResolutions.value = {
-    ...rowResolutions.value,
-    [destinationPath]: value,
-  };
+  rowResolutions.value[destinationPath] = value;
 }
 
 function applyAllTo(resolution: ConflictResolution) {
@@ -200,6 +208,7 @@ function handleConfirm() {
     return {
       destination_path: conflict.destination_path,
       resolution: getRowResolution(conflict),
+      destination_version: conflict.destination_version,
     };
   });
 
@@ -308,7 +317,10 @@ const resolutionSelectOptions = computed(() => {
         </div>
       </template>
 
-      <ScrollArea class="conflict-dialog__items">
+      <div
+        v-bind="containerProps"
+        class="conflict-dialog__items"
+      >
         <div
           v-if="isCheckingConflicts"
           class="conflict-dialog__loading"
@@ -318,10 +330,11 @@ const resolutionSelectOptions = computed(() => {
         </div>
         <div
           v-else
+          v-bind="wrapperProps"
           class="conflict-dialog__items-inner"
         >
           <div
-            v-for="conflict in visibleConflicts"
+            v-for="{ data: conflict } in conflictRows"
             :key="getConflictRowKey(conflict)"
             class="conflict-dialog__row"
           >
@@ -388,7 +401,7 @@ const resolutionSelectOptions = computed(() => {
             </Select>
           </div>
         </div>
-      </ScrollArea>
+      </div>
       <p
         v-if="!isCheckingConflicts && conflictCount > 0"
         class="conflict-dialog__overview"
@@ -520,18 +533,19 @@ const resolutionSelectOptions = computed(() => {
 .conflict-dialog__items-inner {
   display: flex;
   flex-direction: column;
-  padding: 4px 0;
   gap: 8px;
 }
 
 .conflict-dialog__row {
   display: grid;
+  box-sizing: border-box;
+  flex: 0 0 68px;
   align-items: start;
   padding: 10px 12px;
   border-radius: var(--radius);
   background-color: hsl(var(--muted) / 40%);
   gap: 10px;
-  grid-template-columns: 18px 1fr minmax(140px, 1fr);
+  grid-template-columns: 18px minmax(0, 1fr) minmax(140px, 1fr);
 }
 
 .conflict-dialog__row-icon {

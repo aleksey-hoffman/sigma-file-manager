@@ -113,7 +113,7 @@ describe('extension toast utilities', () => {
     toastDismissMock.mockReset();
   });
 
-  it('shows a persistent settings action toast for contributed themes', () => {
+  it('shows a persistent settings action toast for contributed themes', async () => {
     const manifest = createThemeManifest();
     installedExtensions[manifest.id] = {
       version: manifest.version,
@@ -148,7 +148,7 @@ describe('extension toast utilities', () => {
       },
     });
 
-    toastOptions.componentProps.data.onAction();
+    await toastOptions.componentProps.data.onAction();
 
     expect(toastDismissMock).toHaveBeenCalledWith('ext-themes-installed-test.palette');
     expect(openSettingsTabMock).toHaveBeenCalledWith('appearance');

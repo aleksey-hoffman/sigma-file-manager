@@ -4,7 +4,7 @@
 
 import type { SigmaExtensionAPI } from '@/modules/extensions/api';
 import type { ModalHandle } from '@/types/extension';
-import { ensureClipboardChangeBridge } from '@/modules/extensions/api/clipboard-change-bridge';
+import { subscribeClipboard } from './clipboard-subscription';
 
 type EmbedPostMessage = (message: Record<string, unknown>) => void;
 
@@ -141,15 +141,14 @@ export async function handleEmbedBridgeMessage(
   }
 
   if (message.type === 'embed-subscribe-clipboard' && message.handlerId) {
-    await ensureClipboardChangeBridge();
-    if (hostState.disposed) return;
-    const disposable = api.ui.onClipboardChange(() => {
-      postMessageToEmbed({
-        type: 'embed-clipboard-changed',
-        handlerId: message.handlerId,
-      });
-    });
-    hostState.clipboardDisposables.set(message.handlerId, disposable);
+    await subscribeClipboard(hostState.clipboardDisposables, message.handlerId, () =>
+      api.ui.onClipboardChange(() => {
+        postMessageToEmbed({
+          type: 'embed-clipboard-changed',
+          handlerId: message.handlerId,
+        });
+      }),
+    );
     return;
   }
 

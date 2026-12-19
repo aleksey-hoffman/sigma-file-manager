@@ -22,10 +22,11 @@ async function refreshDirectories(directoryPaths: string[]) {
   useWorkspacesStore().handleDirectoryContentsChanged(uniquePaths);
 }
 
-export function createRenameUndo(oldPath: string, newPath: string): UndoAction {
+export function createRenameUndo(oldPath: string, newPath: string, expectedVersion: string): UndoAction {
   return async () => {
     const result = await invoke<FileOperationResult>('rename_item', {
       sourcePath: newPath,
+      expectedVersion,
       newName: getPathLeafName(oldPath),
     });
 
@@ -38,14 +39,14 @@ export function createRenameUndo(oldPath: string, newPath: string): UndoAction {
   };
 }
 
-export function showRenamedToast(oldPath: string, newPath: string) {
+export function showRenamedToast(oldPath: string, newPath: string, version?: string | null) {
   showOperationToast({
     title: i18n.global.t('notifications.renamed'),
     paths: {
       sources: [oldPath],
       destination: newPath,
     },
-    undo: createRenameUndo(oldPath, newPath),
+    undo: version ? createRenameUndo(oldPath, newPath, version) : null,
   });
 }
 
@@ -54,24 +55,24 @@ export function createMoveUndo(movedPaths: MovedPathPair[]): UndoAction | null {
     movedPath => getPathLeafName(movedPath.from) !== getPathLeafName(movedPath.to),
   );
 
-  if (movedPaths.length === 0 || someItemWasRenamed) {
+  if (movedPaths.length === 0 || someItemWasRenamed || movedPaths.some(pair => !pair.version)) {
     return null;
   }
 
   return async () => {
-    const pathsByOriginalDirectory = new Map<string, string[]>();
+    const pathsByOriginalDirectory = new Map<string, MovedPathPair[]>();
 
     for (const movedPath of movedPaths) {
       const originalDirectory = getParentDirectory(movedPath.from);
       const paths = pathsByOriginalDirectory.get(originalDirectory) ?? [];
-      paths.push(movedPath.to);
+      paths.push(movedPath);
       pathsByOriginalDirectory.set(originalDirectory, paths);
     }
 
     for (const [originalDirectory, paths] of pathsByOriginalDirectory) {
       const result = await useCopyMoveJobsStore().startJob(
         'move',
-        paths,
+        paths.map(pair => pair.to),
         originalDirectory,
         'skip',
         undefined,
@@ -79,6 +80,7 @@ export function createMoveUndo(movedPaths: MovedPathPair[]): UndoAction | null {
           label: i18n.global.t('notifications.movingItems'),
           displayPath: getPathLeafName(originalDirectory),
           getUndo: createMoveUndo,
+          expectedSources: Object.fromEntries(paths.map(pair => [pair.to, pair.version!])),
         },
       );
 

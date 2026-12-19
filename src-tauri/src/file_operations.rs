@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 mod transfer;
+pub(crate) use transfer::is_active_stage;
 
 use crate::utils::{
     delete_path_to_trash, minimize_delete_paths, normalize_path, path_entry_exists,
@@ -22,6 +23,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 pub struct MovedPathPair {
     pub from: String,
     pub to: String,
+    pub version: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -44,6 +46,7 @@ pub struct ConflictItem {
     pub source_modified_ms: Option<u64>,
     pub destination_path: String,
     pub destination_is_dir: bool,
+    pub destination_version: Option<String>,
     pub destination_size: Option<u64>,
     pub destination_modified_ms: Option<u64>,
     pub relative_path: String,
@@ -54,6 +57,7 @@ pub struct ConflictItem {
 pub struct PathResolution {
     pub destination_path: String,
     pub resolution: String,
+    pub destination_version: Option<String>,
 }
 
 fn report_progress_for_item(
@@ -412,12 +416,6 @@ fn entry_kind(path: &Path) -> EntryKind {
     }
 }
 
-fn is_regular_file(path: &Path) -> bool {
-    fs::symlink_metadata(path)
-        .map(|metadata| metadata.is_file())
-        .unwrap_or(false)
-}
-
 fn copy_leaf(cancel: CancelFlag<'_>, source: &Path, dest: &Path) -> Result<(), String> {
     let metadata =
         fs::symlink_metadata(source).map_err(|error| format!("{}: {}", source.display(), error))?;
@@ -766,6 +764,7 @@ fn push_file_conflict(
         source_size,
         source_modified_ms,
         destination_path: dest_path.to_string_lossy().to_string(),
+        destination_version: transfer::review(dest_path).ok(),
         destination_is_dir: false,
         destination_size,
         destination_modified_ms,
@@ -799,6 +798,7 @@ impl ConflictItem {
             source_modified_ms: None,
             destination_path: destination_path.to_string_lossy().to_string(),
             destination_is_dir,
+            destination_version: None,
             destination_size: destination_metadata
                 .as_ref()
                 .filter(|_| !destination_is_dir)
@@ -840,6 +840,7 @@ fn push_type_mismatch_conflict(
         source_size,
         source_modified_ms: None,
         destination_path: dest_path.to_string_lossy().to_string(),
+        destination_version: transfer::review(dest_path).ok(),
         destination_is_dir: entry_kind(dest_path) == EntryKind::Dir,
         destination_size,
         destination_modified_ms: None,
@@ -1023,15 +1024,6 @@ fn should_fallback_to_copy_delete(error: &std::io::Error, source: &Path, dest: &
     }
 }
 
-fn move_entry(
-    cancel: CancelFlag<'_>,
-    source: &Path,
-    dest: &Path,
-    replace: bool,
-) -> Result<(), String> {
-    transfer::move_entry(cancel, source, dest, replace, &mut |_| Ok(()))
-}
-
 pub(crate) fn check_copy_destination(source: &Path, dest: &Path) -> Result<(), String> {
     if destination_is_inside_source_directory(source, dest) {
         return Err(format!("Cannot transfer {} into itself", source.display()));
@@ -1043,15 +1035,65 @@ fn moved_path_pair(from: &Path, to: &Path) -> MovedPathPair {
     MovedPathPair {
         from: normalize_path(&from.to_string_lossy()),
         to: normalize_path(&to.to_string_lossy()),
+        version: None,
     }
+}
+
+struct MergePlan {
+    choices: HashMap<String, ConflictResolution>,
+    reviewed: HashMap<String, String>,
+}
+
+impl MergePlan {
+    fn new(entries: Vec<PathResolution>) -> Self {
+        let reviewed = entries
+            .iter()
+            .filter_map(|entry| {
+                entry
+                    .destination_version
+                    .as_ref()
+                    .map(|version| (normalize_path(&entry.destination_path), version.clone()))
+            })
+            .collect();
+        Self {
+            choices: path_resolution_from_entries(entries),
+            reviewed,
+        }
+    }
+
+    fn replacement(&self, cancel: CancelFlag<'_>, dest: &Path) -> Result<Option<&str>, String> {
+        if !matches!(
+            get_path_resolution(&self.choices, dest),
+            ConflictResolution::Replace
+        ) {
+            return Ok(None);
+        }
+        let version = self
+            .reviewed
+            .get(&path_resolution_key(dest))
+            .ok_or_else(|| format!("Cannot verify replacement of {}", dest.display()))?;
+        if transfer::review_with_cancel(cancel, dest)? != *version {
+            return Err(format!(
+                "Destination changed. Review {} again.",
+                dest.display()
+            ));
+        }
+        Ok(Some(version))
+    }
+}
+
+#[derive(Default)]
+struct CopyMergeResult {
+    skipped: u32,
+    changed: bool,
 }
 
 fn copy_merge_children(
     cancel: CancelFlag<'_>,
     source: &Path,
     dest: &Path,
-    resolutions: &HashMap<String, ConflictResolution>,
-    skipped_count: &mut u32,
+    resolutions: &MergePlan,
+    outcome: &mut CopyMergeResult,
 ) -> Result<(), String> {
     for entry in fs::read_dir(source).map_err(|error| error.to_string())? {
         if is_cancel_requested(cancel) {
@@ -1065,7 +1107,7 @@ fn copy_merge_children(
             &source_path,
             &dest.join(file_name),
             resolutions,
-            skipped_count,
+            outcome,
         )?;
     }
     Ok(())
@@ -1084,8 +1126,8 @@ fn copy_merge(
     cancel: CancelFlag<'_>,
     source: &Path,
     dest: &Path,
-    resolutions: &HashMap<String, ConflictResolution>,
-    skipped_count: &mut u32,
+    resolutions: &MergePlan,
+    outcome: &mut CopyMergeResult,
 ) -> Result<(), String> {
     let source_kind = entry_kind(source);
 
@@ -1095,9 +1137,9 @@ fn copy_merge(
 
     if normalize_path(&source.to_string_lossy()) == normalize_path(&dest.to_string_lossy()) {
         if source_kind == EntryKind::Leaf {
-            return match get_path_resolution(resolutions, dest) {
+            return match get_path_resolution(&resolutions.choices, dest) {
                 ConflictResolution::Skip => {
-                    *skipped_count += 1;
+                    outcome.skipped += 1;
                     Ok(())
                 }
                 ConflictResolution::Replace => Ok(()),
@@ -1114,13 +1156,7 @@ fn copy_merge(
             .map_err(|error| error.to_string())?;
 
         for source_path in child_paths {
-            copy_merge(
-                cancel,
-                &source_path,
-                &source_path,
-                resolutions,
-                skipped_count,
-            )?;
+            copy_merge(cancel, &source_path, &source_path, resolutions, outcome)?;
         }
 
         return Ok(());
@@ -1132,145 +1168,103 @@ fn copy_merge(
             ensure_replace_keeps_source(source, dest)?;
         }
     }
-    match (source_kind, entry_kind(dest)) {
-        (EntryKind::Leaf, EntryKind::Missing) => {
-            if let Some(parent) = dest.parent() {
-                fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-            }
-            copy_leaf(cancel, source, dest)
-        }
-        (_, EntryKind::Missing) => {
-            fs::create_dir_all(dest).map_err(|error| error.to_string())?;
-            copy_merge_children(cancel, source, dest, resolutions, skipped_count)
-        }
-        (EntryKind::Leaf, _) => match get_path_resolution(resolutions, dest) {
-            ConflictResolution::Skip => {
-                *skipped_count += 1;
-                Ok(())
-            }
-            ConflictResolution::Replace => transfer::replace_copy(cancel, source, dest),
-            ConflictResolution::AutoRename => {
-                copy_leaf(cancel, source, &unique_sibling_path(dest)?)
-            }
-        },
-        (_, EntryKind::Leaf) => match get_path_resolution(resolutions, dest) {
-            ConflictResolution::Skip => {
-                *skipped_count += 1;
-                Ok(())
-            }
-            ConflictResolution::Replace => transfer::replace_copy(cancel, source, dest),
-            ConflictResolution::AutoRename => {
-                let unique_dest = unique_sibling_path(dest)?;
-                fs::create_dir_all(&unique_dest).map_err(|error| error.to_string())?;
-                copy_merge_children(cancel, source, &unique_dest, resolutions, skipped_count)
-            }
-        },
-        _ => copy_merge_children(cancel, source, dest, resolutions, skipped_count),
+    let expected = resolutions.replacement(cancel, dest)?;
+    let dest_kind = entry_kind(dest);
+    if source_kind == EntryKind::Dir && dest_kind == EntryKind::Dir {
+        return copy_merge_children(cancel, source, dest, resolutions, outcome);
     }
-}
 
-fn move_merge_children(
-    cancel: CancelFlag<'_>,
-    source: &Path,
-    dest: &Path,
-    resolutions: &HashMap<String, ConflictResolution>,
-    skipped_count: &mut u32,
-    renamed_paths: &mut Vec<MovedPathPair>,
-) -> Result<(), String> {
-    for entry in fs::read_dir(source).map_err(|error| error.to_string())? {
-        if is_cancel_requested(cancel) {
-            return Err(CANCELLED_MESSAGE.to_string());
+    let mut target = dest.to_owned();
+    if dest_kind != EntryKind::Missing {
+        match get_path_resolution(&resolutions.choices, dest) {
+            ConflictResolution::Skip => {
+                outcome.skipped += 1;
+                return Ok(());
+            }
+            ConflictResolution::Replace => {
+                let installed = transfer::replace_copy(
+                    cancel,
+                    source,
+                    dest,
+                    expected.ok_or("Missing replacement approval")?,
+                )?;
+                outcome.changed = true;
+                return installed.cleanup;
+            }
+            ConflictResolution::AutoRename => target = unique_sibling_path(dest)?,
         }
-        let entry = entry.map_err(|error| error.to_string())?;
-        let source_path = entry.path();
-        let file_name = source_path.file_name().ok_or("Invalid file name")?;
-        move_merge(
-            cancel,
-            &source_path,
-            &dest.join(file_name),
-            resolutions,
-            skipped_count,
-            renamed_paths,
-        )?;
     }
-    if is_dir_empty(source) {
-        fs::remove_dir(source).map_err(|error| error.to_string())?;
+    if source_kind == EntryKind::Dir {
+        fs::create_dir(&target).map_err(|e| e.to_string())?;
+        outcome.changed = true;
+        copy_merge_children(cancel, source, &target, resolutions, outcome)
+    } else {
+        if let Some(parent) = target.parent() {
+            fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+        }
+        copy_leaf(cancel, source, &target)?;
+        outcome.changed = true;
+        Ok(())
     }
-    Ok(())
 }
 
 fn move_merge(
     cancel: CancelFlag<'_>,
     source: &Path,
     dest: &Path,
-    resolutions: &HashMap<String, ConflictResolution>,
+    plan: &MergePlan,
     skipped_count: &mut u32,
-    renamed_paths: &mut Vec<MovedPathPair>,
+    moved: &mut transfer::MoveLog,
 ) -> Result<(), String> {
     let source_kind = entry_kind(source);
-
     if source_kind == EntryKind::Missing {
         return Err(format!("Source path does not exist: {}", source.display()));
     }
-
     if source_kind == EntryKind::Dir {
         check_copy_destination(source, dest)?;
-        if entry_kind(dest) == EntryKind::Dir {
-            ensure_replace_keeps_source(source, dest)?;
-        }
     }
-    match (source_kind, entry_kind(dest)) {
-        (_, EntryKind::Missing) => {
-            if let Some(parent) = dest.parent() {
-                fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    let expected = plan.replacement(cancel, dest)?;
+    let dest_kind = entry_kind(dest);
+    if source_kind == EntryKind::Dir && dest_kind == EntryKind::Dir {
+        ensure_replace_keeps_source(source, dest)?;
+        let start = moved.paths.len();
+        for entry in fs::read_dir(source).map_err(|e| e.to_string())? {
+            if is_cancel_requested(cancel) {
+                return Err(CANCELLED_MESSAGE.to_string());
             }
-            move_entry(cancel, source, dest, false)
+            let entry = entry.map_err(|e| e.to_string())?;
+            move_merge(
+                cancel,
+                &entry.path(),
+                &dest.join(entry.file_name()),
+                plan,
+                skipped_count,
+                moved,
+            )?;
         }
-        (EntryKind::Leaf, _) => match get_path_resolution(resolutions, dest) {
+        if is_dir_empty(source) {
+            fs::remove_dir(source).map_err(|e| e.to_string())?;
+            // The parent covers ordinary descendants. Keep explicit rename exceptions.
+            let children = moved.paths.split_off(start);
+            moved.paths.extend(children.into_iter().filter(|pair| {
+                Path::new(&pair.from).file_name() != Path::new(&pair.to).file_name()
+            }));
+            moved.paths.push(moved_path_pair(source, dest));
+        }
+        return Ok(());
+    }
+    let mut target = dest.to_owned();
+    if dest_kind != EntryKind::Missing {
+        match get_path_resolution(&plan.choices, dest) {
             ConflictResolution::Skip => {
                 *skipped_count += 1;
-                Ok(())
+                return Ok(());
             }
-            ConflictResolution::Replace => move_entry(cancel, source, dest, true),
-            ConflictResolution::AutoRename => {
-                let unique_dest = unique_sibling_path(dest)?;
-                move_entry(cancel, source, &unique_dest, false)?;
-                renamed_paths.push(moved_path_pair(source, &unique_dest));
-                Ok(())
-            }
-        },
-        (_, EntryKind::Leaf) => match get_path_resolution(resolutions, dest) {
-            ConflictResolution::Skip => {
-                *skipped_count += 1;
-                Ok(())
-            }
-            ConflictResolution::Replace => move_entry(cancel, source, dest, true),
-            ConflictResolution::AutoRename => {
-                let unique_dest = unique_sibling_path(dest)?;
-                fs::create_dir_all(&unique_dest).map_err(|error| error.to_string())?;
-                move_merge_children(
-                    cancel,
-                    source,
-                    &unique_dest,
-                    resolutions,
-                    skipped_count,
-                    renamed_paths,
-                )?;
-                if !path_entry_exists(source) {
-                    renamed_paths.push(moved_path_pair(source, &unique_dest));
-                }
-                Ok(())
-            }
-        },
-        _ => move_merge_children(
-            cancel,
-            source,
-            dest,
-            resolutions,
-            skipped_count,
-            renamed_paths,
-        ),
+            ConflictResolution::AutoRename => target = unique_sibling_path(dest)?,
+            ConflictResolution::Replace => {}
+        }
     }
+    transfer::move_entry(cancel, source, &target, expected, moved, &mut |_, _| Ok(()))
 }
 
 pub(crate) fn copy_items_impl(
@@ -1286,8 +1280,7 @@ pub(crate) fn copy_items_impl(
         .as_ref()
         .map(|value| ConflictResolution::from_str(value.as_str()));
 
-    let merge_map: Option<HashMap<String, ConflictResolution>> =
-        per_path_resolutions.map(path_resolution_from_entries);
+    let merge_map = per_path_resolutions.map(MergePlan::new);
 
     if !destination.exists() {
         return (
@@ -1368,12 +1361,12 @@ pub(crate) fn copy_items_impl(
 
         if let Some(ref map) = merge_map {
             let dest_path = destination.join(&file_name);
-            let mut merge_skipped: u32 = 0;
-            match copy_merge(cancel, source, &dest_path, map, &mut merge_skipped) {
-                Ok(()) => {
-                    copied_count += 1;
-                    skipped_count += merge_skipped;
-                }
+            let mut outcome = CopyMergeResult::default();
+            let result = copy_merge(cancel, source, &dest_path, map, &mut outcome);
+            skipped_count += outcome.skipped;
+            copied_count += u32::from(outcome.changed);
+            match result {
+                Ok(()) => {}
                 Err(error) if error == CANCELLED_MESSAGE => {
                     cancelled = true;
                 }
@@ -1399,10 +1392,17 @@ pub(crate) fn copy_items_impl(
                         continue;
                     }
                     ConflictResolution::Replace => {
-                        match check_copy_destination(source, &initial_dest)
-                            .and_then(|_| transfer::replace_copy(cancel, source, &initial_dest))
-                        {
-                            Ok(()) => copied_count += 1,
+                        match check_copy_destination(source, &initial_dest).and_then(|_| {
+                            let installed = transfer::replace_copy(
+                                cancel,
+                                source,
+                                &initial_dest,
+                                &transfer::review_with_cancel(cancel, &initial_dest)?,
+                            )?;
+                            copied_count += 1;
+                            installed.cleanup
+                        }) {
+                            Ok(()) => {}
                             Err(error) if error == CANCELLED_MESSAGE => cancelled = true,
                             Err(error) => {
                                 failed_count += 1;
@@ -1659,6 +1659,8 @@ pub(crate) fn move_items_impl(
     destination_path: String,
     conflict_resolution: Option<String>,
     per_path_resolutions: Option<Vec<PathResolution>>,
+    expected_sources: Option<&HashMap<String, String>>,
+    retained_copies: &mut u32,
     cancel: Option<&Arc<AtomicBool>>,
     progress: &mut Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)>,
 ) -> (FileOperationResult, bool) {
@@ -1667,8 +1669,7 @@ pub(crate) fn move_items_impl(
         .as_ref()
         .map(|value| ConflictResolution::from_str(value.as_str()));
 
-    let merge_map: Option<HashMap<String, ConflictResolution>> =
-        per_path_resolutions.map(path_resolution_from_entries);
+    let merge_map = per_path_resolutions.map(MergePlan::new);
 
     if !destination.exists() {
         return (
@@ -1707,7 +1708,7 @@ pub(crate) fn move_items_impl(
     let mut moved_count: u32 = 0;
     let mut failed_count: u32 = 0;
     let mut skipped_count: u32 = 0;
-    let mut moved_paths: Vec<MovedPathPair> = Vec::new();
+    let mut moved = transfer::MoveLog::default();
     let mut last_error: Option<String> = None;
     let mut cancelled = false;
     let total = source_paths.len().max(1) as u32;
@@ -1736,6 +1737,17 @@ pub(crate) fn move_items_impl(
             continue;
         }
 
+        if let Some(expected) = expected_sources {
+            if !matches!((expected.get(source_path_str),transfer::item_version(source)),(Some(version), Ok(actual)) if *version==actual)
+            {
+                failed_count += 1;
+                last_error = Some(format!(
+                    "Item changed. Cannot undo move of {}",
+                    source.display()
+                ));
+                continue;
+            }
+        }
         let is_same_directory = source_and_destination_same_directory(source, destination);
 
         if is_same_directory {
@@ -1755,28 +1767,17 @@ pub(crate) fn move_items_impl(
 
         if let Some(ref map) = merge_map {
             let dest_path = destination.join(&file_name);
-            let mut merge_skipped: u32 = 0;
-            let mut renamed_paths = Vec::new();
-            let merge_result = move_merge(
+            let start = moved.paths.len();
+            match move_merge(
                 cancel,
                 source,
                 &dest_path,
                 map,
-                &mut merge_skipped,
-                &mut renamed_paths,
-            );
-            let source_pair = moved_path_pair(source, &dest_path);
-            let source_was_renamed = renamed_paths
-                .iter()
-                .any(|pair| pair.from == source_pair.from);
-            moved_paths.append(&mut renamed_paths);
-            match merge_result {
+                &mut skipped_count,
+                &mut moved,
+            ) {
                 Ok(()) => {
-                    moved_count += 1;
-                    skipped_count += merge_skipped;
-                    if !source_was_renamed && !path_entry_exists(source) {
-                        moved_paths.push(source_pair);
-                    }
+                    moved_count += u32::from(moved.paths.len() > start);
                 }
                 Err(error) if error == CANCELLED_MESSAGE => {
                     cancelled = true;
@@ -1808,39 +1809,59 @@ pub(crate) fn move_items_impl(
             (dest_path, false)
         };
 
-        let mut done = 0;
+        let mut done = 0u64;
         let mut units = 1;
         let mut last_pct = 0;
         let result = check_copy_destination(source, &final_dest_path).and_then(|_| {
-            transfer::move_entry(cancel, source, &final_dest_path, replace, &mut |path| {
-                if progress.is_none() {
-                    return Ok(());
-                }
-                if done == 0 && entry_kind(source) == EntryKind::Dir {
-                    units = count_copy_units_with_progress(
-                        source, cancel, progress, &detail, &mut 0, &mut 0,
-                    )?;
-                }
-                done += 1;
-                let relative = path.strip_prefix(source).unwrap_or(path).to_string_lossy();
-                emit_item_progress(
-                    progress,
-                    index,
-                    total,
-                    done,
-                    units,
-                    &detail,
-                    &relative,
-                    &mut last_pct,
-                    false,
-                );
-                Ok(())
-            })
+            let expected = replace
+                .then(|| transfer::review_with_cancel(cancel, &final_dest_path))
+                .transpose()?;
+            transfer::move_entry(
+                cancel,
+                source,
+                &final_dest_path,
+                expected.as_deref(),
+                &mut moved,
+                &mut |path, cleanup| {
+                    if progress.is_none() {
+                        return Ok(());
+                    }
+                    if done == 0 && entry_kind(source) == EntryKind::Dir {
+                        units = count_copy_units_with_progress(
+                            source, cancel, progress, &detail, &mut 0, &mut 0,
+                        )?;
+                    }
+                    done += 1;
+                    let relative = path.strip_prefix(source).unwrap_or(path).to_string_lossy();
+                    let phase_done = if cleanup {
+                        done.saturating_sub(units)
+                    } else {
+                        done
+                    };
+                    let percent = ((done * 100) / (2 * units.max(1))).min(99) as u32;
+                    if percent > last_pct || phase_done == 1 {
+                        last_pct = percent;
+                        if let Some(notify) = progress.as_mut() {
+                            let phase = if cleanup {
+                                "Removing sources"
+                            } else {
+                                "Copying"
+                            };
+                            notify(
+                                (index as u32 * 100 + percent) / total,
+                                format!("{detail} · {relative} · {phase}"),
+                                Some(phase_done),
+                                Some(units),
+                            );
+                        }
+                    }
+                    Ok(())
+                },
+            )
         });
         match result {
             Ok(()) => {
                 moved_count += 1;
-                moved_paths.push(moved_path_pair(source, &final_dest_path));
             }
             Err(error) if error == CANCELLED_MESSAGE => cancelled = true,
             Err(error) => {
@@ -1851,6 +1872,10 @@ pub(crate) fn move_items_impl(
         report_progress_for_item(progress, index, total, &detail, false);
     }
 
+    *retained_copies = moved.retained_copies;
+    if cancelled || failed_count > 0 {
+        moved_count = moved.paths.len() as u32;
+    }
     let error = if cancelled {
         None
     } else {
@@ -1864,7 +1889,7 @@ pub(crate) fn move_items_impl(
             copied_count: Some(moved_count),
             failed_count: Some(failed_count),
             skipped_count: Some(skipped_count),
-            moved_paths,
+            moved_paths: moved.paths,
         },
         cancelled,
     )
@@ -1884,6 +1909,8 @@ pub fn move_items(
         destination_path,
         conflict_resolution,
         per_path_resolutions,
+        None,
+        &mut 0,
         None,
         &mut progress_none,
     )
@@ -2008,7 +2035,10 @@ enum ObservedName {
     Unreadable,
 }
 
-fn read_directory_entry_name(directory: &Path, wanted: &OsStr) -> std::io::Result<Option<OsString>> {
+fn read_directory_entry_name(
+    directory: &Path,
+    wanted: &OsStr,
+) -> std::io::Result<Option<OsString>> {
     let mut case_match = None;
 
     for entry in fs::read_dir(directory)? {
@@ -2157,10 +2187,7 @@ fn cstring_path(path: &Path) -> std::io::Result<std::ffi::CString> {
     use std::os::unix::ffi::OsStrExt;
 
     std::ffi::CString::new(path.as_os_str().as_bytes()).map_err(|_| {
-        std::io::Error::new(
-            std::io::ErrorKind::InvalidInput,
-            "path contains a NUL byte",
-        )
+        std::io::Error::new(std::io::ErrorKind::InvalidInput, "path contains a NUL byte")
     })
 }
 
@@ -2197,9 +2224,7 @@ fn invalid_handle(handle: *mut std::ffi::c_void) -> bool {
 fn rename_exclusive_windows(from: &Path, to: &Path) -> std::io::Result<()> {
     let from_wide = crate::utils::windows_api_path(from);
     let to_wide = crate::utils::windows_api_path(to);
-    let moved = unsafe {
-        MoveFileExW(from_wide.as_ptr(), to_wide.as_ptr(), 0)
-    };
+    let moved = unsafe { MoveFileExW(from_wide.as_ptr(), to_wide.as_ptr(), 0) };
 
     if moved == 0 {
         Err(std::io::Error::last_os_error())
@@ -2413,9 +2438,9 @@ fn source_entry_name<'a>(
         return Some(exact_source.as_os_str());
     }
 
-    let mut case_matches = directory_names.iter().filter(|name| {
-        names_equal_case_insensitive(name.as_os_str(), source_name)
-    });
+    let mut case_matches = directory_names
+        .iter()
+        .filter(|name| names_equal_case_insensitive(name.as_os_str(), source_name));
     let only_match = case_matches.next()?;
 
     if case_matches.next().is_some() {
@@ -2508,6 +2533,7 @@ fn finish_case_only_rename(
                 result.moved_paths.push(MovedPathPair {
                     from: restore_path.display().to_string(),
                     to: stranded.display().to_string(),
+                    version: None,
                 });
             }
 
@@ -2546,7 +2572,7 @@ fn rename_case_only(source: &Path, dest: &Path, new_name: &str) -> FileOperation
 }
 
 fn rename_without_conflict(source: &Path, dest: &Path) -> FileOperationResult {
-    match fs::rename(source, dest) {
+    match rename_exclusive(source, dest) {
         Ok(()) => rename_succeeded(),
         Err(error) => rename_failed(error.to_string()),
     }
@@ -2569,8 +2595,23 @@ fn validate_item_name(name: &str) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn rename_item(source_path: String, new_name: String) -> FileOperationResult {
-    let result = rename_item_on_disk(source_path.clone(), new_name);
+pub fn rename_item(
+    source_path: String,
+    new_name: String,
+    expected_version: Option<String>,
+) -> FileOperationResult {
+    let source = Path::new(&source_path);
+    let version = transfer::item_version(source).ok();
+    if expected_version.is_some() && version != expected_version {
+        return rename_rejected(format!("Item changed. Cannot undo rename of {source_path}"));
+    }
+    let dest = source.with_file_name(&new_name);
+    let mut result = rename_item_on_disk(source_path.clone(), new_name);
+    if result.success {
+        let mut pair = moved_path_pair(source, &dest);
+        pair.version = version;
+        result.moved_paths.push(pair);
+    }
     if result.success {
         crate::global_search::queue_parent_folder_sync([&source_path]);
     }
@@ -2600,12 +2641,9 @@ fn rename_item_on_disk(source_path: String, new_name: String) -> FileOperationRe
     let case_insensitive = volume_is_case_insensitive(parent);
     let conflict = match read_directory_names(parent) {
         Ok(names) => classify_rename_conflict(&names, source_name, new_name_os, case_insensitive),
-        Err(_) => classify_unreadable_directory_rename(
-            source,
-            &dest_path,
-            source_name,
-            new_name_os,
-        ),
+        Err(_) => {
+            classify_unreadable_directory_rename(source, &dest_path, source_name, new_name_os)
+        }
     };
 
     match conflict {
@@ -2930,6 +2968,7 @@ mod tests {
             dest_root.to_string_lossy().to_string(),
             None,
             Some(vec![PathResolution {
+                destination_version: transfer::review(&destination_conflict).ok(),
                 destination_path: destination_conflict.to_string_lossy().to_string(),
                 resolution: "replace".to_string(),
             }]),
@@ -2967,6 +3006,7 @@ mod tests {
             dest_root.to_string_lossy().to_string(),
             None,
             Some(vec![PathResolution {
+                destination_version: None,
                 destination_path: destination_conflict.to_string_lossy().to_string(),
                 resolution: "auto-rename".to_string(),
             }]),
@@ -3006,6 +3046,7 @@ mod tests {
             dest_root.to_string_lossy().to_string(),
             None,
             Some(vec![PathResolution {
+                destination_version: None,
                 destination_path: destination_conflict.to_string_lossy().to_string(),
                 resolution: "skip".to_string(),
             }]),
@@ -3028,6 +3069,57 @@ mod tests {
         );
         assert_eq!(read_file(&source_folder.join("common.txt")), b"source");
         assert!(!source_folder.join("only-source.txt").exists());
+        assert_eq!(result.moved_paths.len(), 1);
+        assert_eq!(
+            result.moved_paths[0].to,
+            normalize_path(&destination_folder.join("only-source.txt").to_string_lossy())
+        );
+    }
+
+    #[test]
+    fn skipping_every_conflict_reports_no_changes() {
+        let temp = tempdir().unwrap();
+        let src = temp.path().join("source/project");
+        let dest = temp.path().join("dest");
+        let conflict = dest.join("project/existing");
+        write_file(&src.join("existing"), b"source");
+        write_file(&conflict, b"target");
+        for operation in [move_items, copy_items] {
+            let result = operation(
+                vec![src.display().to_string()],
+                dest.display().to_string(),
+                None,
+                Some(vec![PathResolution {
+                    destination_path: conflict.display().to_string(),
+                    destination_version: None,
+                    resolution: "skip".into(),
+                }]),
+            );
+            assert_eq!(result.copied_count, Some(0));
+            assert_eq!(result.skipped_count, Some(1));
+            assert_eq!(read_file(&conflict), b"target");
+            assert!(src.join("existing").exists());
+        }
+    }
+
+    #[test]
+    fn rename_undo_rejects_a_different_occupant() {
+        let root = tempdir().unwrap();
+        let original = root.path().join("original");
+        let renamed = root.path().join("renamed");
+        write_file(&original, b"old");
+        let result = rename_item(original.display().to_string(), "renamed".into(), None);
+        let token = result.moved_paths[0].version.clone().unwrap();
+        fs::rename(&renamed, root.path().join("moved")).unwrap();
+        write_file(&renamed, b"new");
+        let undo = rename_item(
+            renamed.display().to_string(),
+            "original".into(),
+            Some(token),
+        );
+        assert!(!undo.success);
+        assert_eq!(read_file(&renamed), b"new");
+        assert!(!original.exists());
     }
 
     fn nested_same_name_file(temp: &Path) -> (PathBuf, PathBuf, PathBuf) {
@@ -3085,6 +3177,7 @@ mod tests {
             fs::write(target.join(folder).join("a.txt"), b"old").unwrap();
         }
         let resolution = |folder: &str, value: &str| PathResolution {
+            destination_version: None,
             destination_path: target
                 .join(folder)
                 .join("a.txt")
@@ -3138,12 +3231,17 @@ mod tests {
             parent.to_string_lossy().to_string(),
             None,
             Some(vec![PathResolution {
+                destination_version: Some(transfer::review(&containing_folder).unwrap()),
                 destination_path: containing_folder.to_string_lossy().to_string(),
                 resolution: "replace".to_string(),
             }]),
         );
 
         assert!(!result.success);
+        assert!(result
+            .error
+            .unwrap()
+            .contains("contains the item being transferred"));
         assert_eq!(read_file(&source_file), b"source");
     }
 
@@ -3157,12 +3255,17 @@ mod tests {
             parent.to_string_lossy().to_string(),
             None,
             Some(vec![PathResolution {
+                destination_version: Some(transfer::review(&containing_folder).unwrap()),
                 destination_path: containing_folder.to_string_lossy().to_string(),
                 resolution: "replace".to_string(),
             }]),
         );
 
         assert!(!result.success);
+        assert!(result
+            .error
+            .unwrap()
+            .contains("contains the item being transferred"));
         assert_eq!(read_file(&source_file), b"source");
     }
 
@@ -3320,7 +3423,8 @@ mod tests {
         fs::create_dir_all(folder.join("sub")).unwrap();
 
         for new_name in ["../a.txt", "sub/a.txt", "sub\\a.txt", "..", "."] {
-            let result = rename_item(source.to_string_lossy().to_string(), new_name.to_string());
+            let result =
+                rename_item_on_disk(source.to_string_lossy().to_string(), new_name.to_string());
             assert!(!result.success, "{new_name} should be rejected");
         }
 
@@ -3334,7 +3438,8 @@ mod tests {
         let source = temp.path().join("a.txt");
         write_file(&source, b"a");
 
-        let result = rename_item(source.to_string_lossy().to_string(), "C:a.txt".to_string());
+        let result =
+            rename_item_on_disk(source.to_string_lossy().to_string(), "C:a.txt".to_string());
 
         assert!(!result.success);
         assert_eq!(read_file(&source), b"a");
@@ -3408,8 +3513,8 @@ mod tests {
         write_file(&dest_root.join("project").join("existing.txt"), b"existing");
         let cancel = Arc::new(AtomicBool::new(false));
         let cancel_flag = Some(&cancel);
-        let mut skipped_count = 0;
-        let resolutions = HashMap::new();
+        let mut skipped_count = CopyMergeResult::default();
+        let resolutions = MergePlan::new(vec![]);
         cancel.store(true, Ordering::Relaxed);
 
         let result = copy_merge_children(
@@ -3513,7 +3618,7 @@ mod tests {
             return;
         };
 
-        let result = rename_item(link.to_string_lossy().to_string(), "renamed".to_string());
+        let result = rename_item_on_disk(link.to_string_lossy().to_string(), "renamed".to_string());
 
         assert!(result.success, "{:?}", result.error);
         assert!(is_symlink(&link.parent().unwrap().join("renamed")));
@@ -3649,11 +3754,7 @@ mod tests {
             &os("File.txt"),
         ));
         assert_eq!(
-            decide_case_only_from_listing(
-                Some(&names),
-                &os("notes.txt"),
-                &os("other.txt"),
-            ),
+            decide_case_only_from_listing(Some(&names), &os("notes.txt"), &os("other.txt"),),
             CaseOnlyListingDecision::SeparateEntry
         );
     }
@@ -3732,7 +3833,7 @@ mod tests {
         let source = temp.path().join("an example name.txt");
         write_file(&source, b"hello");
 
-        let result = rename_item(
+        let result = rename_item_on_disk(
             source.to_string_lossy().to_string(),
             "An Example Name.txt".to_string(),
         );
@@ -3750,7 +3851,7 @@ mod tests {
         let source = temp.path().join("notes");
         write_file(&source.join("inside.txt"), b"inside");
 
-        let result = rename_item(source.to_string_lossy().to_string(), "Notes".to_string());
+        let result = rename_item_on_disk(source.to_string_lossy().to_string(), "Notes".to_string());
 
         assert!(result.success, "{:?}", result.error);
         assert_eq!(
@@ -3768,7 +3869,7 @@ mod tests {
         write_file(&source, b"source");
         write_file(&temp.path().join("other.txt"), b"other");
 
-        let result = rename_item(
+        let result = rename_item_on_disk(
             source.to_string_lossy().to_string(),
             "other.txt".to_string(),
         );
@@ -3792,7 +3893,8 @@ mod tests {
         let source = temp.path().join("file.txt");
         write_file(&source, b"same");
 
-        let result = rename_item(source.to_string_lossy().to_string(), "file.txt".to_string());
+        let result =
+            rename_item_on_disk(source.to_string_lossy().to_string(), "file.txt".to_string());
 
         assert!(!result.success);
         assert_eq!(
@@ -3811,7 +3913,8 @@ mod tests {
         write_file(&source, b"lower");
         write_file(&dest, b"upper");
 
-        let result = rename_item(source.to_string_lossy().to_string(), "File.txt".to_string());
+        let result =
+            rename_item_on_disk(source.to_string_lossy().to_string(), "File.txt".to_string());
 
         assert!(!result.success);
         assert_eq!(
@@ -3846,7 +3949,9 @@ mod tests {
 
         let error = rename_through_temporary(&source, &blocked, &source).unwrap_err();
 
-        assert!(!error.message.contains("Failed to restore the original name"));
+        assert!(!error
+            .message
+            .contains("Failed to restore the original name"));
         assert_eq!(read_file(&source), b"data");
         assert_eq!(read_file(&blocked.join("child.txt")), b"child");
         assert_no_temporary_rename_files(temp.path());
@@ -3865,7 +3970,9 @@ mod tests {
         let error = rename_through_temporary(&source, &blocked, &restore).unwrap_err();
         let stranded = error.stranded_at.expect("temporary path");
 
-        assert!(error.message.contains("Failed to restore the original name"));
+        assert!(error
+            .message
+            .contains("Failed to restore the original name"));
         assert!(error.message.contains(&stranded.display().to_string()));
         assert_eq!(read_file(&stranded), b"data");
         assert_eq!(read_file(&blocked.join("child.txt")), b"child");

@@ -40,18 +40,20 @@ pub async fn global_search_watch_folders(folders: Vec<String>) -> Result<(), Str
 
 #[tauri::command]
 pub async fn global_search_query(
+    window: tauri::WebviewWindow,
     app: tauri::AppHandle,
     query: String,
     options: GlobalSearchQueryOptions,
 ) -> Result<Vec<GlobalSearchResultEntry>, String> {
-    super::query::global_search_query(app, query, options).await
+    super::query::global_search_query(window.label(), app, query, options).await
 }
 
 #[tauri::command]
 pub async fn global_search_query_paths(
+    window: tauri::WebviewWindow,
     paths: Vec<String>,
     query: String,
     options: GlobalSearchQueryOptions,
 ) -> Result<Vec<GlobalSearchResultEntry>, String> {
-    super::query::global_search_query_paths(paths, query, options).await
+    super::query::global_search_query_paths(window.label(), paths, query, options).await
 }

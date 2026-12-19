@@ -16,7 +16,7 @@ export async function renameEntry(sourcePath: string, newName: string): Promise<
 
   if (result.success) {
     const newPath = joinPath(getParentDirectory(sourcePath), newName);
-    showRenamedToast(sourcePath, newPath);
+    showRenamedToast(sourcePath, newPath, result.moved_paths?.[0]?.version);
     await recordRenamedPath(sourcePath, newPath);
   }
   else {

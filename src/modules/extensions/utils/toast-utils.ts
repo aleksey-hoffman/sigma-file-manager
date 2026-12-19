@@ -6,7 +6,6 @@ import { markRaw } from 'vue';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
 import { useExtensionsStorageStore } from '@/stores/storage/extensions';
-import { openSettingsTab } from '@/modules/settings/utils/open-settings';
 import type { ExtensionManifest } from '@/types/extension';
 import type { InvalidCustomBinary } from '@/modules/extensions/utils/binary-health-check';
 import type { BinarySetupRowState } from '@/modules/extensions/utils/extension-binary-setup-state';
@@ -180,9 +179,10 @@ export function showThemesInstalledToast(extensionId: string, manifest: Extensio
         title: getExtensionToastTitle(extensionId),
         subtitle: t('extensions.themesInstalled'),
         actionText: t('common.openSettings'),
-        onAction: () => {
+        onAction: async () => {
           toast.dismiss(toastId);
-          void openSettingsTab('appearance');
+          const { openSettingsTab } = await import('@/modules/settings/utils/open-settings');
+          await openSettingsTab('appearance');
         },
         onDismiss: () => toast.dismiss(toastId),
         extensionId,

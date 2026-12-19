@@ -4,7 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { SettingsNavItem } from '@/modules/settings';
+import SettingsNavItem from '@/modules/settings/ui/nav-item.vue';
 import { useSettingsStore } from '@/stores/runtime/settings';
 
 const settingsStore = useSettingsStore();

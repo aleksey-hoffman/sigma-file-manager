@@ -17,6 +17,7 @@ use tauri::{AppHandle, Emitter};
 pub struct CopyMoveJobRequest {
     pub kind: String,
     pub source_paths: Vec<String>,
+    pub expected_sources: Option<HashMap<String, String>>,
     pub destination_path: String,
     pub conflict_resolution: Option<String>,
     pub per_path_resolutions: Option<Vec<PathResolution>>,
@@ -46,6 +47,7 @@ pub struct CopyMoveJobFinishedPayload {
     pub failed_count: Option<u32>,
     pub skipped_count: Option<u32>,
     pub moved_paths: Vec<MovedPathPair>,
+    pub retained_copies: u32,
 }
 
 static COPY_MOVE_JOBS: LazyLock<Mutex<HashMap<String, Arc<AtomicBool>>>> =
@@ -105,7 +107,8 @@ pub async fn start_copy_move_job(
             let mut progress_option: Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)> =
                 Some(&mut *progress_box);
 
-            match kind.as_str() {
+            let mut retained_copies = 0;
+            let (result, cancelled) = match kind.as_str() {
                 "copy" => copy_items_impl(
                     source_paths,
                     destination_path,
@@ -119,6 +122,8 @@ pub async fn start_copy_move_job(
                     destination_path,
                     conflict_resolution,
                     per_path_resolutions,
+                    request.expected_sources.as_ref(),
+                    &mut retained_copies,
                     Some(&cancel),
                     &mut progress_option,
                 ),
@@ -133,7 +138,8 @@ pub async fn start_copy_move_job(
                     },
                     false,
                 ),
-            }
+            };
+            (result, cancelled, retained_copies)
         })
         .await;
 
@@ -141,7 +147,8 @@ pub async fn start_copy_move_job(
         search_index_update.queue_search_index_update();
 
         let finished = match work_result {
-            Ok((result, cancelled)) => CopyMoveJobFinishedPayload {
+            Ok((result, cancelled, retained_copies)) => CopyMoveJobFinishedPayload {
+                retained_copies,
                 job_id: job_id_done.clone(),
                 cancelled,
                 success: result.success,
@@ -152,6 +159,7 @@ pub async fn start_copy_move_job(
                 moved_paths: result.moved_paths,
             },
             Err(join_error) => CopyMoveJobFinishedPayload {
+                retained_copies: 0,
                 job_id: job_id_done.clone(),
                 cancelled: false,
                 success: false,

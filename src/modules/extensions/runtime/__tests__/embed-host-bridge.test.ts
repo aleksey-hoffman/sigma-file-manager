@@ -13,6 +13,29 @@ vi.mock('@/modules/extensions/api/clipboard-change-bridge', () => ({
 }));
 
 describe('embed bridge', () => {
+  it('does not reattach after an unsubscribe during clipboard startup', async () => {
+    const frame = createEmbedHostState();
+    const dispose = vi.fn();
+    const onClipboardChange = vi.fn(() => ({ dispose }));
+    const api = { ui: { onClipboardChange } } as unknown as SigmaExtensionAPI;
+
+    function dispatch(type: string) {
+      return handleEmbedBridgeMessage(frame, api, {
+        type,
+        handlerId: 'watcher',
+      }, vi.fn());
+    }
+
+    const pending = dispatch('embed-subscribe-clipboard');
+    await dispatch('embed-unsubscribe-clipboard');
+    await pending;
+    expect(onClipboardChange).not.toHaveBeenCalled();
+
+    await dispatch('embed-subscribe-clipboard');
+    await dispatch('embed-unsubscribe-clipboard');
+    expect(dispose).toHaveBeenCalledOnce();
+  });
+
   it('settles only the disposed frame and does not request another reply while closing', async () => {
     async function mount() {
       const frame = createEmbedHostState();

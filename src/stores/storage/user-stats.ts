@@ -38,6 +38,18 @@ import { isVirtualLocationPath } from '@/utils/virtual-path-constants';
 export const HISTORY_MAX_ITEMS = 100;
 export const FREQUENT_ITEMS_MAX = 100;
 const PATH_EXISTS_BATCH_SIZE = 4;
+let localWrites = Promise.resolve();
+
+function serializeStatsUpdate<T>(update: () => Promise<T>): Promise<T> {
+  if (globalThis.navigator?.locks) {
+    return navigator.locks.request('sfm-user-stats', update);
+  }
+
+  // Keep callers in this context ordered on webviews without Web Locks.
+  const pending = localWrites.then(update);
+  localWrites = pending.then(() => {}, () => {});
+  return pending;
+}
 
 type StoredPathItems = Pick<UserStats, 'pins' | 'favorites' | 'taggedItems' | 'history' | 'frequentItems'>;
 
@@ -212,6 +224,12 @@ export const useUserStatsStore = defineStore('userStats', () => {
   }
 
   async function deduplicateHistory() {
+    const history = userStats.value.history;
+    if (new Set(history.map(item => item.path)).size === history.length) return;
+    await withLatest(['history'], removeDuplicateHistoryEntries)();
+  }
+
+  async function removeDuplicateHistoryEntries() {
     const seenPaths = new Set<string>();
     const deduplicatedHistory: HistoryItem[] = [];
 
@@ -500,9 +518,11 @@ export const useUserStatsStore = defineStore('userStats', () => {
   }
 
   async function setTaggedItems(nextTaggedItems: TaggedItem[]) {
+    const current = new Map(userStats.value.taggedItems.map(item => [item.path, item]));
+
     await replaceListIfMembershipMatches(
       userStats.value.taggedItems,
-      nextTaggedItems,
+      nextTaggedItems.map(item => current.get(item.path) ?? item),
       item => item.path,
       (items) => {
         userStats.value.taggedItems = items;
@@ -536,33 +556,28 @@ export const useUserStatsStore = defineStore('userStats', () => {
     await saveStats('tags');
   }
 
-  async function recordItemOpen(path: string, isFile: boolean) {
-    async function update() {
-      // The preloaded picker and main window have separate Pinia instances.
+  // The main window and picker have separate stores. Refresh inside the lock
+  // so delayed change events cannot turn an edit into a stale array overwrite.
+  function withLatest<Args extends unknown[], Result>(
+    fields: readonly (keyof UserStats)[],
+    mutate: (...args: Args) => Promise<Result>,
+  ) {
+    return (...args: Args) => serializeStatsUpdate(async () => {
       const storage = userStatsStorage.value;
 
       if (storage) {
-        const [history, frequentItems] = await Promise.all([
-          storage.get<HistoryItem[]>('history'),
-          storage.get<FrequentItem[]>('frequentItems'),
-        ]);
+        const values = await Promise.all(fields.map(key => storage.get(key)));
 
-        if (Array.isArray(history)) userStats.value.history = history;
-        if (Array.isArray(frequentItems)) userStats.value.frequentItems = frequentItems;
+        fields.forEach((key, index) => {
+          if (Array.isArray(values[index])) applyStatsRecord({ [key]: values[index] });
+        });
       }
 
-      await appendItemOpen(path, isFile);
-    }
-
-    if (globalThis.navigator?.locks) {
-      await navigator.locks.request('sfm-user-stats-history', update);
-    }
-    else {
-      await update();
-    }
+      return mutate(...args);
+    });
   }
 
-  async function appendItemOpen(path: string, isFile: boolean) {
+  async function recordItemOpen(path: string, isFile: boolean) {
     const key = itemPathKey(path);
     const existingHistoryIndex = userStats.value.history.findIndex(item => itemPathKey(item.path) === key);
 
@@ -802,7 +817,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
       return;
     }
 
-    await removeMatchingItems(item => nonExistentPaths.has(item.path));
+    await withLatest(pathFields, removeMatchingItems)(item => nonExistentPaths.has(item.path));
   }
 
   async function init(bootstrapFile?: StartupStorageFileBootstrap) {
@@ -814,7 +829,11 @@ export const useUserStatsStore = defineStore('userStats', () => {
       await loadStats();
     }
 
-    await reconcileMissingTagDefinitions();
+    const knownTags = new Set(userStats.value.tags.map(tag => tag.id));
+
+    if (userStats.value.taggedItems.some(item => item.tagIds.some(id => !knownTags.has(id)))) {
+      await withLatest(['tags', 'taggedItems'], reconcileMissingTagDefinitions)();
+    }
 
     if (userStatsStorage.value && !listeningForSavedItems) {
       for (const key of ['favorites', 'pins', 'tags', 'taggedItems', 'history', 'frequentItems']) {
@@ -851,35 +870,35 @@ export const useUserStatsStore = defineStore('userStats', () => {
     isFavorite,
     getFolderPinMatcher,
     isPinned,
-    togglePins,
-    setFavoritePaths,
-    addToFavorites,
-    removeFromFavorites,
-    toggleFavorite,
+    togglePins: withLatest(['pins'], togglePins),
+    setFavoritePaths: withLatest(['favorites'], setFavoritePaths),
+    addToFavorites: withLatest(['favorites'], addToFavorites),
+    removeFromFavorites: withLatest(['favorites'], removeFromFavorites),
+    toggleFavorite: withLatest(['favorites'], toggleFavorite),
     getItemTags,
-    setItemTag,
-    addTagToItem,
-    removeTagFromItem,
-    removeTagFromAllItems,
-    removeTaggedItem,
-    createTag,
-    deleteTag,
-    renameTag,
-    setFavorites,
-    setTaggedItems,
-    setTags,
-    updateTagColor,
-    recordItemOpen,
-    clearHistory,
-    removeFromHistory,
-    clearAllFavorites,
-    clearAllTagged,
-    clearAllFrequent,
-    handlePathRenamed,
-    handlePathsMoved,
+    setItemTag: withLatest(['taggedItems'], setItemTag),
+    addTagToItem: withLatest(['taggedItems'], addTagToItem),
+    removeTagFromItem: withLatest(['taggedItems'], removeTagFromItem),
+    removeTagFromAllItems: withLatest(['taggedItems'], removeTagFromAllItems),
+    removeTaggedItem: withLatest(['taggedItems'], removeTaggedItem),
+    createTag: withLatest(['tags'], createTag),
+    deleteTag: withLatest(['tags', 'taggedItems'], deleteTag),
+    renameTag: withLatest(['tags'], renameTag),
+    setFavorites: withLatest(['favorites'], setFavorites),
+    setTaggedItems: withLatest(['taggedItems'], setTaggedItems),
+    setTags: withLatest(['tags'], setTags),
+    updateTagColor: withLatest(['tags'], updateTagColor),
+    recordItemOpen: withLatest(['history', 'frequentItems'], recordItemOpen),
+    clearHistory: withLatest(['history'], clearHistory),
+    removeFromHistory: withLatest(['history'], removeFromHistory),
+    clearAllFavorites: withLatest(['favorites'], clearAllFavorites),
+    clearAllTagged: withLatest(['taggedItems'], clearAllTagged),
+    clearAllFrequent: withLatest(['frequentItems'], clearAllFrequent),
+    handlePathRenamed: withLatest(pathFields, handlePathRenamed),
+    handlePathsMoved: withLatest(pathFields, handlePathsMoved),
     getProtectedPaths,
     getItemsUnderPaths,
-    restoreItems,
-    handlePathsDeleted,
+    restoreItems: withLatest(pathFields, restoreItems),
+    handlePathsDeleted: withLatest(pathFields, handlePathsDeleted),
   };
 });

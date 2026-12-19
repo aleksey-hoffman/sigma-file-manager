@@ -536,6 +536,7 @@ mod tests {
             .iter()
             .map(
                 |(relative_path, resolution)| crate::file_operations::PathResolution {
+                    destination_version: None,
                     destination_path: extract_dir
                         .join(relative_path)
                         .to_string_lossy()
