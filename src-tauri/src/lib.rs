@@ -404,6 +404,8 @@ pub fn run() {
             dir_reader::resolve_windows_directory_shortcut,
             dir_reader::get_system_drives,
             dir_reader::get_parent_dir,
+            dir_reader::directory_is_accessible,
+            dir_reader::existing_transfer_targets,
             dir_reader::path_exists,
             dir_reader::path_is_regular_file,
             dir_reader::path_exists_with_timeout,

@@ -19,13 +19,13 @@ import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useDeleteJobsStore } from '@/stores/runtime/delete-jobs';
 import { useQuickViewStore } from '@/stores/runtime/quick-view';
 import { toast, ToastStatic } from '@/components/ui/toaster';
-import { recordRenamedPath, recordStrandedRename } from '@/composables/record-renamed-path';
-import { createTrashUndo, showRenamedToast } from '@/composables/file-operation-undo';
+import { renameEntry } from '@/composables/rename-entry';
+import { createTrashUndo } from '@/composables/file-operation-undo';
 import { showOperationErrorToast } from '@/utils/operation-toast';
 import { useFileUnlockStore } from '@/stores/runtime/file-unlock';
 import { useLanShare } from '@/composables/use-lan-share';
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
-import { getParentDirectory, joinPath } from '@/utils/normalize-path';
+import { getParentDirectory } from '@/utils/normalize-path';
 import { arePathsEquivalent, getSharedSourceDirectory } from '@/utils/file-operation-paths';
 import { getRenameConflictError } from '@/utils/rename-conflict';
 import { basenameFromPath } from '@/utils/source-display-name';
@@ -305,21 +305,12 @@ export function useDirEntryActions() {
     }
 
     try {
-      const result = await invoke<FileOperationResult>('rename_item', {
-        sourcePath: entry.path,
-        newName: trimmedName,
-      });
+      const result = await renameEntry(entry.path, trimmedName);
 
       if (result.success) {
-        const newPath = joinPath(parentDir, trimmedName);
-
-        showRenamedToast(entry.path, newPath);
-        await recordRenamedPath(entry.path, newPath);
-
         return true;
       }
       else {
-        await recordStrandedRename(result);
         showOperationErrorToast({
           title: t('notifications.failedToRenameItem'),
           error: result.error,
@@ -404,14 +395,7 @@ export function useDirEntryActions() {
   async function toggleFavorites(entries: DirEntry[]) {
     const allAreFavorites = entries.every(entry => userStatsStore.isFavorite(entry.path));
 
-    for (const entry of entries) {
-      if (allAreFavorites) {
-        await userStatsStore.removeFromFavorites(entry.path);
-      }
-      else if (!userStatsStore.isFavorite(entry.path)) {
-        await userStatsStore.addToFavorites(entry.path);
-      }
-    }
+    await userStatsStore.setFavoritePaths(entries.map(entry => entry.path), !allAreFavorites);
 
     const message = allAreFavorites
       ? t('notifications.removedFromFavorites', entries.length)

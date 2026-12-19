@@ -139,7 +139,7 @@ const { start: startDragHoverOpenTimer, stop: stopDragHoverOpenTimer } = useTime
     return;
   }
 
-  workspacesStore.openTabGroup(props.tabGroup);
+  workspacesStore.openTabGroup(props.tabGroup, { preload: false });
 }, TAB_DRAG_HOVER_OPEN_DELAY, { immediate: false });
 
 function getTabDisplayName(tab: Tab | undefined): string {
@@ -173,7 +173,7 @@ function tabOnClick(tabGroup: Tab[]) {
     return;
   }
 
-  workspacesStore.openTabGroup(tabGroup);
+  workspacesStore.openTabGroup(tabGroup, { preload: false });
 }
 
 function handleContextMenu(event: MouseEvent) {

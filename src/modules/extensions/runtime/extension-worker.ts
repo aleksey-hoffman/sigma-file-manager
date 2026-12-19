@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import type { ForwardedMethod } from '@/modules/extensions/runtime/api-method-map';
 import { createI18n } from 'vue-i18n';
 import { messages as appMessages } from '@/localization/all-messages';
 import { pluralRules } from '@/localization/plural-rules';
@@ -250,7 +251,7 @@ function extensionTInWorker(
 }
 
 function createBridge() {
-  function makeCall(method: string) {
+  function makeCall(method: ForwardedMethod) {
     return (...args: unknown[]) => postRequest('bridge-call', {
       method,
       args,

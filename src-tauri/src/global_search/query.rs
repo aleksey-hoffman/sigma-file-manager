@@ -7,6 +7,7 @@ use crate::utils::{
 };
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use tantivy::collector::TopDocs;
 use tantivy::query::{AllQuery, BooleanQuery, FuzzyTermQuery, Occur, Query, TermQuery};
 use tantivy::schema::{IndexRecordOption, Value};
@@ -123,6 +124,9 @@ pub(super) fn matches_type(
     (options.include_files && is_file) || (options.include_directories && is_dir)
 }
 
+static INDEX_QUERY: AtomicU64 = AtomicU64::new(0);
+static PRIORITY_QUERY: AtomicU64 = AtomicU64::new(0);
+
 pub async fn global_search_query(
     app: tauri::AppHandle,
     query: String,
@@ -131,8 +135,9 @@ pub async fn global_search_query(
     let base_dir =
         crate::app_dirs::app_data_dir(&app).map_err(|error: tauri::Error| error.to_string())?;
 
+    let request = INDEX_QUERY.fetch_add(1, Ordering::Relaxed) + 1;
     tauri::async_runtime::spawn_blocking(move || {
-        global_search_query_blocking(base_dir, query, options)
+        global_search_query_blocking(base_dir, query, options, request)
     })
     .await
     .map_err(|join_error| format!("Global search query task failed: {join_error}"))?
@@ -142,6 +147,7 @@ fn global_search_query_blocking(
     base_dir: PathBuf,
     query: String,
     options: GlobalSearchQueryOptions,
+    request: u64,
 ) -> Result<Vec<GlobalSearchResultEntry>, String> {
     let index_path = index_dir(&base_dir);
 
@@ -190,6 +196,11 @@ fn global_search_query_blocking(
         .ok_or_else(|| "Search index fields are not initialized".to_string())?;
 
     let searcher = reader.searcher();
+    let roots = state.status.indexed_drive_roots.clone();
+    drop(state);
+    if request != INDEX_QUERY.load(Ordering::Relaxed) {
+        return Ok(Vec::new());
+    }
     let normalized_query = normalize_case(&query);
 
     let query_boxed = build_query(&fields, &query, &options);
@@ -210,6 +221,9 @@ fn global_search_query_blocking(
     let results: Vec<GlobalSearchResultEntry> = top_docs
         .par_iter()
         .filter_map(|(_tantivy_score, doc_address)| {
+            if request != INDEX_QUERY.load(Ordering::Relaxed) {
+                return None;
+            }
             let retrieved: tantivy::TantivyDocument = searcher.doc(*doc_address).ok()?;
 
             let path_value = retrieved
@@ -217,8 +231,7 @@ fn global_search_query_blocking(
                 .and_then(|value| value.as_str())?
                 .to_string();
 
-            let scan_root =
-                find_scan_root(&state.status.indexed_drive_roots, &path_value).unwrap_or_default();
+            let scan_root = find_scan_root(&roots, &path_value).unwrap_or_default();
 
             if internal_ignored_matcher.is_ignored(scan_root, &path_value) {
                 return None;
@@ -321,8 +334,9 @@ pub async fn global_search_query_paths(
         return Ok(Vec::new());
     }
 
+    let request = PRIORITY_QUERY.fetch_add(1, Ordering::Relaxed) + 1;
     tauri::async_runtime::spawn_blocking(move || {
-        global_search_query_paths_blocking(paths, query, options)
+        global_search_query_paths_blocking(paths, query, options, request)
     })
     .await
     .map_err(|join_error| format!("Global search path query task failed: {join_error}"))?
@@ -332,6 +346,7 @@ fn global_search_query_paths_blocking(
     paths: Vec<String>,
     query: String,
     options: GlobalSearchQueryOptions,
+    request: u64,
 ) -> Result<Vec<GlobalSearchResultEntry>, String> {
     let normalized_query = normalize_case(&query);
     let min_score = get_min_score_for_query_length(normalized_query.len());
@@ -342,10 +357,16 @@ fn global_search_query_paths_blocking(
             let path = Path::new(path_string);
             let mut collected_paths = Vec::new();
 
+            if request != PRIORITY_QUERY.load(Ordering::Relaxed) {
+                return collected_paths;
+            }
             if let Ok(metadata) = std::fs::metadata(path) {
                 if metadata.is_dir() {
                     if let Ok(entries) = std::fs::read_dir(path) {
                         for entry_result in entries.flatten() {
+                            if request != PRIORITY_QUERY.load(Ordering::Relaxed) {
+                                break;
+                            }
                             collected_paths.push(entry_result.path());
                         }
                     }
@@ -361,6 +382,9 @@ fn global_search_query_paths_blocking(
     let results: Vec<GlobalSearchResultEntry> = all_searchable_paths
         .par_iter()
         .filter_map(|path| {
+            if request != PRIORITY_QUERY.load(Ordering::Relaxed) {
+                return None;
+            }
             let name = path
                 .file_name()
                 .and_then(|segment| segment.to_str())?

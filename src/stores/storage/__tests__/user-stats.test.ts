@@ -46,6 +46,10 @@ vi.mock('@tauri-apps/plugin-store', () => ({
       await lazyStoreSetMock(key, value);
     }
 
+    async get(key: string) {
+      return storedValues.get(key);
+    }
+
     async entries(): Promise<[string, unknown][]> {
       return Array.from(storedValues.entries());
     }
@@ -143,6 +147,44 @@ describe('user stats reorder setters', () => {
     const matches = store.getFolderPinMatcher(parent, true);
     expect(matches?.(parent + '/Readme')).toBe(true);
     expect(matches?.(parent + '/README')).toBe(false);
+  });
+
+  it('keeps new tags and both histories when an older picker saves before a change event', async () => {
+    const main = useUserStatsStore();
+    const picker = useUserStatsStore(createPinia());
+    await main.init(createStatsBootstrap({ ...structuredClone(DEFAULT_USER_STATS) }));
+    await picker.init(createStatsBootstrap({ ...structuredClone(DEFAULT_USER_STATS) }));
+    await main.addTagToItem('/report', 'tag-work', true);
+    await main.recordItemOpen('/main', false);
+    await picker.recordItemOpen('/picker', false);
+    await main.recordItemOpen('/picker', false);
+
+    expect(storedValues.get('taggedItems')).toMatchObject([{
+      path: '/report',
+      tagIds: ['tag-work'],
+    }]);
+    expect(main.history.map(item => item.path)).toEqual(['/picker', '/main']);
+    expect(main.frequentItems.find(item => item.path === '/picker')?.openCount).toBe(2);
+  });
+
+  it('batches mixed tag selections, retaining unrelated tags and skipping duplicate edits', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({
+      ...structuredClone(DEFAULT_USER_STATS),
+      taggedItems: [createTaggedItem('/a', ['tag-important'])],
+    }));
+
+    const selected = [{ path: '/a' }, { path: '/b' }, { path: '/b' }];
+    await store.setItemTag(selected, 'tag-work', true);
+    await store.setItemTag(selected, 'tag-work', true);
+    expect(lazyStoreSaveMock).toHaveBeenCalledTimes(1);
+    expect(store.taggedItems.map(item => item.tagIds)).toEqual([['tag-important', 'tag-work'], ['tag-work']]);
+
+    await store.setItemTag(selected, 'tag-work', false);
+    expect(store.taggedItems).toMatchObject([{
+      path: '/a',
+      tagIds: ['tag-important'],
+    }]);
   });
 
   it('does not overwrite a newer favorite when another window records history before the change event', async () => {

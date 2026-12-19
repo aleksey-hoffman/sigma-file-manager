@@ -22,6 +22,7 @@
     "test:unit:run": "node ./scripts/vitest-run.mjs run",
     "build-only": "vite build",
     "check": "run-p ts lint:check test:unit:run",
+    "check:changed": "node ./scripts/check-changed.mjs",
     "check:win": "run-p ts lint:check test:unit:run test:e2e:webdriver",
     "ts": "vue-tsc --build",
     "lint:eslint": "eslint . --fix",

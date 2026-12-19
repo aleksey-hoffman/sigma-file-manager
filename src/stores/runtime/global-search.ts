@@ -12,6 +12,7 @@ import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useAppStateStore } from '@/stores/runtime/app-state';
 import { sharedDrives } from '@/modules/home/composables/use-drives';
 import { fetchUserDirectories, sharedUserDirectories } from '@/modules/home/composables/use-user-directories';
+import { normalizePathForComparison } from '@/utils/file-operation-paths';
 import { SEARCH_CONSTANTS } from '@/constants';
 import type { DriveInfo } from '@/types/drive-info';
 import { waitForIdle, type WaitForIdleOptions } from '@/utils/wait-for-idle';
@@ -455,32 +456,52 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
         searchPromises.push(Promise.resolve([]));
       }
 
-      const [indexedResults, priorityResults] = await Promise.all(searchPromises);
+      type SearchEntries = Array<DirEntry & { score?: number }>;
+      let indexedResults: SearchEntries = [];
+      let priorityResults: SearchEntries = [];
 
-      if (abortController.signal.aborted || requestSequence !== searchRequestSequence) {
-        return;
+      function publishResults() {
+        if (abortController.signal.aborted || requestSequence !== searchRequestSequence) {
+          return;
+        }
+
+        const mergedResults = mergeAndDeduplicateResults(indexedResults, priorityResults);
+
+        resultsQuery.value = trimmedSearchQuery;
+        results.value = mergedResults.slice(0, queryOptions.limit).map(item => ({
+          name: item.name,
+          ext: item.ext ?? null,
+          path: item.path,
+          size: item.size ?? 0,
+          item_count: item.item_count ?? null,
+          modified_time: item.modified_time ?? 0,
+          accessed_time: item.accessed_time ?? 0,
+          created_time: item.created_time ?? 0,
+          mime: item.mime ?? null,
+          is_file: Boolean(item.is_file),
+          is_dir: Boolean(item.is_dir),
+          is_symlink: Boolean(item.is_symlink),
+          is_hidden: Boolean(item.is_hidden),
+        }));
+
+        lastError.value = null;
       }
 
-      const mergedResults = mergeAndDeduplicateResults(indexedResults, priorityResults);
+      const responses = await Promise.allSettled(searchPromises.map(async (request, index) => {
+        const entries = await request;
 
-      resultsQuery.value = trimmedSearchQuery;
-      results.value = mergedResults.map(item => ({
-        name: item.name,
-        ext: item.ext ?? null,
-        path: item.path,
-        size: item.size ?? 0,
-        item_count: item.item_count ?? null,
-        modified_time: item.modified_time ?? 0,
-        accessed_time: item.accessed_time ?? 0,
-        created_time: item.created_time ?? 0,
-        mime: item.mime ?? null,
-        is_file: Boolean(item.is_file),
-        is_dir: Boolean(item.is_dir),
-        is_symlink: Boolean(item.is_symlink),
-        is_hidden: Boolean(item.is_hidden),
+        if (index === 0) indexedResults = entries;
+        else priorityResults = entries;
+
+        if (entries.length) publishResults();
       }));
 
-      lastError.value = null;
+      if (!indexedResults.length && !priorityResults.length) {
+        const failure = responses.find(response => response.status === 'rejected');
+
+        if (failure) throw failure.reason;
+        publishResults();
+      }
     }
     catch (error) {
       if (!abortController.signal.aborted && requestSequence === searchRequestSequence) {
@@ -506,12 +527,12 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
     const seenPaths = new Map<string, DirEntry & { score?: number }>();
 
     for (const item of priorityResults) {
-      const normalizedPath = item.path.toLowerCase();
+      const normalizedPath = normalizePathForComparison(item.path);
       seenPaths.set(normalizedPath, item);
     }
 
     for (const item of indexedResults) {
-      const normalizedPath = item.path.toLowerCase();
+      const normalizedPath = normalizePathForComparison(item.path);
 
       if (!seenPaths.has(normalizedPath)) {
         seenPaths.set(normalizedPath, item);

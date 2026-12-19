@@ -81,6 +81,7 @@ globset = "0.4.18"
 encoding_rs = "0.8"
 dunce = "1"
 arboard = "3.7"
+tempfile = "3"
 
 # TODO: Remove this patch once drag-rs ships a fix for network-path outbound drag on Windows.
 # Upstream: https://github.com/crabnebula-dev/drag-rs/issues/72
@@ -89,7 +90,6 @@ drag = { path = "./patches/drag" }
 tauri-runtime-cef = { path = "./patches/tauri-runtime-cef-stub" }
 
 [dev-dependencies]
-tempfile = "3"
 tokio = { version = "1", features = ["macros", "test-util"] }
 
 [target.'cfg(unix)'.dependencies]

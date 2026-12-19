@@ -27,10 +27,7 @@ describe('getTopLevelNameConflicts', () => {
   });
 
   it('returns conflicts for existing destination child paths only', async () => {
-    invokeMock.mockImplementation(async (commandName, args) => {
-      const pathArgument = (args as { path?: string } | undefined)?.path;
-      return commandName === 'path_exists' && pathArgument === 'C:/Target/images';
-    });
+    invokeMock.mockResolvedValue(['C:/Target/images']);
 
     await expect(getTopLevelNameConflicts([
       'C:/Source/images',
@@ -43,16 +40,19 @@ describe('getTopLevelNameConflicts', () => {
       },
     ]);
 
-    expect(invokeMock).toHaveBeenCalledWith('path_exists', {
-      path: 'C:/Target/images',
-    });
-    expect(invokeMock).toHaveBeenCalledWith('path_exists', {
-      path: 'C:/Target/readme.txt',
+    expect(invokeMock).toHaveBeenCalledExactlyOnceWith('existing_transfer_targets', {
+      sources: ['C:/Source/images', 'C:/Source/readme.txt'],
+      paths: ['C:/Target/images', 'C:/Target/readme.txt'],
     });
   });
 
+  it('does not silently treat an inaccessible destination as empty', async () => {
+    invokeMock.mockRejectedValue(new Error('access denied'));
+    await expect(getTopLevelNameConflicts(['/from/report'], '/protected')).rejects.toThrow('access denied');
+  });
+
   it('handles root destinations without adding a duplicate separator', async () => {
-    invokeMock.mockResolvedValue(true);
+    invokeMock.mockResolvedValue(['/file.txt']);
 
     await expect(getTopLevelNameConflicts(['/tmp/file.txt'], '/')).resolves.toEqual([
       {

@@ -61,6 +61,7 @@ function toastDeleteSuccess(
 
 export const useDeleteJobsStore = defineStore('delete-jobs', () => {
   const eventUnlisteners = shallowRef<UnlistenFn[]>([]);
+  const registrations = new Map<string, Promise<void>>();
   const completionHandlers = new Map<
     string,
     {
@@ -193,11 +194,14 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
         sourceDisplayName: sourceDisplayNameFromPaths(paths),
       });
 
-      invoke('start_delete_job', {
+      const registration = invoke<void>('start_delete_job', {
         paths,
         useTrash,
         jobId,
-      }).catch((error: unknown) => {
+      });
+
+      registrations.set(jobId, registration);
+      registration.finally(() => registrations.delete(jobId)).catch((error: unknown) => {
         completionHandlers.delete(jobId);
         statusCenterStore.removeOperation(jobId);
         reject(error);
@@ -206,7 +210,8 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
   }
 
   async function cancelJob(jobId: string) {
-    await invoke<boolean>('cancel_delete_job', { jobId });
+    await registrations.get(jobId);
+    return invoke<boolean>('cancel_delete_job', { jobId });
   }
 
   return {

@@ -20,6 +20,7 @@ export interface FileBrowserContext {
   entries: ComputedRef<DirEntry[]>;
   directoryEntryCount: ComputedRef<number>;
   currentPath: ComputedRef<string>;
+  showHiddenFiles: ComputedRef<boolean>;
   isLoading: Ref<boolean>;
   isLinkMetadataLoading: ComputedRef<boolean>;
   isDirectoryEmpty: ComputedRef<boolean>;

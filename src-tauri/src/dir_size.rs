@@ -1141,26 +1141,33 @@ pub fn remap_dir_size_cache(old_path: String, new_path: String) {
 
 #[tauri::command]
 pub fn invalidate_dir_size_cache(paths: Vec<String>) {
-    let mut cache = lock_mutex(&SIZE_CACHE);
-    for path in paths {
-        let normalized = normalize_path(&path);
-        cache.pop(&normalized);
-
-        let path_with_slash = if normalized.ends_with('/') {
-            normalized.clone()
-        } else {
-            format!("{normalized}/")
-        };
-
-        let keys_to_remove: Vec<String> = cache
-            .iter()
-            .filter(|(key, _)| key.starts_with(&path_with_slash))
-            .map(|(key, _)| key.clone())
-            .collect();
-
-        for key in keys_to_remove {
-            cache.pop(&key);
+    let roots: std::collections::HashSet<_> =
+        paths.iter().map(|path| normalize_path(path)).collect();
+    {
+        let jobs = lock_mutex(&JOBS);
+        if !jobs.is_empty() {
+            for path in &roots {
+                if let Some(job) = job_key(&jobs, path).and_then(|key| jobs.get(&key)) {
+                    job.cancel.store(true, Ordering::SeqCst);
+                }
+            }
         }
+    }
+
+    let mut cache = lock_mutex(&SIZE_CACHE);
+    let expired: Vec<_> = cache
+        .iter()
+        .filter(|(path, _)| {
+            roots.contains(path.as_str())
+                || path.match_indices('/').any(|(index, _)| {
+                    roots.contains(&path[..index]) || roots.contains(&path[..=index])
+                })
+        })
+        .map(|(key, _)| key.clone())
+        .collect();
+
+    for key in expired {
+        cache.pop(&key);
     }
 }
 

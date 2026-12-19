@@ -248,7 +248,6 @@ describe('useDirSizesStore directory size watch', () => {
     await waitFor(() => invokeMock.mock.calls.some(call => call[0] === 'get_dir_sizes_batch'));
     dirSizesStore.invalidate(['/drive/photos']);
 
-    expect(invokeMock).toHaveBeenCalledWith('cancel_dir_size', { path: '/drive/photos' });
     expect(invokeMock).toHaveBeenCalledWith('invalidate_dir_size_cache', { paths: ['/drive/photos'] });
 
     listeners.get('dir-size-result')?.({

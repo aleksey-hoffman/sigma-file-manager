@@ -74,7 +74,7 @@ export function useFileBrowserEntries(
       }
       else if (column === 'items') {
         void itemCountsStore.sortRevision;
-        items = items.map(entry => itemCountsStore.mergeEntry(entry));
+        items = items.map(entry => itemCountsStore.mergeEntry(entry, includeHidden));
       }
       else if (isLinkMetadataSortColumn(column) && linkMetadataStore.sortRevision >= 0) {
         sortContext = {

@@ -6,7 +6,13 @@ import type { SigmaExtensionAPI } from '@/modules/extensions/api';
 
 export type ExtensionApiMethodMap = Record<string, (...args: unknown[]) => unknown>;
 
+export type ForwardedMethod = keyof ReturnType<typeof buildMethodMap>;
+
 export function createExtensionApiMethodMap(api: SigmaExtensionAPI): ExtensionApiMethodMap {
+  return buildMethodMap(api);
+}
+
+function buildMethodMap(api: SigmaExtensionAPI) {
   const internalI18n = api.i18n as SigmaExtensionAPI['i18n'] & {
     getLocale?: () => string;
     loadFromPath?: (basePath: string) => Promise<Record<string, Record<string, string>>>;
@@ -106,5 +112,5 @@ export function createExtensionApiMethodMap(api: SigmaExtensionAPI): ExtensionAp
     'i18n.extensionT': (key, params, fallback) => api.i18n.extensionT(key as string, params as Record<string, string | number> | undefined, fallback as string | undefined),
     'i18n.getLocale': () => internalI18n.getLocale?.() ?? 'en',
     'i18n.loadFromPath': basePath => internalI18n.loadFromPath?.(basePath as string) ?? Promise.resolve({}),
-  };
+  } satisfies ExtensionApiMethodMap;
 }

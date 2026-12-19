@@ -87,11 +87,13 @@ export function useFileBrowserItemCounts(options: UseFileBrowserItemCountsOption
         return;
       }
 
+      const release = itemCountsStore.retainCounts(visiblePaths, showHiddenFiles.value);
       const timer = setTimeout(() => {
         itemCountsStore.requestItemCountsBatch(visiblePaths, itemCountRequestOptions.value);
       }, VISIBLE_ITEM_COUNT_REQUEST_DELAY_MS);
 
       onCleanup(() => {
+        release();
         clearTimeout(timer);
       });
     },
@@ -109,10 +111,12 @@ export function useFileBrowserItemCounts(options: UseFileBrowserItemCountsOption
     ([entries, shouldHydrate, shouldHydrateForSort], _previousValue, onCleanup) => {
       const generation = ++hydrationGeneration;
 
-      if (!shouldHydrate || !options.currentPath.value || entries.length === 0) {
+      if (!shouldHydrate || !shouldHydrateForSort || !options.currentPath.value || entries.length === 0) {
         return;
       }
 
+      const paths = entries.filter(entry => entry.is_dir).map(entry => entry.path);
+      const release = itemCountsStore.retainCounts(paths, showHiddenFiles.value);
       let isCancelled = false;
       let sortRevisionTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -146,13 +150,10 @@ export function useFileBrowserItemCounts(options: UseFileBrowserItemCountsOption
       }
 
       const timer = setTimeout(async () => {
-        const paths = entries
-          .filter(entry => entry.is_dir)
-          .map(entry => entry.path);
         const pathsNeedingItemCounts = getPrioritizedItemCountPaths(
           paths,
           getVirtualRowEntries(options.visibleRows.value).map(entry => entry.path),
-          path => itemCountsStore.hasSufficientItemCount(path),
+          path => itemCountsStore.hasSufficientItemCount(path, showHiddenFiles.value),
         );
 
         for (
@@ -180,6 +181,7 @@ export function useFileBrowserItemCounts(options: UseFileBrowserItemCountsOption
       }, DIRECTORY_ITEM_COUNT_REQUEST_DELAY_MS);
 
       onCleanup(() => {
+        release();
         isCancelled = true;
         clearTimeout(timer);
 
