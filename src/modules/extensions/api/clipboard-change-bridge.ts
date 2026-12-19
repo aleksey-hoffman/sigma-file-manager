@@ -31,5 +31,10 @@ export async function ensureClipboardChangeBridge(): Promise<void> {
     bridgeStarted = true;
   })();
 
-  await bridgeStartPromise;
+  try {
+    await bridgeStartPromise;
+  }
+  finally {
+    bridgeStartPromise = null;
+  }
 }

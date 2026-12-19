@@ -4,7 +4,8 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { SettingsNav, SettingsView } from '@/modules/settings';
+import SettingsNav from '@/modules/settings/ui/nav.vue';
+import SettingsView from '@/modules/settings/ui/view.vue';
 import { useSettingsStore } from '@/stores/runtime/settings';
 
 const settingsStore = useSettingsStore();

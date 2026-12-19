@@ -167,6 +167,33 @@ describe('user stats reorder setters', () => {
     expect(main.frequentItems.find(item => item.path === '/picker')?.openCount).toBe(2);
   });
 
+  it('merges concurrent assignments from stale windows and keeps them when reordering', async () => {
+    const main = useUserStatsStore();
+    const picker = useUserStatsStore(createPinia());
+
+    for (const store of [main, picker]) {
+      await store.init(createStatsBootstrap({ ...structuredClone(DEFAULT_USER_STATS) }));
+    }
+
+    await Promise.all([
+      main.addTagToItem('/a', 'tag-work'),
+      picker.addTagToItem('/b', 'tag-work'),
+    ]);
+    const previous = structuredClone([createTaggedItem('/b', ['tag-work']), createTaggedItem('/a', ['tag-work'])]);
+    await main.addTagToItem('/b', 'tag-important');
+    await picker.setTaggedItems(previous);
+    expect(storedValues.get('taggedItems')).toMatchObject([
+      {
+        path: '/b',
+        tagIds: ['tag-work', 'tag-important'],
+      },
+      {
+        path: '/a',
+        tagIds: ['tag-work'],
+      },
+    ]);
+  });
+
   it('batches mixed tag selections, retaining unrelated tags and skipping duplicate edits', async () => {
     const store = useUserStatsStore();
     await store.init(createStatsBootstrap({

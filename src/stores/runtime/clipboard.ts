@@ -35,6 +35,7 @@ export type ClipboardOperationType = 'copy' | 'move' | '';
 export type ConflictResolution = 'replace' | 'skip' | 'auto-rename';
 
 export interface PathResolutionEntry {
+  destination_version?: string | null;
   destination_path: string;
   resolution: ConflictResolution;
 }
@@ -49,6 +50,7 @@ export interface ClipboardState {
 }
 
 export type MovedPathPair = {
+  version?: string | null;
   from: string;
   to: string;
 };
@@ -58,6 +60,7 @@ export interface FileOperationResult {
   cancelled?: boolean;
   error?: string;
   copied_count?: number;
+  retained_copies?: number;
   failed_count?: number;
   skipped_count?: number;
   moved_paths?: MovedPathPair[];
@@ -84,6 +87,7 @@ export interface SystemClipboardSavedImage {
 }
 
 export interface ConflictItem {
+  destination_version?: string | null;
   source_path: string;
   source_name: string;
   source_is_dir: boolean;

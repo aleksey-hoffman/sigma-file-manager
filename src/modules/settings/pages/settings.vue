@@ -6,7 +6,10 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { computed, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { SettingsHeader, SettingsContent, SettingsSearch, SettingsActions } from '@/modules/settings';
+import SettingsHeader from '@/modules/settings/ui/header.vue';
+import SettingsContent from '@/modules/settings/ui/content.vue';
+import SettingsSearch from '@/modules/settings/ui/search.vue';
+import SettingsActions from '@/modules/settings/ui/actions.vue';
 import { usePageLayoutScrollRestoration } from '@/composables/use-page-layout-scroll-restoration';
 import { PageDefaultLayout } from '@/layouts';
 import { useSettingsStore } from '@/stores/runtime/settings';

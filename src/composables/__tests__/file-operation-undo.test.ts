@@ -65,10 +65,11 @@ describe('rename undo', () => {
   it('renames the item back', async () => {
     mocks.invoke.mockResolvedValue({ success: true });
 
-    await createRenameUndo('/docs/old.txt', '/docs/new.txt')();
+    await createRenameUndo('/docs/old.txt', '/docs/new.txt', 'expected')();
 
     expect(mocks.invoke).toHaveBeenCalledWith('rename_item', {
       sourcePath: '/docs/new.txt',
+      expectedVersion: 'expected',
       newName: 'old.txt',
     });
     expect(mocks.recordRenamedPath).toHaveBeenCalledWith('/docs/new.txt', '/docs/old.txt');
@@ -80,7 +81,7 @@ describe('rename undo', () => {
       error: 'taken',
     });
 
-    await expect(createRenameUndo('/docs/old.txt', '/docs/new.txt')()).rejects.toThrow('taken');
+    await expect(createRenameUndo('/docs/old.txt', '/docs/new.txt', 'expected')()).rejects.toThrow('taken');
     expect(mocks.recordRenamedPath).not.toHaveBeenCalled();
   });
 });
@@ -99,14 +100,17 @@ describe('move undo', () => {
       {
         from: '/one/a.txt',
         to: '/target/a.txt',
+        version: 'id-a.txt',
       },
       {
         from: '/one/b.txt',
         to: '/target/b.txt',
+        version: 'id-b.txt',
       },
       {
         from: '/two/c.txt',
         to: '/target/c.txt',
+        version: 'id-c.txt',
       },
     ])?.();
 
@@ -114,6 +118,13 @@ describe('move undo', () => {
     expect(jobArguments).toEqual([
       ['move', ['/target/a.txt', '/target/b.txt'], '/one', 'skip'],
       ['move', ['/target/c.txt'], '/two', 'skip'],
+    ]);
+    expect(mocks.startJob.mock.calls.map(call => call[5].expectedSources)).toEqual([
+      {
+        '/target/a.txt': 'id-a.txt',
+        '/target/b.txt': 'id-b.txt',
+      },
+      { '/target/c.txt': 'id-c.txt' },
     ]);
     expect(mocks.recordMovedPaths).toHaveBeenCalledTimes(2);
     expect(mocks.handleDirectoryContentsChanged).toHaveBeenCalledWith(['/one', '/target', '/two']);
@@ -123,6 +134,11 @@ describe('move undo', () => {
     expect(createMoveUndo([{
       from: '/one/a.txt',
       to: '/target/a (1).txt',
+      version: 'id-a (1).txt',
+    }])).toBeNull();
+    expect(createMoveUndo([{
+      from: '/one/a',
+      to: '/target/a',
     }])).toBeNull();
     expect(createMoveUndo([])).toBeNull();
   });

@@ -39,6 +39,7 @@ interface CopyMoveJobFinishedPayload {
   success: boolean;
   error: string | null;
   copiedCount?: number;
+  retainedCopies?: number;
   failedCount?: number;
   skippedCount?: number;
   movedPaths?: FileOperationResult['moved_paths'];
@@ -52,12 +53,32 @@ function localizeCopyMoveProgressDetail(detail: string): string {
     return `${prefix} · ${i18n.global.t('statusCenter.preparing')}`;
   }
 
+  if (detail.endsWith(' · Removing sources')) {
+    return detail.slice(0, -'Removing sources'.length) + i18n.global.t('notifications.movingItems');
+  }
+
+  if (detail.endsWith(' · Copying')) {
+    return detail.slice(0, -'Copying'.length) + i18n.global.t('notifications.copyingItems');
+  }
+
   return detail;
+}
+
+function partialMoveSummary(payload: CopyMoveJobFinishedPayload) {
+  const moved = payload.movedPaths?.length ?? 0;
+  const copied = payload.retainedCopies ?? 0;
+  if (!moved && !copied) return '';
+
+  return [
+    i18n.global.t('notifications.movedNItems', moved),
+    copied ? i18n.global.t('notifications.copiedNItems', copied) : '',
+  ].filter(Boolean).join(' · ');
 }
 
 export interface StartCopyMoveJobOptions {
   label: string;
   displayPath: string;
+  expectedSources?: Record<string, string>;
   getUndo?: (movedPaths: MovedPathPair[]) => UndoAction | null;
 }
 
@@ -67,6 +88,7 @@ function finishedPayloadToResult(payload: CopyMoveJobFinishedPayload): FileOpera
     cancelled: payload.cancelled,
     error: payload.error ?? undefined,
     copied_count: payload.copiedCount,
+    retained_copies: payload.retainedCopies,
     failed_count: payload.failedCount,
     skipped_count: payload.skippedCount,
     moved_paths: payload.movedPaths,
@@ -188,8 +210,19 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
           return;
         }
 
+        const summary = existingOp?.type === 'move' ? partialMoveSummary(payload) : '';
+
         if (payload.cancelled) {
-          statusCenterStore.completeOperation(payload.jobId, 'cancelled');
+          statusCenterStore.completeOperation(payload.jobId, 'cancelled', summary);
+
+          if (summary) {
+            showOperationToast({
+              title: i18n.global.t('statusCenter.operationStatusShort.cancelled'),
+              description: summary,
+              duration: 6000,
+            });
+          }
+
           handlers.resolve(finishedPayloadToResult(payload));
         }
         else if (payload.success) {
@@ -205,7 +238,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
           const fallbackTitle = existingOp?.type === 'move'
             ? i18n.global.t('fileBrowser.moveFailed')
             : i18n.global.t('fileBrowser.copyFailed');
-          const errorText = payload.error ?? fallbackTitle;
+          const errorText = [payload.error ?? fallbackTitle, summary].filter(Boolean).join(' · ');
           statusCenterStore.completeOperation(
             payload.jobId,
             'error',
@@ -213,7 +246,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
           );
           showOperationErrorToast({
             title: fallbackTitle,
-            error: payload.error,
+            error: errorText,
             paths: handlers.involvedPaths,
             duration: 5000,
           });
@@ -260,11 +293,13 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
         request: {
           kind,
           sourcePaths,
+          expectedSources: options.expectedSources,
           destinationPath,
           conflictResolution,
           perPathResolutions: perPathResolutions
             ? perPathResolutions.map(entry => ({
                 destination_path: entry.destination_path,
+                destination_version: entry.destination_version,
                 resolution: entry.resolution,
               }))
             : null,

@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import type { SigmaExtensionAPI } from '@/modules/extensions/api';
-import { ensureClipboardChangeBridge } from '@/modules/extensions/api/clipboard-change-bridge';
+import { subscribeClipboard } from './clipboard-subscription';
 import type { Disposable, ExtensionActivateContext, ModalHandle } from '@/types/extension';
 import { createExtensionApiMethodMap } from '@/modules/extensions/runtime/api-method-map';
 import extensionWorkerUrl from '@/modules/extensions/runtime/extension-worker.ts?worker&url';
@@ -247,19 +247,16 @@ export function createWorkerHost(
       }
 
       if (message.type === 'subscribe-clipboard-change') {
-        void ensureClipboardChangeBridge().then(() => {
-          const disposable = api.ui.onClipboardChange(() => {
+        await subscribeClipboard(resourceDisposables, message.resourceId, () =>
+          api.ui.onClipboardChange(() => {
             worker.postMessage({
               type: 'emit-worker-listener',
               handlerId: message.handlerId,
               args: [],
             } satisfies HostToWorkerMessage);
-          });
-          resourceDisposables.set(message.resourceId, disposable);
-          reply(true);
-        }).catch((error: unknown) => {
-          reply(undefined, error instanceof Error ? error.message : String(error));
-        });
+          }),
+        );
+        reply(true);
         return;
       }
 

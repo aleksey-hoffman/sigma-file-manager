@@ -931,6 +931,7 @@ pub fn read_dir(path: String, options: Option<ReadDirOptions>) -> Result<DirCont
         .flatten()
         .filter(|entry| !directories_only || may_be_directory(entry))
         .map(|entry| entry.path())
+        .filter(|path| !crate::file_operations::is_active_stage(path))
         .collect();
     let read_listed_entry = |entry_path: &PathBuf| {
         read_entry(entry_path, read_entry_options)

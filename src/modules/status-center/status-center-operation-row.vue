@@ -397,7 +397,7 @@ function handleDismiss() {
       </span>
 
       <span
-        v-if="operation.status === 'error' && operation.message"
+        v-if="(operation.status === 'error' || operation.status === 'cancelled') && operation.message"
         class="status-center-operation-row__error-message"
       >
         {{ operation.message }}

@@ -109,86 +109,33 @@ export function useDirEntryActions() {
     destinationPath: string,
     systemClipboard: Awaited<ReturnType<typeof clipboardStore.readSystemClipboardFilesForPaste>>,
   ): Promise<boolean> {
-    if (!systemClipboard?.paths.length) {
-      if (clipboardStore.hasFileItems) {
-        const sourcePaths = clipboardStore.clipboardItems.map(item => item.path);
-        const operation = clipboardStore.isCopyOperation ? 'copy' : 'move';
-        const result = await performCopyMoveWithConflicts(sourcePaths, destinationPath, operation);
+    const systemFiles = systemClipboard?.paths.length ? systemClipboard : null;
 
-        if (!result || result.cancelled) {
-          return false;
-        }
-
-        if (!result.success) {
-          return false;
-        }
-
-        const isCopy = operation === 'copy';
-        const sourcesForSizes = clipboardStore.clipboardItems.map(item => ({
-          path: item.path,
-          is_dir: item.is_dir,
-        }));
-        const sourceDirectoriesToRefresh = isCopy
-          ? []
-          : [...new Set(sourcePaths.map(path => getParentDirectory(path)))];
-        const pathsToRefresh = [
-          destinationPath,
-          ...sourceDirectoriesToRefresh,
-        ];
-
-        if (result.copiedCount > 0) {
-          await dirSizesStore.refreshSizesAfterCopyMove(
-            sourcesForSizes,
-            destinationPath,
-            pathsToRefresh,
-          );
-        }
-
-        workspacesStore.handleDirectoryContentsChanged(pathsToRefresh);
-        clipboardStore.discardClipboard();
-        return true;
-      }
-
+    if (!systemFiles && !clipboardStore.hasFileItems) {
       return await pasteSystemClipboardImage(destinationPath);
     }
 
-    const result = await performCopyMoveWithConflicts(
-      systemClipboard.paths,
-      destinationPath,
-      systemClipboard.operation,
-    );
+    const paths = systemFiles?.paths ?? clipboardStore.clipboardItems.map(item => item.path);
+    const operation = systemFiles?.operation ?? (clipboardStore.isCopyOperation ? 'copy' : 'move');
+    const result = await performCopyMoveWithConflicts(paths, destinationPath, operation);
 
-    if (!result || result.cancelled) {
-      return false;
-    }
+    if (!result || result.cancelled) return false;
 
-    const isCopy = systemClipboard.operation === 'copy';
-    const sourcesForSizes = systemClipboard.paths.map((path, index) => ({
-      path,
-      is_dir: result.sourcePathIsDir[index] ?? false,
-    }));
-    const sourceDirectoriesToRefresh = isCopy
-      ? []
-      : [...new Set(systemClipboard.paths.map(path => getParentDirectory(path)))];
-    const pathsToRefresh = [
-      destinationPath,
-      ...sourceDirectoriesToRefresh,
-    ];
+    const pathsToRefresh = operation === 'copy'
+      ? [destinationPath]
+      : [...new Set([destinationPath, ...paths.map(path => getParentDirectory(path))])];
 
     if (result.copiedCount > 0) {
-      await dirSizesStore.refreshSizesAfterCopyMove(
-        sourcesForSizes,
-        destinationPath,
-        pathsToRefresh,
-      );
+      const sources = paths.map((path, index) => ({
+        path,
+        is_dir: result.sourcePathIsDir[index] ?? false,
+      }));
+      await dirSizesStore.refreshSizesAfterCopyMove(sources, destinationPath, pathsToRefresh);
     }
 
-    if (result.success || result.copiedCount > 0) {
+    if (result.success) {
       workspacesStore.handleDirectoryContentsChanged(pathsToRefresh);
-    }
-
-    if (result.success && !systemClipboard.isStaged) {
-      clipboardStore.discardClipboard();
+      if (!systemFiles?.isStaged) clipboardStore.discardClipboard();
     }
 
     return result.success;
