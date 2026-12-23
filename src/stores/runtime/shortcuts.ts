@@ -1334,7 +1334,7 @@ export function getSelectedTextForCopy(): string | null {
   return text;
 }
 
-type ShortcutHandler = (
+export type ShortcutHandler = (
   event?: KeyboardEvent | MouseEvent,
 ) => void | boolean | Promise<void | boolean>;
 type ShortcutHandlerResult = ReturnType<ShortcutHandler>;

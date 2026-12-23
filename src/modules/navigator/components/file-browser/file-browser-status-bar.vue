@@ -357,6 +357,7 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
                   <DropdownMenuContent
                     align="end"
                     side="top"
+                    data-file-selection-menu
                     class="file-browser-status-bar__menu"
                   >
                     <FileBrowserActionsMenu
@@ -393,6 +394,7 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
                   <DropdownMenuContent
                     align="end"
                     side="top"
+                    data-file-selection-menu
                     class="file-browser-status-bar__dropdown"
                   >
                     <DropdownMenuItem @click="openCollapsedPopover">

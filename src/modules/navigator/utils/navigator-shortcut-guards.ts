@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
+import type { ShortcutHandler } from '@/stores/runtime/shortcuts';
 
 export function hasBlockingDismissalLayersForNavigatorShortcuts(): boolean {
   const dismissalLayerStore = useDismissalLayerStore();
@@ -16,16 +17,31 @@ export function hasBlockingDismissalLayersForNavigatorShortcuts(): boolean {
   return false;
 }
 
-export function hasBlockingRekaDismissableLayersForNavigatorShortcuts(): boolean {
+export function hasBlockingRekaDismissableLayersForNavigatorShortcuts(
+  options: { allowFileSelectionMenus?: boolean } = {},
+): boolean {
   const nodes = document.querySelectorAll('[data-dismissable-layer]');
+  const areMenusAllowed = options.allowFileSelectionMenus === true
+    && document.querySelector('[data-file-selection-menu]') !== null;
 
   for (const node of nodes) {
-    if (!node.closest('[data-file-browser-toolbar-filter-popover]')) {
+    const isNonBlockingLayer = node.matches('.sigma-ui-tooltip-content')
+      || node.closest('[data-file-browser-toolbar-filter-popover]') !== null
+      || (areMenusAllowed && node.matches('[role="menu"]'));
+
+    if (!isNonBlockingLayer) {
       return true;
     }
   }
 
   return false;
+}
+
+export function blockShortcutUnderOpenLayers(
+  handler: ShortcutHandler,
+  options?: { allowFileSelectionMenus?: boolean },
+): ShortcutHandler {
+  return event => hasBlockingRekaDismissableLayersForNavigatorShortcuts(options) ? false : handler(event);
 }
 
 export function isExtendSelectionShortcutEvent(

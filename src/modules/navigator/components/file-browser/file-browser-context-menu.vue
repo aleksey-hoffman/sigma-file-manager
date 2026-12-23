@@ -75,7 +75,10 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
 </script>
 
 <template>
-  <ContextMenuContent class="file-browser-context-menu">
+  <ContextMenuContent
+    data-file-selection-menu
+    class="file-browser-context-menu"
+  >
     <FileBrowserActionsMenu
       :selected-entries="ctx.contextMenu.value.selectedEntries"
       :menu-item-component="ContextMenuItem"
