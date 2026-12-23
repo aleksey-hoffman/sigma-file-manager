@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/context-menu';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { openPathsDefault } from '@/utils/open-path-default';
+import { toast } from '@/components/ui/toaster';
 import {
   ExternalLinkIcon,
   Loader2Icon,
@@ -118,7 +119,7 @@ async function openWithProgram(programPath: string) {
     });
 
     if (!result.success) {
-      console.error('Failed to open file:', result.error);
+      toast.error(result.error || t('openWith.failedToOpenFile'));
     }
   }
   catch (invokeError) {

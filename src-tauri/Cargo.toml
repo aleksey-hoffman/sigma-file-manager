@@ -99,6 +99,11 @@ libc = "0.2"
 tauri-runtime-cef = { version = "0.1", optional = true }
 gtk = { version = "0.18", optional = true }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSArray", "NSBundle", "NSEnumerator", "NSFileManager", "NSString", "NSURL"] }
+objc2-app-kit = { version = "0.3", features = ["NSWorkspace"] }
+
 [target.'cfg(windows)'.dependencies]
 sfm-default-file-manager-common = { path = "default-file-manager-common" }
 sfm-file-dialog-common = { path = "file-dialog-common" }

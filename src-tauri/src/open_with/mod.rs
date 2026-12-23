@@ -11,6 +11,9 @@ mod windows;
 #[cfg(target_os = "linux")]
 mod linux;
 
+#[cfg(target_os = "macos")]
+mod macos;
+
 pub use types::{GetAssociatedProgramsResult, GetShellContextMenuResult, OpenWithResult};
 
 use std::path::Path;
@@ -30,7 +33,11 @@ pub fn get_associated_programs(file_path: String) -> GetAssociatedProgramsResult
     {
         linux::get_associated_programs_impl(&file_path)
     }
-    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
+    #[cfg(target_os = "macos")]
+    {
+        macos::get_associated_programs_impl(&file_path)
+    }
+    #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
     {
         let _ = file_path;
         GetAssociatedProgramsResult {
@@ -39,7 +46,7 @@ pub fn get_associated_programs(file_path: String) -> GetAssociatedProgramsResult
             other_programs: vec![],
             default_program: None,
             error: Some(
-                "Open With functionality is only supported on Windows and Linux currently"
+                "Open With functionality is only supported on Windows, Linux and macOS currently"
                     .to_string(),
             ),
         }
@@ -161,6 +168,13 @@ pub fn open_with_program(
                     return result;
                 }
             }
+        }
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        if program_path.ends_with(".app") {
+            return macos::open_with_application(&program_path, &absolute_file_paths);
         }
     }
 
