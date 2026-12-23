@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "Geteilte Ansicht",
-      "split": "Geteilt",
       "splitTooltip": "Bereiche arbeiten unabhängig",
-      "linked": "Verknüpft",
+      "linkPanes": "Bereiche verknüpfen",
+      "unlinkPanes": "Verknüpfung der Bereiche aufheben",
       "linkedTooltip": "Zweiter Bereich folgt dem ersten"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "Navigation",
     "layout": "Layout",
-    "options": "Navigator-Optionen",
     "sorting": "Sortierung",
     "sortAscending": "Aufsteigend",
     "sortDescending": "Absteigend",
@@ -801,7 +800,13 @@
     "noResults": "Keine Befehle gefunden.",
     "noCommands": "Keine Befehle registriert. Installieren und aktivieren Sie Erweiterungen, um Befehle hinzuzufügen.",
     "recentHeading": "Zuletzt verwendet",
-    "otherCommandsHeading": "Andere"
+    "otherCommandsHeading": "Andere",
+    "commands": {
+      "toggleLayout": "Zwischen Listen- und Rasteransicht wechseln",
+      "toggleHiddenItems": "Ausgeblendete Elemente ein-/ausblenden",
+      "toggleLinkedPanes": "Bereiche verknüpfen / Verknüpfung aufheben",
+      "toggleDynamicInfoPanelSize": "Dynamische Größe des Infobereichs ein-/ausschalten"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "App-Fenster fokussieren",

@@ -51,6 +51,7 @@ import {
   useInfoPanelLayout,
 } from '@/modules/navigator/components/info-panel/composables/use-info-panel-layout';
 import { useInfoPanelVisibility } from '@/modules/navigator/components/info-panel/composables/use-info-panel-visibility';
+import { SplitLinkButton } from '@/modules/navigator/components/split-link-button';
 import { NavigatorToolbarActions } from '@/modules/navigator/components/navigator-toolbar-actions';
 import { NavigationPanelFrame, NavigationPanelToggle } from '@/modules/navigator/components/navigation-panel';
 import {
@@ -67,7 +68,12 @@ import { isFileBrowserFilterTypingInProgress } from '@/modules/navigator/compone
 import { GlobalSearchView } from '@/modules/global-search';
 import type { DirEntry } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
-import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import type { NavigatorFolderSettings, SplitViewMode } from '@/types/user-settings';
+import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
+import {
+  resolveNavigatorFolderSettings,
+  type NavigatorFolderSettingsPatch,
+} from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 
 import { useIsSmallScreen } from '@/composables/use-responsive-query';
 import { useFileDropOperation } from '@/composables/use-file-drop-operation';
@@ -94,8 +100,10 @@ import {
 } from '@/modules/extensions/context';
 import {
   registerNavigateToPath,
+  registerNavigatorCommands,
   registerOpenNavigatorFile,
   unregisterNavigateToPath,
+  unregisterNavigatorCommands,
   unregisterOpenNavigatorFile,
 } from '@/modules/extensions/builtin-commands';
 import { undoLastOperation } from '@/utils/operation-toast';
@@ -236,6 +244,8 @@ const {
   infoPanelLayout,
   clearPanelRefs,
   requestLayoutReset,
+  isDynamicSize: isInfoPanelDynamicSize,
+  setDynamicSize: setInfoPanelDynamicSize,
 } = useInfoPanelLayout();
 
 const navigationPanelLayout = useNavigationPanelLayout();
@@ -406,10 +416,12 @@ function getLayoutForPath(path: string | undefined): 'list' | 'grid' {
 }
 
 const wasSplitViewBeforeSearch = ref(false);
+const splitViewModeBeforeSearch = ref<SplitViewMode>('split');
 
 watch(() => globalSearchStore.isOpen, (isOpen) => {
   if (isOpen) {
     wasSplitViewBeforeSearch.value = isSplitView.value;
+    splitViewModeBeforeSearch.value = workspacesStore.currentSplitViewMode;
 
     if (isSplitView.value) {
       workspacesStore.toggleSplitView();
@@ -417,7 +429,7 @@ watch(() => globalSearchStore.isOpen, (isOpen) => {
   }
   else {
     if (wasSplitViewBeforeSearch.value && !isSplitView.value) {
-      workspacesStore.toggleSplitView();
+      workspacesStore.toggleSplitView(splitViewModeBeforeSearch.value);
     }
 
     if (isSearchSelectionActive.value) {
@@ -444,9 +456,30 @@ function handleToggleSplitView() {
   workspacesStore.toggleSplitView();
 }
 
-const splitViewMode = computed(() => userSettingsStore.userSettings.navigator.splitViewMode);
+const isLinkedMode = computed(() => workspacesStore.currentSplitViewMode === 'linked' && isSplitView.value);
 
-const isLinkedMode = computed(() => splitViewMode.value === 'linked' && isSplitView.value);
+function handleToggleLinkedPanesCommand() {
+  if (globalSearchStore.isOpen) return;
+
+  if (isSplitView.value) {
+    handleToggleLinkedPanes();
+    return;
+  }
+
+  workspacesStore.toggleSplitView('linked');
+}
+
+async function updateActiveFolderOptions(
+  getPatch: (current: NavigatorFolderSettings) => NavigatorFolderSettingsPatch,
+) {
+  const folder = getActiveCurrentPath() ?? '';
+  const current = resolveNavigatorFolderSettings(userSettingsStore.userSettings.navigator, folder);
+  await persistNavigatorOptions({ folder }, getPatch(current));
+}
+
+function handleToggleLinkedPanes() {
+  void workspacesStore.setCurrentSplitViewMode(isLinkedMode.value ? 'split' : 'linked');
+}
 
 const linkedPaneSyncQueue = createLinkedPaneSyncQueueState();
 
@@ -1324,6 +1357,20 @@ onMounted(async () => {
     await getNavigatorPaneRef()?.openFile(path);
   });
 
+  registerNavigatorCommands({
+    'sigma.navigator.toggleLayout': () => updateActiveFolderOptions(
+      ({ layout }) => ({ layout: layout === 'grid' ? 'list' : 'grid' }),
+    ),
+    'sigma.navigator.toggleHiddenItems': () => updateActiveFolderOptions(
+      ({ showHiddenFiles }) => ({ showHiddenFiles: !showHiddenFiles }),
+    ),
+    'sigma.navigator.toggleSplitView': handleToggleSplitView,
+    'sigma.navigator.toggleLinkedPanes': handleToggleLinkedPanesCommand,
+    'sigma.navigator.toggleNavigationPanel': navigationPanelLayout.toggleNavigationPanel,
+    'sigma.navigator.toggleInfoPanel': handleToggleInfoPanel,
+    'sigma.navigator.toggleDynamicInfoPanelSize': () => setInfoPanelDynamicSize(!isInfoPanelDynamicSize.value),
+  });
+
   registerShortcutHandlers();
   dirSizesStore.recoverActiveCalculations();
 
@@ -1341,6 +1388,7 @@ onUnmounted(() => {
   unregisterNavigationProvider();
   unregisterNavigateToPath();
   unregisterOpenNavigatorFile();
+  unregisterNavigatorCommands();
   navigatorSelectionStore.setSelectedDirEntries([]);
   clearPanelRefs();
   navigationPanelLayout.disposeNavigationPanelLayout();
@@ -1351,6 +1399,7 @@ onUnmounted(() => {
   <NavigationPanelToggle />
   <NavigatorToolbarActions
     :is-split-view="isSplitView"
+    :split-view-mode="workspacesStore.currentSplitViewMode"
     :show-info-panel="showInfoPanel"
     :is-global-search-open="globalSearchStore.isOpen"
     @toggle-split-view="handleToggleSplitView"
@@ -1414,6 +1463,7 @@ onUnmounted(() => {
                       :key="tab.id"
                     >
                       <ResizablePanel
+                        :order="index"
                         :default-size="50"
                         :min-size="15"
                         @pointerdown="handlePaneEmptyAreaPointerDown(tab.id, $event)"
@@ -1435,6 +1485,12 @@ onUnmounted(() => {
                       <ResizableHandle
                         v-if="index === 0"
                         with-handle
+                      />
+                      <SplitLinkButton
+                        v-if="index === 0"
+                        class="navigator-page__split-link"
+                        :is-linked="isLinkedMode"
+                        @toggle="handleToggleLinkedPanes"
                       />
                     </template>
                   </template>
@@ -1565,6 +1621,7 @@ onUnmounted(() => {
                 :key="tab.id"
               >
                 <ResizablePanel
+                  :order="index"
                   :default-size="50"
                   :min-size="15"
                   @pointerdown="handlePaneEmptyAreaPointerDown(tab.id, $event)"
@@ -1586,6 +1643,12 @@ onUnmounted(() => {
                 <ResizableHandle
                   v-if="index === 0"
                   with-handle
+                />
+                <SplitLinkButton
+                  v-if="index === 0"
+                  class="navigator-page__split-link"
+                  :is-linked="isLinkedMode"
+                  @toggle="handleToggleLinkedPanes"
                 />
               </template>
             </template>
@@ -1747,13 +1810,19 @@ onUnmounted(() => {
 }
 
 .navigator-page__panes {
+  --navigator-panes-gap: 6px;
+
   overflow: hidden;
   width: 100%;
   min-width: 0;
   height: 100%;
   min-height: 0;
   flex: 1;
-  gap: 6px;
+  gap: var(--navigator-panes-gap);
+}
+
+.navigator-page__split-link {
+  margin-inline-start: calc(-1 * var(--navigator-panes-gap) - 0.5px);
 }
 
 .navigator-page__panes :deep([data-panel]) {

@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "Vue partagée",
-      "split": "Séparée",
       "splitTooltip": "Les volets fonctionnent séparément",
-      "linked": "Liée",
+      "linkPanes": "Lier les volets",
+      "unlinkPanes": "Dissocier les volets",
       "linkedTooltip": "Le second volet suit le premier"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "Navigation",
     "layout": "Disposition",
-    "options": "Options du navigateur",
     "sorting": "Tri",
     "sortAscending": "Croissant",
     "sortDescending": "Décroissant",
@@ -801,7 +800,13 @@
     "noResults": "Aucune commande trouvée.",
     "noCommands": "Aucune commande enregistrée. Installez et activez des extensions pour ajouter des commandes.",
     "recentHeading": "Récent",
-    "otherCommandsHeading": "Autres"
+    "otherCommandsHeading": "Autres",
+    "commands": {
+      "toggleLayout": "Basculer entre l'affichage en liste et en grille",
+      "toggleHiddenItems": "Afficher / masquer les éléments cachés",
+      "toggleLinkedPanes": "Lier / dissocier les volets",
+      "toggleDynamicInfoPanelSize": "Activer / désactiver la taille dynamique du panneau d'informations"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "Afficher la fenêtre de l'application",

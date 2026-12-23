@@ -7,6 +7,7 @@ import {
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
+import type { SplitViewMode } from '@/types/user-settings';
 import type { Tab, TabGroup, Workspace } from '@/types/workspaces';
 import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
 
@@ -27,6 +28,7 @@ const {
   toastCustomMock: vi.fn(),
   userSettingsMock: {
     navigator: {
+      splitViewMode: 'split' as SplitViewMode,
       lastTabCloseBehavior: 'createDefaultTab' as 'createDefaultTab' | 'closeWindow' | 'navigateToHomePage',
       defaultDirectory: {
         kind: 'userHome' as 'userHome' | 'locations' | 'custom',
@@ -93,6 +95,11 @@ vi.mock('@/stores/storage/user-paths', () => ({
 vi.mock('@/stores/storage/user-settings', () => ({
   useUserSettingsStore: () => ({
     userSettings: userSettingsMock,
+    set: async (key: string, value: SplitViewMode) => {
+      if (key === 'navigator.splitViewMode') {
+        userSettingsMock.navigator.splitViewMode = value;
+      }
+    },
   }),
 }));
 
@@ -869,6 +876,87 @@ describe('workspaces storage duplicate tabs', () => {
 
     expect(workspacesStore.currentWorkspace?.tabGroups).toHaveLength(1);
     expect(workspacesStore.currentTabGroup?.[0]?.path).toBe('D:/Work');
+  });
+});
+
+describe('workspaces split view mode', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    invokeMock.mockReset();
+    invokeMock.mockResolvedValue(null);
+    userSettingsMock.navigator.splitViewMode = 'split';
+  });
+
+  async function loadTabGroups(tabGroups: unknown[]) {
+    const workspacesStore = useWorkspacesStore();
+
+    await workspacesStore.init({
+      path: 'mock/user-workspaces.json',
+      status: 'ready',
+      data: {
+        __schemaVersion: 1,
+        currentTabGroupIndex: 0,
+        workspaces: [createWorkspace(tabGroups as TabGroup[])],
+      },
+      schemaVersion: 1,
+      error: null,
+      recovery: null,
+    }, { loadInitialTabGroup: false });
+
+    return workspacesStore;
+  }
+
+  it('links only the current tab and uses that mode for the next split', async () => {
+    const workspacesStore = await loadTabGroups([
+      [createTab('first-left', 'C:/First'), createTab('first-right', 'C:/First')],
+      [createTab('second-left', 'C:/Second'), createTab('second-right', 'C:/Second')],
+      [createTab('single', 'C:/Single')],
+    ]);
+
+    await workspacesStore.setCurrentSplitViewMode('linked');
+    expect(workspacesStore.currentSplitViewMode).toBe('linked');
+
+    workspacesStore.currentWorkspace!.currentTabGroupIndex = 1;
+    expect(workspacesStore.currentSplitViewMode).toBe('split');
+
+    workspacesStore.currentWorkspace!.currentTabGroupIndex = 2;
+    workspacesStore.toggleSplitView();
+    expect(workspacesStore.currentSplitViewMode).toBe('linked');
+  });
+
+  it('gives split tabs saved without a valid mode the global one and keeps saved modes', async () => {
+    userSettingsMock.navigator.splitViewMode = 'linked';
+    const workspacesStore = await loadTabGroups([
+      [createTab('old-left', 'C:/Old'), createTab('old-right', 'C:/Old')],
+      [
+        {
+          ...createTab('saved-left', 'C:/Saved'),
+          splitViewMode: 'split',
+        },
+        createTab('saved-right', 'C:/Saved'),
+      ],
+      [
+        {
+          ...createTab('broken-left', 'C:/Broken'),
+          splitViewMode: 'sideways',
+        },
+        createTab('broken-right', 'C:/Broken'),
+      ],
+    ]);
+
+    userSettingsMock.navigator.splitViewMode = 'split';
+
+    const modes = workspacesStore.currentWorkspace!.tabGroups.map(tabGroup => tabGroup[0].splitViewMode);
+    expect(modes).toEqual(['linked', 'split', 'linked']);
+  });
+
+  it('restores the given mode instead of the last used one when a split is reopened', async () => {
+    const workspacesStore = await loadTabGroups([[createTab('single', 'C:/Single')]]);
+
+    workspacesStore.toggleSplitView('linked');
+
+    expect(workspacesStore.currentSplitViewMode).toBe('linked');
+    expect(userSettingsMock.navigator.splitViewMode).toBe('split');
   });
 });
 

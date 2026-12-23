@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "Կիսված տեսք",
-      "split": "Առանձին",
       "splitTooltip": "Վահանակներն աշխատում են անկախ",
-      "linked": "Կապված",
+      "linkPanes": "Կապել վահանակները",
+      "unlinkPanes": "Անջատել վահանակների կապը",
       "linkedTooltip": "Երկրորդ վահանակը հետևում է առաջինին"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "Նավիգացիա",
     "layout": "Դասավորություն",
-    "options": "Նավիգացիայի կարգավորումներ",
     "sorting": "Տեսակավորում",
     "sortAscending": "Մեծացմամբ",
     "sortDescending": "Փոքրացմամբ",
@@ -801,7 +800,13 @@
     "noResults": "Հրամաններ չեն գտնվել։",
     "noCommands": "Հրամաններ չեն գրանցվել։ Տեղադրեք և միացրեք ընդլայնումները՝ հրամաններ ավելացնելու համար։",
     "recentHeading": "Վերջին",
-    "otherCommandsHeading": "Այլ"
+    "otherCommandsHeading": "Այլ",
+    "commands": {
+      "toggleLayout": "Փոխարկել ցուցակի և ցանցի միջև",
+      "toggleHiddenItems": "Ցուցադրել / թաքցնել թաքնված իրերը",
+      "toggleLinkedPanes": "Կապել / անջատել վահանակները",
+      "toggleDynamicInfoPanelSize": "Միացնել/անջատել տեղեկատվական վահանակի դինամիկ չափը"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "Ցուցադրել ծրագրի պատուհանը",

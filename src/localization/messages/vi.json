@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "Chế độ chia màn hình",
-      "split": "Chia",
       "splitTooltip": "Các ngăn hoạt động độc lập",
-      "linked": "Liên kết",
+      "linkPanes": "Liên kết các ngăn",
+      "unlinkPanes": "Hủy liên kết các ngăn",
       "linkedTooltip": "Ngăn thứ hai theo ngăn thứ nhất"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "Điều hướng",
     "layout": "Bố cục",
-    "options": "Tùy chọn trình duyệt tệp",
     "sorting": "Sắp xếp",
     "sortAscending": "Tăng dần",
     "sortDescending": "Giảm dần",
@@ -801,7 +800,13 @@
     "noResults": "Không tìm thấy lệnh.",
     "noCommands": "Chưa có lệnh nào được đăng ký. Cài đặt và bật tiện ích mở rộng để thêm lệnh.",
     "recentHeading": "Gần đây",
-    "otherCommandsHeading": "Khác"
+    "otherCommandsHeading": "Khác",
+    "commands": {
+      "toggleLayout": "Chuyển giữa bố cục danh sách và lưới",
+      "toggleHiddenItems": "Hiển thị / ẩn mục ẩn",
+      "toggleLinkedPanes": "Liên kết / hủy liên kết các ngăn",
+      "toggleDynamicInfoPanelSize": "Bật / tắt kích thước bảng thông tin động"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "Hiển thị cửa sổ ứng dụng",

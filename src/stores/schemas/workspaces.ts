@@ -30,6 +30,10 @@ function parseTabType(value: unknown): Tab['type'] {
   return 'directory';
 }
 
+function parseSplitViewMode(value: unknown): Tab['splitViewMode'] {
+  return value === 'split' || value === 'linked' ? value : undefined;
+}
+
 function parseTab(tabValue: unknown): Tab | null {
   if (!isRecord(tabValue)) {
     return null;
@@ -53,6 +57,7 @@ function parseTab(tabValue: unknown): Tab | null {
     filterQuery: getString(tabValue.filterQuery, ''),
     dirEntries: [],
     selectedDirEntries: [],
+    splitViewMode: parseSplitViewMode(tabValue.splitViewMode),
   };
 }
 

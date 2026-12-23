@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "نمای دوپنلی",
-      "split": "تقسیم",
       "splitTooltip": "بخش‌ها مستقل کار می‌کنند",
-      "linked": "مرتبط",
+      "linkPanes": "مرتبط کردن بخش‌ها",
+      "unlinkPanes": "لغو ارتباط بخش‌ها",
       "linkedTooltip": "بخش دوم از بخش اول پیروی می‌کند"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "ناوبری",
     "layout": "چیدمان",
-    "options": "گزینه‌های ناوبر",
     "sorting": "مرتب‌سازی",
     "sortAscending": "صعودی",
     "sortDescending": "نزولی",
@@ -801,7 +800,13 @@
     "noResults": "هیچ فرمانی پیدا نشد.",
     "noCommands": "هیچ فرمانی ثبت نشده است. برای افزودن فرمان‌ها افزونه‌ها را نصب و فعال کنید.",
     "recentHeading": "اخیر",
-    "otherCommandsHeading": "سایر"
+    "otherCommandsHeading": "سایر",
+    "commands": {
+      "toggleLayout": "تغییر بین چیدمان لیست و شبکه",
+      "toggleHiddenItems": "نمایش / پنهان کردن موارد پنهان",
+      "toggleLinkedPanes": "مرتبط کردن / لغو ارتباط بخش‌ها",
+      "toggleDynamicInfoPanelSize": "روشن / خاموش کردن اندازه پویای پانل اطلاعات"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "نمایش پنجره برنامه",

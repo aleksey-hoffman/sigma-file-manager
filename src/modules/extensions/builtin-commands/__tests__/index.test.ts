@@ -26,7 +26,11 @@ vi.mock('@/router', () => ({
   },
 }));
 
-import { getBuiltinCommandHandler } from '@/modules/extensions/builtin-commands';
+import {
+  getBuiltinCommandHandler,
+  registerNavigatorCommands,
+  unregisterNavigatorCommands,
+} from '@/modules/extensions/builtin-commands';
 
 describe('extension builtin commands', () => {
   it('opens extension pages through the router', async () => {
@@ -39,5 +43,29 @@ describe('extension builtin commands', () => {
         fullPageId: 'sigma.excalidraw.excalidraw',
       },
     });
+  });
+
+  it('opens the navigator and waits for it before running a navigator command', async () => {
+    const toggleLayout = vi.fn();
+    const unusedHandler = vi.fn();
+
+    routerPushMock.mockImplementationOnce(async () => {
+      setTimeout(() => registerNavigatorCommands({
+        'sigma.navigator.toggleLayout': toggleLayout,
+        'sigma.navigator.toggleHiddenItems': unusedHandler,
+        'sigma.navigator.toggleSplitView': unusedHandler,
+        'sigma.navigator.toggleLinkedPanes': unusedHandler,
+        'sigma.navigator.toggleNavigationPanel': unusedHandler,
+        'sigma.navigator.toggleInfoPanel': unusedHandler,
+        'sigma.navigator.toggleDynamicInfoPanelSize': unusedHandler,
+      }), 10);
+    });
+
+    await getBuiltinCommandHandler('sigma.navigator.toggleLayout')?.();
+    unregisterNavigatorCommands();
+
+    expect(routerPushMock).toHaveBeenCalledWith({ name: 'navigator' });
+    expect(toggleLayout).toHaveBeenCalledOnce();
+    expect(unusedHandler).not.toHaveBeenCalled();
   });
 });

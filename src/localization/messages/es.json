@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "Vista dividida",
-      "split": "Dividida",
       "splitTooltip": "Los paneles funcionan por separado",
-      "linked": "Vinculada",
+      "linkPanes": "Vincular paneles",
+      "unlinkPanes": "Desvincular paneles",
       "linkedTooltip": "El segundo panel sigue al primero"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "Navegación",
     "layout": "Diseño",
-    "options": "Opciones del explorador",
     "sorting": "Ordenación",
     "sortAscending": "Ascendente",
     "sortDescending": "Descendente",
@@ -801,7 +800,13 @@
     "noResults": "No se encontraron comandos.",
     "noCommands": "No hay comandos registrados. Instala y habilita extensiones para agregar comandos.",
     "recentHeading": "Reciente",
-    "otherCommandsHeading": "Otros"
+    "otherCommandsHeading": "Otros",
+    "commands": {
+      "toggleLayout": "Cambiar entre diseño de lista y cuadrícula",
+      "toggleHiddenItems": "Mostrar / ocultar elementos ocultos",
+      "toggleLinkedPanes": "Vincular / desvincular paneles",
+      "toggleDynamicInfoPanelSize": "Activar / desactivar tamaño dinámico del panel de información"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "Enfocar la ventana de la aplicación",

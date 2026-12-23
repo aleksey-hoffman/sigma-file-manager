@@ -80,7 +80,10 @@ function toggleSortDirection() {
       :model-value="activeSortColumn"
       @update:model-value="handleSortColumnChange"
     >
-      <SelectTrigger class="navigator-layout-sort-controls__select">
+      <SelectTrigger
+        class="navigator-options-popover__select navigator-layout-sort-controls__select"
+        :aria-label="t('navigator.sorting')"
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -133,17 +136,7 @@ function toggleSortDirection() {
 }
 
 .navigator-layout-sort-controls__select.sigma-ui-select-trigger {
-  width: 7.5rem;
-  height: 28px;
-  flex: 0 0 auto;
-  border: none;
-  border-radius: var(--radius-sm);
-  background-color: hsl(var(--secondary) / 60%);
-  font-size: 12px;
-}
-
-.navigator-layout-sort-controls__select.sigma-ui-select-trigger:hover {
-  background-color: hsl(var(--secondary));
+  flex: 1;
 }
 
 .navigator-layout-sort-controls__direction {

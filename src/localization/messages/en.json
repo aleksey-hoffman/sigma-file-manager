@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "Split view",
-      "split": "Split",
       "splitTooltip": "Panes work independently",
-      "linked": "Linked",
+      "linkPanes": "Link panes",
+      "unlinkPanes": "Unlink panes",
       "linkedTooltip": "Second pane follows the first"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "Navigation",
     "layout": "Layout",
-    "options": "Navigator options",
     "sorting": "Sorting",
     "sortAscending": "Ascending",
     "sortDescending": "Descending",
@@ -801,7 +800,13 @@
     "noResults": "No commands found.",
     "noCommands": "No commands registered. Install and enable extensions to add commands.",
     "recentHeading": "Recent",
-    "otherCommandsHeading": "Other"
+    "otherCommandsHeading": "Other",
+    "commands": {
+      "toggleLayout": "Switch between list and grid layout",
+      "toggleHiddenItems": "Show / hide hidden items",
+      "toggleLinkedPanes": "Link / unlink panes",
+      "toggleDynamicInfoPanelSize": "Toggle dynamic info panel size"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "Focus the app window",

@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "תצוגה מפוצלת",
-      "split": "מפוצל",
       "splitTooltip": "החלונות פועלים בנפרד",
-      "linked": "מקושר",
+      "linkPanes": "קשר חלונות",
+      "unlinkPanes": "בטל קישור חלונות",
       "linkedTooltip": "החלון השני עוקב אחרי הראשון"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "ניווט",
     "layout": "פריסה",
-    "options": "אפשרויות ניווט",
     "sorting": "מיון",
     "sortAscending": "עולה",
     "sortDescending": "יורד",
@@ -801,7 +800,13 @@
     "noResults": "לא נמצאו פקודות.",
     "noCommands": "לא רשומות פקודות. התקן ואפשר תוספים כדי להוסיף פקודות.",
     "recentHeading": "אחרונים",
-    "otherCommandsHeading": "אחר"
+    "otherCommandsHeading": "אחר",
+    "commands": {
+      "toggleLayout": "החלף בין פריסת רשימה לפריסת רשת",
+      "toggleHiddenItems": "הצג / הסתר פריטים מוסתרים",
+      "toggleLinkedPanes": "קשר / בטל קישור חלונות",
+      "toggleDynamicInfoPanelSize": "הפעל / כבה גודל דינמי לחלונית המידע"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "מקד את חלון היישום",

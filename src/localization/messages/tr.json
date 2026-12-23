@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "Bölünmüş görünüm",
-      "split": "Bölünmüş",
       "splitTooltip": "Bölmeler bağımsız çalışır",
-      "linked": "Bağlı",
+      "linkPanes": "Bölmeleri bağla",
+      "unlinkPanes": "Bölmelerin bağlantısını kaldır",
       "linkedTooltip": "İkinci bölme birinciyi izler"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "Gezinme",
     "layout": "Düzen",
-    "options": "Gezgin seçenekleri",
     "sorting": "Sıralama",
     "sortAscending": "Artan",
     "sortDescending": "Azalan",
@@ -801,7 +800,13 @@
     "noResults": "Komut bulunamadı.",
     "noCommands": "Kayıtlı komut yok. Komut eklemek için uzantıları yükleyip etkinleştirin.",
     "recentHeading": "Son kullanılanlar",
-    "otherCommandsHeading": "Diğer"
+    "otherCommandsHeading": "Diğer",
+    "commands": {
+      "toggleLayout": "Liste ve ızgara düzeni arasında geçiş yap",
+      "toggleHiddenItems": "Gizli öğeleri göster / gizle",
+      "toggleLinkedPanes": "Bölmeleri bağla / bağlantısını kaldır",
+      "toggleDynamicInfoPanelSize": "Dinamik bilgi paneli boyutunu aç / kapat"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "Uygulama penceresini odakla",

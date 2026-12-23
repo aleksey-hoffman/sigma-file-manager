@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "تقسیم شدہ منظر",
-      "split": "تقسیم شدہ",
       "splitTooltip": "پین آزادانہ کام کرتے ہیں",
-      "linked": "منسلک",
+      "linkPanes": "پین منسلک کریں",
+      "unlinkPanes": "پین غیر منسلک کریں",
       "linkedTooltip": "دوسرا پین پہلے کی پیروی کرتا ہے"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "نیویگیشن",
     "layout": "لے آؤٹ",
-    "options": "نیویگیٹر اختیارات",
     "sorting": "ترتیب",
     "sortAscending": "چڑھتی",
     "sortDescending": "اترتی",
@@ -801,7 +800,13 @@
     "noResults": "کوئی کمانڈ نہیں ملی۔",
     "noCommands": "کوئی کمانڈ رجسٹر نہیں۔ کمانڈز کے لیے ایکسٹینشنز انسٹال اور چالو کریں۔",
     "recentHeading": "حالیہ",
-    "otherCommandsHeading": "دیگر"
+    "otherCommandsHeading": "دیگر",
+    "commands": {
+      "toggleLayout": "فہرست اور گرڈ لے آؤٹ کے درمیان تبدیل کریں",
+      "toggleHiddenItems": "پوشیدہ اشیاء دکھائیں / چھپائیں",
+      "toggleLinkedPanes": "پین منسلک / غیر منسلک کریں",
+      "toggleDynamicInfoPanelSize": "معلوماتی پینل کا متحرک سائز آن / آف کریں"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "ایپ ونڈو پر فوکس کریں",
