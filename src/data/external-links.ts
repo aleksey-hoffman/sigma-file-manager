@@ -16,8 +16,8 @@ const githubLicenseLink = `${githubRepoLink}/blob/${githubMainBranch}/LICENSE.md
 const githubChangelogLink = `${githubRepoLink}/blob/${githubMainBranch}/CHANGELOG.md`;
 const githubIssuesLink = `${githubRepoLink}/issues/`;
 const githubDiscussionsLink = `${githubRepoLink}/discussions/`;
-const githubIssueTemplateProblemReport = `${githubRepoLink}/issues/new?template=Problem_report.md`;
-const githubIssueTemplateFeatureRequest = `${githubRepoLink}/issues/new?template=Feature_request.md`;
+const githubIssueTemplateProblemReport = `${githubRepoLink}/issues/new?template=problem_report.yml`;
+const githubIssueTemplateFeatureRequest = `${githubRepoLink}/issues/new?template=feature_request.yml`;
 const githubAllReleases = `${githubRepoLink}/releases`;
 const githubLatestRelease = `${githubRepoLink}/releases/latest`;
 const githubReadmeSupportSectionLink = `${githubRepoLink}#supporters`;
