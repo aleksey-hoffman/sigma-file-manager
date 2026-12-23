@@ -9,7 +9,6 @@ import { i18n } from '@/localization';
 import type { FileOperationResult, MovedPathPair } from '@/stores/runtime/clipboard';
 import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
-import { usePlatformStore } from '@/stores/runtime/platform';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
@@ -97,7 +96,7 @@ export function createMoveUndo(movedPaths: MovedPathPair[]): UndoAction | null {
 }
 
 export function createTrashUndo(trashedPaths: string[]): UndoAction | null {
-  if (trashedPaths.length === 0 || usePlatformStore().isMacOS) {
+  if (trashedPaths.length === 0) {
     return null;
   }
 

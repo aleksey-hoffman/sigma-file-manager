@@ -451,7 +451,35 @@ pub fn delete_path_to_trash(path: &Path, path_text: &str) -> Result<(), String> 
         return Err("Recycle Bin is not available for this location".to_string());
     }
 
+    #[cfg(target_os = "macos")]
+    {
+        let trashed_path = trash_macos_item(path)?;
+        crate::delete_job::record_macos_trashed_item(path_text, trashed_path);
+        return Ok(());
+    }
+
+    #[cfg(not(target_os = "macos"))]
     trash::delete(path).map_err(format_trash_error)
+}
+
+#[cfg(target_os = "macos")]
+fn trash_macos_item(path: &Path) -> Result<PathBuf, String> {
+    use objc2_foundation::{NSFileManager, NSString, NSURL};
+
+    let path_text = path.to_string_lossy();
+    let url = NSURL::fileURLWithPath(&NSString::from_str(&path_text));
+    let mut resulting_url = None;
+    NSFileManager::defaultManager()
+        .trashItemAtURL_resultingItemURL_error(&url, Some(&mut resulting_url))
+        .map_err(|error| error.localizedDescription().to_string())?;
+
+    let resulting_url = resulting_url.ok_or_else(|| {
+        format!("Trash did not return a location for {}", path.display())
+    })?;
+    let trashed_path = resulting_url
+        .path()
+        .ok_or_else(|| format!("Trash returned an empty location for {}", path.display()))?;
+    Ok(PathBuf::from(trashed_path.to_string()))
 }
 
 pub fn format_trash_error(error: trash::Error) -> String {

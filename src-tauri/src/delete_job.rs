@@ -225,8 +225,92 @@ fn restore_trashed_items_blocking(paths: Vec<String>) -> Result<(), String> {
 }
 
 #[cfg(target_os = "macos")]
-fn restore_trashed_items_blocking(_paths: Vec<String>) -> Result<(), String> {
-    Err("Restoring from the trash is not supported on macOS".to_string())
+static MACOS_TRASH_RECORDS: LazyLock<Mutex<HashMap<String, std::path::PathBuf>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+
+#[cfg(target_os = "macos")]
+pub fn record_macos_trashed_item(original_path: &str, trashed_path: std::path::PathBuf) {
+    if let Ok(mut records) = MACOS_TRASH_RECORDS.lock() {
+        records.insert(normalize_path(original_path), trashed_path);
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn recorded_macos_trash_path(original_path: &str) -> Option<std::path::PathBuf> {
+    MACOS_TRASH_RECORDS
+        .lock()
+        .ok()
+        .and_then(|records| records.get(&normalize_path(original_path)).cloned())
+}
+
+#[cfg(target_os = "macos")]
+fn forget_macos_trash_record(original_path: &str) {
+    if let Ok(mut records) = MACOS_TRASH_RECORDS.lock() {
+        records.remove(&normalize_path(original_path));
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn restore_macos_trashed_item(trashed_path: &Path, original_path: &Path) -> Result<(), String> {
+    if let Some(parent) = original_path.parent() {
+        std::fs::create_dir_all(parent).map_err(|error| {
+            format!(
+                "Could not recreate {}: {}",
+                parent.display(),
+                error
+            )
+        })?;
+    }
+
+    match std::fs::rename(trashed_path, original_path) {
+        Ok(()) => Ok(()),
+        Err(_) => {
+            if trashed_path.is_dir() {
+                return Err(format!(
+                    "Could not restore {} from the trash",
+                    original_path.display()
+                ));
+            }
+
+            std::fs::copy(trashed_path, original_path).map_err(|error| {
+                format!(
+                    "Could not restore {}: {}",
+                    original_path.display(),
+                    error
+                )
+            })?;
+            std::fs::remove_file(trashed_path).map_err(|error| {
+                format!(
+                    "Could not remove {} from the trash: {}",
+                    trashed_path.display(),
+                    error
+                )
+            })?;
+            Ok(())
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn restore_trashed_items_blocking(paths: Vec<String>) -> Result<(), String> {
+    if let Some(existing_path) = paths.iter().find(|path| path_entry_exists(Path::new(path))) {
+        return Err(format!("Path already exists: {}", existing_path));
+    }
+
+    for path in paths {
+        let original_path = Path::new(&path);
+        let Some(trashed_path) = recorded_macos_trash_path(&path) else {
+            return Err(format!("Not found in the trash: {}", path));
+        };
+        if !path_entry_exists(&trashed_path) {
+            forget_macos_trash_record(&path);
+            return Err(format!("Not found in the trash: {}", path));
+        }
+        restore_macos_trashed_item(&trashed_path, original_path)?;
+        forget_macos_trash_record(&path);
+    }
+
+    Ok(())
 }
 
 #[tauri::command]
@@ -478,5 +562,108 @@ mod tests {
             .as_deref()
             .unwrap_or("")
             .contains("does not exist"));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_trash_restore_puts_the_file_back() {
+        let temp = tempfile::tempdir().unwrap();
+        let file_path = temp.path().join("sfm-macos-restore-test.txt");
+        fs::write(&file_path, b"restore-me").unwrap();
+        crate::utils::delete_path_to_trash(&file_path, &file_path.to_string_lossy()).unwrap();
+        assert!(!file_path.exists());
+
+        super::restore_trashed_items_blocking(vec![file_path.to_string_lossy().into_owned()]).unwrap();
+
+        assert_eq!(fs::read(&file_path).unwrap(), b"restore-me");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_trash_restore_keeps_similar_names_apart() {
+        let temp = tempfile::tempdir().unwrap();
+        let report = temp.path().join("sfm-restore-report.txt");
+        let report_final = temp.path().join("sfm-restore-report final.txt");
+        fs::write(&report, b"report").unwrap();
+        fs::write(&report_final, b"report-final").unwrap();
+        crate::utils::delete_path_to_trash(&report, &report.to_string_lossy()).unwrap();
+        crate::utils::delete_path_to_trash(&report_final, &report_final.to_string_lossy()).unwrap();
+
+        super::restore_trashed_items_blocking(vec![report.to_string_lossy().into_owned()]).unwrap();
+
+        assert_eq!(fs::read(&report).unwrap(), b"report");
+        assert!(!report_final.exists());
+        super::restore_trashed_items_blocking(vec![report_final.to_string_lossy().into_owned()]).unwrap();
+        assert_eq!(fs::read(&report_final).unwrap(), b"report-final");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_trash_restore_uses_the_original_folder() {
+        let temp = tempfile::tempdir().unwrap();
+        let first_dir = temp.path().join("one");
+        let second_dir = temp.path().join("two");
+        fs::create_dir_all(&first_dir).unwrap();
+        fs::create_dir_all(&second_dir).unwrap();
+        let first = first_dir.join("sfm-restore-same.txt");
+        let second = second_dir.join("sfm-restore-same.txt");
+        fs::write(&first, b"one").unwrap();
+        fs::write(&second, b"two").unwrap();
+        crate::utils::delete_path_to_trash(&first, &first.to_string_lossy()).unwrap();
+        crate::utils::delete_path_to_trash(&second, &second.to_string_lossy()).unwrap();
+
+        super::restore_trashed_items_blocking(vec![first.to_string_lossy().into_owned()]).unwrap();
+
+        assert_eq!(fs::read(&first).unwrap(), b"one");
+        assert!(!second.exists());
+        super::restore_trashed_items_blocking(vec![second.to_string_lossy().into_owned()]).unwrap();
+        assert_eq!(fs::read(&second).unwrap(), b"two");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_trash_restore_recreates_a_missing_folder() {
+        let temp = tempfile::tempdir().unwrap();
+        let folder = temp.path().join("gone");
+        fs::create_dir_all(&folder).unwrap();
+        let file_path = folder.join("sfm-restore-missing-parent.txt");
+        fs::write(&file_path, b"parent").unwrap();
+        crate::utils::delete_path_to_trash(&file_path, &file_path.to_string_lossy()).unwrap();
+        fs::remove_dir_all(&folder).unwrap();
+
+        super::restore_trashed_items_blocking(vec![file_path.to_string_lossy().into_owned()]).unwrap();
+
+        assert_eq!(fs::read(&file_path).unwrap(), b"parent");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_trash_restore_refuses_when_the_original_path_exists() {
+        let temp = tempfile::tempdir().unwrap();
+        let file_path = temp.path().join("sfm-restore-collision.txt");
+        fs::write(&file_path, b"original").unwrap();
+        crate::utils::delete_path_to_trash(&file_path, &file_path.to_string_lossy()).unwrap();
+        fs::write(&file_path, b"replacement").unwrap();
+
+        let error = super::restore_trashed_items_blocking(vec![file_path.to_string_lossy().into_owned()]).unwrap_err();
+
+        assert!(error.contains("already exists"));
+        assert_eq!(fs::read(&file_path).unwrap(), b"replacement");
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_trash_restore_fails_when_the_recorded_item_is_gone() {
+        let temp = tempfile::tempdir().unwrap();
+        let file_path = temp.path().join("sfm-restore-gone.txt");
+        fs::write(&file_path, b"gone").unwrap();
+        crate::utils::delete_path_to_trash(&file_path, &file_path.to_string_lossy()).unwrap();
+        let recorded = super::recorded_macos_trash_path(&file_path.to_string_lossy()).unwrap();
+        fs::remove_file(&recorded).unwrap();
+
+        let error = super::restore_trashed_items_blocking(vec![file_path.to_string_lossy().into_owned()]).unwrap_err();
+
+        assert!(error.contains("Not found in the trash"));
+        assert!(!file_path.exists());
     }
 }

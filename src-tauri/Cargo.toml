@@ -95,6 +95,10 @@ tokio = { version = "1", features = ["macros", "test-util"] }
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSError", "NSFileManager", "NSString", "NSURL"] }
+
 [target.'cfg(target_os = "linux")'.dependencies]
 tauri-runtime-cef = { version = "0.1", optional = true }
 gtk = { version = "0.18", optional = true }
