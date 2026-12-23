@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Sigma File Manager",
-    "description": "یک برنامه مدیریت فایل رایگان، منبع باز، پیشرفته و مدرن است که تحت مجوز GNU GPLv3 یا نسخه‌های بعدی منتشر شده است.",
+    "description": "برنامه مدیریت فایل رایگان، منبع باز، پیشرفته و مدرن که تحت مجوز GNU GPLv3 یا نسخه‌های بعدی منتشر شده است.",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
   },
   "common": {
@@ -958,7 +958,9 @@
       "allReleases": "همه نسخه‌ها",
       "projectPage": "صفحه پروژه",
       "requestsIssues": "درخواست ها و مشکلات",
-      "discussions": "بحث‌ها"
+      "discussions": "بحث‌ها",
+      "license": "مجوز",
+      "copyVersionInfo": "کپی اطلاعات نسخه"
     },
     "visualEffects": {
       "title": "جلوه‌های بصری",

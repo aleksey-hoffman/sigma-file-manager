@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Sigma File Manager",
-    "description": "is a free, open source, advanced, modern file manager app, licensed under GNU GPLv3 or later.",
+    "description": "Free, open source, advanced, modern file manager app, licensed under GNU GPLv3 or later.",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
   },
   "common": {
@@ -958,7 +958,9 @@
       "allReleases": "All releases",
       "projectPage": "Project page",
       "requestsIssues": "Requests & issues",
-      "discussions": "Discussions"
+      "discussions": "Discussions",
+      "license": "License",
+      "copyVersionInfo": "Copy version info"
     },
     "visualEffects": {
       "title": "Visual effects",

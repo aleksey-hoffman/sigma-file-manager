@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Sigma File Manager",
-    "description": "là một ứng dụng quản lý tệp hiện đại, mã nguồn mở, miễn phí, được cấp phép theo GNU GPLv3 trở lên.",
+    "description": "Ứng dụng quản lý tệp hiện đại, mã nguồn mở, miễn phí, được cấp phép theo GNU GPLv3 trở lên.",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
   },
   "common": {
@@ -958,7 +958,9 @@
       "allReleases": "Tất cả phiên bản",
       "projectPage": "Trang dự án",
       "requestsIssues": "Yêu cầu & vấn đề",
-      "discussions": "Thảo luận"
+      "discussions": "Thảo luận",
+      "license": "Giấy phép",
+      "copyVersionInfo": "Sao chép thông tin phiên bản"
     },
     "visualEffects": {
       "title": "Hiệu ứng hình ảnh",
