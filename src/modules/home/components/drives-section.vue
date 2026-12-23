@@ -28,7 +28,7 @@ const sectionTitle = computed(() => {
 });
 
 const mountButtonLabel = computed(() => (
-  platformStore.isLinux ? t('drives.mountDevice') : t('mountDialog.networkTitle')
+  platformStore.isLinux || platformStore.isMacOS ? t('drives.mountDevice') : t('mountDialog.networkTitle')
 ));
 </script>
 
