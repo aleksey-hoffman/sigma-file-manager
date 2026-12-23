@@ -364,6 +364,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
       openPropertiesForSelection(entries);
     },
     dataSource.silentRefresh,
+    dataSource.error,
   );
 
   const scrollStateKey = computed(() => options.scrollStateKey?.());
