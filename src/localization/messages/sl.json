@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "Razdeljen pogled",
-      "split": "Razdeljen",
       "splitTooltip": "Podokna delujeta neodvisno",
-      "linked": "Povezan",
+      "linkPanes": "Poveži podokni",
+      "unlinkPanes": "Prekini povezavo podoken",
       "linkedTooltip": "Drugo podokno sledi prvemu"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "Navigacija",
     "layout": "Razporeditev",
-    "options": "Možnosti navigatorja",
     "sorting": "Razvrščanje",
     "sortAscending": "Naraščajoče",
     "sortDescending": "Padajoče",

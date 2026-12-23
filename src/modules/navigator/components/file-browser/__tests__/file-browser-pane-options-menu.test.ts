@@ -88,14 +88,6 @@ const SlotStub = defineComponent({
   template: '<div><slot /></div>',
 });
 
-const MenuItemStub = defineComponent({
-  props: {
-    disabled: Boolean,
-  },
-  emits: ['select'],
-  template: '<button type="button" :disabled="disabled" @click="$emit(\'select\', $event)"><slot /></button>',
-});
-
 function navigatorState(): MenuNavigatorState {
   if (!holder.state) {
     throw new Error('menu navigator state was not created');
@@ -121,14 +113,7 @@ function mountMenu() {
     },
     global: {
       stubs: {
-        Button: SlotStub,
-        DropdownMenu: SlotStub,
-        DropdownMenuTrigger: SlotStub,
-        DropdownMenuContent: SlotStub,
-        DropdownMenuItem: MenuItemStub,
-        Tooltip: SlotStub,
-        TooltipTrigger: SlotStub,
-        TooltipContent: SlotStub,
+        NavigatorOptionsPopover: SlotStub,
         Switch: SlotStub,
         Select: SlotStub,
         SelectContent: SlotStub,
@@ -136,7 +121,6 @@ function mountMenu() {
         SelectItemText: SlotStub,
         SelectTrigger: SlotStub,
         SelectValue: SlotStub,
-        ScrollArea: SlotStub,
         Tabs: SlotStub,
         TabsList: SlotStub,
         TabsTrigger: SlotStub,

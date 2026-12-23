@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "Vue partagée",
-      "split": "Séparée",
       "splitTooltip": "Les volets fonctionnent séparément",
-      "linked": "Liée",
+      "linkPanes": "Lier les volets",
+      "unlinkPanes": "Dissocier les volets",
       "linkedTooltip": "Le second volet suit le premier"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "Navigation",
     "layout": "Disposition",
-    "options": "Options du navigateur",
     "sorting": "Tri",
     "sortAscending": "Croissant",
     "sortDescending": "Décroissant",

@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "نمای دوپنلی",
-      "split": "تقسیم",
       "splitTooltip": "بخش‌ها مستقل کار می‌کنند",
-      "linked": "مرتبط",
+      "linkPanes": "مرتبط کردن بخش‌ها",
+      "unlinkPanes": "لغو ارتباط بخش‌ها",
       "linkedTooltip": "بخش دوم از بخش اول پیروی می‌کند"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "ناوبری",
     "layout": "چیدمان",
-    "options": "گزینه‌های ناوبر",
     "sorting": "مرتب‌سازی",
     "sortAscending": "صعودی",
     "sortDescending": "نزولی",

@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "Chế độ chia màn hình",
-      "split": "Chia",
       "splitTooltip": "Các ngăn hoạt động độc lập",
-      "linked": "Liên kết",
+      "linkPanes": "Liên kết các ngăn",
+      "unlinkPanes": "Hủy liên kết các ngăn",
       "linkedTooltip": "Ngăn thứ hai theo ngăn thứ nhất"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "Điều hướng",
     "layout": "Bố cục",
-    "options": "Tùy chọn trình duyệt tệp",
     "sorting": "Sắp xếp",
     "sortAscending": "Tăng dần",
     "sortDescending": "Giảm dần",

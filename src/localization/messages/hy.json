@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "Կիսված տեսք",
-      "split": "Առանձին",
       "splitTooltip": "Վահանակներն աշխատում են անկախ",
-      "linked": "Կապված",
+      "linkPanes": "Կապել վահանակները",
+      "unlinkPanes": "Անջատել վահանակների կապը",
       "linkedTooltip": "Երկրորդ վահանակը հետևում է առաջինին"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "Նավիգացիա",
     "layout": "Դասավորություն",
-    "options": "Նավիգացիայի կարգավորումներ",
     "sorting": "Տեսակավորում",
     "sortAscending": "Մեծացմամբ",
     "sortDescending": "Փոքրացմամբ",

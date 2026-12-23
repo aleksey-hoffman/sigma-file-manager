@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "विभाजित दृश्य",
-      "split": "अलग",
       "splitTooltip": "पैन स्वतंत्र रूप से काम करते हैं",
-      "linked": "लिंक्ड",
+      "linkPanes": "पैन लिंक करें",
+      "unlinkPanes": "पैन अनलिंक करें",
       "linkedTooltip": "दूसरा पैन पहले का अनुसरण करता है"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "नेविगेशन",
     "layout": "लेआउट",
-    "options": "नेविगेटर विकल्प",
     "sorting": "छँटाई",
     "sortAscending": "आरोही",
     "sortDescending": "अवरोही",

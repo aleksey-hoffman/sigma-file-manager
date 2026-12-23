@@ -36,6 +36,7 @@ import uniqueId from '@/utils/unique-id';
 import type { MovedPathPair } from '@/stores/runtime/clipboard';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
 import type { Workspace, Tab, TabGroup } from '@/types/workspaces';
+import type { SplitViewMode } from '@/types/user-settings';
 import type { ComputedRef } from 'vue';
 import {
   migrateWorkspacesStorage,
@@ -92,6 +93,12 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
   const currentTab: ComputedRef<Tab | null> = computed(() => (
     currentTabGroup?.value?.[currentWorkspace?.value?.currentTabIndex || 0] || null
+  ));
+
+  const currentSplitViewMode: ComputedRef<SplitViewMode> = computed(() => (
+    (currentTabGroup.value && isTabGroupSplit(currentTabGroup.value)
+      ? currentTabGroup.value[0].splitViewMode
+      : undefined) ?? userSettingsStore.userSettings.navigator.splitViewMode
   ));
 
   const tabGroupCount: ComputedRef<number> = computed(() => (
@@ -771,7 +778,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     return tabGroup.length > 1;
   }
 
-  function toggleSplitView() {
+  function toggleSplitView(mode: SplitViewMode = userSettingsStore.userSettings.navigator.splitViewMode) {
     if (!currentWorkspace.value) {
       return;
     }
@@ -782,8 +789,23 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
       disableSplitView(currentWorkspace.value, tabGroup);
     }
     else {
-      enableSplitView(tabGroup);
+      enableSplitView(tabGroup, mode);
     }
+  }
+
+  async function setCurrentSplitViewMode(mode: SplitViewMode) {
+    if (!currentTabGroup.value || !isTabGroupSplit(currentTabGroup.value)) {
+      return;
+    }
+
+    assignSplitViewMode(currentTabGroup.value, mode);
+    await userSettingsStore.set('navigator.splitViewMode', mode);
+  }
+
+  function assignSplitViewMode(tabGroup: TabGroup, mode: SplitViewMode) {
+    tabGroup.forEach((tab) => {
+      tab.splitViewMode = mode;
+    });
   }
 
   function disableSplitView(workspace: Workspace, tabGroup: TabGroup) {
@@ -791,11 +813,12 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     adjustSplitViewPanes(tabGroup);
   }
 
-  function enableSplitView(tabGroup: TabGroup) {
+  function enableSplitView(tabGroup: TabGroup, mode: SplitViewMode) {
     const maxPaneCountReached = tabGroup.length >= UI_CONSTANTS.WORKSPACE_MAX_PANE_COUNT;
 
     if (tabGroup && !maxPaneCountReached) {
       splitTabGroup(tabGroup);
+      assignSplitViewMode(tabGroup, mode);
       adjustSplitViewPanes(tabGroup);
     }
   }
@@ -948,6 +971,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
         type: tab.type,
         paneWidth: tab.paneWidth,
         filterQuery: tab.filterQuery,
+        splitViewMode: tab.splitViewMode,
       })),
     ),
   })));
@@ -997,6 +1021,17 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
     if (!storedWorkspaces) {
       return false;
+    }
+
+    for (const workspace of storedWorkspaces) {
+      for (const tabGroup of workspace.tabGroups) {
+        if (isTabGroupSplit(tabGroup)) {
+          assignSplitViewMode(
+            tabGroup,
+            tabGroup[0].splitViewMode ?? userSettingsStore.userSettings.navigator.splitViewMode,
+          );
+        }
+      }
     }
 
     workspaces.value = storedWorkspaces;
@@ -1078,6 +1113,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     tabs,
     currentTabGroup,
     currentTab,
+    currentSplitViewMode,
     closedTabGroupHistory,
     pendingLaunchReveal,
     init,
@@ -1100,6 +1136,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     setCurrentTabIndex,
     setTabs,
     toggleSplitView,
+    setCurrentSplitViewMode,
     separateTabGroup,
     setTabFilterQuery,
     setPendingLaunchReveal,

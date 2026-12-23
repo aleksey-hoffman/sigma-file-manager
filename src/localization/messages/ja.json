@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "分割表示",
-      "split": "分割",
       "splitTooltip": "ペインは独立して動く",
-      "linked": "連動",
+      "linkPanes": "ペインを連動",
+      "unlinkPanes": "ペインの連動を解除",
       "linkedTooltip": "2つ目のペインは1つ目に従う"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "ナビゲーション",
     "layout": "レイアウト",
-    "options": "ナビゲーターオプション",
     "sorting": "並べ替え",
     "sortAscending": "昇順",
     "sortDescending": "降順",

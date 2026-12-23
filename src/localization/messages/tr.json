@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "Bölünmüş görünüm",
-      "split": "Bölünmüş",
       "splitTooltip": "Bölmeler bağımsız çalışır",
-      "linked": "Bağlı",
+      "linkPanes": "Bölmeleri bağla",
+      "unlinkPanes": "Bölmelerin bağlantısını kaldır",
       "linkedTooltip": "İkinci bölme birinciyi izler"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "Gezinme",
     "layout": "Düzen",
-    "options": "Gezgin seçenekleri",
     "sorting": "Sıralama",
     "sortAscending": "Artan",
     "sortDescending": "Azalan",

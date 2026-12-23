@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "תצוגה מפוצלת",
-      "split": "מפוצל",
       "splitTooltip": "החלונות פועלים בנפרד",
-      "linked": "מקושר",
+      "linkPanes": "קשר חלונות",
+      "unlinkPanes": "בטל קישור חלונות",
       "linkedTooltip": "החלון השני עוקב אחרי הראשון"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "ניווט",
     "layout": "פריסה",
-    "options": "אפשרויות ניווט",
     "sorting": "מיון",
     "sortAscending": "עולה",
     "sortDescending": "יורד",

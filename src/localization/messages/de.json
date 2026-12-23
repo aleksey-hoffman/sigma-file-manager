@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "Geteilte Ansicht",
-      "split": "Geteilt",
       "splitTooltip": "Bereiche arbeiten unabhängig",
-      "linked": "Verknüpft",
+      "linkPanes": "Bereiche verknüpfen",
+      "unlinkPanes": "Verknüpfung der Bereiche aufheben",
       "linkedTooltip": "Zweiter Bereich folgt dem ersten"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "Navigation",
     "layout": "Layout",
-    "options": "Navigator-Optionen",
     "sorting": "Sortierung",
     "sortAscending": "Aufsteigend",
     "sortDescending": "Absteigend",

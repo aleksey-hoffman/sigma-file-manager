@@ -189,9 +189,9 @@
   "navigator": {
     "splitView": {
       "title": "تقسیم شدہ منظر",
-      "split": "تقسیم شدہ",
       "splitTooltip": "پین آزادانہ کام کرتے ہیں",
-      "linked": "منسلک",
+      "linkPanes": "پین منسلک کریں",
+      "unlinkPanes": "پین غیر منسلک کریں",
       "linkedTooltip": "دوسرا پین پہلے کی پیروی کرتا ہے"
     },
     "navigationPanel": {
@@ -202,7 +202,6 @@
     },
     "navigation": "نیویگیشن",
     "layout": "لے آؤٹ",
-    "options": "نیویگیٹر اختیارات",
     "sorting": "ترتیب",
     "sortAscending": "چڑھتی",
     "sortDescending": "اترتی",
