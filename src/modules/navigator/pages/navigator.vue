@@ -22,7 +22,7 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { useGlobalSearchStore } from '@/stores/runtime/global-search';
-import { useShortcutsStore, getSelectedTextForCopy } from '@/stores/runtime/shortcuts';
+import { useShortcutsStore, getSelectedTextForCopy, type ShortcutHandler } from '@/stores/runtime/shortcuts';
 import { toast } from '@/components/ui/toaster';
 import {
   getVirtualLocationActionContext,
@@ -78,6 +78,7 @@ import { useIsSmallScreen } from '@/composables/use-responsive-query';
 import { useFileDropOperation } from '@/composables/use-file-drop-operation';
 import { provideNavigatorImageThumbnails } from '@/modules/navigator/composables/use-navigator-image-thumbnails';
 import {
+  blockShortcutUnderOpenLayers,
   hasBlockingDismissalLayersForNavigatorShortcuts,
   hasBlockingRekaDismissableLayersForNavigatorShortcuts,
   isExtendSelectionShortcutEvent,
@@ -829,7 +830,7 @@ async function handleReloadShortcut() {
   }
 }
 
-function handleCopyShortcut() {
+function handleCopyShortcut(): boolean {
   const selectedText = getSelectedTextForCopy();
 
   if (selectedText !== null) {
@@ -837,8 +838,10 @@ function handleCopyShortcut() {
     return true;
   }
 
+  if (hasBlockingRekaDismissableLayersForNavigatorShortcuts({ allowFileSelectionMenus: true })) return false;
+
   const pane = getActivePaneRef();
-  if (!pane) return;
+  if (!pane) return true;
 
   const activePaneSelection = getActivePaneSelectedEntries();
 
@@ -1242,6 +1245,10 @@ function handleCreateNewItemShortcut(type: 'file' | 'directory'): boolean {
   return false;
 }
 
+function blockUnderUnrelatedLayers(handler: ShortcutHandler): ShortcutHandler {
+  return blockShortcutUnderOpenLayers(handler, { allowFileSelectionMenus: true });
+}
+
 function registerShortcutHandlers() {
   shortcutsStore.registerHandler('toggleAddressBar', () => openAddressBarEditor('path'));
   shortcutsStore.registerHandler('openEntry', () => openAddressBarEditor('entry'));
@@ -1252,24 +1259,24 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('copyCurrentDirectoryPath', handleCopyCurrentDirectoryPathShortcut);
   shortcutsStore.registerHandler('openCopiedPath', () => callActivePaneMethod('openCopiedPath'));
   shortcutsStore.registerHandler('copy', handleCopyShortcut);
-  shortcutsStore.registerHandler('cut', handleCutShortcut);
-  shortcutsStore.registerHandler('paste', handlePasteShortcut);
-  shortcutsStore.registerHandler('selectAll', handleSelectAllShortcut);
-  shortcutsStore.registerHandler('delete', handleDeleteShortcut);
-  shortcutsStore.registerHandler('deletePermanently', handleDeletePermanentlyShortcut);
-  shortcutsStore.registerHandler('undo', undoLastOperation);
-  shortcutsStore.registerHandler('rename', () => {
+  shortcutsStore.registerHandler('cut', blockUnderUnrelatedLayers(handleCutShortcut));
+  shortcutsStore.registerHandler('paste', blockUnderUnrelatedLayers(handlePasteShortcut));
+  shortcutsStore.registerHandler('selectAll', blockShortcutUnderOpenLayers(handleSelectAllShortcut));
+  shortcutsStore.registerHandler('delete', blockUnderUnrelatedLayers(handleDeleteShortcut));
+  shortcutsStore.registerHandler('deletePermanently', blockUnderUnrelatedLayers(handleDeletePermanentlyShortcut));
+  shortcutsStore.registerHandler('undo', blockShortcutUnderOpenLayers(undoLastOperation));
+  shortcutsStore.registerHandler('rename', blockUnderUnrelatedLayers(() => {
     const pane = getActivePaneRef();
     const activePaneSelection = getActivePaneSelectedEntries();
 
     if (pane && activePaneSelection.length > 0) {
       pane.startRename(activePaneSelection[0]);
     }
-  }, { checkItemSelected: hasSelectedItems });
+  }), { checkItemSelected: hasSelectedItems });
   shortcutsStore.registerHandler('escape', handleEscapeKey);
-  shortcutsStore.registerHandler('quickView', handleQuickViewShortcut, { checkItemSelected: hasSelectedItems });
-  shortcutsStore.registerHandler('print', handlePrintShortcut, { checkItemSelected: hasSelectedItems });
-  shortcutsStore.registerHandler('properties', handlePropertiesShortcut, { checkItemSelected: hasSelectedItems });
+  shortcutsStore.registerHandler('quickView', blockUnderUnrelatedLayers(handleQuickViewShortcut), { checkItemSelected: hasSelectedItems });
+  shortcutsStore.registerHandler('print', blockUnderUnrelatedLayers(handlePrintShortcut), { checkItemSelected: hasSelectedItems });
+  shortcutsStore.registerHandler('properties', blockUnderUnrelatedLayers(handlePropertiesShortcut), { checkItemSelected: hasSelectedItems });
   shortcutsStore.registerHandler('openNewTab', handleOpenNewTabShortcut);
   shortcutsStore.registerHandler('duplicateCurrentTab', handleDuplicateCurrentTabShortcut);
   shortcutsStore.registerHandler('closeCurrentTab', handleCloseCurrentTabShortcut);

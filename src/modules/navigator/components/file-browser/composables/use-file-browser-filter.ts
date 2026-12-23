@@ -5,6 +5,7 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import type { Ref } from 'vue';
 import type { DismissalLayerType } from '@/stores/runtime/dismissal-layer';
+import { hasBlockingRekaDismissableLayersForNavigatorShortcuts } from '@/modules/navigator/utils/navigator-shortcut-guards';
 
 type DismissalLayerStore = {
   registerLayer: (type: DismissalLayerType, dismiss: () => void, priority?: number, customId?: string) => string;
@@ -125,18 +126,6 @@ export function useFileBrowserFilter(options: {
     return isActivePane;
   }
 
-  function hasBlockingRekaDismissableLayers(): boolean {
-    const nodes = document.querySelectorAll('[data-dismissable-layer]');
-
-    for (const node of nodes) {
-      if (!node.closest('[data-file-browser-toolbar-filter-popover]')) {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
   function hasBlockingDismissalLayers(): boolean {
     for (const layer of options.dismissalLayerStore.layers.values()) {
       if (layer.type !== 'filter') {
@@ -189,7 +178,7 @@ export function useFileBrowserFilter(options: {
     const extendOpenFilter = isFilterOpen.value && shouldApplyKeyToFilterQuery(event);
 
     if (extendOpenFilter) {
-      if (hasBlockingRekaDismissableLayers()) {
+      if (hasBlockingRekaDismissableLayersForNavigatorShortcuts()) {
         return;
       }
 
@@ -205,7 +194,7 @@ export function useFileBrowserFilter(options: {
       return;
     }
 
-    if (hasBlockingRekaDismissableLayers()) {
+    if (hasBlockingRekaDismissableLayersForNavigatorShortcuts()) {
       return;
     }
 
