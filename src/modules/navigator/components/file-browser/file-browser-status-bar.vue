@@ -192,6 +192,7 @@ watch(showItemsPopoverOpen, (isOpen) => {
 watch(() => props.selectedEntries?.length, (length) => {
   if (length === 0) {
     showItemsPopoverOpen.value = false;
+    closeActionMenus();
   }
 });
 
