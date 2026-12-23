@@ -1414,6 +1414,7 @@ onUnmounted(() => {
                       :key="tab.id"
                     >
                       <ResizablePanel
+                        :order="index"
                         :default-size="50"
                         :min-size="15"
                         @pointerdown="handlePaneEmptyAreaPointerDown(tab.id, $event)"
@@ -1565,6 +1566,7 @@ onUnmounted(() => {
                 :key="tab.id"
               >
                 <ResizablePanel
+                  :order="index"
                   :default-size="50"
                   :min-size="15"
                   @pointerdown="handlePaneEmptyAreaPointerDown(tab.id, $event)"
