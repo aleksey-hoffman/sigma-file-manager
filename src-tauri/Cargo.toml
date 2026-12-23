@@ -95,6 +95,9 @@ tokio = { version = "1", features = ["macros", "test-util"] }
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
+[target.'cfg(target_os = "macos")'.dependencies]
+xz2 = { version = "0.1", features = ["static"] }
+
 [target.'cfg(target_os = "linux")'.dependencies]
 tauri-runtime-cef = { version = "0.1", optional = true }
 gtk = { version = "0.18", optional = true }
