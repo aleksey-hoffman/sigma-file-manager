@@ -6,7 +6,6 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import {
   computed,
-  markRaw,
   provide,
   ref,
   onMounted,
@@ -24,7 +23,7 @@ import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { useGlobalSearchStore } from '@/stores/runtime/global-search';
 import { useShortcutsStore, getSelectedTextForCopy } from '@/stores/runtime/shortcuts';
-import { toast, ToastStatic } from '@/components/ui/toaster';
+import { toast } from '@/components/ui/toaster';
 import {
   getVirtualLocationActionContext,
   resolveDuplicateCurrentTabShortcutTarget,
@@ -91,6 +90,7 @@ import {
   queueLinkedPaneNavigation,
 } from '@/modules/navigator/utils/linked-split-sync';
 import { getNavigatorPaneSwitchTarget } from '@/modules/navigator/utils/navigator-pane-switch';
+import { copyTextWithToast } from '@/utils/copy-text-with-toast';
 import { getPathDisplayName } from '@/utils/normalize-path';
 import {
   registerNavigationProvider,
@@ -833,19 +833,7 @@ function handleCopyShortcut() {
   const selectedText = getSelectedTextForCopy();
 
   if (selectedText !== null) {
-    void navigator.clipboard.writeText(selectedText).then(() => {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: t('notifications.copied'),
-            description: truncateTextCopyPreview(selectedText),
-          },
-        },
-        duration: 2000,
-      });
-    }).catch((error) => {
-      console.error('Failed to copy selected text:', error);
-    });
+    void copyTextWithToast(selectedText, t('notifications.copied'), truncateTextCopyPreview(selectedText));
     return true;
   }
 
@@ -870,46 +858,14 @@ async function handleCopyCurrentDirectoryPathShortcut() {
       return false;
     }
 
-    try {
-      await navigator.clipboard.writeText(actionContext.actionTargetPathsText);
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: t('lanShare.addressCopied'),
-            description: actionContext.actionTargetPathsText,
-          },
-        },
-        duration: 2000,
-      });
-      return true;
-    }
-    catch (error) {
-      console.error('Failed to copy selected path:', error);
-      return false;
-    }
+    return copyTextWithToast(actionContext.actionTargetPathsText, t('lanShare.addressCopied'));
   }
 
   if (!currentPath) {
     return false;
   }
 
-  try {
-    await navigator.clipboard.writeText(currentPath);
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          title: t('lanShare.addressCopied'),
-          description: currentPath,
-        },
-      },
-      duration: 2000,
-    });
-    return true;
-  }
-  catch (error) {
-    console.error('Failed to copy current directory path:', error);
-    return false;
-  }
+  return copyTextWithToast(currentPath, t('lanShare.addressCopied'));
 }
 
 function handleCutShortcut() {

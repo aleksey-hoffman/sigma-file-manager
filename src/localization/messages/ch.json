@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Sigma File Manager",
-    "description": "是一个免费、开源、先进、现代的文件管理器应用程序，在 GNU GPLv3 或更高版本下授权。",
+    "description": "免费、开源、先进、现代的文件管理器应用程序，在 GNU GPLv3 或更高版本下授权。",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
   },
   "common": {
@@ -958,7 +958,9 @@
       "allReleases": "所有版本",
       "projectPage": "项目页面",
       "requestsIssues": "需求与问题",
-      "discussions": "讨论"
+      "discussions": "讨论",
+      "license": "许可证",
+      "copyVersionInfo": "复制版本信息"
     },
     "visualEffects": {
       "title": "视觉效果",

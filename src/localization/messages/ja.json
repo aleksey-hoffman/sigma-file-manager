@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Sigma File Manager",
-    "description": "はフリー、オープンソース、高機能、モダンなファイルマネージャーアプリで、GNU GPLv3またはそれ以降でライセンスされています。",
+    "description": "フリー、オープンソース、高機能、モダンなファイルマネージャーアプリです。GNU GPLv3またはそれ以降でライセンスされています。",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
   },
   "common": {
@@ -958,7 +958,9 @@
       "allReleases": "すべてのリリース",
       "projectPage": "プロジェクトページ",
       "requestsIssues": "リクエストと問題",
-      "discussions": "ディスカッション"
+      "discussions": "ディスカッション",
+      "license": "ライセンス",
+      "copyVersionInfo": "バージョン情報をコピー"
     },
     "visualEffects": {
       "title": "視覚効果",

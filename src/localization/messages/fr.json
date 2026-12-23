@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Sigma File Manager",
-    "description": "est une application gratuite, open source, avancée et moderne de gestion de fichiers, sous licence GNU GPLv3 ou ultérieure.",
+    "description": "Application gratuite, open source, avancée et moderne de gestion de fichiers, sous licence GNU GPLv3 ou ultérieure.",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
   },
   "common": {
@@ -958,7 +958,9 @@
       "allReleases": "Toutes les versions",
       "projectPage": "Page projet",
       "requestsIssues": "Demandes & problèmes",
-      "discussions": "Discussions"
+      "discussions": "Discussions",
+      "license": "Licence",
+      "copyVersionInfo": "Copier les informations de version"
     },
     "visualEffects": {
       "title": "Effets visuels",

@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "सिग्मा फ़ाइल प्रबंधक",
-    "description": "एक मुफ़्त, खुला स्रोत, उन्नत, आधुनिक फ़ाइल प्रबंधक ऐप है, जो GNU GPLv3 या उसके बाद के संस्करण के तहत लाइसेंस प्राप्त है।",
+    "description": "मुफ़्त, खुला स्रोत, उन्नत, आधुनिक फ़ाइल प्रबंधक ऐप, जो GNU GPLv3 या उसके बाद के संस्करण के तहत लाइसेंस प्राप्त है।",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
   },
   "common": {
@@ -958,7 +958,9 @@
       "allReleases": "सभी रिलीज़",
       "projectPage": "प्रोजेक्ट पेज",
       "requestsIssues": "अनुरोध और मुद्दे",
-      "discussions": "विचार विमर्श"
+      "discussions": "विचार विमर्श",
+      "license": "लाइसेंस",
+      "copyVersionInfo": "संस्करण की जानकारी कॉपी करें"
     },
     "visualEffects": {
       "title": "दृश्य प्रभाव",

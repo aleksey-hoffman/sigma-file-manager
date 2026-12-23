@@ -11,6 +11,7 @@ import { useNavigatorSelectionStore } from '@/stores/runtime/navigator-selection
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import type { LanShareMode } from '@/types/lan-share';
 import type { DirEntry } from '@/types/dir-entry';
+import { copyTextWithToast } from '@/utils/copy-text-with-toast';
 import { getParentDirectory } from '@/utils/normalize-path';
 
 type LanShareResult = {
@@ -205,17 +206,7 @@ export function useLanShare() {
   }
 
   function copyLanShareAddress(value: string) {
-    navigator.clipboard.writeText(value).then(() => {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            title: t('lanShare.addressCopied'),
-            description: value,
-          },
-        },
-        duration: 2000,
-      });
-    });
+    void copyTextWithToast(value, t('lanShare.addressCopied'));
   }
 
   function showErrorToast(errorMessage: string) {

@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Sigma File Manager",
-    "description": "je brezplačni, odprtokodni, napredni, moderen upravitelj datotek, licenciran pod GNU GPLv3 ali poznejšo licenco.",
+    "description": "Brezplačni, odprtokodni, napredni, moderen upravitelj datotek, licenciran pod GNU GPLv3 ali poznejšo licenco.",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
   },
   "common": {
@@ -958,7 +958,9 @@
       "allReleases": "Vse izdaje",
       "projectPage": "Stran projekta",
       "requestsIssues": "Zahteve & napake",
-      "discussions": "Razprave"
+      "discussions": "Razprave",
+      "license": "Licenca",
+      "copyVersionInfo": "Kopiraj podatke o različici"
     },
     "visualEffects": {
       "title": "Vizualni učinki",

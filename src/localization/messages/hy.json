@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Sigma File Manager",
-    "description": "անվճար, բաց կոդով, առաջադեմ, ժամանակակից ֆայլային մենեջեր, լիցենզիա՝ GNU GPLv3 կամ ավելի ուշ լիցենզիայով։",
+    "description": "Անվճար, բաց կոդով, առաջադեմ, ժամանակակից ֆայլային մենեջեր, լիցենզիա՝ GNU GPLv3 կամ ավելի ուշ տարբերակ։",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
   },
   "common": {
@@ -958,7 +958,9 @@
       "allReleases": "Բոլոր թողարկումները",
       "projectPage": "Պրոյեկտի էջ",
       "requestsIssues": "Հարցումներ և սխալներ",
-      "discussions": "Քննարկումներ"
+      "discussions": "Քննարկումներ",
+      "license": "Լիցենզիա",
+      "copyVersionInfo": "Պատճենել տարբերակի տվյալները"
     },
     "visualEffects": {
       "title": "Վիզուալ էֆեկտներ",

@@ -28,6 +28,7 @@ import { showOperationErrorToast } from '@/utils/operation-toast';
 import { useFileUnlockStore } from '@/stores/runtime/file-unlock';
 import { useLanShare } from '@/composables/use-lan-share';
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
+import { copyTextWithToast } from '@/utils/copy-text-with-toast';
 import normalizePath, { getParentDirectory, joinPath } from '@/utils/normalize-path';
 import { isVirtualLocationPath } from '@/utils/virtual-locations';
 import {
@@ -1035,19 +1036,7 @@ export function useFileBrowserSelection(
       case 'copy-path':
         if (entries.length > 0) {
           const pathText = entries.map(entry => entry.path).join('\n');
-          navigator.clipboard.writeText(pathText).then(() => {
-            toast.custom(markRaw(ToastStatic), {
-              componentProps: {
-                data: {
-                  title: t('lanShare.addressCopied'),
-                  description: pathText,
-                },
-              },
-              duration: 2000,
-            });
-          }).catch((error) => {
-            console.error('Failed to copy path:', error);
-          });
+          void copyTextWithToast(pathText, t('lanShare.addressCopied'));
         }
 
         break;

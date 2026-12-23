@@ -11,7 +11,6 @@ import {
   nextTick,
   onMounted,
   onUnmounted,
-  markRaw,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Button } from '@/components/ui/button';
@@ -37,11 +36,11 @@ import {
   FolderRootIcon,
   ChevronRightIcon,
 } from '@lucide/vue';
-import { toast, ToastStatic } from '@/components/ui/toaster';
 import { DirEntryInteractive } from '@/components/dir-entry-interactive';
 import { registerDropContainer, unregisterDropContainer } from '@/composables/use-drop-target-registry';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { usePlatformStore } from '@/stores/runtime/platform';
+import { copyTextWithToast } from '@/utils/copy-text-with-toast';
 import { getPathDisplayName } from '@/utils/normalize-path';
 import {
   buildLocationsDirectoryFromDrives,
@@ -141,21 +140,7 @@ function openEditor() {
 }
 
 async function copyPathToClipboard() {
-  try {
-    await navigator.clipboard.writeText(props.currentPath);
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          title: t('lanShare.addressCopied'),
-          description: props.currentPath,
-        },
-      },
-      duration: 2000,
-    });
-  }
-  catch (error) {
-    console.error('Failed to copy path:', error);
-  }
+  await copyTextWithToast(props.currentPath, t('lanShare.addressCopied'));
 }
 
 let dropContainerId: number | null = null;

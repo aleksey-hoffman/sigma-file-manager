@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "Sigma File Manager",
-    "description": "הוא יישום מתקדם ומודרני לניהול קבצים, חופשי ובקוד פתוח, המופץ ברישיון GNU GPLv3 או מתקדם יותר.",
+    "description": "יישום מתקדם ומודרני לניהול קבצים, חופשי ובקוד פתוח, המופץ ברישיון GNU GPLv3 או מתקדם יותר.",
     "copyright": "Copyright © 2021 - present Aleksey Hoffman. All rights reserved."
   },
   "common": {
@@ -958,7 +958,9 @@
       "allReleases": "כל הגרסאות",
       "projectPage": "דף הפרויקט",
       "requestsIssues": "בקשות ותקלות",
-      "discussions": "דיונים"
+      "discussions": "דיונים",
+      "license": "רישיון",
+      "copyVersionInfo": "העתקת פרטי הגרסה"
     },
     "visualEffects": {
       "title": "אפקטים חזותיים",
