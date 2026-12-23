@@ -800,7 +800,13 @@
     "noResults": "Nessun comando trovato.",
     "noCommands": "Nessun comando registrato. Installa e abilita estensioni per aggiungere comandi.",
     "recentHeading": "Recente",
-    "otherCommandsHeading": "Altri"
+    "otherCommandsHeading": "Altri",
+    "commands": {
+      "toggleLayout": "Passa tra layout a lista e a griglia",
+      "toggleHiddenItems": "Mostra / nascondi elementi nascosti",
+      "toggleLinkedPanes": "Collega / scollega riquadri",
+      "toggleDynamicInfoPanelSize": "Attiva / disattiva dimensione dinamica del pannello informativo"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "Mostra la finestra dell'app",

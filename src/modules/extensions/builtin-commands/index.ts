@@ -11,6 +11,7 @@ import { useQuickViewStore } from '@/stores/runtime/quick-view';
 import router from '@/router';
 import normalizePath from '@/utils/normalize-path';
 import type { DirEntry } from '@/types/dir-entry';
+import type { ShortcutId } from '@/types/user-settings';
 
 export type BuiltinCommandDefinition = {
   id: string;
@@ -18,6 +19,7 @@ export type BuiltinCommandDefinition = {
   description: string;
   requiredPermission?: ExtensionPermission;
   showInPalette?: boolean;
+  shortcutId?: ShortcutId;
   parameters?: {
     name: string;
     type: string;
@@ -48,12 +50,25 @@ export type SaveFileDialogOptions = {
 type NavigateToPathFn = (path: string) => Promise<void>;
 type OpenNavigatorFileFn = (path: string) => Promise<void>;
 
+const NAVIGATOR_COMMAND_IDS = [
+  'sigma.navigator.toggleLayout',
+  'sigma.navigator.toggleHiddenItems',
+  'sigma.navigator.toggleSplitView',
+  'sigma.navigator.toggleLinkedPanes',
+  'sigma.navigator.toggleNavigationPanel',
+  'sigma.navigator.toggleInfoPanel',
+  'sigma.navigator.toggleDynamicInfoPanelSize',
+] as const;
+
+export type NavigatorCommandHandlers = Record<typeof NAVIGATOR_COMMAND_IDS[number], () => unknown>;
+
 const NAVIGATOR_PATH_LOOKUP_TIMEOUT_MS = 750;
 const NAVIGATOR_HANDLER_WAIT_ATTEMPTS = 40;
 const NAVIGATOR_HANDLER_WAIT_INTERVAL_MS = 50;
 
 const navigateToPathFn: Ref<NavigateToPathFn | null> = ref(null);
 const openNavigatorFileFn: Ref<OpenNavigatorFileFn | null> = ref(null);
+const navigatorCommandHandlers: Ref<NavigatorCommandHandlers | null> = ref(null);
 
 export function registerNavigateToPath(fn: NavigateToPathFn): void {
   navigateToPathFn.value = fn;
@@ -69,6 +84,14 @@ export function registerOpenNavigatorFile(fn: OpenNavigatorFileFn): void {
 
 export function unregisterOpenNavigatorFile(): void {
   openNavigatorFileFn.value = null;
+}
+
+export function registerNavigatorCommands(handlers: NavigatorCommandHandlers): void {
+  navigatorCommandHandlers.value = handlers;
+}
+
+export function unregisterNavigatorCommands(): void {
+  navigatorCommandHandlers.value = null;
 }
 
 async function waitForNavigatorHandler<T>(
@@ -135,6 +158,51 @@ export const BUILTIN_COMMANDS: BuiltinCommandDefinition[] = [
         required: true,
       },
     ],
+  },
+  {
+    id: 'sigma.navigator.toggleLayout',
+    title: 'Switch Between List and Grid Layout',
+    description: 'Switch the current folder between list and grid layout',
+    showInPalette: true,
+  },
+  {
+    id: 'sigma.navigator.toggleHiddenItems',
+    title: 'Show / Hide Hidden Items',
+    description: 'Show or hide hidden items in the current folder',
+    showInPalette: true,
+  },
+  {
+    id: 'sigma.navigator.toggleSplitView',
+    title: 'Toggle Split View',
+    description: 'Split the current tab into two panes or close the second pane',
+    showInPalette: true,
+    shortcutId: 'toggleSplitView',
+  },
+  {
+    id: 'sigma.navigator.toggleLinkedPanes',
+    title: 'Link / Unlink Panes',
+    description: 'Make the second pane follow the first one or work independently',
+    showInPalette: true,
+  },
+  {
+    id: 'sigma.navigator.toggleNavigationPanel',
+    title: 'Show / Hide Navigation Panel',
+    description: 'Show or hide the navigation panel',
+    showInPalette: true,
+    shortcutId: 'toggleNavigationPanel',
+  },
+  {
+    id: 'sigma.navigator.toggleInfoPanel',
+    title: 'Show / Hide Info Panel',
+    description: 'Show or hide the info panel',
+    showInPalette: true,
+    shortcutId: 'toggleInfoPanel',
+  },
+  {
+    id: 'sigma.navigator.toggleDynamicInfoPanelSize',
+    title: 'Toggle Dynamic Info Panel Size',
+    description: 'Switch the info panel between dynamic and custom size',
+    showInPalette: true,
   },
   {
     id: 'sigma.quickView.open',
@@ -237,6 +305,17 @@ function initializeHandlers(): void {
 
     await openPathInNavigator(path);
   });
+
+  for (const commandId of NAVIGATOR_COMMAND_IDS) {
+    builtinCommandHandlers.set(commandId, async () => {
+      await router.push({ name: 'navigator' });
+      const handlers = await waitForNavigatorHandler(
+        () => navigatorCommandHandlers.value,
+        'Navigation is not available',
+      );
+      await handlers[commandId]();
+    });
+  }
 
   builtinCommandHandlers.set('sigma.quickView.open', async (path: unknown) => {
     if (typeof path !== 'string') {

@@ -68,8 +68,12 @@ import { isFileBrowserFilterTypingInProgress } from '@/modules/navigator/compone
 import { GlobalSearchView } from '@/modules/global-search';
 import type { DirEntry } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
-import type { SplitViewMode } from '@/types/user-settings';
-import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import type { NavigatorFolderSettings, SplitViewMode } from '@/types/user-settings';
+import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
+import {
+  resolveNavigatorFolderSettings,
+  type NavigatorFolderSettingsPatch,
+} from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 
 import { useIsSmallScreen } from '@/composables/use-responsive-query';
 import { useFileDropOperation } from '@/composables/use-file-drop-operation';
@@ -96,8 +100,10 @@ import {
 } from '@/modules/extensions/context';
 import {
   registerNavigateToPath,
+  registerNavigatorCommands,
   registerOpenNavigatorFile,
   unregisterNavigateToPath,
+  unregisterNavigatorCommands,
   unregisterOpenNavigatorFile,
 } from '@/modules/extensions/builtin-commands';
 import { undoLastOperation } from '@/utils/operation-toast';
@@ -238,6 +244,8 @@ const {
   infoPanelLayout,
   clearPanelRefs,
   requestLayoutReset,
+  isDynamicSize: isInfoPanelDynamicSize,
+  setDynamicSize: setInfoPanelDynamicSize,
 } = useInfoPanelLayout();
 
 const navigationPanelLayout = useNavigationPanelLayout();
@@ -449,6 +457,25 @@ function handleToggleSplitView() {
 }
 
 const isLinkedMode = computed(() => workspacesStore.currentSplitViewMode === 'linked' && isSplitView.value);
+
+function handleToggleLinkedPanesCommand() {
+  if (globalSearchStore.isOpen) return;
+
+  if (isSplitView.value) {
+    handleToggleLinkedPanes();
+    return;
+  }
+
+  workspacesStore.toggleSplitView('linked');
+}
+
+async function updateActiveFolderOptions(
+  getPatch: (current: NavigatorFolderSettings) => NavigatorFolderSettingsPatch,
+) {
+  const folder = getActiveCurrentPath() ?? '';
+  const current = resolveNavigatorFolderSettings(userSettingsStore.userSettings.navigator, folder);
+  await persistNavigatorOptions({ folder }, getPatch(current));
+}
 
 function handleToggleLinkedPanes() {
   void workspacesStore.setCurrentSplitViewMode(isLinkedMode.value ? 'split' : 'linked');
@@ -1330,6 +1357,20 @@ onMounted(async () => {
     await getNavigatorPaneRef()?.openFile(path);
   });
 
+  registerNavigatorCommands({
+    'sigma.navigator.toggleLayout': () => updateActiveFolderOptions(
+      ({ layout }) => ({ layout: layout === 'grid' ? 'list' : 'grid' }),
+    ),
+    'sigma.navigator.toggleHiddenItems': () => updateActiveFolderOptions(
+      ({ showHiddenFiles }) => ({ showHiddenFiles: !showHiddenFiles }),
+    ),
+    'sigma.navigator.toggleSplitView': handleToggleSplitView,
+    'sigma.navigator.toggleLinkedPanes': handleToggleLinkedPanesCommand,
+    'sigma.navigator.toggleNavigationPanel': navigationPanelLayout.toggleNavigationPanel,
+    'sigma.navigator.toggleInfoPanel': handleToggleInfoPanel,
+    'sigma.navigator.toggleDynamicInfoPanelSize': () => setInfoPanelDynamicSize(!isInfoPanelDynamicSize.value),
+  });
+
   registerShortcutHandlers();
   dirSizesStore.recoverActiveCalculations();
 
@@ -1347,6 +1388,7 @@ onUnmounted(() => {
   unregisterNavigationProvider();
   unregisterNavigateToPath();
   unregisterOpenNavigatorFile();
+  unregisterNavigatorCommands();
   navigatorSelectionStore.setSelectedDirEntries([]);
   clearPanelRefs();
   navigationPanelLayout.disposeNavigationPanelLayout();

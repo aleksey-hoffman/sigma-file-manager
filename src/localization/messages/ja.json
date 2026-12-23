@@ -800,7 +800,13 @@
     "noResults": "コマンドが見つかりません。",
     "noCommands": "コマンドが登録されていません。拡張機能をインストールして有効化するとコマンドが追加されます。",
     "recentHeading": "最近",
-    "otherCommandsHeading": "その他"
+    "otherCommandsHeading": "その他",
+    "commands": {
+      "toggleLayout": "リストとグリッドのレイアウトを切り替え",
+      "toggleHiddenItems": "隠しアイテムの表示/非表示",
+      "toggleLinkedPanes": "ペインの連動/連動解除",
+      "toggleDynamicInfoPanelSize": "情報パネルの動的サイズの切り替え"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "アプリ ウィンドウをフォーカスする",

@@ -416,6 +416,15 @@ export function useInfoPanelLayout() {
     }
   }
 
+  async function setDynamicSize(enabled: boolean) {
+    if (!isInfoPanelWidthVisible()) {
+      await userSettingsStore.set('navigator.infoPanel.dynamicSize', enabled);
+      return;
+    }
+
+    await (enabled ? enableDynamicSize() : disableDynamicSize());
+  }
+
   async function resetLayout() {
     const animationGeneration = beginLayoutAnimation();
 
@@ -588,8 +597,7 @@ export function useInfoPanelLayout() {
     showInfoPanelAnimated,
     hideInfoPanelAnimated,
     savePreviewHeightAsStatic,
-    enableDynamicSize,
-    disableDynamicSize,
+    setDynamicSize,
     handleInfoPanelWidthHandleDragging,
     handlePreviewHeightHandleDragging,
     clearPanelRefs,

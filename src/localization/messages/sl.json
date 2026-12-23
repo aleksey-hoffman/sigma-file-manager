@@ -800,7 +800,13 @@
     "noResults": "Ni najdenih ukazov.",
     "noCommands": "Ni registriranih ukazov. Namestite in omogočite razširitve za dodajanje ukazov.",
     "recentHeading": "Nedavno",
-    "otherCommandsHeading": "Ostalo"
+    "otherCommandsHeading": "Ostalo",
+    "commands": {
+      "toggleLayout": "Preklopi med seznamskim in mrežnim izgledom",
+      "toggleHiddenItems": "Pokaži / skrij skrite predmete",
+      "toggleLinkedPanes": "Poveži / razveži podokni",
+      "toggleDynamicInfoPanelSize": "Vklopi / izklopi dinamično velikost info panela"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "Prikaži okno aplikacije",

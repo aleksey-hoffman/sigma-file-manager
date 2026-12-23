@@ -800,7 +800,13 @@
     "noResults": "कोई कमांड नहीं मिली।",
     "noCommands": "कोई कमांड पंजीकृत नहीं। कमांड जोड़ने के लिए एक्सटेंशन इंस्टॉल और सक्षम करें।",
     "recentHeading": "हाल के",
-    "otherCommandsHeading": "अन्य"
+    "otherCommandsHeading": "अन्य",
+    "commands": {
+      "toggleLayout": "सूची और ग्रिड लेआउट के बीच बदलें",
+      "toggleHiddenItems": "छुपे हुए आइटम दिखाएँ/छिपाएँ",
+      "toggleLinkedPanes": "पैन लिंक/अनलिंक करें",
+      "toggleDynamicInfoPanelSize": "गतिशील जानकारी पैनल आकार चालू/बंद करें"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "ऐप विंडो पर फोकस करें",

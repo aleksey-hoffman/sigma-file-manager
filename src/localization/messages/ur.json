@@ -800,7 +800,13 @@
     "noResults": "کوئی کمانڈ نہیں ملی۔",
     "noCommands": "کوئی کمانڈ رجسٹر نہیں۔ کمانڈز کے لیے ایکسٹینشنز انسٹال اور چالو کریں۔",
     "recentHeading": "حالیہ",
-    "otherCommandsHeading": "دیگر"
+    "otherCommandsHeading": "دیگر",
+    "commands": {
+      "toggleLayout": "فہرست اور گرڈ لے آؤٹ کے درمیان تبدیل کریں",
+      "toggleHiddenItems": "پوشیدہ اشیاء دکھائیں / چھپائیں",
+      "toggleLinkedPanes": "پین منسلک / غیر منسلک کریں",
+      "toggleDynamicInfoPanelSize": "معلوماتی پینل کا متحرک سائز آن / آف کریں"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "ایپ ونڈو پر فوکس کریں",

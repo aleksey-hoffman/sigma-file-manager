@@ -800,7 +800,13 @@
     "noResults": "Keine Befehle gefunden.",
     "noCommands": "Keine Befehle registriert. Installieren und aktivieren Sie Erweiterungen, um Befehle hinzuzufügen.",
     "recentHeading": "Zuletzt verwendet",
-    "otherCommandsHeading": "Andere"
+    "otherCommandsHeading": "Andere",
+    "commands": {
+      "toggleLayout": "Zwischen Listen- und Rasteransicht wechseln",
+      "toggleHiddenItems": "Ausgeblendete Elemente ein-/ausblenden",
+      "toggleLinkedPanes": "Bereiche verknüpfen / Verknüpfung aufheben",
+      "toggleDynamicInfoPanelSize": "Dynamische Größe des Infobereichs ein-/ausschalten"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "App-Fenster fokussieren",

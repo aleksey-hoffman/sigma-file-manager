@@ -800,7 +800,13 @@
     "noResults": "Команды не найдены.",
     "noCommands": "Команды не зарегистрированы. Установите и включите расширения, чтобы добавить команды.",
     "recentHeading": "Недавние",
-    "otherCommandsHeading": "Другие"
+    "otherCommandsHeading": "Другие",
+    "commands": {
+      "toggleLayout": "Переключить отображение списком / сеткой",
+      "toggleHiddenItems": "Показать / скрыть скрытые элементы",
+      "toggleLinkedPanes": "Связать / отвязать панели",
+      "toggleDynamicInfoPanelSize": "Включить / выключить динамический размер информационной панели"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "Показать окно приложения",

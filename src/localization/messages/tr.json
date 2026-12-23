@@ -800,7 +800,13 @@
     "noResults": "Komut bulunamadı.",
     "noCommands": "Kayıtlı komut yok. Komut eklemek için uzantıları yükleyip etkinleştirin.",
     "recentHeading": "Son kullanılanlar",
-    "otherCommandsHeading": "Diğer"
+    "otherCommandsHeading": "Diğer",
+    "commands": {
+      "toggleLayout": "Liste ve ızgara düzeni arasında geçiş yap",
+      "toggleHiddenItems": "Gizli öğeleri göster / gizle",
+      "toggleLinkedPanes": "Bölmeleri bağla / bağlantısını kaldır",
+      "toggleDynamicInfoPanelSize": "Dinamik bilgi paneli boyutunu aç / kapat"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "Uygulama penceresini odakla",

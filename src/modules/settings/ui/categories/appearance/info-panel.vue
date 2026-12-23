@@ -35,8 +35,7 @@ const userSettingsStore = useUserSettingsStore();
 const { t } = useI18n();
 const {
   isDynamicSize: infoPanelDynamicSize,
-  enableDynamicSize,
-  disableDynamicSize,
+  setDynamicSize,
 } = useInfoPanelLayout();
 
 const showFullSizeImagePreview = useInfoPanelBooleanSetting('showFullSizeImagePreview');
@@ -74,12 +73,7 @@ const selectedAutoPreviewMaxSize = computed({
 });
 
 function handleToggleInfoPanelDynamicSize(enabled: boolean) {
-  if (enabled) {
-    void enableDynamicSize();
-    return;
-  }
-
-  void disableDynamicSize();
+  void setDynamicSize(enabled);
 }
 </script>
 

@@ -46,6 +46,13 @@ const builtinCommandTitleKeys: Record<string, string> = {
   'sigma.app.openSettings': 'common.openSettings',
   'sigma.app.openExtensions': 'common.openExtensions',
   'sigma.app.reloadWindow': 'window.reloadWindow',
+  'sigma.navigator.toggleLayout': 'commandPalette.commands.toggleLayout',
+  'sigma.navigator.toggleHiddenItems': 'commandPalette.commands.toggleHiddenItems',
+  'sigma.navigator.toggleSplitView': 'shortcuts.toggleSplitView',
+  'sigma.navigator.toggleLinkedPanes': 'commandPalette.commands.toggleLinkedPanes',
+  'sigma.navigator.toggleNavigationPanel': 'shortcuts.toggleNavigationPanel',
+  'sigma.navigator.toggleInfoPanel': 'shortcuts.toggleInfoPanel',
+  'sigma.navigator.toggleDynamicInfoPanelSize': 'commandPalette.commands.toggleDynamicInfoPanelSize',
 };
 
 const isOpen = ref(false);
@@ -164,6 +171,12 @@ function getCommandShortcutParts(commandId: string): string[] {
 }
 
 function getCommandShortcutLabel(commandId: string): string {
+  const shortcutId = getBuiltinCommandDefinitions().find(builtin => builtin.id === commandId)?.shortcutId;
+
+  if (shortcutId) {
+    return shortcutsStore.getShortcutLabel(shortcutId);
+  }
+
   return getCommandShortcutParts(commandId).join('+');
 }
 

@@ -800,7 +800,13 @@
     "noResults": "Aucune commande trouvée.",
     "noCommands": "Aucune commande enregistrée. Installez et activez des extensions pour ajouter des commandes.",
     "recentHeading": "Récent",
-    "otherCommandsHeading": "Autres"
+    "otherCommandsHeading": "Autres",
+    "commands": {
+      "toggleLayout": "Basculer entre l'affichage en liste et en grille",
+      "toggleHiddenItems": "Afficher / masquer les éléments cachés",
+      "toggleLinkedPanes": "Lier / dissocier les volets",
+      "toggleDynamicInfoPanelSize": "Activer / désactiver la taille dynamique du panneau d'informations"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "Afficher la fenêtre de l'application",

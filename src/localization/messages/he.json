@@ -800,7 +800,13 @@
     "noResults": "לא נמצאו פקודות.",
     "noCommands": "לא רשומות פקודות. התקן ואפשר תוספים כדי להוסיף פקודות.",
     "recentHeading": "אחרונים",
-    "otherCommandsHeading": "אחר"
+    "otherCommandsHeading": "אחר",
+    "commands": {
+      "toggleLayout": "החלף בין פריסת רשימה לפריסת רשת",
+      "toggleHiddenItems": "הצג / הסתר פריטים מוסתרים",
+      "toggleLinkedPanes": "קשר / בטל קישור חלונות",
+      "toggleDynamicInfoPanelSize": "הפעל / כבה גודל דינמי לחלונית המידע"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "מקד את חלון היישום",

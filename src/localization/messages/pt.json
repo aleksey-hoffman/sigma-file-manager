@@ -800,7 +800,13 @@
     "noResults": "Nenhum comando encontrado.",
     "noCommands": "Nenhum comando registrado. Instale e habilite extensões para adicionar comandos.",
     "recentHeading": "Recente",
-    "otherCommandsHeading": "Outros"
+    "otherCommandsHeading": "Outros",
+    "commands": {
+      "toggleLayout": "Alternar entre layout em lista e em grade",
+      "toggleHiddenItems": "Mostrar / ocultar itens ocultos",
+      "toggleLinkedPanes": "Vincular / desvincular painéis",
+      "toggleDynamicInfoPanelSize": "Ativar / desativar tamanho dinâmico do painel de informações"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "Focar a janela do aplicativo",

@@ -800,7 +800,13 @@
     "noResults": "未找到命令。",
     "noCommands": "未注册任何命令。安装并启用扩展以添加命令。",
     "recentHeading": "最近",
-    "otherCommandsHeading": "其他"
+    "otherCommandsHeading": "其他",
+    "commands": {
+      "toggleLayout": "切换列表/网格布局",
+      "toggleHiddenItems": "显示/隐藏隐藏的项目",
+      "toggleLinkedPanes": "联动/取消联动窗格",
+      "toggleDynamicInfoPanelSize": "切换动态信息面板大小"
+    }
   },
   "shortcuts": {
     "focusAppWindow": "聚焦应用程序窗口",
