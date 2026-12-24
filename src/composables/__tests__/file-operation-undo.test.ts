@@ -163,9 +163,9 @@ describe('trash undo', () => {
     expect(mocks.restoreItems).not.toHaveBeenCalled();
   });
 
-  it('is not offered on macOS', () => {
+  it('is offered on macOS', () => {
     mocks.platform.isMacOS = true;
 
-    expect(createTrashUndo(['/docs/a.txt'])).toBeNull();
+    expect(createTrashUndo(['/docs/a.txt'])).not.toBeNull();
   });
 });
