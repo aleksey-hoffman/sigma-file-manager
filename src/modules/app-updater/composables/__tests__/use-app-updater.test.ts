@@ -3,212 +3,247 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import {
-  beforeEach, describe, expect, it, vi,
+  afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
+import { reactive, nextTick } from 'vue';
 
-const {
-  getVersionMock,
-  invokeMock,
-  listenMock,
-  openUrlMock,
-  platformStoreState,
-  toastCustomMock,
-  toastDismissMock,
-  toastErrorMock,
-  userSettingsSetMock,
-  userSettingsStoreState,
-} = vi.hoisted(() => {
-  const userSettings = {
-    appUpdates: {
-      autoCheck: true,
-      lastCheckTimestamp: 0,
-    },
-  };
-
-  return {
-    getVersionMock: vi.fn(async () => '2.0.0'),
-    invokeMock: vi.fn(),
-    listenMock: vi.fn(async () => vi.fn()),
-    openUrlMock: vi.fn(),
-    platformStoreState: {
-      appUpdatesManagedExternally: false,
-      isPortable: false,
-    },
-    toastCustomMock: vi.fn(),
-    toastDismissMock: vi.fn(),
-    toastErrorMock: vi.fn(),
-    userSettingsSetMock: vi.fn(async () => undefined),
-    userSettingsStoreState: {
-      userSettings,
-      set: vi.fn(async () => undefined),
-    },
-  };
-});
-
-userSettingsStoreState.set = userSettingsSetMock;
-
-vi.mock('@tauri-apps/api/app', () => ({
-  getVersion: getVersionMock,
-}));
-
-vi.mock('@tauri-apps/api/core', () => ({
-  invoke: invokeMock,
-}));
-
-vi.mock('@tauri-apps/api/event', () => ({
-  listen: listenMock,
-}));
-
-vi.mock('@tauri-apps/plugin-opener', () => ({
-  openUrl: openUrlMock,
-}));
-
-vi.mock('vue-i18n', () => ({
-  useI18n: () => ({
-    t: (key: string) => key,
-  }),
-}));
-
-vi.mock('@/components/ui/toaster', () => ({
+const { invoke, toast } = vi.hoisted(() => ({
+  invoke: vi.fn(),
   toast: {
-    custom: toastCustomMock,
-    dismiss: toastDismissMock,
-    error: toastErrorMock,
+    custom: vi.fn(),
+    dismiss: vi.fn(),
+    error: vi.fn(),
   },
+}));
+
+vi.mock('@tauri-apps/api/app', () => ({ getVersion: async () => '2.0.0' }));
+vi.mock('@tauri-apps/api/core', () => ({
+  invoke,
+  Channel: class {
+    constructor(public onmessage: (value: number) => void) {}
+  },
+}));
+vi.mock('@tauri-apps/plugin-opener', () => ({ openUrl: vi.fn() }));
+vi.mock('vue-i18n', () => ({
+  useI18n: () => ({ t: (key: string) => key }),
+}));
+vi.mock('@/components/ui/toaster', () => ({
+  toast,
   ToastProgress: {},
   ToastStatic: {},
 }));
 
-vi.mock('@/stores/runtime/platform', () => ({
-  usePlatformStore: () => platformStoreState,
-}));
+const available = {
+  latestVersion: '2.1.0',
+  releaseUrl: 'https://example.com/release',
+  installerFileName: 'Sigma-File-Manager-2.1.0-windows-setup.exe',
+  downloadedFileName: null,
+};
+const ready = {
+  ...available,
+  downloadedFileName: available.installerFileName,
+};
+const interval = 6 * 60 * 60 * 1000;
 
-vi.mock('@/stores/storage/user-settings', () => ({
-  useUserSettingsStore: () => userSettingsStoreState,
-}));
+async function setup(options: {
+  managed?: boolean;
+  portable?: boolean;
+  autoCheck?: boolean;
+  autoDownload?: boolean;
+  lastCheckTimestamp?: number;
+} = {}) {
+  const settings = reactive({
+    autoCheck: options.autoCheck ?? true,
+    autoDownload: options.autoDownload ?? true,
+    lastCheckTimestamp: options.lastCheckTimestamp ?? 0,
+  });
 
-describe('useAppUpdater external update management', () => {
+  vi.doMock('@/stores/runtime/platform', () => ({
+    usePlatformStore: () => ({
+      appUpdatesManagedExternally: options.managed ?? false,
+      isPortable: options.portable ?? false,
+    }),
+  }));
+  vi.doMock('@/stores/storage/user-settings', () => ({
+    useUserSettingsStore: () => ({
+      userSettings: { appUpdates: settings },
+      set: async (_key: string, value: number) => {
+        settings.lastCheckTimestamp = value;
+      },
+    }),
+  }));
+
+  const { useAppUpdater } = await import('../use-app-updater');
+  return {
+    ...useAppUpdater(),
+    settings,
+  };
+}
+
+function lastToast() {
+  return toast.custom.mock.calls.at(-1)?.[1].componentProps.data;
+}
+
+function createDeferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return {
+    promise,
+    resolve,
+  };
+}
+
+describe('app updater', () => {
   beforeEach(() => {
     vi.resetModules();
-    getVersionMock.mockReset().mockResolvedValue('2.0.0');
-    invokeMock.mockReset();
-    listenMock.mockReset().mockResolvedValue(vi.fn());
-    openUrlMock.mockReset();
-    toastCustomMock.mockReset();
-    toastDismissMock.mockReset();
-    toastErrorMock.mockReset();
-    userSettingsSetMock.mockReset().mockResolvedValue(undefined);
-    userSettingsStoreState.userSettings.appUpdates.autoCheck = true;
-    userSettingsStoreState.userSettings.appUpdates.lastCheckTimestamp = 0;
-    platformStoreState.appUpdatesManagedExternally = false;
-    platformStoreState.isPortable = false;
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    invoke.mockReset().mockResolvedValue(null);
   });
 
-  it('skips update checks when updates are managed externally', async () => {
-    platformStoreState.appUpdatesManagedExternally = true;
-
-    const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
-    const { checkForUpdates } = useAppUpdater();
-
-    await expect(checkForUpdates()).resolves.toBeNull();
-
-    expect(getVersionMock).not.toHaveBeenCalled();
-    expect(invokeMock).not.toHaveBeenCalled();
-    expect(userSettingsSetMock).not.toHaveBeenCalled();
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
-  it('does not start auto-checking for externally managed builds', async () => {
-    platformStoreState.appUpdatesManagedExternally = true;
-
-    const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
-    const { initAutoCheck } = useAppUpdater();
-
-    await initAutoCheck();
-
-    expect(getVersionMock).toHaveBeenCalledTimes(1);
-    expect(invokeMock).not.toHaveBeenCalled();
-    expect(toastCustomMock).not.toHaveBeenCalled();
-    expect(userSettingsSetMock).not.toHaveBeenCalled();
+  it('keeps managed builds out of startup, scheduled and manual updates', async () => {
+    const updater = await setup({ managed: true });
+    await updater.initAutoCheck();
+    await updater.checkForUpdates();
+    await vi.advanceTimersByTimeAsync(interval);
+    expect(invoke).not.toHaveBeenCalled();
   });
 
-  it('does not auto-check or show toast when automatic updates are disabled', async () => {
-    userSettingsStoreState.userSettings.appUpdates.autoCheck = false;
+  it('downloads silently, ignores overlapping requests and notifies once after completion', async () => {
+    const updater = await setup();
+    const download = createDeferred<typeof ready>();
+    invoke.mockResolvedValueOnce(available).mockReturnValueOnce(download.promise).mockResolvedValue(ready);
+    const startup = updater.initAutoCheck();
+    await vi.advanceTimersByTimeAsync(0);
+    invoke.mock.calls[1][1].onProgress.onmessage(53);
+    expect(updater.downloadProgress.value).toBe(53);
+    expect(toast.custom).not.toHaveBeenCalled();
+    await updater.checkForUpdates();
+    await updater.acquireUpdate(available);
+    expect(invoke).toHaveBeenCalledTimes(2);
 
-    const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
-    const { initAutoCheck } = useAppUpdater();
-
-    await initAutoCheck();
-
-    expect(invokeMock).not.toHaveBeenCalled();
-    expect(toastCustomMock).not.toHaveBeenCalled();
+    download.resolve(ready);
+    await startup;
+    expect(updater.downloadProgress.value).toBeNull();
+    expect(lastToast().actionText).toBe('common.open');
+    expect(lastToast().description).not.toContain('notifications.portableUpdateSavedNextToApp');
+    await vi.advanceTimersByTimeAsync(interval);
+    expect(invoke).toHaveBeenCalledTimes(3);
+    expect(toast.custom).toHaveBeenCalledTimes(1);
   });
 
-  it('dismisses update toast when automatic updates are turned off', async () => {
-    invokeMock.mockResolvedValue({
-      updateAvailable: true,
-      latestVersion: '2.1.0',
-      releaseUrl: 'https://example.com/release',
-      installerDownloadUrl: 'https://example.com/installer.exe',
-      installerFileName: 'Sigma-File-Manager-2.1.0-windows-setup.exe',
+  it('keeps notify-only mode and manual download progress for portable builds', async () => {
+    const updater = await setup({
+      autoDownload: false,
+      portable: true,
     });
-
-    const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
-    const { checkForUpdates, onAutoCheckSettingChanged } = useAppUpdater();
-
-    await checkForUpdates();
-    await onAutoCheckSettingChanged(false);
-
-    expect(toastDismissMock).toHaveBeenCalledWith('app-update-2.1.0');
-  });
-
-  it('blocks installer downloads for externally managed builds', async () => {
-    platformStoreState.appUpdatesManagedExternally = true;
-
-    const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
-    const { downloadReleaseInstaller } = useAppUpdater();
-
-    await downloadReleaseInstaller({
-      latestVersion: '2.0.1',
-      currentVersion: '2.0.0',
-      releaseUrl: 'https://example.com/release',
-      installerDownloadUrl: 'https://example.com/installer.exe',
-      installerFileName: 'sigma-file-manager-setup.exe',
-    });
-
-    expect(invokeMock).not.toHaveBeenCalled();
-    expect(listenMock).not.toHaveBeenCalled();
-    expect(toastCustomMock).not.toHaveBeenCalled();
-    expect(toastErrorMock).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    {
-      isPortable: true,
-      expectsPortableHint: true,
-    },
-    {
-      isPortable: false,
-      expectsPortableHint: false,
-    },
-  ])('mentions the app folder after a download only for portable copies (portable: $isPortable)', async ({ isPortable, expectsPortableHint }) => {
-    platformStoreState.isPortable = isPortable;
-    invokeMock.mockResolvedValue('/apps/sfm/Sigma-File-Manager-2.1.0-windows-portable.zip');
-
-    const { useAppUpdater } = await import('@/modules/app-updater/composables/use-app-updater');
-    const { downloadReleaseInstaller } = useAppUpdater();
-
-    await downloadReleaseInstaller({
-      latestVersion: '2.1.0',
-      currentVersion: '2.0.0',
-      releaseUrl: 'https://example.com/release',
-      installerDownloadUrl: 'https://example.com/portable.zip',
+    const portable = {
+      ...available,
       installerFileName: 'Sigma-File-Manager-2.1.0-windows-portable.zip',
+    };
+    invoke.mockResolvedValueOnce(portable).mockResolvedValueOnce({
+      ...portable,
+      downloadedFileName: portable.installerFileName,
     });
+    await updater.initAutoCheck();
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(lastToast().actionText).toBe('common.download');
+    await lastToast().onAction();
+    expect(toast.custom.mock.calls[1][1].componentProps.data.progress).toBe(0);
+    expect(lastToast().description).toContain('notifications.portableUpdateSavedNextToApp');
+    expect(lastToast().actionText).toBe('common.open');
+  });
 
-    const downloadedToastOptions = toastCustomMock.mock.calls.at(-1)?.[1];
-    const description: string = downloadedToastOptions.componentProps.data.description;
+  it('keeps a late result quiet while disabled and announces it once after re-enabling checks', async () => {
+    const updater = await setup();
+    const check = createDeferred<typeof available>();
+    invoke.mockReturnValueOnce(check.promise);
+    const startup = updater.initAutoCheck();
+    await vi.advanceTimersByTimeAsync(0);
+    updater.settings.autoCheck = false;
+    await nextTick();
+    check.resolve(available);
+    await startup;
+    await vi.advanceTimersByTimeAsync(interval);
+    expect(invoke).toHaveBeenCalledTimes(1);
+    expect(toast.custom).not.toHaveBeenCalled();
+    expect(toast.dismiss).toHaveBeenCalled();
 
-    expect(downloadedToastOptions.componentProps.data.subtitle).toBe('notifications.updateDownloaded');
-    expect(description.includes('notifications.portableUpdateSavedNextToApp')).toBe(expectsPortableHint);
+    updater.settings.autoDownload = false;
+    await nextTick();
+    invoke.mockResolvedValue(available);
+    updater.settings.autoCheck = true;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(toast.custom).toHaveBeenCalledTimes(1);
+    expect(lastToast().actionText).toBe('common.download');
+
+    await vi.advanceTimersByTimeAsync(interval);
+    expect(invoke).toHaveBeenCalledTimes(3);
+    expect(toast.custom).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows a manual check when disabled and starts downloading when enabled', async () => {
+    const updater = await setup({ autoCheck: false });
+    invoke.mockResolvedValueOnce(available).mockResolvedValueOnce(available).mockResolvedValueOnce(ready);
+    await updater.initAutoCheck();
+    await vi.advanceTimersByTimeAsync(interval);
+    expect(invoke).not.toHaveBeenCalled();
+    await updater.checkForUpdates();
+    expect(lastToast().actionText).toBe('common.download');
+    updater.settings.autoCheck = true;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(lastToast().actionText).toBe('common.open');
+  });
+
+  it('resumes when the startup cooldown expires and keeps checking periodically', async () => {
+    const updater = await setup({ lastCheckTimestamp: Date.now() - 9 * 60 * 1000 });
+    await updater.initAutoCheck();
+    expect(invoke).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(60 * 1000);
+    expect(invoke).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(interval);
+    expect(invoke).toHaveBeenCalledTimes(2);
+  });
+
+  it('does a real manual check during cooldown and lets the user retry a failed check', async () => {
+    const updater = await setup({ lastCheckTimestamp: Date.now() });
+    invoke.mockRejectedValueOnce('offline').mockResolvedValueOnce(null);
+    await updater.initAutoCheck();
+    await updater.checkForUpdates();
+    expect(updater.lastError.value).toBe('offline');
+    expect(updater.hasChecked.value).toBe(false);
+    await updater.checkForUpdates();
+    expect(updater.lastError.value).toBeNull();
+    expect(updater.hasChecked.value).toBe(true);
+  });
+
+  it('keeps a failed background download retryable without announcing it as ready', async () => {
+    const updater = await setup();
+    invoke.mockResolvedValueOnce(available).mockRejectedValueOnce('disk full').mockResolvedValueOnce(ready);
+    await updater.initAutoCheck();
+    expect(updater.lastError.value).toContain('disk full');
+    expect(toast.custom).not.toHaveBeenCalled();
+    expect(updater.isBusy.value).toBe(false);
+    await updater.acquireUpdate(available);
+    expect(updater.lastError.value).toBeNull();
+    expect(lastToast().actionText).toBe('common.open');
+  });
+
+  it('offers to download again if the verified installer disappears before opening', async () => {
+    const updater = await setup();
+    invoke.mockResolvedValueOnce(ready).mockResolvedValueOnce(false);
+    await updater.initAutoCheck();
+    expect(invoke).toHaveBeenCalledTimes(1);
+    await lastToast().onAction();
+    expect(updater.updateInfo.value?.downloadedFileName).toBeNull();
+    expect(lastToast().actionText).toBe('common.download');
+    expect(lastToast().description).toBe('notifications.updateFileChanged');
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

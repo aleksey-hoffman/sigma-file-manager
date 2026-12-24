@@ -2,12 +2,10 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { ref, computed, markRaw, nextTick } from 'vue';
-import { invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
+import { computed, markRaw, ref, watch } from 'vue';
+import { Channel, invoke } from '@tauri-apps/api/core';
 import { getVersion } from '@tauri-apps/api/app';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { openPathDefault } from '@/utils/open-path-default';
 import { useI18n } from 'vue-i18n';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { usePlatformStore } from '@/stores/runtime/platform';
@@ -15,419 +13,257 @@ import { toast, ToastStatic, ToastProgress } from '@/components/ui/toaster';
 
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const CHECK_COOLDOWN_MS = 10 * 60 * 1000;
-
-const EMULATE_UPDATE_CHECK_IN_DEV = false;
-const EMULATED_CURRENT_VERSION_FOR_UPDATE_CHECK = '2.0.0';
-
-const EMULATE_OLDER_INSTALLED_VERSION_FOR_UPDATE_TEST
-  = import.meta.env.DEV && EMULATE_UPDATE_CHECK_IN_DEV;
-
-function effectiveCurrentVersionForUpdater(realVersion: string): string {
-  if (!EMULATE_OLDER_INSTALLED_VERSION_FOR_UPDATE_TEST) {
-    return realVersion;
-  }
-
-  return EMULATED_CURRENT_VERSION_FOR_UPDATE_CHECK;
-}
-
-interface UpdateCheckResult {
-  updateAvailable: boolean;
-  latestVersion: string;
-  releaseUrl: string;
-  installerDownloadUrl: string | null;
-  installerFileName: string | null;
-}
+const TOAST_ID = 'app-update';
 
 export interface UpdateInfo {
   latestVersion: string;
-  currentVersion: string;
   releaseUrl: string;
-  installerDownloadUrl: string | null;
-  installerFileName: string | null;
+  installerFileName: string;
+  downloadedFileName: string | null;
 }
 
-const isChecking = ref(false);
-const updateAvailable = ref(false);
+const currentVersion = ref('');
 const updateInfo = ref<UpdateInfo | null>(null);
-const lastCheckError = ref<string | null>(null);
-const currentVersion = ref<string>('');
-const isInitialized = ref(false);
+const lastError = ref<string | null>(null);
+const hasChecked = ref(false);
+const isChecking = ref(false);
+const isOpening = ref(false);
+const downloadProgress = ref<number | null>(null);
+const isBusy = computed(() => isChecking.value || isOpening.value || downloadProgress.value !== null);
 
-let checkIntervalId: ReturnType<typeof setInterval> | null = null;
+let initialized = false;
+let checkTimer: ReturnType<typeof setTimeout> | undefined;
+let lastNotifiedUpdate: UpdateInfo | null = null;
 
-function toastIdForUpdateNotification(latestVersion: string): string {
-  return `app-update-${latestVersion}`;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function fileBaseNameFromPath(filePath: string): string {
-  const normalized = filePath.replace(/\\/g, '/');
-  const segments = normalized.split('/');
-  const last = segments[segments.length - 1];
-  return last && last.length > 0 ? last : filePath;
-}
-
-function formatDownloadSize(
-  downloaded: number | null,
-  total: number | null,
-): string | undefined {
-  if (downloaded === null && total === null) return undefined;
-  if (downloaded !== null && total !== null) return `${formatBytes(downloaded)} / ${formatBytes(total)}`;
-  if (downloaded !== null) return formatBytes(downloaded);
-  if (total !== null) return `? / ${formatBytes(total)}`;
-  return undefined;
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
 }
 
 export function useAppUpdater() {
   const { t } = useI18n();
   const userSettingsStore = useUserSettingsStore();
   const platformStore = usePlatformStore();
+  const settings = computed(() => userSettingsStore.userSettings.appUpdates);
+  const autoCheck = computed(() => !platformStore.appUpdatesManagedExternally && settings.value.autoCheck);
+  const autoDownload = computed(() => autoCheck.value && settings.value.autoDownload);
 
-  const isCooldownActive = computed(() => {
-    const lastCheckTimestamp = userSettingsStore.userSettings.appUpdates.lastCheckTimestamp;
-    return Date.now() - lastCheckTimestamp < CHECK_COOLDOWN_MS;
-  });
+  function showUpdate(info: UpdateInfo, message?: string) {
+    const savedName = info.downloadedFileName;
+    const description = [`${t('settings.updates.currentVersion')}: v${currentVersion.value}`];
 
-  async function persistCheckTimestamp() {
-    await userSettingsStore.set('appUpdates.lastCheckTimestamp', Date.now());
-  }
+    if (savedName) {
+      description.push(t('notifications.installerSavedAs', { name: savedName }));
 
-  async function initVersion() {
-    if (!currentVersion.value) {
-      try {
-        const realVersion = await getVersion();
-        currentVersion.value = effectiveCurrentVersionForUpdater(realVersion);
+      if (platformStore.isPortable) {
+        description.push(t('notifications.portableUpdateSavedNextToApp'));
       }
-      catch {
-        currentVersion.value = effectiveCurrentVersionForUpdater('0.0.0');
-      }
-    }
-  }
-
-  async function checkForUpdates(): Promise<UpdateInfo | null> {
-    if (platformStore.appUpdatesManagedExternally) {
-      return null;
-    }
-
-    if (isCooldownActive.value && !EMULATE_OLDER_INSTALLED_VERSION_FOR_UPDATE_TEST) {
-      return updateInfo.value;
-    }
-
-    isChecking.value = true;
-    lastCheckError.value = null;
-
-    try {
-      await initVersion();
-
-      const effectiveCurrentVersion = effectiveCurrentVersionForUpdater(currentVersion.value);
-
-      const result = await invoke<UpdateCheckResult>('check_for_updates', {
-        currentVersion: effectiveCurrentVersion,
-      });
-
-      if (!EMULATE_OLDER_INSTALLED_VERSION_FOR_UPDATE_TEST) {
-        await persistCheckTimestamp();
-      }
-
-      if (result.updateAvailable) {
-        const info: UpdateInfo = {
-          latestVersion: result.latestVersion,
-          currentVersion: effectiveCurrentVersion,
-          releaseUrl: result.releaseUrl,
-          installerDownloadUrl: result.installerDownloadUrl ?? null,
-          installerFileName: result.installerFileName ?? null,
-        };
-
-        updateAvailable.value = true;
-        updateInfo.value = info;
-        isChecking.value = false;
-        return info;
-      }
-
-      updateAvailable.value = false;
-      updateInfo.value = null;
-      isChecking.value = false;
-      return null;
-    }
-    catch (error) {
-      lastCheckError.value = error instanceof Error ? error.message : String(error);
-      isChecking.value = false;
-      return null;
-    }
-  }
-
-  async function downloadReleaseInstaller(info: UpdateInfo) {
-    if (platformStore.appUpdatesManagedExternally) {
-      return;
-    }
-
-    await runInstallerDownload(info, toastIdForUpdateNotification(info.latestVersion));
-  }
-
-  async function runInstallerDownload(info: UpdateInfo, toastId: string) {
-    if (!info.installerDownloadUrl || !info.installerFileName) {
-      return;
-    }
-
-    let pendingPlaceholderProgress = 0;
-    let downloadedBytes: number | null = null;
-    let totalBytes: number | null = null;
-
-    function getDisplayProgress(): number {
-      if (downloadedBytes !== null && totalBytes !== null && totalBytes > 0) {
-        return Math.min(99, Math.round((downloadedBytes / totalBytes) * 100));
-      }
-
-      return pendingPlaceholderProgress;
-    }
-
-    function showProgressToast() {
-      toast.custom(markRaw(ToastProgress), {
-        id: toastId,
-        duration: Infinity,
-        componentProps: {
-          data: {
-            id: toastId,
-            title: `${t('notifications.updateAvailable')}: v${info.latestVersion}`,
-            subtitle: t('notifications.downloadingUpdate'),
-            description: info.installerFileName,
-            downloadSize: formatDownloadSize(downloadedBytes, totalBytes),
-            progress: getDisplayProgress(),
-            timer: 0,
-            actionText: '',
-            cleanup: () => {},
-          },
-        },
-      });
-    }
-
-    const unlistenProgress = await listen<{
-      progressEventId: string;
-      downloaded: number;
-      total: number | null;
-    }>(
-      'binary-download-progress',
-      (event) => {
-        if (event.payload?.progressEventId === toastId && event.payload.downloaded !== undefined) {
-          downloadedBytes = event.payload.downloaded;
-          totalBytes = event.payload.total ?? null;
-          showProgressToast();
-        }
-      },
-    );
-
-    showProgressToast();
-    const placeholderInterval = setInterval(() => {
-      if (downloadedBytes !== null) {
-        return;
-      }
-
-      if (pendingPlaceholderProgress >= 10) {
-        return;
-      }
-
-      pendingPlaceholderProgress = Math.min(10, pendingPlaceholderProgress + 1);
-      showProgressToast();
-    }, 200);
-
-    try {
-      const downloadedPath = await invoke<string>('download_release_installer', {
-        downloadUrl: info.installerDownloadUrl,
-        fileName: info.installerFileName,
-        progressEventId: toastId,
-      });
-
-      unlistenProgress();
-      clearInterval(placeholderInterval);
-
-      showUpdateToast(info, { downloadedPath });
-    }
-    catch (error) {
-      unlistenProgress();
-      clearInterval(placeholderInterval);
-      const message = error instanceof Error ? error.message : String(error);
-      toast.error(`${t('notifications.downloadInstallerFailed')}: ${message}`);
-      showUpdateToast(info);
-    }
-  }
-
-  function dismissActiveUpdateToast() {
-    if (!updateInfo.value) {
-      return;
-    }
-
-    toast.dismiss(toastIdForUpdateNotification(updateInfo.value.latestVersion));
-  }
-
-  function showUpdateToast(info: UpdateInfo, options?: { downloadedPath?: string }) {
-    const toastId = toastIdForUpdateNotification(info.latestVersion);
-    const downloadedPath = options?.downloadedPath;
-
-    function dismissThisToast() {
-      toast.dismiss(toastId);
-    }
-
-    if (downloadedPath) {
-      const savedName = fileBaseNameFromPath(downloadedPath);
-      const portableUpdateHint = platformStore.isPortable
-        ? `\n${t('notifications.portableUpdateSavedNextToApp')}`
-        : '';
-      toast.custom(markRaw(ToastStatic), {
-        id: toastId,
-        duration: Infinity,
-        componentProps: {
-          data: {
-            title: `${t('notifications.updateAvailable')}: v${info.latestVersion}`,
-            subtitle: t('notifications.updateDownloaded'),
-            description:
-              `${t('settings.updates.currentVersion')}: v${info.currentVersion}\n`
-              + t('notifications.installerSavedAs', { name: savedName })
-              + portableUpdateHint,
-            actionText: t('common.open'),
-            onAction: async () => {
-              try {
-                await openPathDefault(downloadedPath);
-              }
-              catch (error) {
-                toast.error(error instanceof Error ? error.message : String(error));
-              }
-            },
-            secondaryActionText: t('notifications.viewRelease'),
-            onSecondaryAction: () => {
-              openUrl(info.releaseUrl);
-            },
-            onDismiss: dismissThisToast,
-          },
-        },
-      });
-      return;
-    }
-
-    const hasInstaller = Boolean(info.installerDownloadUrl && info.installerFileName);
-
-    if (hasInstaller) {
-      toast.custom(markRaw(ToastStatic), {
-        id: toastId,
-        duration: 15000,
-        componentProps: {
-          data: {
-            title: `${t('notifications.updateAvailable')}: v${info.latestVersion}`,
-            description: `${t('settings.updates.currentVersion')}: v${info.currentVersion}`,
-            actionText: t('common.download'),
-            onAction: () => {
-              void runInstallerDownload(info, toastId);
-            },
-            secondaryActionText: t('notifications.viewRelease'),
-            onSecondaryAction: () => {
-              openUrl(info.releaseUrl);
-            },
-            onDismiss: dismissThisToast,
-          },
-        },
-      });
-      return;
     }
 
     toast.custom(markRaw(ToastStatic), {
-      id: toastId,
-      duration: 15000,
+      id: TOAST_ID,
+      duration: savedName ? Infinity : 15000,
       componentProps: {
         data: {
-          title: `${t('notifications.updateAvailable')}: v${info.latestVersion}`,
-          description: `${t('settings.updates.currentVersion')}: v${info.currentVersion}`,
-          actionText: t('notifications.viewRelease'),
-          onAction: () => {
-            openUrl(info.releaseUrl);
-          },
-          onDismiss: dismissThisToast,
+          title: `${t(savedName ? 'notifications.updateDownloaded' : 'notifications.updateAvailable')}: v${info.latestVersion}`,
+          description: message ?? description.join('\n'),
+          actionText: t(savedName ? 'common.open' : 'common.download'),
+          onAction: () => acquireUpdate(info),
+          secondaryActionText: t('notifications.viewRelease'),
+          onSecondaryAction: () => openUrl(info.releaseUrl).catch(error => toast.error(errorMessage(error))),
+          onDismiss: () => toast.dismiss(TOAST_ID),
+        },
+      },
+    });
+    lastNotifiedUpdate = info;
+  }
+
+  function showProgress(info: UpdateInfo, progress: number) {
+    toast.custom(markRaw(ToastProgress), {
+      id: TOAST_ID,
+      duration: Infinity,
+      componentProps: {
+        data: {
+          id: TOAST_ID,
+          title: `${t('notifications.downloadingUpdate')}: v${info.latestVersion}`,
+          description: info.installerFileName,
+          progress,
+          timer: 0,
+          cleanup: () => {},
         },
       },
     });
   }
 
-  function stopPeriodicCheck() {
-    if (checkIntervalId !== null) {
-      clearInterval(checkIntervalId);
-      checkIntervalId = null;
+  async function downloadInstaller(info: UpdateInfo, background: boolean) {
+    if (isBusy.value || platformStore.appUpdatesManagedExternally) return;
+
+    lastError.value = null;
+    downloadProgress.value = 0;
+
+    if (background) {
+      toast.dismiss(TOAST_ID);
+    }
+    else {
+      showProgress(info, 0);
+    }
+
+    try {
+      const onProgress = new Channel<number>((progress) => {
+        if (downloadProgress.value === null) return;
+
+        downloadProgress.value = progress;
+
+        if (!background) showProgress(info, progress);
+      });
+
+      const downloaded = await invoke<UpdateInfo>('download_release_installer', {
+        version: info.latestVersion,
+        onProgress,
+      });
+
+      updateInfo.value = downloaded;
+
+      if (!background || autoDownload.value) showUpdate(downloaded);
+    }
+    catch (error) {
+      lastError.value = `${t('notifications.downloadInstallerFailed')}: ${errorMessage(error)}`;
+
+      if (!background) showUpdate(info, lastError.value);
+    }
+    finally {
+      downloadProgress.value = null;
     }
   }
 
-  function startPeriodicCheck() {
-    stopPeriodicCheck();
-    checkIntervalId = setInterval(async () => {
-      const result = await checkForUpdates();
+  async function acquireUpdate(info: UpdateInfo) {
+    if (isBusy.value || platformStore.appUpdatesManagedExternally || info.latestVersion !== updateInfo.value?.latestVersion) return;
 
-      if (result) {
-        showUpdateToast(result);
+    if (!info.downloadedFileName) {
+      await downloadInstaller(info, false);
+      return;
+    }
+
+    isOpening.value = true;
+    lastError.value = null;
+
+    try {
+      const opened = await invoke<boolean>('open_release_installer', { version: info.latestVersion });
+
+      if (!opened) {
+        updateInfo.value = {
+          ...info,
+          downloadedFileName: null,
+        };
+        lastError.value = t('notifications.updateFileChanged');
+        showUpdate(updateInfo.value, lastError.value);
       }
-    }, CHECK_INTERVAL_MS);
+    }
+    catch (error) {
+      lastError.value = errorMessage(error);
+      showUpdate(info, lastError.value);
+    }
+    finally {
+      isOpening.value = false;
+    }
+  }
+
+  async function checkForUpdates(background = false) {
+    if (autoCheck.value) scheduleCheck(CHECK_INTERVAL_MS);
+    if (isBusy.value || platformStore.appUpdatesManagedExternally) return;
+
+    isChecking.value = true;
+    lastError.value = null;
+    let info: UpdateInfo | null;
+
+    try {
+      info = await invoke<UpdateInfo | null>('check_for_updates');
+      updateInfo.value = info;
+      hasChecked.value = true;
+      await userSettingsStore.set('appUpdates.lastCheckTimestamp', Date.now());
+    }
+    catch (error) {
+      lastError.value = errorMessage(error);
+      return;
+    }
+    finally {
+      isChecking.value = false;
+    }
+
+    if (!info) {
+      if (lastNotifiedUpdate) toast.dismiss(TOAST_ID);
+      lastNotifiedUpdate = null;
+      return;
+    }
+
+    if (background && !autoCheck.value) return;
+
+    if (!info.downloadedFileName && autoDownload.value) {
+      await downloadInstaller(info, true);
+      return;
+    }
+
+    if (!background
+      || lastNotifiedUpdate?.latestVersion !== info.latestVersion
+      || lastNotifiedUpdate.downloadedFileName !== info.downloadedFileName) {
+      showUpdate(info);
+    }
+  }
+
+  function scheduleCheck(delay: number) {
+    clearTimeout(checkTimer);
+    checkTimer = setTimeout(() => {
+      if (autoCheck.value) void checkForUpdates(true);
+    }, delay);
   }
 
   async function initAutoCheck() {
-    if (isInitialized.value) {
-      return;
-    }
+    if (initialized) return;
+    initialized = true;
+    currentVersion.value = await getVersion().catch(() => '—');
 
-    isInitialized.value = true;
-    await initVersion();
+    if (platformStore.appUpdatesManagedExternally) return;
 
-    if (platformStore.appUpdatesManagedExternally) {
-      return;
-    }
+    watch(autoCheck, (enabled) => {
+      clearTimeout(checkTimer);
 
-    if (!userSettingsStore.userSettings.appUpdates.autoCheck) {
-      return;
-    }
-
-    const result = await checkForUpdates();
-
-    if (result) {
-      await nextTick();
-      showUpdateToast(result);
-    }
-
-    startPeriodicCheck();
-  }
-
-  async function onAutoCheckSettingChanged(enabled: boolean) {
-    if (platformStore.appUpdatesManagedExternally) {
-      stopPeriodicCheck();
-      dismissActiveUpdateToast();
-      return;
-    }
-
-    if (enabled) {
-      const result = await checkForUpdates();
-
-      if (result) {
-        showUpdateToast(result);
+      if (!enabled) {
+        toast.dismiss(TOAST_ID);
+        return;
       }
 
-      startPeriodicCheck();
+      void checkForUpdates(true);
+    });
+
+    watch(() => settings.value.autoDownload, (enabled) => {
+      const info = updateInfo.value;
+
+      if (enabled && autoCheck.value && info && !info.downloadedFileName) {
+        void downloadInstaller(info, true);
+      }
+    });
+
+    if (!autoCheck.value) return;
+
+    const elapsed = Date.now() - settings.value.lastCheckTimestamp;
+
+    if (elapsed >= 0 && elapsed < CHECK_COOLDOWN_MS) {
+      scheduleCheck(CHECK_COOLDOWN_MS - elapsed);
       return;
     }
 
-    stopPeriodicCheck();
-    dismissActiveUpdateToast();
+    await checkForUpdates(true);
   }
 
   return {
+    isBusy,
     isChecking,
-    updateAvailable,
+    downloadProgress,
     updateInfo,
-    lastCheckError,
+    lastError,
+    hasChecked,
     currentVersion,
-    isCooldownActive,
     checkForUpdates,
-    downloadReleaseInstaller,
-    notifyUpdateAvailable: showUpdateToast,
+    acquireUpdate,
     initAutoCheck,
-    onAutoCheckSettingChanged,
-    stopPeriodicCheck,
   };
 }
