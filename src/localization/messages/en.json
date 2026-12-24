@@ -148,6 +148,7 @@
     "addFailed": "Could not add this image or video",
     "downloadFailed": "Could not download the background",
     "cannotDisplay": "Can't be displayed",
+    "notAvailableNow": "Not available right now",
     "defaultsUnavailable": "Some default backgrounds are hidden because they can't be downloaded right now. Check your internet connection."
   },
   "drives": {

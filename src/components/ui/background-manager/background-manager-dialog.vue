@@ -73,13 +73,15 @@ const customMediaItems = computed(() => {
 const builtinMediaItems = computed(() => {
   return allMediaItems.value.filter((item): item is BuiltinMediaItem => item.kind === 'builtin');
 });
+const currentMediaId = computed(() => (currentItem.value ? getMediaSelectionId(currentItem.value) : null));
 const offeredBuiltinItems = computed(() => {
-  return builtinMediaItems.value.filter(item => getMediaAvailability(item) !== 'unavailable');
+  return builtinMediaItems.value.filter(item => (
+    getMediaAvailability(item) !== 'unavailable' || getMediaSelectionId(item) === currentMediaId.value
+  ));
 });
 const hasUnavailableBuiltinItems = computed(() => {
   return offeredBuiltinItems.value.length < builtinMediaItems.value.length;
 });
-const currentMediaId = computed(() => (currentItem.value ? getMediaSelectionId(currentItem.value) : null));
 
 const { getVirtualFileCount, claimVirtualFileDrop } = useVirtualFilesDrag();
 const isAddingFiles = ref(false);
@@ -395,12 +397,21 @@ onUnmounted(() => {
                 <div
                   v-else
                   class="background-manager__item animate-fade-in"
-                  :class="{ 'background-manager__item--selected': getMediaSelectionId(item) === currentMediaId }"
+                  :class="{
+                    'background-manager__item--selected': getMediaSelectionId(item) === currentMediaId,
+                    'background-manager__item--unusable': getMediaAvailability(item) === 'unavailable',
+                  }"
                   @click="handleSelect(item)"
                 >
                   <div class="background-manager__item-thumb">
+                    <div
+                      v-if="getMediaAvailability(item) === 'unavailable'"
+                      class="background-manager__item-placeholder"
+                    >
+                      <ImageOffIcon :size="24" />
+                    </div>
                     <img
-                      v-if="getMediaPreview(item).type === 'image'"
+                      v-else-if="getMediaPreview(item).type === 'image'"
                       :src="getMediaPreview(item).url"
                       :alt="getItemDisplayName(item)"
                       class="background-manager__item-media"
@@ -419,7 +430,12 @@ onUnmounted(() => {
                     <div class="background-manager__item-overlay-text">
                       <span class="background-manager__item-name">{{ getItemDisplayName(item) }}</span>
                       <span class="background-manager__item-type">
-                        {{ item.data.author }} · {{ t(getMediaType(item) === 'image' ? 'common.image' : 'common.video') }}
+                        <template v-if="getMediaAvailability(item) === 'unavailable'">
+                          {{ t('backgroundManager.notAvailableNow') }}
+                        </template>
+                        <template v-else>
+                          {{ item.data.author }} · {{ t(getMediaType(item) === 'image' ? 'common.image' : 'common.video') }}
+                        </template>
                       </span>
                     </div>
                   </div>

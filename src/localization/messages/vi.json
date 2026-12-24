@@ -148,6 +148,7 @@
     "addFailed": "Không thể thêm hình ảnh hoặc video này",
     "downloadFailed": "Không thể tải hình nền",
     "cannotDisplay": "Không thể hiển thị",
+    "notAvailableNow": "Hiện không khả dụng",
     "defaultsUnavailable": "Một số nền mặc định bị ẩn vì hiện không thể tải xuống. Hãy kiểm tra kết nối internet của bạn."
   },
   "drives": {

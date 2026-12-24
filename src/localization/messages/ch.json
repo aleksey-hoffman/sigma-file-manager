@@ -148,6 +148,7 @@
     "addFailed": "无法添加此图片或视频",
     "downloadFailed": "无法下载背景",
     "cannotDisplay": "无法显示",
+    "notAvailableNow": "目前不可用",
     "defaultsUnavailable": "部分默认背景目前无法下载，因此已隐藏。请检查网络连接。"
   },
   "drives": {

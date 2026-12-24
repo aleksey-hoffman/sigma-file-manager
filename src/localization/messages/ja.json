@@ -148,6 +148,7 @@
     "addFailed": "この画像または動画を追加できませんでした",
     "downloadFailed": "背景をダウンロードできませんでした",
     "cannotDisplay": "表示できません",
+    "notAvailableNow": "現在利用できません",
     "defaultsUnavailable": "現在ダウンロードできないため、一部のデフォルトの背景は非表示になっています。インターネット接続を確認してください。"
   },
   "drives": {

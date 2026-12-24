@@ -148,6 +148,7 @@
     "addFailed": "No se pudo añadir la imagen o el vídeo",
     "downloadFailed": "No se pudo descargar el fondo",
     "cannotDisplay": "No se puede mostrar",
+    "notAvailableNow": "No disponible en este momento",
     "defaultsUnavailable": "Algunos fondos predeterminados están ocultos porque no se pueden descargar en este momento. Comprueba tu conexión a internet."
   },
   "drives": {

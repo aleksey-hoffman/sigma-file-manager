@@ -148,6 +148,7 @@
     "addFailed": "Nem sikerült hozzáadni a képet vagy videót",
     "downloadFailed": "Nem sikerült letölteni a hátteret",
     "cannotDisplay": "Nem jeleníthető meg",
+    "notAvailableNow": "Jelenleg nem érhető el",
     "defaultsUnavailable": "Néhány alapértelmezett háttér el van rejtve, mert jelenleg nem tölthető le. Ellenőrizze az internetkapcsolatot."
   },
   "drives": {

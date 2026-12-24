@@ -148,6 +148,7 @@
     "addFailed": "Impossibile aggiungere l'immagine o il video",
     "downloadFailed": "Impossibile scaricare lo sfondo",
     "cannotDisplay": "Impossibile visualizzare",
+    "notAvailableNow": "Al momento non disponibile",
     "defaultsUnavailable": "Alcuni sfondi predefiniti sono nascosti perché al momento non possono essere scaricati. Controlla la connessione a Internet."
   },
   "drives": {

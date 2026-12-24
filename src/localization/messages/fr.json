@@ -148,6 +148,7 @@
     "addFailed": "Impossible d'ajouter cette image ou cette vidéo",
     "downloadFailed": "Impossible de télécharger l'arrière-plan",
     "cannotDisplay": "Impossible à afficher",
+    "notAvailableNow": "Indisponible pour le moment",
     "defaultsUnavailable": "Certains arrière-plans par défaut sont masqués, car ils ne peuvent pas être téléchargés pour le moment. Vérifiez votre connexion Internet."
   },
   "drives": {

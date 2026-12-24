@@ -148,6 +148,7 @@
     "addFailed": "Bild oder Video konnte nicht hinzugefügt werden",
     "downloadFailed": "Hintergrund konnte nicht heruntergeladen werden",
     "cannotDisplay": "Kann nicht angezeigt werden",
+    "notAvailableNow": "Derzeit nicht verfügbar",
     "defaultsUnavailable": "Einige Standardhintergründe sind ausgeblendet, weil sie derzeit nicht heruntergeladen werden können. Überprüfe deine Internetverbindung."
   },
   "drives": {
