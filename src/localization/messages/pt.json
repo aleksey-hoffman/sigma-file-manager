@@ -913,6 +913,17 @@
         "description": "Escolha qual página mostrar ao iniciar o aplicativo.",
         "last": "Última página"
       },
+      "windowClose": {
+        "title": "Quando a janela for fechada",
+        "options": {
+          "keepRunning": "Continuar em execução na bandeja",
+          "quitApp": "Sair do aplicativo"
+        },
+        "descriptions": {
+          "keepRunning": "O aplicativo fica na bandeja do sistema e abre mais rápido da próxima vez.",
+          "quitApp": "As operações de arquivos em andamento terminam primeiro."
+        }
+      },
       "decreaseZoomLevel": "Diminuir o nível de zoom",
       "increaseZoomLevel": "Aumentar o nível de zoom",
       "resetZoomLevel": "Redefinir o nível de zoom",
@@ -1106,6 +1117,17 @@
       "files": "Arquivos"
     },
     "tabs": {
+      "startupTabs": {
+        "title": "Quando a janela for aberta",
+        "options": {
+          "previousTabs": "Restaurar abas anteriores",
+          "defaultTab": "Começar com uma aba padrão"
+        },
+        "descriptions": {
+          "previousTabs": "As abas são mantidas ao fechar a janela ou reiniciar o aplicativo.",
+          "defaultTab": "As abas são fechadas ao fechar a janela ou reiniciar o aplicativo, e a página de inicialização é exibida. Reabra as abas anteriores no explorador com {shortcut}."
+        }
+      },
       "lastTabCloseBehavior": {
         "title": "Quando a última aba for fechada",
         "createDefaultTab": "Criar uma aba na pasta padrão",
@@ -1188,6 +1210,8 @@
       "tabsWorkspaces": "abas, espaços de trabalho, fechar, última aba, aba padrão",
       "defaultDirectory": "início, locations, este computador, unidades, pasta padrão, diretório padrão, nova aba, caminho personalizado",
       "startupPage": "página de inicialização, início, abrir ao iniciar, página inicial, dashboard, navigator, última página, restaurar, página",
+      "windowClose": "fechar janela, sair, bandeja, segundo plano, ocultar, minimizar para a bandeja",
+      "startupTabs": "abas, inicialização, restaurar abas, abas anteriores, aba padrão, nova sessão, fechar janela, reabrir, página de inicialização",
       "globalSearch": "global, pesquisar, localizar, pesquisar, filtrar, verificar",
       "stats": "estatísticas, dados, usuário, favoritos, etiquetas, histórico, recente, painel, armazenamento",
       "driveDetection": "unidade, usb, armazenamento, disco, dispositivo, detecção, conexão",

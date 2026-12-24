@@ -15,8 +15,10 @@ const {
   copyMoveJobsEnsureEventListenersMock,
   deleteJobsEnsureEventListenersMock,
   disableWebViewFeaturesMock,
+  discardTabMock,
   extensionsInitMock,
   getDirEntryMock,
+  getUnusedStartupTabMock,
   globalSearchInitOnLaunchMock,
   globalShortcutsInitMock,
   hideWindowMock,
@@ -53,8 +55,10 @@ const {
   copyMoveJobsEnsureEventListenersMock: vi.fn(),
   deleteJobsEnsureEventListenersMock: vi.fn(),
   disableWebViewFeaturesMock: vi.fn(),
+  discardTabMock: vi.fn(),
   extensionsInitMock: vi.fn(),
   getDirEntryMock: vi.fn(),
+  getUnusedStartupTabMock: vi.fn(),
   globalSearchInitOnLaunchMock: vi.fn(),
   globalShortcutsInitMock: vi.fn(),
   hideWindowMock: vi.fn(),
@@ -84,6 +88,7 @@ const {
     launchAtStartup: false,
     launchAtStartupHidden: false,
     startupPage: 'home' as 'last' | 'home' | 'dashboard' | 'navigator',
+    startupTabs: 'previousTabs' as 'previousTabs' | 'defaultTab',
     lastRoute: {
       name: 'home' as 'home' | 'navigator' | 'dashboard' | 'settings' | 'extensions' | 'extension-page',
       fullPageId: '',
@@ -175,6 +180,8 @@ vi.mock('@/stores/storage/workspaces', () => ({
     loadCurrentTabGroup: workspacesLoadCurrentTabGroupMock,
     openOrFocusTabGroup: openOrFocusTabGroupMock,
     getDirEntry: getDirEntryMock,
+    getUnusedStartupTab: getUnusedStartupTabMock,
+    discardTab: discardTabMock,
     setPendingLaunchReveal: setPendingLaunchRevealMock,
   }),
 }));
@@ -306,6 +313,14 @@ vi.mock('@/composables/use-clipboard-focus-sync', () => ({
   useClipboardFocusSync: vi.fn(),
 }));
 
+vi.mock('@/composables/use-main-window-close', () => ({
+  useMainWindowClose: () => ({
+    listenForMainWindowClose: vi.fn(),
+    stopListeningForMainWindowClose: vi.fn(),
+    whenTabsReset: () => Promise.resolve(),
+  }),
+}));
+
 vi.mock('@/utils/autostart-sync', () => ({
   applyLaunchAtStartupPreference: applyLaunchAtStartupPreferenceMock,
 }));
@@ -364,8 +379,10 @@ describe('useInit startup restoration', () => {
     copyMoveJobsEnsureEventListenersMock.mockReset().mockResolvedValue(undefined);
     deleteJobsEnsureEventListenersMock.mockReset().mockResolvedValue(undefined);
     disableWebViewFeaturesMock.mockReset();
+    discardTabMock.mockReset();
     extensionsInitMock.mockReset().mockResolvedValue(undefined);
     getDirEntryMock.mockReset().mockResolvedValue(null);
+    getUnusedStartupTabMock.mockReset().mockReturnValue(null);
     globalSearchInitOnLaunchMock.mockReset().mockResolvedValue(undefined);
     globalShortcutsInitMock.mockReset().mockResolvedValue(undefined);
     hideWindowMock.mockReset().mockResolvedValue(undefined);
@@ -395,6 +412,7 @@ describe('useInit startup restoration', () => {
     userSettingsMock.launchAtStartup = false;
     userSettingsMock.launchAtStartupHidden = false;
     userSettingsMock.startupPage = 'home';
+    userSettingsMock.startupTabs = 'previousTabs';
     userSettingsMock.lastRoute = {
       name: 'home',
       fullPageId: '',
@@ -447,7 +465,10 @@ describe('useInit startup restoration', () => {
 
     await completeInit(init, awaitBackgroundTasks);
 
-    expect(workspacesInitMock).toHaveBeenCalledWith(undefined, { loadInitialTabGroup: false });
+    expect(workspacesInitMock).toHaveBeenCalledWith(undefined, {
+      loadInitialTabGroup: false,
+      startWithDefaultTab: false,
+    });
     expect(callOrder.indexOf('loadCurrentTabGroup')).toBeGreaterThan(-1);
     expect(callOrder.indexOf('openOrFocusTabGroup:C:/Launch')).toBeGreaterThan(-1);
     expect(callOrder.indexOf('loadCurrentTabGroup')).toBeLessThan(
@@ -843,6 +864,52 @@ describe('useInit startup restoration', () => {
     await completeInit(init);
 
     expect(routerPushMock).toHaveBeenCalledWith({ name: 'settings' });
+  });
+
+  it.each([
+    ['a normal startup', 'navigate', true],
+    ['a page reload', 'reload', false],
+  ])('handles the default tab option on %s', async (_startupKind, navigationType, startWithDefaultTab) => {
+    userSettingsMock.startupTabs = 'defaultTab';
+    vi.spyOn(performance, 'getEntriesByType').mockReturnValue([
+      { type: navigationType } as PerformanceNavigationTiming,
+    ]);
+    invokeMock.mockResolvedValue(createLaunchContext({}));
+
+    const { useInit } = await import('@/composables/use-init');
+    await completeInit(useInit().init);
+
+    expect(workspacesInitMock).toHaveBeenCalledWith(undefined, {
+      loadInitialTabGroup: false,
+      startWithDefaultTab,
+    });
+  });
+
+  it.each([
+    ['replaces the unused startup tab with', 'C:/Launch', true],
+    ['keeps the unused startup tab for', 'C:/Users/aleks', false],
+  ])('%s the folder opened from outside: %s', async (_outcome, launchPath, discardsStartupTab) => {
+    const startupTab = {
+      id: 'startup-tab',
+      path: 'C:/Users/aleks',
+    };
+    getUnusedStartupTabMock.mockReturnValue(startupTab);
+    invokeMock.mockResolvedValue(createLaunchContext({
+      args: ['sigma-file-manager.exe', launchPath],
+    }));
+    resolveLaunchTargetsFromArgsMock.mockResolvedValue([
+      {
+        directoryPath: launchPath,
+        focusPath: null,
+      },
+    ]);
+
+    const { useInit } = await import('@/composables/use-init');
+    const { init, awaitBackgroundTasks } = useInit();
+    await completeInit(init, awaitBackgroundTasks);
+
+    expect(openOrFocusTabGroupMock).toHaveBeenCalledWith(launchPath);
+    expect(discardTabMock.mock.calls).toEqual(discardsStartupTab ? [[startupTab]] : []);
   });
 
   it('applies the launch at startup preference on a normal startup', async () => {

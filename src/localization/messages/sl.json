@@ -913,6 +913,17 @@
         "description": "Izberite, katera stran naj se prikaže ob zagonu aplikacije.",
         "last": "Zadnja stran"
       },
+      "windowClose": {
+        "title": "Ko je okno zaprto",
+        "options": {
+          "keepRunning": "Nadaljuj delovanje v pladnju",
+          "quitApp": "Zapri aplikacijo"
+        },
+        "descriptions": {
+          "keepRunning": "Aplikacija ostane v sistemskem pladnju in se naslednjič odpre hitreje.",
+          "quitApp": "Najprej se dokončajo datotečna opravila, ki še potekajo."
+        }
+      },
       "decreaseZoomLevel": "Zmanjšaj stopnjo povečave",
       "increaseZoomLevel": "Povečaj stopnjo povečave",
       "resetZoomLevel": "Ponastavi stopnjo povečave",
@@ -1106,6 +1117,17 @@
       "files": "Datoteke"
     },
     "tabs": {
+      "startupTabs": {
+        "title": "Ko je okno odprto",
+        "options": {
+          "previousTabs": "Obnovi prejšnje zavihke",
+          "defaultTab": "Začni s privzetim zavihkom"
+        },
+        "descriptions": {
+          "previousTabs": "Zavihki se ohranijo, ko zaprete okno ali znova zaženete aplikacijo.",
+          "defaultTab": "Zavihki se zaprejo, ko zaprete okno ali znova zaženete aplikacijo, in prikaže se stran ob zagonu. Prejšnje zavihke znova odprete v navigatorju s {shortcut}."
+        }
+      },
       "lastTabCloseBehavior": {
         "title": "Ko je zadnji zavihek zaprt",
         "createDefaultTab": "Ustvari zavihek v privzeti mapi",
@@ -1188,6 +1210,8 @@
       "tabsWorkspaces": "zavihki, delovni prostori, zapri, zadnji zavihek, privzet zavihek",
       "defaultDirectory": "domov, locations, ta računalnik, pogoni, privzeta mapa, nov zavihek, pot po meri",
       "startupPage": "stran ob zagonu, zagon, odpri ob zagonu, domača stran, nadzorna plošča, navigator, zadnja stran, obnovi, stran",
+      "windowClose": "zapri okno, izhod, pladenj, ozadje, skrij, pomanjšaj",
+      "startupTabs": "zavihki, zagon, obnovi zavihke, prejšnji zavihki, privzeti zavihek, nova seja, zapri okno, znova odpri, stran ob zagonu",
       "globalSearch": "globalno, iskanje, najdi, išči, filter, pregled",
       "stats": "statistika, podatki, uporabnik, priljubljene, oznake, zgodovina, nedavno, nadzorna plošča, shramba",
       "driveDetection": "pogon, usb, shramba, disk, naprava, zaznavanje, povezava",

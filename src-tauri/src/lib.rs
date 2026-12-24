@@ -396,6 +396,7 @@ pub fn run() {
             app_updater::app_updates_managed_externally,
             webview_compositing::webview_compositing_disabled,
             system_tray::reload_webview,
+            system_tray::quit_after_main_window_closed,
             system_tray::update_tray_shortcut,
             dir_reader::list_server_shares,
             dir_reader::read_dir,

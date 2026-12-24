@@ -253,6 +253,8 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     launchAtStartup: false,
     launchAtStartupHidden: false,
     startupPage: 'home',
+    startupTabs: 'previousTabs',
+    windowCloseBehavior: 'keepRunning',
     lastRoute: {
       name: 'home',
       fullPageId: '',
