@@ -516,7 +516,7 @@ export function useFileBrowserNavigation(
         || currentPath.value !== refreshPath
         || currentTab?.id !== refreshTabId
         || workspacesStore.pathRenameEpoch !== startingRenameEpoch
-        || (currentTab && normalizePath(currentTab.path) !== normalizePath(refreshPath))
+        || (currentTab && normalizePath(currentTab.path) !== normalizePath(refreshPath) && !error.value)
       ) {
         return;
       }
@@ -526,9 +526,14 @@ export function useFileBrowserNavigation(
       invalidateDirectoryItemCounts(visibleResult);
       primeDirectoryMetadataCaches(visibleResult, readOptions);
       dirContents.value = visibleResult;
+      error.value = null;
 
       if (currentTab) {
+        currentTab.path = refreshPath;
         currentTab.dirEntries = visibleResult.entries;
+        currentTab.name = isVirtualLocationPath(refreshPath)
+          ? refreshPath
+          : (getPathDisplayName(refreshPath) || refreshPath);
       }
 
       scheduleDirectoryIconPrefetch(visibleResult.entries);
@@ -543,8 +548,12 @@ export function useFileBrowserNavigation(
         || currentPath.value !== refreshPath
         || currentTab?.id !== refreshTabId
         || workspacesStore.pathRenameEpoch !== startingRenameEpoch
-        || (currentTab && normalizePath(currentTab.path) !== normalizePath(refreshPath))
+        || (currentTab && normalizePath(currentTab.path) !== normalizePath(refreshPath) && !error.value)
       ) {
+        return;
+      }
+
+      if (error.value) {
         return;
       }
 
@@ -579,7 +588,7 @@ export function useFileBrowserNavigation(
   }
 
   async function validateCurrentPath(): Promise<void> {
-    if (!currentPath.value) return;
+    if (!currentPath.value || error.value) return;
 
     const pathIsAccessible = await directoryPathExists(currentPath.value);
 
@@ -594,8 +603,30 @@ export function useFileBrowserNavigation(
   });
 
   const currentDirEntry = computed<DirEntry | null>(() => {
-    if (!dirContents.value) return null;
     const name = getPathDisplayName(currentPath.value) || currentPath.value;
+
+    if (!dirContents.value) {
+      if (!error.value || !currentPath.value) {
+        return null;
+      }
+
+      return {
+        name,
+        path: currentPath.value,
+        is_dir: true,
+        is_file: false,
+        is_hidden: false,
+        is_symlink: false,
+        size: 0,
+        created_time: 0,
+        modified_time: 0,
+        accessed_time: 0,
+        item_count: null,
+        ext: null,
+        mime: null,
+      };
+    }
+
     const times = dirContents.value.opened_directory_times;
     return {
       name,
@@ -693,6 +724,46 @@ export function useFileBrowserNavigation(
 
       const errorMessage = caughtError instanceof Error ? caughtError.message : String(caughtError);
       error.value = errorMessage;
+      currentPath.value = normalizedPath;
+      pathInput.value = normalizedPath;
+      dirContents.value = null;
+
+      const currentTab = tab();
+
+      if (currentTab) {
+        currentTab.dirEntries = [];
+        currentTab.name = isVirtualLocationPath(normalizedPath)
+          ? normalizedPath
+          : (getPathDisplayName(normalizedPath) || normalizedPath);
+      }
+
+      if (addToHistory) {
+        if (historyIndex.value < history.value.length - 1) {
+          history.value.splice(historyIndex.value + 1);
+        }
+
+        history.value.push(normalizedPath);
+        historyIndex.value = history.value.length - 1;
+      }
+
+      const failedEntry: DirEntry = {
+        name: getPathDisplayName(normalizedPath) || normalizedPath,
+        path: normalizedPath,
+        is_dir: true,
+        is_file: false,
+        is_hidden: false,
+        is_symlink: false,
+        size: 0,
+        created_time: 0,
+        modified_time: 0,
+        accessed_time: 0,
+        item_count: null,
+        ext: null,
+        mime: null,
+      };
+
+      onNavigationComplete?.(failedEntry);
+
       console.error(caughtError);
     }
     finally {
@@ -786,7 +857,7 @@ export function useFileBrowserNavigation(
   }
 
   async function handlePathSubmit() {
-    if (pathInput.value && pathInput.value !== currentPath.value) {
+    if (pathInput.value && (pathInput.value !== currentPath.value || error.value)) {
       cancelPendingDirectoryRecord();
       const submittedPath = pathInput.value;
       await readDir(submittedPath);
@@ -825,7 +896,7 @@ export function useFileBrowserNavigation(
     const currentTab = tab();
 
     if (currentTab?.path) {
-      await readDir(currentTab.path);
+      await readDir(currentTab.path, false);
 
       if (error.value) {
         await navigateToDefaultDirectory();

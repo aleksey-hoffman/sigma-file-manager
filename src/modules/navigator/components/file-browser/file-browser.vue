@@ -159,6 +159,22 @@ function openAddressBarEditor(mode: AddressBarEditorMode) {
   addressBarEditorRef.value?.open(mode);
 }
 
+function openNewDirectory() {
+  if (fb.error.value) {
+    return;
+  }
+
+  fb.openNewItemDialog('directory');
+}
+
+function openNewFile() {
+  if (fb.error.value) {
+    return;
+  }
+
+  fb.openNewItemDialog('file');
+}
+
 async function revealAddressBarEntry(parentPath: string, entryPath: string) {
   fb.armFocusRevealStaleRestoreGuard();
   fb.requestFocusEntryAfterRefresh(parentPath, entryPath);
@@ -284,8 +300,8 @@ defineExpose({
       @navigate-to="fb.navigateToPath"
       @open-file="fb.openFile"
       @open-address-editor="openAddressBarEditor('path')"
-      @create-new-directory="fb.openNewItemDialog('directory')"
-      @create-new-file="fb.openNewItemDialog('file')"
+      @create-new-directory="openNewDirectory"
+      @create-new-file="openNewFile"
       @filter-input-focused="fb.clearFilterInputFocusRequest"
     />
     <AddressBarEditorDialog

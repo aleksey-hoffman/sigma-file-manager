@@ -10,10 +10,212 @@ pub fn get_mountable_devices() -> Result<Vec<MountableDevice>, String> {
         linux_get_mountable_devices()
     }
 
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
+    {
+        macos_get_mountable_devices()
+    }
+
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     {
         Ok(Vec::new())
     }
+}
+
+#[cfg(target_os = "macos")]
+fn macos_get_mountable_devices() -> Result<Vec<MountableDevice>, String> {
+    use crate::process_runner::run_command_captured;
+    use std::process::Command;
+    use std::time::Duration;
+
+    let mut diskutil = Command::new("diskutil");
+    diskutil.args(["list", "-plist"]);
+    let diskutil_output = run_command_captured(diskutil, None, Duration::from_secs(10))
+        .map_err(|run_error| run_error.describe("diskutil"))?;
+
+    if !diskutil_output.is_success() {
+        return Err(format!("diskutil failed: {}", diskutil_output.error_text()));
+    }
+
+    let mut plutil = Command::new("plutil");
+    plutil.args(["-convert", "json", "-o", "-", "-"]);
+    let json_output = run_command_captured(
+        plutil,
+        Some(diskutil_output.stdout.as_str()),
+        Duration::from_secs(10),
+    )
+    .map_err(|run_error| run_error.describe("plutil"))?;
+
+    if !json_output.is_success() {
+        return Err(format!("plutil failed: {}", json_output.error_text()));
+    }
+
+    let mut devices = parse_macos_diskutil_devices(&json_output.stdout)?;
+    devices.retain_mut(|device| enrich_macos_mountable_device(device));
+    Ok(devices)
+}
+
+#[cfg(target_os = "macos")]
+fn enrich_macos_mountable_device(device: &mut MountableDevice) -> bool {
+    use crate::process_runner::run_command_captured;
+    use std::process::Command;
+    use std::time::Duration;
+
+    let identifier = device
+        .device_path
+        .strip_prefix("/dev/")
+        .unwrap_or(device.device_path.as_str());
+    let mut diskutil = Command::new("diskutil");
+    diskutil.args(["info", "-plist", identifier]);
+    let Ok(diskutil_output) = run_command_captured(diskutil, None, Duration::from_secs(10)) else {
+        return true;
+    };
+    if !diskutil_output.is_success() {
+        return true;
+    }
+
+    let mut plutil = Command::new("plutil");
+    plutil.args(["-convert", "json", "-o", "-", "-"]);
+    let Ok(json_output) = run_command_captured(
+        plutil,
+        Some(diskutil_output.stdout.as_str()),
+        Duration::from_secs(10),
+    ) else {
+        return true;
+    };
+    if !json_output.is_success() {
+        return true;
+    }
+
+    let Ok(info) = serde_json::from_str::<serde_json::Value>(&json_output.stdout) else {
+        return true;
+    };
+    apply_macos_diskutil_info(device, &info)
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn parse_macos_diskutil_devices(json: &str) -> Result<Vec<MountableDevice>, String> {
+    let value: serde_json::Value = serde_json::from_str(json)
+        .map_err(|error| format!("diskutil output is not valid JSON: {error}"))?;
+    let disks = value
+        .get("AllDisksAndPartitions")
+        .and_then(|entry| entry.as_array())
+        .ok_or_else(|| "diskutil output is missing AllDisksAndPartitions".to_string())?;
+
+    let mut devices = Vec::new();
+    for disk in disks {
+        collect_macos_mountable_devices(disk, &mut devices);
+    }
+    Ok(devices)
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn collect_macos_mountable_devices(node: &serde_json::Value, devices: &mut Vec<MountableDevice>) {
+    if let Some(device) = macos_mountable_device_from_node(node) {
+        devices.push(device);
+    }
+
+    for key in ["Partitions", "APFSVolumes"] {
+        if let Some(children) = node.get(key).and_then(|entry| entry.as_array()) {
+            for child in children {
+                collect_macos_mountable_devices(child, devices);
+            }
+        }
+    }
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn macos_mountable_device_from_node(node: &serde_json::Value) -> Option<MountableDevice> {
+    let device_path = node.get("DeviceIdentifier")?.as_str()?.trim();
+    if device_path.is_empty() {
+        return None;
+    }
+
+    if node.get("OSInternal").and_then(|entry| entry.as_bool()) == Some(true) {
+        return None;
+    }
+
+    let mount_point = node
+        .get("MountPoint")
+        .and_then(|entry| entry.as_str())
+        .unwrap_or("")
+        .trim();
+    if !mount_point.is_empty() {
+        return None;
+    }
+
+    let name = node
+        .get("VolumeName")
+        .and_then(|entry| entry.as_str())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())?;
+
+    if is_macos_system_volume_name(name) {
+        return None;
+    }
+
+    let identifier_tail = device_path.strip_prefix("disk").unwrap_or(device_path);
+    if identifier_tail.matches('s').count() > 1 {
+        return None;
+    }
+
+    let file_system = node
+        .get("Content")
+        .and_then(|entry| entry.as_str())
+        .unwrap_or("")
+        .to_string();
+    let size = node.get("Size").and_then(|entry| entry.as_u64()).unwrap_or(0);
+
+    Some(MountableDevice {
+        name: name.to_string(),
+        device_path: format!("/dev/{device_path}"),
+        file_system,
+        size,
+        is_removable: false,
+    })
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn apply_macos_diskutil_info(device: &mut MountableDevice, info: &serde_json::Value) -> bool {
+    let mount_point = info
+        .get("MountPoint")
+        .and_then(|entry| entry.as_str())
+        .unwrap_or("")
+        .trim();
+    if !mount_point.is_empty() {
+        return false;
+    }
+
+    if let Some(file_system) = info
+        .get("FilesystemName")
+        .or_else(|| info.get("FilesystemUserVisibleName"))
+        .and_then(|entry| entry.as_str())
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        device.file_system = file_system.to_string();
+    }
+
+    device.is_removable = info.get("Removable").and_then(|entry| entry.as_bool()).unwrap_or(false)
+        || info.get("RemovableMedia").and_then(|entry| entry.as_bool()).unwrap_or(false)
+        || info.get("Ejectable").and_then(|entry| entry.as_bool()).unwrap_or(false);
+
+    true
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn is_macos_system_volume_name(name: &str) -> bool {
+    matches!(
+        name,
+        "Recovery"
+            | "Preboot"
+            | "Update"
+            | "VM"
+            | "Data"
+            | "iSCPreboot"
+            | "xART"
+            | "Hardware"
+            | "Macintosh HD"
+    )
 }
 
 #[cfg(target_os = "linux")]
@@ -273,5 +475,68 @@ mod tests {
     #[test]
     fn invalid_output_is_an_error() {
         assert!(parse_lsblk_devices("lsblk: unknown column").is_err());
+    }
+}
+
+#[cfg(test)]
+mod macos_diskutil {
+    use super::{apply_macos_diskutil_info, parse_macos_diskutil_devices, MountableDevice};
+
+    #[test]
+    fn lists_unmounted_named_volumes_and_skips_system_volumes() {
+        let json = r#"{
+            "AllDisksAndPartitions": [
+                {
+                    "DeviceIdentifier": "disk3",
+                    "APFSVolumes": [
+                        {"DeviceIdentifier": "disk3s1", "VolumeName": "Macintosh HD", "MountPoint": null, "Size": 100},
+                        {"DeviceIdentifier": "disk3s3", "VolumeName": "Recovery", "Size": 50},
+                        {"DeviceIdentifier": "disk3s9", "VolumeName": "Backup", "Size": 200, "OSInternal": false}
+                    ]
+                },
+                {
+                    "DeviceIdentifier": "disk4",
+                    "Partitions": [
+                        {"DeviceIdentifier": "disk4s1", "VolumeName": "USB", "MountPoint": "/Volumes/USB", "Size": 300},
+                        {"DeviceIdentifier": "disk4s2", "VolumeName": "PHOTOS", "Size": 400, "Content": "Windows_NTFS"}
+                    ]
+                }
+            ]
+        }"#;
+
+        let devices = parse_macos_diskutil_devices(json).unwrap();
+        let names: Vec<_> = devices.iter().map(|device| device.name.as_str()).collect();
+
+        assert_eq!(names, vec!["Backup", "PHOTOS"]);
+        assert_eq!(devices[1].device_path, "/dev/disk4s2");
+        assert_eq!(devices[1].file_system, "Windows_NTFS");
+        assert!(!devices[1].is_removable);
+    }
+
+    #[test]
+    fn diskutil_info_fills_filesystem_and_removable_and_drops_mounted_volumes() {
+        let mut device = MountableDevice {
+            name: "PHOTOS".to_string(),
+            device_path: "/dev/disk4s2".to_string(),
+            file_system: String::new(),
+            size: 400,
+            is_removable: false,
+        };
+        let info = serde_json::json!({
+            "FilesystemName": "ExFAT",
+            "Removable": true,
+            "Ejectable": true,
+            "MountPoint": ""
+        });
+
+        assert!(apply_macos_diskutil_info(&mut device, &info));
+        assert_eq!(device.file_system, "ExFAT");
+        assert!(device.is_removable);
+
+        let mounted = serde_json::json!({
+            "FilesystemName": "ExFAT",
+            "MountPoint": "/Volumes/PHOTOS"
+        });
+        assert!(!apply_macos_diskutil_info(&mut device, &mounted));
     }
 }

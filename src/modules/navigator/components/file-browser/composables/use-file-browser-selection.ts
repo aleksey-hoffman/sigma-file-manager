@@ -67,6 +67,7 @@ export function useFileBrowserSelection(
   onOpen: (entry: DirEntry) => void,
   onOpenProperties: (entries: DirEntry[]) => void,
   onRefresh: () => void,
+  errorRef?: Ref<string | null>,
 ) {
   const { t } = useI18n();
   const route = useRoute();
@@ -559,6 +560,10 @@ export function useFileBrowserSelection(
 
   async function pasteItems(destinationPath?: string): Promise<boolean> {
     const targetPath = destinationPath || currentPathRef.value;
+
+    if (errorRef?.value && (!destinationPath || destinationPath === currentPathRef.value)) {
+      return false;
+    }
 
     if (isVirtualLocationPath(targetPath)) {
       return false;
