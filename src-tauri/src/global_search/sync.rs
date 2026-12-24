@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use std::collections::HashMap;
-use std::fs::Metadata;
+use std::fs::{self, DirEntry, Metadata};
 use std::hash::{BuildHasher, RandomState};
 use std::ops::Bound;
 use std::path::Path;
@@ -15,7 +15,6 @@ use tantivy::collector::{Count, DocSetCollector};
 use tantivy::query::{RangeQuery, TermQuery};
 use tantivy::schema::{IndexRecordOption, Value};
 use tantivy::{doc, IndexReader, IndexWriter, Searcher, TantivyDocument, Term};
-use walkdir::WalkDir;
 
 use crate::utils::{metadata_modified_time_unix_ms, normalize_path};
 
@@ -36,10 +35,13 @@ fn is_reparse_point(metadata: &Metadata) -> bool {
     metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
 }
 
-/// WalkDir already has each entry's metadata on Windows, so this check costs no extra
+/// Windows lists each entry together with its metadata, so this check costs no extra
 /// file system call there.
-fn is_link_entry(entry: &walkdir::DirEntry) -> bool {
-    if entry.path_is_symlink() {
+fn is_link_entry(entry: &DirEntry) -> bool {
+    if entry
+        .file_type()
+        .map_or(true, |file_type| file_type.is_symlink())
+    {
         return true;
     }
 
@@ -56,6 +58,21 @@ fn is_link_entry(entry: &walkdir::DirEntry) -> bool {
     }
 }
 
+/// A walk may start at a symlink or junction, but not at other reparse points, such as
+/// cloud storage folders.
+fn can_start_walk(start: &Path) -> bool {
+    #[cfg(windows)]
+    {
+        fs::symlink_metadata(start)
+            .is_ok_and(|metadata| metadata.file_type().is_symlink() || !is_reparse_point(&metadata))
+    }
+
+    #[cfg(not(windows))]
+    {
+        start.is_dir()
+    }
+}
+
 pub(super) struct WalkScope<'a> {
     pub(super) scan_root: &'a str,
     pub(super) min_depth: usize,
@@ -64,51 +81,55 @@ pub(super) struct WalkScope<'a> {
     pub(super) cancel_flag: &'a AtomicBool,
 }
 
-/// Visits every indexable entry below `start`, with its normalized path. Ignored folders and
-/// links are skipped without being read.
+/// Visits every indexable entry below `start`, with its normalized path.
+///
+/// Ignored folders are never opened. `walkdir` opens a folder before it can be skipped, and
+/// security software reports programs that open the Windows credential folders.
 pub(super) fn walk_indexable_entries(
     start: &Path,
     scope: &WalkScope<'_>,
-    mut visit: impl FnMut(&walkdir::DirEntry, String),
+    mut visit: impl FnMut(&DirEntry, String),
 ) {
-    let mut walker = WalkDir::new(start)
-        .follow_links(false)
-        .max_depth(scope.max_depth.max(1))
-        .into_iter();
+    let is_ignored = |path: &str| scope.ignored_matcher.is_ignored(scope.scan_root, path);
+    let starts_ignored = start
+        .to_str()
+        .is_none_or(|path_text| is_ignored(&normalize_path(path_text)));
 
-    while let Some(entry_result) = walker.next() {
-        if scope.cancel_flag.load(Ordering::Relaxed) {
-            break;
-        }
+    if starts_ignored || !can_start_walk(start) {
+        return;
+    }
 
-        let Ok(entry) = entry_result else {
+    let max_depth = scope.max_depth.max(1);
+    let min_depth = scope.min_depth.max(1);
+    let mut pending_folders = vec![(start.to_path_buf(), 1)];
+
+    while let Some((folder, entry_depth)) = pending_folders.pop() {
+        let Ok(entries) = fs::read_dir(&folder) else {
             continue;
         };
-        let is_dir = entry.file_type().is_dir();
-        let Some(path_text) = entry.path().to_str() else {
-            if is_dir {
-                walker.skip_current_dir();
+
+        for entry in entries.flatten() {
+            if scope.cancel_flag.load(Ordering::Relaxed) {
+                return;
             }
-            continue;
-        };
-        let path_string = normalize_path(path_text);
 
-        if scope
-            .ignored_matcher
-            .is_ignored(scope.scan_root, &path_string)
-            || is_link_entry(&entry)
-        {
-            if is_dir {
-                walker.skip_current_dir();
+            let entry_path = entry.path();
+            let Some(path_string) = entry_path.to_str().map(normalize_path) else {
+                continue;
+            };
+
+            if is_ignored(&path_string) || is_link_entry(&entry) {
+                continue;
             }
-            continue;
-        }
 
-        if entry.depth() < scope.min_depth.max(1) {
-            continue;
-        }
+            if entry_depth >= min_depth {
+                visit(&entry, path_string);
+            }
 
-        visit(&entry, path_string);
+            if entry_depth < max_depth && entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                pending_folders.push((entry_path, entry_depth + 1));
+            }
+        }
     }
 }
 
@@ -271,7 +292,7 @@ impl IndexUpdater {
         self.visited_count.load(Ordering::Relaxed)
     }
 
-    pub(super) fn record_entry(&self, entry: &walkdir::DirEntry, path_string: &str) {
+    pub(super) fn record_entry(&self, entry: &DirEntry, path_string: &str) {
         let Ok(metadata) = entry.metadata() else {
             return;
         };

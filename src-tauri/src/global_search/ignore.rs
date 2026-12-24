@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use crate::utils::WINDOWS_CREDENTIAL_FOLDERS;
 use globset::{Glob, GlobBuilder, GlobSet, GlobSetBuilder};
 use std::path::Path;
 
@@ -9,8 +10,8 @@ pub(super) fn normalize_case(value: &str) -> String {
     value.trim().to_lowercase()
 }
 
-pub(super) fn builtin_ignored_paths() -> &'static [&'static str] {
-    &[
+pub(super) fn builtin_ignored_paths() -> Vec<String> {
+    [
         "/$Recycle.Bin",
         "/System Volume Information",
         "/proc",
@@ -34,6 +35,10 @@ pub(super) fn builtin_ignored_paths() -> &'static [&'static str] {
         "/Library/Caches",
         "/AppData/Local/Temp",
     ]
+    .iter()
+    .chain(&WINDOWS_CREDENTIAL_FOLDERS)
+    .map(|path| path.to_string())
+    .collect()
 }
 
 const SYSTEM_ROOT_PATHS: [&str; 8] = [
@@ -305,11 +310,7 @@ mod tests {
     }
 
     fn builtin_matcher() -> IgnoredPathMatcher {
-        let ignored_paths: Vec<String> = builtin_ignored_paths()
-            .iter()
-            .map(|path| path.to_string())
-            .collect();
-        IgnoredPathMatcher::new(&ignored_paths)
+        IgnoredPathMatcher::new(&builtin_ignored_paths())
     }
 
     #[test]
