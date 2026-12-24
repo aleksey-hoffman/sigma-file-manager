@@ -303,6 +303,7 @@ function applyInfusionBackgroundSelection(selection: ResolvedMediaSelection) {
 }
 
 const infusionBackgroundTarget: BackgroundMediaTarget = {
+  id: 'infusion',
   getSelection: () => currentPageSettings.value.background,
   applySelection: applyInfusionBackgroundSelection,
   selectionOptions: infusionMediaSelectionOptions,

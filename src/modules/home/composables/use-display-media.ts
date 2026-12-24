@@ -3,11 +3,13 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { computed, watch } from 'vue';
-import { useEventListener } from '@vueuse/core';
+import { useEventListener, useIntervalFn } from '@vueuse/core';
 import { useBackgroundMediaStore } from '@/stores/runtime/background-media';
 import { isBundledBackground } from '@/data/background-media';
 import { useBackgroundMedia } from './use-background-media';
 import type { MediaItem } from './use-background-media';
+
+const MISSING_MEDIA_RETRY_MS = 60_000;
 
 /**
  * What to show for the selected media. The bundled background stands in while the selected one
@@ -55,9 +57,21 @@ export function useDisplayMedia(getSelectedItem: () => MediaItem | null) {
     const selectedItem = getSelectedItem();
 
     return selectedItem
-      ? `${getPositionKey(selectedItem)}|${getMediaUrl(selectedItem)}|${backgroundMediaStore.isCacheListed}`
+      ? `${getPositionKey(selectedItem)}|${getMediaUrl(selectedItem)}|${isMediaReady(selectedItem)}|${backgroundMediaStore.isCacheListed}`
       : '';
   }, cacheSelectedItem, { immediate: true });
+
+  watch(() => {
+    const selectedItem = getSelectedItem();
+
+    return selectedItem !== null && getMediaAvailability(selectedItem) === 'available';
+  }, (isAvailable) => {
+    if (isAvailable) {
+      cacheSelectedItem();
+    }
+  });
+
+  useIntervalFn(cacheSelectedItem, MISSING_MEDIA_RETRY_MS);
 
   useEventListener(window, 'online', () => {
     backgroundMediaStore.resetDownloadFailures();

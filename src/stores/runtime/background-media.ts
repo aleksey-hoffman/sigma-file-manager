@@ -14,6 +14,7 @@ import {
   isBundledBackground,
 } from '@/data/background-media';
 import type { BackgroundMedia } from '@/data/background-media';
+import normalizePath from '@/utils/normalize-path';
 import { withTimeout } from '@/utils/with-timeout';
 import {
   getFileName,
@@ -28,6 +29,12 @@ export type CustomBackgroundEntry = {
 };
 
 export type RemoteBackgroundStatus = 'checking' | 'available' | 'unavailable';
+
+export type SelectionRequests = {
+  lastRequest: number;
+  oldestValidRequest: number;
+  pendingMediaId: string | null;
+};
 
 const REMOTE_PREVIEW_TIMEOUT_MS = 15_000;
 const REMOTE_RETRY_DELAY_MS = 60_000;
@@ -142,8 +149,44 @@ export const useBackgroundMediaStore = defineStore('backgroundMedia', () => {
   const isCacheListed = ref(false);
   const remoteStatuses = ref<Record<string, RemoteBackgroundStatus>>({});
   const unusableMediaUrls = ref<Set<string>>(new Set());
+  const mediaVersions = ref<Record<string, number>>({});
+  const selectionRequests = ref<Record<string, SelectionRequests>>({});
+  const replacedBackgrounds = new Set<string>();
   const pendingDownloads = new Map<string, Promise<boolean>>();
   let lastDownloadFailureAt: number | null = null;
+
+  function getLocalMediaUrl(path: string): string {
+    const version = mediaVersions.value[normalizePath(path)];
+    const url = convertFileSrc(path);
+
+    return version ? `${url}?v=${version}` : url;
+  }
+
+  /** The new URL makes the webview read the file again and drops the "unusable" mark of the old one. */
+  function renewMediaUrl(path: string) {
+    const key = normalizePath(path);
+    mediaVersions.value[key] = (mediaVersions.value[key] ?? 0) + 1;
+  }
+
+  function isMediaUnusable(path: string): boolean {
+    return unusableMediaUrls.value.has(getLocalMediaUrl(path));
+  }
+
+  function retryCustomBackgrounds() {
+    customBackgrounds.value
+      .filter(entry => isMediaUnusable(entry.path))
+      .forEach(entry => renewMediaUrl(entry.path));
+  }
+
+  function getSelectionRequests(targetId: string): SelectionRequests {
+    selectionRequests.value[targetId] ??= {
+      lastRequest: 0,
+      oldestValidRequest: 0,
+      pendingMediaId: null,
+    };
+
+    return selectionRequests.value[targetId];
+  }
 
   async function refreshBackgrounds(options: RefreshBackgroundsOptions = {}): Promise<void> {
     await Promise.all([
@@ -177,6 +220,7 @@ export const useBackgroundMediaStore = defineStore('backgroundMedia', () => {
         url: getBackgroundPreviewSourceUrl(media),
         cacheDir,
         filename: fileName,
+        replaceExisting: false,
       });
     }
     catch {
@@ -184,15 +228,35 @@ export const useBackgroundMediaStore = defineStore('backgroundMedia', () => {
     }
   }
 
+  function isBackgroundUsable(media: BackgroundMedia): boolean {
+    const cachedPath = cachedBackgrounds.value[media.fileName];
+
+    return Boolean(cachedPath) && !isMediaUnusable(cachedPath);
+  }
+
+  function isBackgroundBeyondRepair(media: BackgroundMedia): boolean {
+    return replacedBackgrounds.has(media.fileName) && !isBackgroundUsable(media);
+  }
+
   async function downloadBackground(media: BackgroundMedia, cacheDir: string): Promise<boolean> {
+    const replaceExisting = Boolean(cachedBackgrounds.value[media.fileName]);
+
     try {
       const path = await invoke<string>('resolve_background_source_to_cache', {
         url: getBackgroundSourceUrl(media),
         cacheDir,
         filename: media.fileName,
+        replaceExisting,
       });
 
-      unusableMediaUrls.value.delete(convertFileSrc(path));
+      if (replaceExisting) {
+        replacedBackgrounds.add(media.fileName);
+      }
+
+      if (isMediaUnusable(path)) {
+        renewMediaUrl(path);
+      }
+
       cachedBackgrounds.value[media.fileName] = path;
       lastDownloadFailureAt = null;
       void cachePreview(media);
@@ -207,8 +271,13 @@ export const useBackgroundMediaStore = defineStore('backgroundMedia', () => {
   }
 
   async function ensureBackgroundCached(media: BackgroundMedia): Promise<boolean> {
-    if (isBundledBackground(media) || cachedBackgrounds.value[media.fileName]) {
+    if (isBundledBackground(media) || isBackgroundUsable(media)) {
       return true;
+    }
+
+    if (isBackgroundBeyondRepair(media)) {
+      remoteStatuses.value[media.fileName] = 'unavailable';
+      return false;
     }
 
     const pendingDownload = pendingDownloads.get(media.fileName);
@@ -239,6 +308,11 @@ export const useBackgroundMediaStore = defineStore('backgroundMedia', () => {
   }
 
   async function checkRemoteBackground(media: BackgroundMedia): Promise<void> {
+    if (isBackgroundBeyondRepair(media)) {
+      remoteStatuses.value[media.fileName] = 'unavailable';
+      return;
+    }
+
     const status = remoteStatuses.value[media.fileName];
 
     if (status === 'checking') {
@@ -256,7 +330,7 @@ export const useBackgroundMediaStore = defineStore('backgroundMedia', () => {
   /** A loaded preview proves that the full-size file next to it can be downloaded too. */
   async function checkRemoteBackgrounds(): Promise<void> {
     await Promise.all(downloadableBackgrounds.map(media => (
-      cachedBackgrounds.value[media.fileName] ? cachePreview(media) : checkRemoteBackground(media)
+      isBackgroundUsable(media) ? cachePreview(media) : checkRemoteBackground(media)
     )));
   }
 
@@ -309,6 +383,7 @@ export const useBackgroundMediaStore = defineStore('backgroundMedia', () => {
       return refreshCustomBackgrounds();
     }
 
+    copiedPaths.forEach(renewMediaUrl);
     const addedEntries = copiedPaths.map(path => ({
       path,
       fileName: getFileName(path),
@@ -333,6 +408,7 @@ export const useBackgroundMediaStore = defineStore('backgroundMedia', () => {
       destinationDir: customBackgroundsPath,
       filename: safeFileNameFromUrl(trimmedUrl),
     });
+    renewMediaUrl(downloadedPath);
     const downloadedFileName = getFileName(downloadedPath);
     const addedEntry = {
       path: downloadedPath,
@@ -350,7 +426,6 @@ export const useBackgroundMediaStore = defineStore('backgroundMedia', () => {
       useTrash: true,
     });
 
-    unusableMediaUrls.value.delete(convertFileSrc(path));
     await refreshCustomBackgrounds();
   }
 
@@ -361,6 +436,9 @@ export const useBackgroundMediaStore = defineStore('backgroundMedia', () => {
     isCacheListed,
     remoteStatuses,
     unusableMediaUrls,
+    getLocalMediaUrl,
+    getSelectionRequests,
+    retryCustomBackgrounds,
     refreshBackgrounds,
     ensureBackgroundCached,
     shouldTryDownloading,

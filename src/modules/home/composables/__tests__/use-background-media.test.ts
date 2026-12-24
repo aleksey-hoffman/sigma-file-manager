@@ -43,6 +43,7 @@ vi.mock('pinia', async importOriginal => ({
 type DownloadArguments = {
   filename: string;
   cacheDir: string;
+  replaceExisting: boolean;
 };
 
 function mockDownloads(download: (fileName: string) => Promise<string>) {
@@ -61,6 +62,34 @@ function getDownloadedNames() {
     .map(([, commandArguments]) => commandArguments.filename);
 }
 
+function createDeferred() {
+  let resolve!: (path: string) => void;
+  const promise = new Promise<string>((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+
+  return {
+    promise,
+    resolve,
+  };
+}
+
+function mountDisplay() {
+  let display!: ReturnType<typeof useDisplayMedia>;
+  const wrapper = mount(defineComponent({
+    setup() {
+      const { currentItem } = useBackgroundMedia();
+      display = useDisplayMedia(() => currentItem.value);
+      return () => null;
+    },
+  }));
+
+  return {
+    display,
+    wrapper,
+  };
+}
+
 async function settle() {
   await new Promise(resolve => setTimeout(resolve, 0));
   await nextTick();
@@ -76,6 +105,7 @@ describe('background media selection', () => {
     Object.assign(useUserPathsStore().customPaths, {
       appUserDataSourceBackgroundsPath: 'sources',
       appUserDataSourceBackgroundPreviewsPath: 'previews',
+      appStorageCustomBackgroundsPath: 'custom',
     });
   });
 
@@ -117,6 +147,130 @@ describe('background media selection', () => {
     expect(userSettings.homeBannerMediaId).toBe(`builtin:${secondRemote.fileName}`);
   });
 
+  it('applies the newest choice when the banner and the manager are used together', async () => {
+    const store = useBackgroundMediaStore();
+    store.cachedBackgrounds = { [secondRemote.fileName]: `sources/${secondRemote.fileName}` };
+    const download = createDeferred();
+    mockDownloads(() => download.promise);
+    const banner = useBackgroundMedia();
+    const manager = useBackgroundMedia();
+
+    const bannerRequest = banner.selectAdjacentMedia(1);
+    expect(manager.pendingMediaId.value).toBe(`builtin:${firstRemote.fileName}`);
+    expect(await manager.selectMedia(manager.allMediaItems.value[2])).toBe('selected');
+    download.resolve(`sources/${firstRemote.fileName}`);
+
+    expect(await bannerRequest).toBe('superseded');
+    expect(userSettings.homeBannerMediaId).toBe(`builtin:${secondRemote.fileName}`);
+  });
+
+  it('does not select an added file when another background was chosen meanwhile', async () => {
+    const download = createDeferred();
+    invokeMock.mockImplementation((command: string) => (
+      command === 'download_custom_background' ? download.promise : Promise.resolve([])
+    ));
+    const store = useBackgroundMediaStore();
+    store.cachedBackgrounds = { [firstRemote.fileName]: `sources/${firstRemote.fileName}` };
+    const media = useBackgroundMedia();
+
+    const adding = media.addMediaUrl('https://example.com/photo.jpg');
+    await media.selectAdjacentMedia(1);
+    download.resolve('custom/photo.jpg');
+    await adding;
+
+    expect(store.customBackgrounds.map(entry => entry.fileName)).toEqual(['photo.jpg']);
+    expect(userSettings.homeBannerMediaId).toBe(`builtin:${firstRemote.fileName}`);
+  });
+
+  it('keeps a pending choice when a custom background is deleted', async () => {
+    const download = createDeferred();
+    mockDownloads(() => download.promise);
+    const media = useBackgroundMedia();
+
+    const request = media.selectAdjacentMedia(1);
+    await media.removeCustomMedia('custom/photo.jpg');
+    download.resolve(`sources/${firstRemote.fileName}`);
+
+    expect(await request).toBe('selected');
+    expect(userSettings.homeBannerMediaId).toBe(`builtin:${firstRemote.fileName}`);
+  });
+
+  it('offers a file again after it was replaced under the same name', async () => {
+    invokeMock.mockImplementation((command: string) => (
+      Promise.resolve(command === 'copy_files_to_backgrounds' ? ['custom/photo.jpg'] : [])
+    ));
+    const store = useBackgroundMediaStore();
+    const media = useBackgroundMedia();
+    await media.addFilesFromPaths(['photo.jpg']);
+
+    function isPhotoReady() {
+      return media.isMediaReady(media.allMediaItems.value[0]);
+    }
+
+    store.markMediaUnusable(media.getMediaUrl(media.allMediaItems.value[0]));
+    expect(isPhotoReady()).toBe(false);
+    await media.addFilesFromPaths(['photo.jpg']);
+    expect(isPhotoReady()).toBe(true);
+
+    store.markMediaUnusable(media.getMediaUrl(media.allMediaItems.value[0]));
+    store.retryCustomBackgrounds();
+    expect(isPhotoReady()).toBe(true);
+  });
+
+  it('downloads a broken cached background again, but only once', async () => {
+    const store = useBackgroundMediaStore();
+    userSettings.homeBannerMediaId = `builtin:${firstRemote.fileName}`;
+    store.cachedBackgrounds = { [firstRemote.fileName]: `sources/${firstRemote.fileName}` };
+    mockDownloads(fileName => Promise.resolve(`sources/${fileName}`));
+    const { display, wrapper } = mountDisplay();
+    const brokenUrl = display.displayUrl.value;
+
+    store.markMediaUnusable(brokenUrl);
+    await settle();
+    expect(getDownloadedNames()).toEqual([firstRemote.fileName]);
+    expect(invokeMock).toHaveBeenCalledWith(
+      'resolve_background_source_to_cache',
+      expect.objectContaining({
+        cacheDir: 'sources',
+        replaceExisting: true,
+      }),
+    );
+    expect(display.displayUrl.value).toContain(firstRemote.fileName);
+    expect(display.displayUrl.value).not.toBe(brokenUrl);
+
+    store.markMediaUnusable(display.displayUrl.value);
+    await settle();
+    expect(display.displayUrl.value).toContain('Exile');
+    expect(getDownloadedNames()).toHaveLength(1);
+    wrapper.unmount();
+  });
+
+  it.each(['the source becomes reachable', 'time passes'])('downloads a missing selection when %s', async (trigger) => {
+    vi.useFakeTimers();
+    const store = useBackgroundMediaStore();
+    userSettings.homeBannerMediaId = `builtin:${firstRemote.fileName}`;
+    mockDownloads(() => Promise.reject(new Error('offline')));
+    const { display, wrapper } = mountDisplay();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(display.displayUrl.value).toContain('Exile');
+
+    mockDownloads(fileName => Promise.resolve(`sources/${fileName}`));
+
+    if (trigger === 'time passes') {
+      await vi.advanceTimersByTimeAsync(60_000);
+    }
+    else {
+      const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('preview'));
+      await store.checkRemoteBackgrounds();
+      await vi.advanceTimersByTimeAsync(0);
+      fetchMock.mockRestore();
+    }
+
+    expect(display.displayUrl.value).toContain(firstRemote.fileName);
+    wrapper.unmount();
+    vi.useRealTimers();
+  });
+
   it('offers a background that is not downloaded only while its preview can be reached', async () => {
     const store = useBackgroundMediaStore();
     const media = useBackgroundMedia();
@@ -144,14 +298,7 @@ describe('background media selection', () => {
     const store = useBackgroundMediaStore();
     userSettings.homeBannerMediaId = `builtin:${firstRemote.fileName}`;
     mockDownloads(() => Promise.reject(new Error('offline')));
-    let display!: ReturnType<typeof useDisplayMedia>;
-    const wrapper = mount(defineComponent({
-      setup() {
-        const { currentItem } = useBackgroundMedia();
-        display = useDisplayMedia(() => currentItem.value);
-        return () => null;
-      },
-    }));
+    const { display, wrapper } = mountDisplay();
     expect(display.displayUrl.value).toBe('');
 
     await settle();

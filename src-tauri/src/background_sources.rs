@@ -175,9 +175,10 @@ async fn download_to_temporary_file(
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        file.as_file()
-            .set_permissions(fs::Permissions::from_mode(0o644))
-            .map_err(|error| format!("Failed to set file permissions: {}", error))?;
+        // Some network and FUSE mounts reject this, but the file is complete either way.
+        let _ = file
+            .as_file()
+            .set_permissions(fs::Permissions::from_mode(0o644));
     }
 
     Ok(file)
@@ -212,11 +213,12 @@ pub async fn resolve_background_source_to_cache(
     url: String,
     cache_dir: String,
     filename: String,
+    replace_existing: bool,
 ) -> Result<String, String> {
     let directory = Path::new(&cache_dir);
     let destination = directory.join(&filename);
 
-    if detect_file_media_extension(&destination).is_some() {
+    if !replace_existing && detect_file_media_extension(&destination).is_some() {
         return Ok(destination.to_string_lossy().to_string());
     }
 
@@ -228,7 +230,7 @@ pub async fn resolve_background_source_to_cache(
 
     match finish_download(file, &destination).await {
         // Another window may have saved the same file first and be showing it already.
-        Err(_) if detect_file_media_extension(&destination).is_some() => {
+        Err(_) if !replace_existing && detect_file_media_extension(&destination).is_some() => {
             Ok(destination.to_string_lossy().to_string())
         }
         result => result,
@@ -352,6 +354,7 @@ mod tests {
             url,
             directory.to_string_lossy().to_string(),
             "image.jpg".to_string(),
+            false,
         )
         .await
     }
@@ -403,6 +406,34 @@ mod tests {
             .expect("download");
 
         assert_eq!(fs::read(&cached).expect("read"), JPEG);
+    }
+
+    #[tokio::test]
+    async fn broken_cached_background_is_replaced_only_by_a_complete_download() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let cached = directory.path().join("image.jpg");
+        let truncated = &JPEG[..10];
+        fs::write(&cached, truncated).expect("write");
+
+        let replace = |url: String| {
+            resolve_background_source_to_cache(
+                url,
+                directory.path().to_string_lossy().to_string(),
+                "image.jpg".to_string(),
+                true,
+            )
+        };
+
+        assert!(replace(serve("404 Not Found", JPEG.len(), JPEG))
+            .await
+            .is_err());
+        assert_eq!(fs::read(&cached).expect("read"), truncated);
+
+        replace(serve("200 OK", JPEG.len(), JPEG))
+            .await
+            .expect("download");
+        assert_eq!(fs::read(&cached).expect("read"), JPEG);
+        assert_eq!(file_names(directory.path()), ["image.jpg"]);
     }
 
     #[tokio::test]

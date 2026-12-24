@@ -93,6 +93,7 @@ watch(
   async (isOpen) => {
     if (isOpen) {
       await backgroundMediaStore.refreshBackgrounds();
+      backgroundMediaStore.retryCustomBackgrounds();
       isContentReady.value = props.open;
       void backgroundMediaStore.checkRemoteBackgrounds();
     }
