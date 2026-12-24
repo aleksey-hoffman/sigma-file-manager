@@ -13,11 +13,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use windows::core::PCWSTR;
 #[cfg(windows)]
 use windows::Win32::Storage::FileSystem::{
-    GetDriveTypeW, MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,
+    MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,
 };
-
-#[cfg(windows)]
-const DRIVE_REMOTE: u32 = 4;
 
 #[cfg(windows)]
 pub fn normalize_path(path: &str) -> String {
@@ -423,75 +420,8 @@ pub fn windows_api_path(path: &Path) -> Vec<u16> {
     prefixed
 }
 
-pub fn windows_drive_letter(path: &str) -> Option<char> {
-    if is_unc_recycle_path(path) {
-        return None;
-    }
-
-    let normalized = path.replace('\\', "/");
-    let lower = normalized.to_ascii_lowercase();
-    let rest = lower
-        .strip_prefix("//?/")
-        .or_else(|| lower.strip_prefix("//./"))
-        .unwrap_or(lower.as_str());
-    let mut chars = rest.chars();
-    let letter = chars.next()?;
-
-    if !letter.is_ascii_alphabetic() || chars.next() != Some(':') {
-        return None;
-    }
-
-    Some(letter.to_ascii_uppercase())
-}
-
-#[cfg(windows)]
-fn windows_drive_letter_is_remote(letter: char) -> bool {
-    let root = format!("{}:\\", letter.to_ascii_uppercase());
-    let wide: Vec<u16> = root.encode_utf16().chain(std::iter::once(0)).collect();
-
-    unsafe { GetDriveTypeW(PCWSTR::from_raw(wide.as_ptr())) == DRIVE_REMOTE }
-}
-
-pub fn path_can_use_recycle_bin(path: &str) -> bool {
-    if is_unc_recycle_path(path) {
-        return false;
-    }
-
-    #[cfg(windows)]
-    if let Some(letter) = windows_drive_letter(path) {
-        if windows_drive_letter_is_remote(letter) {
-            return false;
-        }
-    }
-
-    true
-}
-
-pub fn recycle_bin_unavailable_paths(paths: Vec<String>) -> Vec<String> {
-    paths
-        .into_iter()
-        .filter(|path| !path_can_use_recycle_bin(path))
-        .collect()
-}
-
-pub fn delete_path_to_trash(path: &Path, path_text: &str) -> Result<(), String> {
-    if !path_can_use_recycle_bin(path_text) {
-        return Err("Recycle Bin is not available for this location".to_string());
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        let trashed_path = trash_macos_item(path)?;
-        crate::delete_job::record_macos_trashed_item(path_text, trashed_path);
-        return Ok(());
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    trash::delete(path).map_err(format_trash_error)
-}
-
 #[cfg(target_os = "macos")]
-fn trash_macos_item(path: &Path) -> Result<PathBuf, String> {
+pub fn trash_macos_item(path: &Path) -> Result<PathBuf, String> {
     use objc2_foundation::{NSFileManager, NSString, NSURL};
 
     let path_text = path.to_string_lossy();
@@ -668,11 +598,7 @@ mod long_path_tests {
 
 #[cfg(test)]
 mod recycle_bin_tests {
-    use super::{
-        delete_path_to_trash, is_unc_recycle_path, path_can_use_recycle_bin,
-        recycle_bin_unavailable_paths, windows_drive_letter,
-    };
-    use std::path::Path;
+    use super::is_unc_recycle_path;
 
     #[test]
     fn unc_paths_cannot_use_the_recycle_bin() {
@@ -687,7 +613,6 @@ mod recycle_bin_tests {
 
         for path in unc_paths {
             assert!(is_unc_recycle_path(path), "{path}");
-            assert!(!path_can_use_recycle_bin(path), "{path}");
         }
     }
 
@@ -705,61 +630,5 @@ mod recycle_bin_tests {
         for path in local_paths {
             assert!(!is_unc_recycle_path(path), "{path}");
         }
-
-        assert!(path_can_use_recycle_bin("/home/user/file.txt"));
-        assert!(path_can_use_recycle_bin("notes.txt"));
-    }
-
-    #[cfg(not(windows))]
-    #[test]
-    fn drive_letter_paths_stay_recyclable_without_drive_type_api() {
-        assert!(path_can_use_recycle_bin(r"C:\Users\file.txt"));
-        assert!(path_can_use_recycle_bin("C:/Users/file.txt"));
-        assert!(path_can_use_recycle_bin(r"\\?\C:\Users\file.txt"));
-        assert!(path_can_use_recycle_bin("//?/C:/Users/file.txt"));
-    }
-
-    #[test]
-    fn drive_letter_parser_ignores_unc_and_keeps_local_drives() {
-        assert_eq!(windows_drive_letter("Z:/nas/file.txt"), Some('Z'));
-        assert_eq!(windows_drive_letter(r"\\?\D:\data\file.txt"), Some('D'));
-        assert_eq!(windows_drive_letter(r"\\server\share\file.txt"), None);
-        assert_eq!(windows_drive_letter("/home/user/file.txt"), None);
-        assert_eq!(windows_drive_letter("notes.txt"), None);
-    }
-
-    #[test]
-    fn unavailable_path_list_keeps_only_unc_paths() {
-        let unavailable = recycle_bin_unavailable_paths(vec![
-            "/home/user/file.txt".to_string(),
-            r"\\server\share\file.txt".to_string(),
-            "//nas/docs/a.txt".to_string(),
-            "notes.txt".to_string(),
-        ]);
-
-        assert_eq!(
-            unavailable,
-            vec![
-                r"\\server\share\file.txt".to_string(),
-                "//nas/docs/a.txt".to_string(),
-            ]
-        );
-    }
-
-    #[test]
-    fn trash_rejects_unc_path_without_deleting() {
-        let temp = tempfile::tempdir().unwrap();
-        let file_path = temp.path().join("notes.txt");
-        std::fs::write(&file_path, b"data").unwrap();
-
-        let error = delete_path_to_trash(&file_path, r"\\server\share\notes.txt").unwrap_err();
-
-        assert_eq!(error, "Recycle Bin is not available for this location");
-        assert_eq!(std::fs::read(&file_path).unwrap(), b"data");
-        assert!(delete_path_to_trash(
-            Path::new(r"\\server\share\file.txt"),
-            r"\\server\share\file.txt",
-        )
-        .is_err());
     }
 }

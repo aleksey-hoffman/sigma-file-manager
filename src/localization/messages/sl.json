@@ -285,6 +285,7 @@
       "protectedDescription": "Izbor vključuje spodnje pripete ali priljubljene elemente. Izbrišem vse izbrane elemente?",
       "descriptionSingle": "{path} bo trajno izbrisan.",
       "description": "Ta operacija bo trajno izbrisala 0 predmetov z vašega računalnika. | Ta operacija bo trajno izbrisala {count} predmet z vašega računalnika. | Ta operacija bo trajno izbrisala {count} predmeta z vašega računalnika. | Ta operacija bo trajno izbrisala {count} predmete z vašega računalnika. | Ta operacija bo trajno izbrisala {count} predmetov z vašega računalnika.",
+      "trashUnavailable": "Premik v koš ni mogoč: ta lokacija nima koša ali pa je koš premajhen.",
       "confirm": "Potrdite, če razumete, da tega ni mogoče razveljaviti."
     },
     "goBack": "Nazaj",

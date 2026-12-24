@@ -285,6 +285,7 @@
       "protectedDescription": "A kijelölés rögzített elemeket vagy kedvenceket tartalmaz. Törli a teljes kijelölést?",
       "descriptionSingle": "{path} véglegesen törlődik.",
       "description": "Ez a művelet véglegesen töröl 0 elemet a számítógépről. | Ez a művelet véglegesen töröl 1 elemet a számítógépről. | Ez a művelet véglegesen töröl {count} elemet a számítógépről. | Ez a művelet véglegesen töröl {count} elemet a számítógépről.",
+      "trashUnavailable": "A lomtárba helyezés nem lehetséges: ezen a helyen nincs lomtár, vagy a lomtár túl kicsi.",
       "confirm": "Erősítse meg, ha érti, hogy ez nem vonható vissza."
     },
     "goBack": "Vissza",

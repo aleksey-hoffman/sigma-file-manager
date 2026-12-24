@@ -21,6 +21,7 @@ const props = defineProps<{
   open: boolean;
   paths: string[];
   protectedItems: boolean;
+  trashUnavailable: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -105,6 +106,7 @@ function onConfirm() {
             v-else
             class="delete-confirm-dialog__primary"
           >{{ bodyPrimaryMultiple }}</span>
+          <span v-if="trashUnavailable">{{ t('fileBrowser.deleteDialog.trashUnavailable') }}</span>
           <span class="delete-confirm-dialog__secondary">{{ t('fileBrowser.deleteDialog.confirm') }}</span>
         </DialogDescription>
       </DialogHeader>

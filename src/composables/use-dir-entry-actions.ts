@@ -10,29 +10,25 @@ import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
-import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import {
   useClipboardStore,
   type FileOperationResult,
 } from '@/stores/runtime/clipboard';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
-import { useDeleteJobsStore } from '@/stores/runtime/delete-jobs';
 import { useQuickViewStore } from '@/stores/runtime/quick-view';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { renameEntry } from '@/composables/rename-entry';
-import { createTrashUndo } from '@/composables/file-operation-undo';
 import { showOperationErrorToast } from '@/utils/operation-toast';
 import { useFileUnlockStore } from '@/stores/runtime/file-unlock';
 import { useLanShare } from '@/composables/use-lan-share';
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
 import { copyTextWithToast } from '@/utils/copy-text-with-toast';
 import { getParentDirectory } from '@/utils/normalize-path';
-import { arePathsEquivalent, getSharedSourceDirectory } from '@/utils/file-operation-paths';
+import { arePathsEquivalent } from '@/utils/file-operation-paths';
 import { getRenameConflictError } from '@/utils/rename-conflict';
-import { basenameFromPath } from '@/utils/source-display-name';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import { openNavigatorNavigablePath } from '@/utils/open-navigator-directory';
-import { useDeleteConfirm } from '@/composables/use-delete-confirm';
+import { useDeleteItems } from '@/composables/use-delete-items';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { isActionBlockedByEntryPolicy } from '@/utils/entry-action-policy';
 import { openNativeProperties } from '@/utils/open-native-properties';
@@ -47,13 +43,11 @@ export function useDirEntryActions() {
   const router = useRouter();
   const workspacesStore = useWorkspacesStore();
   const userStatsStore = useUserStatsStore();
-  const userSettingsStore = useUserSettingsStore();
   const clipboardStore = useClipboardStore();
   const dirSizesStore = useDirSizesStore();
-  const deleteJobsStore = useDeleteJobsStore();
   const quickViewStore = useQuickViewStore();
   const { startShare } = useLanShare();
-  const deleteConfirm = useDeleteConfirm();
+  const { deleteConfirm, deleteItems } = useDeleteItems();
   const {
     performCopyMoveWithConflicts,
     conflictDialogState,
@@ -157,62 +151,6 @@ export function useDirEntryActions() {
     workspacesStore.handleDirectoryContentsChanged([destinationPath]);
     clipboardStore.discardClipboard();
     return true;
-  }
-
-  async function deleteItems(entries: DirEntry[], useTrash: boolean = true): Promise<boolean> {
-    if (entries.length === 0) {
-      return false;
-    }
-
-    const jobs = await deleteConfirm.planDeletion(entries, useTrash);
-
-    if (!jobs) {
-      return false;
-    }
-
-    let allSucceeded = true;
-
-    for (const job of jobs) {
-      const sharedParentDirectory = getSharedSourceDirectory(job.paths);
-      const displayPath = sharedParentDirectory
-        ? basenameFromPath(sharedParentDirectory)
-        : '';
-
-      try {
-        const result = await deleteJobsStore.startJob(job.paths, job.useTrash, {
-          label: job.useTrash ? t('notifications.trashingItems') : t('notifications.deletingItems'),
-          displayPath,
-          getUndo: createTrashUndo,
-        });
-
-        if (result.deletedPaths.length > 0) {
-          workspacesStore.handlePathsDeleted(result.deletedPaths);
-          userStatsStore.handlePathsDeleted(result.deletedPaths);
-          userSettingsStore.handlePathsDeleted(result.deletedPaths);
-          dirSizesStore.invalidate(result.deletedPaths);
-
-          const parentDirs = [...new Set(result.deletedPaths.map(path => getParentDirectory(path)))];
-          workspacesStore.handleDirectoryContentsChanged(parentDirs);
-        }
-
-        if (!result.success || result.cancelled) {
-          allSucceeded = false;
-        }
-      }
-      catch (error) {
-        allSucceeded = false;
-        toast.custom(markRaw(ToastStatic), {
-          componentProps: {
-            data: {
-              title: job.useTrash ? t('notifications.errorTrashItems') : t('notifications.errorDeleteItems'),
-              description: String(error),
-            },
-          },
-        });
-      }
-    }
-
-    return allSucceeded;
   }
 
   function directoryEntryNames(parentPath: string): string[] {

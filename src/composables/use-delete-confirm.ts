@@ -11,15 +11,23 @@ export function useDeleteConfirm() {
   const isOpen = ref(false);
   const pendingPaths = ref<string[]>([]);
   const isProtected = ref(false);
+  const isTrashUnavailable = ref(false);
   let pendingResolve: ((confirmed: boolean) => void) | null = null;
   let planning = false;
   let disposed = false;
 
-  function requestConfirm(paths: string[], protectedItems: boolean): Promise<boolean> {
+  function requestConfirm(
+    paths: string[],
+    reason: {
+      protectedItems?: boolean;
+      trashUnavailable?: boolean;
+    },
+  ): Promise<boolean> {
     if (disposed) return Promise.resolve(false);
 
     pendingPaths.value = paths;
-    isProtected.value = protectedItems;
+    isProtected.value = reason.protectedItems ?? false;
+    isTrashUnavailable.value = reason.trashUnavailable ?? false;
     return new Promise((resolve) => {
       pendingResolve = resolve;
       isOpen.value = true;
@@ -36,14 +44,17 @@ export function useDeleteConfirm() {
       const paths = entries.map(entry => entry.path);
       const protectedPaths = userStats.getProtectedPaths(paths);
 
-      if (protectedPaths.length && !await requestConfirm(protectedPaths, true)) {
+      if (protectedPaths.length && !await requestConfirm(protectedPaths, { protectedItems: true })) {
         return null;
       }
 
       const jobs = await planDeleteJobs({
         entries: paths.map(path => ({ path })),
         useTrash,
-        requestPermanentConfirm: pending => requestConfirm(pending.map(entry => entry.path), false),
+        requestPermanentConfirm: pending => requestConfirm(
+          pending.map(entry => entry.path),
+          { trashUnavailable: useTrash },
+        ),
       });
 
       return disposed ? null : jobs;
@@ -72,6 +83,7 @@ export function useDeleteConfirm() {
     isOpen,
     pendingPaths,
     isProtected,
+    isTrashUnavailable,
     planDeletion,
     handleConfirm: () => finish(true),
     handleOpenChange,

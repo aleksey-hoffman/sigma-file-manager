@@ -285,6 +285,7 @@
       "protectedDescription": "Your selection includes these pinned items or favorites. Delete the entire selection?",
       "descriptionSingle": "{path} will be permanently removed.",
       "description": "This operation will permanently delete 0 items from your computer. | This operation will permanently delete 1 item from your computer. | This operation will permanently delete {count} items from your computer. | This operation will permanently delete {count} items from your computer.",
+      "trashUnavailable": "Moving to trash is not possible: this location has no trash, or the trash is too small.",
       "confirm": "Confirm, if you understand this cannot be undone."
     },
     "goBack": "Go back",

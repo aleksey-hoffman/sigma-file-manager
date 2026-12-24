@@ -285,6 +285,7 @@
       "protectedDescription": "Seçim, aşağıdaki sabitlenmiş öğeleri veya favorileri içeriyor. Seçilenlerin tümü silinsin mi?",
       "descriptionSingle": "{path} kalıcı olarak silinecek.",
       "description": "Bu işlem 0 öğeyi bilgisayarınızdan kalıcı olarak siler. | Bu işlem 1 öğeyi bilgisayarınızdan kalıcı olarak siler. | Bu işlem {count} öğeyi bilgisayarınızdan kalıcı olarak siler. | Bu işlem {count} öğeyi bilgisayarınızdan kalıcı olarak siler.",
+      "trashUnavailable": "Çöp kutusuna taşınamıyor: bu konumda çöp kutusu yok veya çöp kutusu çok küçük.",
       "confirm": "Yalnızca bunun geri alınamayacağını anlıyorsanız onaylayın."
     },
     "goBack": "Geri",

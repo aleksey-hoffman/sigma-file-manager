@@ -530,6 +530,24 @@ describe('deleting pinned items and favorites', () => {
     scope.stop();
   });
 
+  it('says that trash is unavailable only when the user asked for trash', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({}));
+    vi.mocked(invoke).mockResolvedValue(['E:/file.txt']);
+    const scope = effectScope();
+    const dialog = scope.run(() => useDeleteConfirm())!;
+
+    for (const useTrash of [true, false]) {
+      const result = dialog.planDeletion([{ path: 'E:/file.txt' }], useTrash);
+      await vi.waitFor(() => expect(dialog.isOpen.value).toBe(true));
+      expect(dialog.isTrashUnavailable.value).toBe(useTrash);
+      dialog.handleOpenChange(false);
+      expect(await result).toBeNull();
+    }
+
+    scope.stop();
+  });
+
   it('trashes the original selection only after confirmation and cancels on unmount', async () => {
     const store = useUserStatsStore();
     await store.init(createStatsBootstrap({ pins: [{ path: '/pinned' }] }));

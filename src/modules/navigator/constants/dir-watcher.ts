@@ -4,6 +4,7 @@
 
 export const DIR_CHANGE_EVENT = 'dir-change';
 export const DIR_WATCHER_DEBOUNCE_MS = 500;
+export const DIR_WATCHER_MAX_WAIT_MS = 2000;
 
 export type DirChangePayload = {
   watchedPath: string;
