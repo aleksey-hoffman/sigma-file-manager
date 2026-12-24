@@ -930,7 +930,9 @@
         "enableBoxSelection": "Kutu seçimini etkinleştir",
         "enableBoxSelectionDescription": "Boş alanda sürükleyerek bir seçim kutusuyla birden fazla öğe seçin. Seçime eklemek için Ctrl veya Shift'i basılı tutun; tersine çevirmek için Alt.",
         "increaseFileViewGaps": "Dosya görünümü boşluklarını artır",
-        "increaseFileViewGapsDescription": "Liste düzeninde yan dolgu ekler ve ızgara düzenindeki boşlukları artırarak hedeflemeyi kolaylaştırır."
+        "increaseFileViewGapsDescription": "Liste düzeninde yan dolgu ekler ve ızgara düzenindeki boşlukları artırarak hedeflemeyi kolaylaştırır.",
+        "gridThumbnailFit": "Izgara küçük resimlerini sığdırma",
+        "gridThumbnailFitDescription": "Görüntü ve video küçük resimlerinin ızgara düzenindeki kartlara nasıl sığacağı."
       },
       "defaultTerminal": {
         "title": "Varsayılan terminal",
@@ -1070,6 +1072,12 @@
       "title": "Bilgi paneli",
       "dynamicSize": "Dinamik bilgi paneli boyutu",
       "dynamicSizeTooltip": "Bilgi panelini manuel olarak yeniden boyutlandırırsanız bu seçenek kapanır ve özel boyutlarınız kaydedilir.",
+      "mediaFit": "Görüntü ve video sığdırma",
+      "mediaFitDescription": "Görüntülerin ve videoların bilgi paneli önizlemesine nasıl sığacağı. Önizlemenin üzerine gelince görünen düğmeyle de değiştirebilirsiniz.",
+      "mediaFitOptions": {
+        "cover": "Doldurmak için kırp",
+        "contain": "Kırpmadan göster"
+      },
       "resetSize": "Panel boyutunu sıfırla",
       "showFullSizeImagePreview": "Bilgi paneli önizleme alanında tam boyutlu görüntüyü göster",
       "showFullSizeImagePreviewDescription": "Alternatif olarak, bir görüntü seçip {shortcut} tuşuna basarak görüntüyü Hızlı görünümde tam boyutta görüntüleyebilirsiniz.",
@@ -1173,7 +1181,7 @@
       "tooltips": "ipucu, araç ipuçları, üzerine gelme, gecikme, zamanlama",
       "clipboard": "pano, yapıştır, kopyala, kes, araç çubuğu, görsel, ekran görüntüsü, yol, dosya",
       "homePageMediaBanner": "ana sayfa, sayfa, medya, afiş, arka plan, resim, video",
-      "infoPanelPreview": "bilgi, panel, önizleme, görüntü, küçük resim, bellek, orijinal, tam boyut, hızlı görünüm, video, sessiz, otomatik oynatma",
+      "infoPanelPreview": "bilgi, panel, önizleme, görüntü, küçük resim, bellek, orijinal, tam boyut, hızlı görünüm, video, sessiz, otomatik oynatma, kırp, sığdır, oran, en boy oranı",
       "navigator": "tasarım, kullanıcı arabirimi, gezgin, bölücüler, başlıklar, sıralama, görünüm, düzen, liste, ızgara, öğe, dosya, dizin, vurgulu, ölçek, vurgulama, OKB",
       "shortcuts": "kısayollar",
       "tabAppearance": "sekmeler, etkin sekme, kalın, metin",
@@ -1188,7 +1196,7 @@
       "whatsNew": "yenilikler, değişiklik günlüğü, sürüm notları, sürüm, güncelleme, haberler",
       "autostart": "otomatik başlatma, başlangıç, oturum açma, sistem, açılış",
       "performance": "performans, bellek, hızlı görünüm, yazdır, pencere, başlatma, önceden yükleme",
-      "fileView": "dosya görünümü, kutu seçimi, sürükleme seçimi, liste, ızgara, boşluklar, dolgu",
+      "fileView": "dosya görünümü, kutu seçimi, sürükleme seçimi, liste, ızgara, boşluklar, dolgu, küçük resim, kırp, sığdır, en boy oranı",
       "defaultTerminal": "terminal, konsol, kabuk, komut, varsayılan, terminalde aç",
       "extensions": "uzantılar, eklentiler, yapılandırma, ayarlar"
     },

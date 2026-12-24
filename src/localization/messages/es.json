@@ -930,7 +930,9 @@
         "enableBoxSelection": "Activar selección con cuadro",
         "enableBoxSelectionDescription": "Arrastre en un espacio vacío para seleccionar varios elementos con un cuadro de selección. Mantenga Ctrl o Mayús para añadir a la selección; Alt para invertir.",
         "increaseFileViewGaps": "Aumentar espacios en la vista de archivos",
-        "increaseFileViewGapsDescription": "Añade relleno lateral en la vista de lista y aumenta los espacios en la vista de cuadrícula para facilitar la selección."
+        "increaseFileViewGapsDescription": "Añade relleno lateral en la vista de lista y aumenta los espacios en la vista de cuadrícula para facilitar la selección.",
+        "gridThumbnailFit": "Ajuste de miniaturas en la cuadrícula",
+        "gridThumbnailFitDescription": "Cómo se ajustan las miniaturas de imágenes y videos a las tarjetas de la vista de cuadrícula."
       },
       "defaultTerminal": {
         "title": "Terminal predeterminada",
@@ -1070,6 +1072,12 @@
       "title": "Panel de información",
       "dynamicSize": "Tamaño dinámico del panel de información",
       "dynamicSizeTooltip": "Si cambias el tamaño del panel manualmente, esta opción se desactiva y se guardan tus tamaños personalizados.",
+      "mediaFit": "Ajuste de imágenes y videos",
+      "mediaFitDescription": "Cómo se ajustan las imágenes y los videos a la vista previa del panel de información. También puedes cambiarlo con el botón que aparece al pasar el cursor sobre la vista previa.",
+      "mediaFitOptions": {
+        "cover": "Recortar para llenar",
+        "contain": "Mostrar sin recortar"
+      },
       "resetSize": "Restablecer tamaño del panel",
       "showFullSizeImagePreview": "Mostrar imagen a tamaño completo en la vista previa del panel de información",
       "showFullSizeImagePreviewDescription": "Como alternativa, puedes seleccionar una imagen y pulsar {shortcut} para ver la imagen a tamaño completo en la vista rápida.",
@@ -1173,7 +1181,7 @@
       "tooltips": "información sobre herramientas, tooltip, pasar el cursor, retraso, tiempo",
       "clipboard": "portapapeles, pegar, copiar, cortar, barra de herramientas, imagen, captura, ruta, archivos",
       "homePageMediaBanner": "inicio, página, medios, banner, fondo, imagen, video",
-      "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
+      "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay, recortar, ajustar, proporción, relación de aspecto",
       "navigator": "diseño, interfaz de usuario, navegador, divisores, títulos, clasificación, vista, diseño, lista, cuadrícula, elemento, archivo, directorio, desplazamiento, escala, resaltado, OCD",
       "shortcuts": "atajos",
       "tabAppearance": "pestañas, pestaña activa, negrita, texto",
@@ -1188,7 +1196,7 @@
       "whatsNew": "novedades, registro de cambios, notas de versión, versión, actualización, noticias",
       "autostart": "inicio automático, arranque, inicio de sesión, sistema, arranque del sistema",
       "performance": "rendimiento, memoria, vista rápida, imprimir, ventana, inicio, precarga",
-      "fileView": "vista archivos, cuadro, selección, arrastrar, lista, cuadrícula, espacios, relleno",
+      "fileView": "vista archivos, cuadro, selección, arrastrar, lista, cuadrícula, espacios, relleno, miniatura, recortar, ajustar, proporción, relación de aspecto",
       "defaultTerminal": "terminal, consola, shell, comando, predeterminada, abrir en la terminal",
       "extensions": "extensiones, complementos, plugins, configuración, ajustes"
     },

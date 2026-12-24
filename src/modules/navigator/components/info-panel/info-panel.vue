@@ -113,6 +113,10 @@ const isDrawerOpen = ref(false);
     grid-row: 1 / 3;
   }
 
+  .info-panel :deep(.info-panel-preview__media-fit-toggle) {
+    display: none;
+  }
+
   .info-panel :deep(.info-panel-preview) svg {
     width: 28px;
     height: 28px;

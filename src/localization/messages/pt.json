@@ -930,7 +930,9 @@
         "enableBoxSelection": "Ativar seleção por caixa",
         "enableBoxSelectionDescription": "Arraste em um espaço vazio para selecionar vários itens com uma caixa de seleção. Mantenha Ctrl ou Shift pressionado para adicionar à seleção; Alt para inverter.",
         "increaseFileViewGaps": "Aumentar espaços na visualização de arquivos",
-        "increaseFileViewGapsDescription": "Adiciona preenchimento lateral na lista e aumenta os espaços na grade para facilitar a seleção."
+        "increaseFileViewGapsDescription": "Adiciona preenchimento lateral na lista e aumenta os espaços na grade para facilitar a seleção.",
+        "gridThumbnailFit": "Ajuste das miniaturas na grade",
+        "gridThumbnailFitDescription": "Como as miniaturas de imagens e vídeos se ajustam aos cartões da visualização em grade."
       },
       "defaultTerminal": {
         "title": "Terminal padrão",
@@ -1070,6 +1072,12 @@
       "title": "Painel de informações",
       "dynamicSize": "Tamanho dinâmico do painel de informações",
       "dynamicSizeTooltip": "Se você redimensionar o painel manualmente, esta opção é desativada e seus tamanhos personalizados são salvos.",
+      "mediaFit": "Ajuste de imagens e vídeos",
+      "mediaFitDescription": "Como imagens e vídeos se ajustam à pré-visualização do painel de informações. Você também pode alternar com o botão que aparece ao passar o mouse sobre a pré-visualização.",
+      "mediaFitOptions": {
+        "cover": "Cortar para preencher",
+        "contain": "Mostrar sem cortar"
+      },
       "resetSize": "Redefinir tamanho do painel",
       "showFullSizeImagePreview": "Mostrar imagem em tamanho completo na pré-visualização do painel de informações",
       "showFullSizeImagePreviewDescription": "Como alternativa, você pode selecionar uma imagem e pressionar {shortcut} para ver a imagem em tamanho completo na visualização rápida.",
@@ -1173,7 +1181,7 @@
       "tooltips": "dica, dicas de ferramenta, passar o mouse, atraso, tempo",
       "clipboard": "área de transferência, colar, copiar, recortar, barra de ferramentas, imagem, captura, caminho, arquivos",
       "homePageMediaBanner": "home, página, mídia, banner, plano de fundo, imagem, vídeo",
-      "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
+      "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay, cortar, ajustar, proporção",
       "navigator": "layout, interface do usuário, navegador, divisórias, títulos, classificação, visualização, layout, lista, grade, item, arquivo, diretório, rolagem, escala, destaque, OCD",
       "shortcuts": "atalhos",
       "tabAppearance": "guias, guia ativa, negrito, texto",
@@ -1188,7 +1196,7 @@
       "whatsNew": "novidades, registro de alterações, notas de versão, versão, atualização, notícias",
       "autostart": "início automático, arranque, inicialização, login, sistema, boot",
       "performance": "desempenho, memória, visualização rápida, imprimir, janela, inicialização, pré-carregamento",
-      "fileView": "visualização arquivos, caixa, seleção, arrastar, lista, grade, espaços, preenchimento",
+      "fileView": "visualização arquivos, caixa, seleção, arrastar, lista, grade, espaços, preenchimento, miniatura, cortar, ajustar, proporção",
       "defaultTerminal": "terminal, console, shell, comando, padrão, abrir no terminal",
       "extensions": "extensões, plugins, complementos, configuração, configurações"
     },

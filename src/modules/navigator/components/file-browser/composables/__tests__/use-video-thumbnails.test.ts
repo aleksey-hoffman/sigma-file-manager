@@ -19,7 +19,7 @@ vi.mock('@tauri-apps/api/core', () => ({
   invoke: (...args: unknown[]) => mockInvoke(...args),
 }));
 
-import { useVideoThumbnails } from '../use-video-thumbnails';
+import { getVideoThumbnailFrameSize, useVideoThumbnails } from '../use-video-thumbnails';
 
 interface Deferred<T> {
   promise: Promise<T>;
@@ -64,6 +64,30 @@ async function flushThumbnailWork(): Promise<void> {
 beforeEach(() => {
   mockConvertFileSrc.mockClear();
   mockInvoke.mockReset();
+});
+
+describe('getVideoThumbnailFrameSize', () => {
+  const targetSize = {
+    width: 300,
+    height: 200,
+  };
+
+  it.each([
+    ['wide', 1200, 400, 600, 200],
+    ['tall', 500, 1000, 300, 600],
+  ])('keeps the whole %s frame and still covers the target', (_shape, videoWidth, videoHeight, width, height) => {
+    expect(getVideoThumbnailFrameSize(videoWidth, videoHeight, targetSize)).toEqual({
+      width,
+      height,
+    });
+  });
+
+  it('limits the frame of an extremely wide video without distorting it', () => {
+    expect(getVideoThumbnailFrameSize(8192, 256, targetSize)).toEqual({
+      width: 1024,
+      height: 32,
+    });
+  });
 });
 
 describe('useVideoThumbnails', () => {

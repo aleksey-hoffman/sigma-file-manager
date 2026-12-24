@@ -8,11 +8,14 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MousePointerSquareDashedIcon } from '@lucide/vue';
 import { SettingsItem } from '@/modules/settings';
+import MediaFitSelect from '@/modules/settings/ui/media-fit-select.vue';
+import { useMediaFit } from '@/modules/navigator/composables/use-media-fit';
 import { Switch } from '@/components/ui/switch';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 
 const { t } = useI18n();
 const userSettingsStore = useUserSettingsStore();
+const { mediaFit: gridThumbnailFit } = useMediaFit('navigator.gridThumbnailFit');
 
 const enableBoxSelection = computed(
   () => userSettingsStore.userSettings.navigator.enableBoxSelection,
@@ -80,6 +83,18 @@ async function onIncreaseFileViewGapsChange(enabled: boolean) {
             :model-value="increaseFileViewGaps"
             @update:model-value="onIncreaseFileViewGapsChange"
           />
+        </div>
+
+        <div class="file-view-settings__row">
+          <div class="file-view-settings__copy">
+            <span class="file-view-settings__label">
+              {{ t('settings.general.fileView.gridThumbnailFit') }}
+            </span>
+            <p class="file-view-settings__description">
+              {{ t('settings.general.fileView.gridThumbnailFitDescription') }}
+            </p>
+          </div>
+          <MediaFitSelect v-model="gridThumbnailFit" />
         </div>
       </div>
     </template>

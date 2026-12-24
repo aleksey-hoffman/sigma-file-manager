@@ -8,18 +8,22 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
 import {
+  CropIcon,
   FolderIcon,
   FolderOpenIcon,
   FileIcon,
   FileImageIcon,
   FileTextIcon,
   Loader2Icon,
+  ProportionsIcon,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { formatBytes } from '@/modules/navigator/components/file-browser/utils';
 import { useInfoPanelImagePreview } from '@/modules/navigator/components/info-panel/composables/use-info-panel-image-preview';
 import { useInfoPanelPreviewGate } from '@/modules/navigator/components/info-panel/composables/use-info-panel-preview-gate';
 import { useInfoPanelVideoPreview } from '@/modules/navigator/components/info-panel/composables/use-info-panel-video-preview';
+import { useMediaFit } from '@/modules/navigator/composables/use-media-fit';
 import UbuntuWslIcon from '@/components/icons/ubuntu-wsl-icon.vue';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { isWslPath } from '@/utils/normalize-path';
@@ -60,6 +64,16 @@ const {
   isPreviewReady,
   loadPreview,
 } = useInfoPanelPreviewGate(() => props.selectedEntry);
+
+const { mediaFit, alternativeMediaFit, toggleMediaFit } = useMediaFit('navigator.infoPanel.mediaFit');
+const mediaFitToggleLabel = computed(() => t(`settings.infoPanel.mediaFitOptions.${alternativeMediaFit.value}`));
+const showMediaFitToggle = computed(() => {
+  if (!props.selectedEntry || props.selectedEntry.is_dir || previewBlockReason.value) {
+    return false;
+  }
+
+  return isImageFile.value ? Boolean(imagePreviewSrc.value) : isVideoFile.value;
+});
 
 const shortcutsStore = useShortcutsStore();
 const quickViewShortcutLabel = computed(() => shortcutsStore.getShortcutLabel('quickView'));
@@ -142,7 +156,10 @@ watch(
 </script>
 
 <template>
-  <div class="info-panel-preview">
+  <div
+    class="info-panel-preview"
+    :class="{ 'info-panel-preview--media-contain': mediaFit === 'contain' }"
+  >
     <div
       v-if="!selectedEntry"
       class="info-panel-preview__placeholder"
@@ -284,11 +301,32 @@ watch(
     >
       <FileIcon :size="48" />
     </div>
+    <Tooltip v-if="showMediaFitToggle">
+      <TooltipTrigger as-child>
+        <Button
+          size="xs"
+          variant="secondary"
+          class="info-panel-preview__media-fit-toggle"
+          :aria-label="mediaFitToggleLabel"
+          @mousedown.prevent
+          @click="toggleMediaFit"
+        >
+          <component
+            :is="mediaFit === 'contain' ? CropIcon : ProportionsIcon"
+            :size="14"
+          />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        {{ mediaFitToggleLabel }}
+      </TooltipContent>
+    </Tooltip>
   </div>
 </template>
 
 <style scoped>
 .info-panel-preview {
+  position: relative;
   display: flex;
   overflow: hidden;
   width: 100%;
@@ -362,6 +400,29 @@ watch(
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.info-panel-preview--media-contain .info-panel-preview__image,
+.info-panel-preview--media-contain .info-panel-preview__video {
+  object-fit: contain;
+}
+
+.info-panel-preview__media-fit-toggle {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  inset-inline-end: 6px;
+  opacity: 0;
+  transition: opacity var(--hover-transition-duration-out) var(--hover-transition-easing-out);
+}
+
+.info-panel-preview:hover .info-panel-preview__media-fit-toggle,
+.info-panel-preview__media-fit-toggle:focus-visible {
+  opacity: 1;
+  transition: opacity var(--hover-transition-duration-in);
 }
 
 .info-panel-preview__video {

@@ -930,7 +930,9 @@
         "enableBoxSelection": "Bật chọn bằng khung kéo",
         "enableBoxSelectionDescription": "Kéo trên vùng trống để chọn nhiều mục bằng khung chọn. Giữ Ctrl hoặc Shift để thêm vào vùng chọn; giữ Alt để đảo ngược.",
         "increaseFileViewGaps": "Tăng khoảng cách trong chế độ xem tệp",
-        "increaseFileViewGapsDescription": "Thêm khoảng đệm hai bên trong chế độ danh sách và tăng khoảng cách trong chế độ lưới để dễ chọn hơn."
+        "increaseFileViewGapsDescription": "Thêm khoảng đệm hai bên trong chế độ danh sách và tăng khoảng cách trong chế độ lưới để dễ chọn hơn.",
+        "gridThumbnailFit": "Cách hiển thị hình thu nhỏ trong lưới",
+        "gridThumbnailFitDescription": "Cách hình thu nhỏ của ảnh và video vừa với các thẻ trong chế độ lưới."
       },
       "defaultTerminal": {
         "title": "Terminal mặc định",
@@ -1070,6 +1072,12 @@
       "title": "Bảng thông tin",
       "dynamicSize": "Kích thước bảng thông tin động",
       "dynamicSizeTooltip": "Nếu bạn thay đổi kích thước bảng thông tin bằng tay, tùy chọn này sẽ tắt và lưu kích thước tùy chỉnh của bạn.",
+      "mediaFit": "Cách hiển thị ảnh và video",
+      "mediaFitDescription": "Cách ảnh và video vừa với khu vực xem trước bảng thông tin. Bạn cũng có thể chuyển đổi bằng nút xuất hiện khi di chuột lên bản xem trước.",
+      "mediaFitOptions": {
+        "cover": "Cắt để lấp đầy",
+        "contain": "Hiển thị không cắt"
+      },
       "resetSize": "Đặt lại kích thước bảng",
       "showFullSizeImagePreview": "Hiển thị ảnh kích thước đầy đủ trong khu vực xem trước bảng thông tin",
       "showFullSizeImagePreviewDescription": "Ngoài ra, bạn có thể chọn một ảnh và nhấn {shortcut} để xem ảnh ở kích thước đầy đủ trong Xem nhanh.",
@@ -1173,7 +1181,7 @@
       "tooltips": "chú giải, gợi ý, di chuột, độ trễ, thời gian",
       "clipboard": "bảng nhớ tạm, dán, sao chép, cắt, thanh công cụ, hình ảnh, ảnh chụp màn hình, đường dẫn, tệp",
       "homePageMediaBanner": "trang chủ, trang, phương tiện, biểu ngữ, nền, hình ảnh, video",
-      "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
+      "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay, cắt, vừa khung, tỷ lệ, tỷ lệ khung hình",
       "navigator": "thiết kế, giao diện người dùng, bộ điều hướng, bộ chia, tiêu đề, sắp xếp, chế độ xem, bố cục, danh sách, lưới, mục, tệp, thư mục, di chuột, tỷ lệ, đánh dấu, OCD",
       "shortcuts": "phím tắt",
       "tabAppearance": "tab, tab đang hoạt động, in đậm, văn bản",
@@ -1188,7 +1196,7 @@
       "whatsNew": "tin mới, nhật ký thay đổi, ghi chú phát hành, phiên bản, cập nhật, tin tức",
       "autostart": "khởi động tự động, khởi động, đăng nhập, hệ thống, boot",
       "performance": "hiệu năng, bộ nhớ, xem nhanh, in, cửa sổ, khởi chạy, tải trước",
-      "fileView": "chế độ xem tệp, khung kéo, chọn hộp, kéo chọn, danh sách, lưới, khoảng cách, đệm",
+      "fileView": "chế độ xem tệp, khung kéo, chọn hộp, kéo chọn, danh sách, lưới, khoảng cách, đệm, hình thu nhỏ, cắt, vừa khung, tỷ lệ khung hình",
       "defaultTerminal": "terminal, console, shell, lệnh, mặc định, mở trong terminal",
       "extensions": "tiện ích mở rộng, plugin, phần bổ trợ, cấu hình, cài đặt"
     },

@@ -421,6 +421,7 @@ export type UserSettingsNavigator = {
   enableBoxSelection: boolean;
   pinFavorites: boolean;
   increaseFileViewGaps: boolean;
+  gridThumbnailFit: MediaFit;
   grouping: NavigatorGrouping;
 };
 
@@ -437,9 +438,12 @@ export type UserSettingsNavigatorInfoPanel = {
   showFullSizeImagePreview: boolean;
   muteVideoPreviewByDefault: boolean;
   autoplayVideoPreview: boolean;
+  mediaFit: MediaFit;
   autoPreviewFileTypes: InfoPanelAutoPreviewFileTypes;
   autoPreviewMaxSizeMb: number;
 };
+
+export type MediaFit = 'cover' | 'contain';
 
 export type InfoPanelPreviewFileType = 'image' | 'video' | 'audio' | 'pdf' | 'text';
 

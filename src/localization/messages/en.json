@@ -930,7 +930,9 @@
         "enableBoxSelection": "Enable box selection",
         "enableBoxSelectionDescription": "Drag on empty space to select multiple items with a selection box. Hold Ctrl or Shift to add to the selection; hold Alt to invert.",
         "increaseFileViewGaps": "Increase file view gaps",
-        "increaseFileViewGapsDescription": "Adds side padding in list layout and increases gaps in grid layout for easier targeting."
+        "increaseFileViewGapsDescription": "Adds side padding in list layout and increases gaps in grid layout for easier targeting.",
+        "gridThumbnailFit": "Grid thumbnail fit",
+        "gridThumbnailFitDescription": "How image and video thumbnails fit in the cards of the grid layout."
       },
       "defaultTerminal": {
         "title": "Default terminal",
@@ -1070,6 +1072,12 @@
       "title": "Info panel",
       "dynamicSize": "Dynamic info panel size",
       "dynamicSizeTooltip": "Manually resizing the info panel turns this off and saves your custom sizes.",
+      "mediaFit": "Image and video fit",
+      "mediaFitDescription": "How images and videos fit in the info panel preview. You can also switch it with the button that appears when you hover over the preview.",
+      "mediaFitOptions": {
+        "cover": "Crop to fill",
+        "contain": "Show without cropping"
+      },
       "resetSize": "Reset panel size",
       "showFullSizeImagePreview": "Show full-size image in info panel preview",
       "showFullSizeImagePreviewDescription": "Alternatively, you can select an image and press {shortcut} to view the full-size image in Quick view.",
@@ -1173,7 +1181,7 @@
       "tooltips": "tooltip, tooltips, hover, delay, timing",
       "clipboard": "clipboard, paste, copy, cut, toolbar, image, screenshot, path, files",
       "homePageMediaBanner": "home, page, media, banner, background, image, video",
-      "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, full-size, quick view, video, mute, autoplay",
+      "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, full-size, quick view, video, mute, autoplay, crop, fit, ratio, aspect ratio",
       "navigator": "design, ui, navigator, dividers, titles, sorting, view, layout, list, grid, item, file, directory, hover, scale, highlight, OCD",
       "shortcuts": "shortcuts",
       "tabAppearance": "tabs, active tab, bold, text",
@@ -1188,7 +1196,7 @@
       "whatsNew": "what's new, changelog, release notes, version, update, news",
       "autostart": "autostart, startup, boot, login, launch, system, wake",
       "performance": "performance, memory, quick view, print, window, launch, preload",
-      "fileView": "file view, box selection, drag selection, list, grid, gaps, padding, spacing",
+      "fileView": "file view, box selection, drag selection, list, grid, gaps, padding, spacing, thumbnail, crop, fit, ratio, aspect ratio",
       "defaultTerminal": "terminal, console, shell, command, prompt, default, open in terminal",
       "extensions": "extensions, plugins, addons, configuration, settings"
     },

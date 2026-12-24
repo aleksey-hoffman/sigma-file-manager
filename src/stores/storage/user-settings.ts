@@ -151,6 +151,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
         showFullSizeImagePreview: false,
         muteVideoPreviewByDefault: false,
         autoplayVideoPreview: false,
+        mediaFit: 'cover',
         autoPreviewFileTypes: {
           image: true,
           video: true,
@@ -191,6 +192,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       enableBoxSelection: false,
       pinFavorites: false,
       increaseFileViewGaps: false,
+      gridThumbnailFit: 'cover',
       grouping: 'kind',
     },
     globalSearch: {
