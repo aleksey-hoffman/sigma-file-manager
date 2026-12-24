@@ -344,6 +344,7 @@ pub fn run() {
     }
 
     let mut builder = tauri::Builder::default()
+        .manage(app_updater::Updater::default())
         .manage(startup_storage_bootstrap::StartupStorageBootstrapState::default())
         .manage(startup_reveal::StartupRevealState::default());
     // An isolated e2e instance must not hand its launch over to (or focus) an
@@ -391,6 +392,7 @@ pub fn run() {
             default_file_manager::set_default_file_manager,
             app_updater::check_for_updates,
             app_updater::download_release_installer,
+            app_updater::open_release_installer,
             app_updater::app_updates_managed_externally,
             webview_compositing::webview_compositing_disabled,
             system_tray::reload_webview,

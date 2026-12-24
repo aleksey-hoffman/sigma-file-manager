@@ -4,10 +4,10 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
-  ArrowUpCircleIcon, ExternalLinkIcon, LoaderCircleIcon, CheckCircleIcon, AlertCircleIcon,
+  ArrowUpCircleIcon, DownloadIcon, ExternalLinkIcon, LoaderCircleIcon, CheckCircleIcon, AlertCircleIcon,
 } from '@lucide/vue';
 import { SettingsItem } from '@/modules/settings';
 import { Switch } from '@/components/ui/switch';
@@ -23,61 +23,31 @@ const { t } = useI18n();
 const userSettingsStore = useUserSettingsStore();
 const platformStore = usePlatformStore();
 const {
+  isBusy,
   isChecking,
-  updateAvailable,
+  downloadProgress,
   updateInfo,
-  lastCheckError,
+  lastError,
+  hasChecked,
   currentVersion,
   checkForUpdates,
-  downloadReleaseInstaller,
-  notifyUpdateAvailable,
-  onAutoCheckSettingChanged,
+  acquireUpdate,
 } = useAppUpdater();
 
-const hasCheckedOnce = ref(false);
+const settings = computed(() => userSettingsStore.userSettings.appUpdates);
 
-const autoCheck = computed({
-  get: () => userSettingsStore.userSettings.appUpdates.autoCheck,
-  set: async (value: boolean) => {
-    await userSettingsStore.set('appUpdates.autoCheck', value);
-    onAutoCheckSettingChanged(value);
-  },
+const status = computed(() => {
+  const version = `v${updateInfo.value?.latestVersion}`;
+
+  if (downloadProgress.value !== null) {
+    return `${t('notifications.downloadingUpdate')}: ${version} · ${downloadProgress.value}%`;
+  }
+
+  const label = updateInfo.value?.downloadedFileName
+    ? t('notifications.updateDownloaded')
+    : t('notifications.updateAvailable');
+  return `${label}: ${version}`;
 });
-
-async function handleCheckForUpdates() {
-  const result = await checkForUpdates();
-  hasCheckedOnce.value = true;
-
-  if (result) {
-    notifyUpdateAvailable(result);
-  }
-}
-
-async function openReleasesPage() {
-  await openUrl(externalLinks.githubAllReleases);
-}
-
-const hasInstallerDownload = computed(
-  () =>
-    Boolean(
-      updateInfo.value?.installerDownloadUrl && updateInfo.value?.installerFileName,
-    ),
-);
-
-async function handleUpdateAcquireAction() {
-  const info = updateInfo.value;
-
-  if (!info) {
-    return;
-  }
-
-  if (info.installerDownloadUrl && info.installerFileName) {
-    await downloadReleaseInstaller(info);
-  }
-  else if (info.releaseUrl) {
-    await openUrl(info.releaseUrl);
-  }
-}
 </script>
 
 <template>
@@ -104,17 +74,17 @@ async function handleUpdateAcquireAction() {
       </div>
 
       <div
-        v-if="updateAvailable && updateInfo"
+        v-if="updateInfo"
         class="app-updates__status app-updates__status--available"
       >
         <ArrowUpCircleIcon :size="16" />
         <span>
-          {{ `${t('notifications.updateAvailable')}: v${updateInfo.latestVersion}` }}
+          {{ status }}
         </span>
       </div>
 
       <div
-        v-else-if="hasCheckedOnce && !isChecking && !updateAvailable && !lastCheckError"
+        v-else-if="hasChecked && !isChecking && !lastError"
         class="app-updates__status app-updates__status--up-to-date"
       >
         <CheckCircleIcon :size="16" />
@@ -124,12 +94,12 @@ async function handleUpdateAcquireAction() {
       </div>
 
       <div
-        v-if="lastCheckError"
+        v-if="lastError"
         class="app-updates__status app-updates__status--error"
       >
         <AlertCircleIcon :size="16" />
         <span>
-          {{ lastCheckError }}
+          {{ lastError }}
         </span>
       </div>
 
@@ -137,8 +107,8 @@ async function handleUpdateAcquireAction() {
         <Button
           variant="secondary"
           size="xs"
-          :disabled="isChecking"
-          @click="handleCheckForUpdates"
+          :disabled="isBusy"
+          @click="checkForUpdates()"
         >
           <LoaderCircleIcon
             v-if="isChecking"
@@ -153,23 +123,27 @@ async function handleUpdateAcquireAction() {
         </Button>
 
         <Button
-          v-if="updateAvailable && updateInfo"
+          v-if="updateInfo && downloadProgress === null"
           variant="secondary"
           size="xs"
-          @click="handleUpdateAcquireAction"
+          :disabled="isBusy"
+          @click="acquireUpdate(updateInfo)"
         >
-          <ExternalLinkIcon :size="16" />
-          {{
-            hasInstallerDownload
-              ? `${t('common.download')} v${updateInfo.latestVersion}`
-              : t('notifications.viewRelease')
-          }}
+          <ExternalLinkIcon
+            v-if="updateInfo.downloadedFileName"
+            :size="16"
+          />
+          <DownloadIcon
+            v-else
+            :size="16"
+          />
+          {{ `${updateInfo.downloadedFileName ? t('common.open') : t('common.download')} v${updateInfo.latestVersion}` }}
         </Button>
 
         <Button
           variant="ghost"
           size="xs"
-          @click="openReleasesPage"
+          @click="openUrl(externalLinks.githubAllReleases)"
         >
           <ExternalLinkIcon :size="16" />
           {{ t('settings.updates.seeAllReleases') }}
@@ -187,8 +161,22 @@ async function handleUpdateAcquireAction() {
         </label>
         <Switch
           id="auto-check-updates"
-          :model-value="autoCheck"
-          @update:model-value="autoCheck = $event"
+          :model-value="settings.autoCheck"
+          @update:model-value="userSettingsStore.set('appUpdates.autoCheck', $event)"
+        />
+      </div>
+      <div class="app-updates__toggle">
+        <label
+          for="auto-download-updates"
+          class="app-updates__label"
+        >
+          {{ t('settings.general.downloadUpdatesAutomatically') }}
+        </label>
+        <Switch
+          id="auto-download-updates"
+          :model-value="settings.autoCheck && settings.autoDownload"
+          :disabled="!settings.autoCheck"
+          @update:model-value="userSettingsStore.set('appUpdates.autoDownload', $event)"
         />
       </div>
     </div>
@@ -253,6 +241,7 @@ async function handleUpdateAcquireAction() {
 
 .app-updates__status--error {
   color: hsl(var(--destructive));
+  overflow-wrap: anywhere;
 }
 
 .app-updates__actions {

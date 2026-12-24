@@ -175,6 +175,7 @@ export type UserGlobalShortcuts = Partial<Record<GlobalShortcutId, string>>;
 
 export type AppUpdatesSettings = {
   autoCheck: boolean;
+  autoDownload: boolean;
   lastCheckTimestamp: number;
 };
 

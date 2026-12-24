@@ -64,6 +64,7 @@ tar = "0.4"
 xz2 = "0.1"
 flate2 = "1.1"
 sha2 = "0.11"
+semver = "1"
 tauri-plugin-clipboard-manager = "2.3.2"
 # 2.6+ uses auto-launch 0.6, which registers autostart in HKLM (all users) when SFM runs elevated
 # and cannot remove that entry later from a normal launch. Keep the per-user registry entry.

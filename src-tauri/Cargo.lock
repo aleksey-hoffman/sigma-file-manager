@@ -5226,6 +5226,7 @@ dependencies = [
  "reqwest",
  "roxmltree 0.21.2",
  "rustls",
+ "semver",
  "serde",
  "serde_json",
  "sfm-default-file-manager-common",

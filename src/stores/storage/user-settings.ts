@@ -261,6 +261,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     },
     appUpdates: {
       autoCheck: true,
+      autoDownload: true,
       lastCheckTimestamp: 0,
     },
     changelog: {
