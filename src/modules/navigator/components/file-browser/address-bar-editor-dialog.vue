@@ -126,17 +126,16 @@ const SUGGESTION_DEBOUNCE_MS = 120;
 const COLLAPSIBLE_GROUP_HEADER_HEIGHT_PX = 38;
 const GROUP_HEADING_HEIGHT_PX = 28;
 const SUGGESTION_ROW_HEIGHT_PX = 32;
-const hintKeyLabels = {
-  navigate: 'Up/Down',
-  expand: 'Tab',
-  open: 'Enter',
-  reveal: 'Ctrl+Enter',
-  close: 'Escape',
-};
-
 const { t } = useI18n();
 const shortcutsStore = useShortcutsStore();
 const platformStore = usePlatformStore();
+const hintKeyLabels = computed(() => ({
+  navigate: 'Up/Down',
+  expand: 'Tab',
+  open: 'Enter',
+  reveal: platformStore.isMacOS ? '⌘Enter' : 'Ctrl+Enter',
+  close: 'Escape',
+}));
 const userPathsStore = useUserPathsStore();
 const userStatsStore = useUserStatsStore();
 const { userDirectories, refresh: refreshUserDirectories } = useUserDirectories();
