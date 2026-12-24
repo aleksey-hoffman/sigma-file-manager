@@ -111,6 +111,12 @@ export const languages: LocalizationLanguage[] = [
     isRtl: false,
   },
   {
+    name: 'Magyar',
+    locale: 'hu',
+    isHumanReviewed: false,
+    isRtl: false,
+  },
+  {
     name: 'Türkçe',
     locale: 'tr',
     isHumanReviewed: false,
@@ -190,6 +196,7 @@ export const dayjsLocaleMapping: Record<AppLocale, string> = {
   ur: 'ur',
   he: 'he',
   hy: 'hy-am',
+  hu: 'hu',
 };
 
 export const intlLocaleMapping: Record<AppLocale, string> = {
@@ -210,4 +217,5 @@ export const intlLocaleMapping: Record<AppLocale, string> = {
   ur: 'ur-PK',
   he: 'he-IL',
   hy: 'hy-AM',
+  hu: 'hu',
 };
