@@ -70,7 +70,7 @@ const form = ref<NetworkShareForm>(createEmptyForm());
 const isConnecting = ref(false);
 const connectionError = ref<string | null>(null);
 
-const canMountDevices = computed(() => platformStore.isLinux);
+const canMountDevices = computed(() => platformStore.isLinux || platformStore.isMacOS);
 const protocols = computed(() => getNetworkProtocols(platformStore.currentPlatform));
 const showMountNameField = computed(() => !platformStore.isWindows && form.value.protocol !== 'smb');
 const usesCredentials = computed(() => form.value.protocol !== 'nfs');
