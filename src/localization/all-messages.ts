@@ -10,6 +10,7 @@ import fa from './messages/fa.json';
 import fr from './messages/fr.json';
 import he from './messages/he.json';
 import hi from './messages/hi.json';
+import hu from './messages/hu.json';
 import hy from './messages/hy.json';
 import it from './messages/it.json';
 import ja from './messages/ja.json';
@@ -38,4 +39,5 @@ export const messages = {
   ur,
   he,
   hy,
+  hu,
 };
