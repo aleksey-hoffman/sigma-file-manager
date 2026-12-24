@@ -879,6 +879,67 @@ describe('workspaces storage duplicate tabs', () => {
   });
 });
 
+describe('workspaces starting with a default tab', () => {
+  const homePath = 'C:/Users/aleks';
+
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    invokeMock.mockReset();
+    mockDirectoryReadResponses();
+    userSettingsMock.navigator.defaultDirectory = {
+      kind: 'userHome',
+      customPath: '',
+    };
+  });
+
+  function getTabPaths() {
+    return useWorkspacesStore().currentWorkspace?.tabGroups.map(tabGroup => tabGroup.map(tab => tab.path));
+  }
+
+  it('replaces the saved tabs and lets the user reopen them', async () => {
+    const workspacesStore = await loadTabGroups([
+      [createTab('first-tab', 'C:/First')],
+      [createTab('left-tab', 'C:/Left'), createTab('right-tab', 'C:/Right')],
+      [createTab('home-tab', homePath)],
+    ], { startWithDefaultTab: true });
+
+    expect(getTabPaths()).toEqual([[homePath]]);
+
+    await workspacesStore.restoreLastClosedTabGroup();
+    await workspacesStore.restoreLastClosedTabGroup();
+
+    expect(getTabPaths()?.flat().sort()).toEqual(['C:/First', 'C:/Left', 'C:/Right', homePath].sort());
+    expect(await workspacesStore.restoreLastClosedTabGroup()).toBe(false);
+  });
+
+  it('treats the default tab as unused until the user navigates it or opens another one', async () => {
+    const workspacesStore = await loadTabGroups([[createTab('first-tab', 'C:/First')]]);
+    expect(workspacesStore.getUnusedStartupTab()).toBeNull();
+
+    await workspacesStore.startWithDefaultTab();
+    expect(workspacesStore.getUnusedStartupTab()?.path).toBe(homePath);
+
+    await workspacesStore.openNewTabGroup('C:/Second');
+    expect(workspacesStore.getUnusedStartupTab()).toBeNull();
+
+    await workspacesStore.startWithDefaultTab();
+    await workspacesStore.openPathInCurrentTab('C:/Third');
+    expect(workspacesStore.getUnusedStartupTab()).toBeNull();
+  });
+
+  it('keeps the current tab selected when an earlier tab is discarded', async () => {
+    const workspacesStore = await loadTabGroups([], { startWithDefaultTab: true });
+    const startupTab = workspacesStore.getUnusedStartupTab()!;
+    await workspacesStore.openNewTabGroup('C:/First');
+    await workspacesStore.openNewTabGroup('C:/Second');
+
+    workspacesStore.discardTab(startupTab);
+
+    expect(getTabPaths()).toEqual([['C:/First'], ['C:/Second']]);
+    expect(workspacesStore.currentTab?.path).toBe('C:/Second');
+  });
+});
+
 describe('workspaces split view mode', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
@@ -886,25 +947,6 @@ describe('workspaces split view mode', () => {
     invokeMock.mockResolvedValue(null);
     userSettingsMock.navigator.splitViewMode = 'split';
   });
-
-  async function loadTabGroups(tabGroups: unknown[]) {
-    const workspacesStore = useWorkspacesStore();
-
-    await workspacesStore.init({
-      path: 'mock/user-workspaces.json',
-      status: 'ready',
-      data: {
-        __schemaVersion: 1,
-        currentTabGroupIndex: 0,
-        workspaces: [createWorkspace(tabGroups as TabGroup[])],
-      },
-      schemaVersion: 1,
-      error: null,
-      recovery: null,
-    }, { loadInitialTabGroup: false });
-
-    return workspacesStore;
-  }
 
   it('links only the current tab and uses that mode for the next split', async () => {
     const workspacesStore = await loadTabGroups([
@@ -1061,6 +1103,28 @@ function createDirEntry(name: string, path: string): DirEntry {
     is_symlink: false,
     is_hidden: false,
   };
+}
+
+async function loadTabGroups(tabGroups: unknown[], options?: { startWithDefaultTab?: boolean }) {
+  const workspacesStore = useWorkspacesStore();
+
+  await workspacesStore.init({
+    path: 'mock/user-workspaces.json',
+    status: 'ready',
+    data: {
+      __schemaVersion: 1,
+      currentTabGroupIndex: 0,
+      workspaces: [createWorkspace(tabGroups as TabGroup[])],
+    },
+    schemaVersion: 1,
+    error: null,
+    recovery: null,
+  }, {
+    loadInitialTabGroup: false,
+    ...options,
+  });
+
+  return workspacesStore;
 }
 
 function createTab(id: string, path: string): Tab {

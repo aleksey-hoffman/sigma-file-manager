@@ -93,6 +93,9 @@ export const useStatusCenterStore = defineStore('status-center', () => {
   const activeCount = computed(() => activeOperations.value.length);
   const completedCount = computed(() => completedOperations.value.length);
   const hasActiveOperations = computed(() => activeCount.value > 0);
+  const isChangingFiles = computed(() =>
+    activeOperations.value.some(operation => operation.type !== 'dir-size'),
+  );
 
   function addOperation(operation: Omit<Operation, 'startedAt'>): Operation {
     const operationWithStartedAt: Operation = {
@@ -199,6 +202,7 @@ export const useStatusCenterStore = defineStore('status-center', () => {
     activeCount,
     completedCount,
     hasActiveOperations,
+    isChangingFiles,
     isOpen,
     addOperation,
     getOperation,

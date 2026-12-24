@@ -913,6 +913,17 @@
         "description": "选择应用启动时显示的页面。",
         "last": "上次打开的页面"
       },
+      "windowClose": {
+        "title": "关闭窗口时",
+        "options": {
+          "keepRunning": "在托盘中继续运行",
+          "quitApp": "退出应用"
+        },
+        "descriptions": {
+          "keepRunning": "应用保留在系统托盘中，下次打开更快。",
+          "quitApp": "会先完成仍在进行的文件操作。"
+        }
+      },
       "decreaseZoomLevel": "降低缩放级别",
       "increaseZoomLevel": "增加缩放级别",
       "resetZoomLevel": "重置缩放级别",
@@ -1106,6 +1117,17 @@
       "files": "文件"
     },
     "tabs": {
+      "startupTabs": {
+        "title": "打开窗口时",
+        "options": {
+          "previousTabs": "恢复之前的标签",
+          "defaultTab": "以默认标签开始"
+        },
+        "descriptions": {
+          "previousTabs": "关闭窗口或重启应用时保留标签。",
+          "defaultTab": "关闭窗口或重启应用时会关闭标签，并显示启动页。可在导航器中按 {shortcut} 重新打开之前的标签。"
+        }
+      },
       "lastTabCloseBehavior": {
         "title": "关闭最后一个标签时",
         "createDefaultTab": "在默认文件夹中创建标签",
@@ -1188,6 +1210,8 @@
       "tabsWorkspaces": "标签, 工作区, 关闭, 最后一个标签, 默认标签",
       "defaultDirectory": "主页, locations, 此电脑, 计算机, 驱动器, 默认文件夹, 默认目录, 新标签, 自定义路径",
       "startupPage": "启动页, 启动, 启动时打开, 主页, 仪表板, 导航器, 上次打开的页面, 恢复, 页面",
+      "windowClose": "关闭窗口, 退出, 托盘, 后台, 隐藏, 最小化到托盘",
+      "startupTabs": "标签, 启动, 恢复标签, 之前的标签, 默认标签, 新会话, 关闭窗口, 重新打开, 启动页",
       "globalSearch": "全局,搜索,查找,查看,过滤,扫描",
       "stats": "统计、数据、用户、收藏、标签、历史、最近、仪表板、存储",
       "driveDetection": "驱动器、USB、存储、磁盘、设备、检测、连接",

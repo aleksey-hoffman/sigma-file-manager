@@ -913,6 +913,17 @@
         "description": "Válassza ki, melyik oldal jelenjen meg az alkalmazás indításakor.",
         "last": "Utolsó oldal"
       },
+      "windowClose": {
+        "title": "Az ablak bezárásakor",
+        "options": {
+          "keepRunning": "Futás folytatása a tálcán",
+          "quitApp": "Kilépés az alkalmazásból"
+        },
+        "descriptions": {
+          "keepRunning": "Az alkalmazás a rendszertálcán marad, és legközelebb gyorsabban nyílik meg.",
+          "quitApp": "A még futó fájlműveletek előbb befejeződnek."
+        }
+      },
       "decreaseZoomLevel": "Nagyítási szint csökkentése",
       "increaseZoomLevel": "Nagyítási szint növelése",
       "resetZoomLevel": "Nagyítási szint visszaállítása",
@@ -1106,6 +1117,17 @@
       "files": "Fájlok"
     },
     "tabs": {
+      "startupTabs": {
+        "title": "Az ablak megnyitásakor",
+        "options": {
+          "previousTabs": "Előző lapok visszaállítása",
+          "defaultTab": "Indítás alapértelmezett lappal"
+        },
+        "descriptions": {
+          "previousTabs": "A lapok megmaradnak az ablak bezárásakor vagy az alkalmazás újraindításakor.",
+          "defaultTab": "Az ablak bezárásakor vagy az alkalmazás újraindításakor a lapok bezáródnak, és az indítóoldal jelenik meg. Az előző lapokat a navigátorban nyithatja meg újra: {shortcut}."
+        }
+      },
       "lastTabCloseBehavior": {
         "title": "Az utolsó lap bezárásakor",
         "createDefaultTab": "Lap létrehozása az alapértelmezett mappában",
@@ -1188,6 +1210,8 @@
       "tabsWorkspaces": "lapok, munkaterületek, bezárás, utolsó lap, alapértelmezett lap",
       "defaultDirectory": "otthon, helyek, ez a gép, számítógép, meghajtók, alapértelmezett mappa, új lap, egyéni útvonal",
       "startupPage": "indítóoldal, indítás, megnyitás indításkor, kezdőlap, irányítópult, navigátor, utolsó oldal, visszaállítás, oldal",
+      "windowClose": "ablak bezárása, kilépés, tálca, háttér, elrejtés, kicsinyítés a tálcára",
+      "startupTabs": "lapok, indítás, lapok visszaállítása, előző lapok, alapértelmezett lap, új munkamenet, ablak bezárása, újranyitás, indítóoldal",
       "globalSearch": "globális, keresés, találat, szűrő, vizsgálat",
       "stats": "statisztika, adatok, felhasználó, kedvencek, címkék, előzmények, legutóbbi, irányítópult, tárhely",
       "driveDetection": "meghajtó, usb, tárhely, lemez, eszköz, felismerés, kapcsolat",
