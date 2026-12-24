@@ -241,11 +241,7 @@ fn global_search_query_blocking(
         .search(&query_boxed, &TopDocs::with_limit(100_000).order_by_score())
         .map_err(|error| error.to_string())?;
 
-    let internal_ignored: Vec<String> = builtin_ignored_paths()
-        .iter()
-        .map(|path| path.to_string())
-        .collect();
-    let internal_ignored_matcher = IgnoredPathMatcher::new(&internal_ignored);
+    let internal_ignored_matcher = IgnoredPathMatcher::new(&builtin_ignored_paths());
 
     let min_score = options
         .min_score_threshold

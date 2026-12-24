@@ -77,7 +77,7 @@ fn scan_ignored_matcher(base_dir: &Path, user_ignored_paths: &[String]) -> Ignor
     let ignored_paths: Vec<String> = user_ignored_paths
         .iter()
         .cloned()
-        .chain(builtin_ignored_paths().iter().map(|path| path.to_string()))
+        .chain(builtin_ignored_paths())
         .collect();
     IgnoredPathMatcher::new(&ignored_paths).excluding_folder(&global_search_dir(base_dir))
 }
@@ -849,6 +849,7 @@ fn sync_folders(folders: &BTreeMap<String, SyncReach>) -> Result<FolderSyncOutco
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::file_operations::tests::try_symlink_dir;
     use crate::global_search::types::GlobalSearchScanReason;
     use once_cell::sync::Lazy;
     use std::sync::{Arc, Mutex as StdMutex};
@@ -891,7 +892,7 @@ mod tests {
     }
 
     struct TestDrive {
-        _drive_temp: TempDir,
+        drive_temp: TempDir,
         _index_temp: TempDir,
         root: String,
         base_dir: PathBuf,
@@ -925,7 +926,7 @@ mod tests {
 
             Self {
                 root: normalize_path(&drive_temp.path().to_string_lossy()),
-                _drive_temp: drive_temp,
+                drive_temp,
                 _index_temp: index_temp,
                 base_dir,
                 index_path,
@@ -1205,6 +1206,51 @@ mod tests {
             .iter()
             .any(|path| path.ends_with("/project/src/main.rs")));
         assert!(!paths.iter().any(|path| path.contains("/node_modules")));
+    }
+
+    #[test]
+    fn scan_leaves_out_windows_credential_folders() {
+        let _lock_guard = lock_global_search_state();
+        let drive = TestDrive::new();
+        let credential_files = [
+            "Users/alex/AppData/Local/Microsoft/Credentials/DFBE70A7",
+            "Users/alex/AppData/Roaming/Microsoft/Credentials/2D79F0B1",
+            "Users/alex/AppData/Local/Microsoft/Vault/4BF4C442/Policy.vpol",
+            "Users/alex/AppData/Roaming/Microsoft/Protect/S-1-5-21/Preferred",
+        ];
+        for credential_file in credential_files {
+            drive.write_file(credential_file, "secret");
+        }
+        drive.write_file("Users/alex/AppData/Local/Microsoft/Fonts/arial.ttf", "font");
+        drive.write_file("Users/alex/Credentials/notes.txt", "notes");
+        drive.scan(10);
+
+        let paths = indexed_paths();
+        assert!(paths.iter().any(|path| path.ends_with("/arial.ttf")));
+        assert!(paths.iter().any(|path| path.ends_with("/notes.txt")));
+        for credential_file in credential_files {
+            let folder = credential_file.rsplit_once('/').unwrap().0;
+            assert!(
+                !paths.iter().any(|path| path.contains(folder)),
+                "{folder} is indexed"
+            );
+        }
+    }
+
+    #[test]
+    fn scan_does_not_follow_folder_links() {
+        let _lock_guard = lock_global_search_state();
+        let drive = TestDrive::new();
+        drive.write_file("folder/file.txt", "file");
+        let drive_folder = drive.drive_temp.path();
+        if !try_symlink_dir(drive_folder, &drive_folder.join("folder").join("loop")) {
+            return;
+        }
+        drive.scan(7);
+
+        let paths = indexed_paths();
+        assert_eq!(paths.len(), 2, "{paths:?}");
+        assert!(paths.iter().any(|path| path.ends_with("/folder/file.txt")));
     }
 
     #[test]

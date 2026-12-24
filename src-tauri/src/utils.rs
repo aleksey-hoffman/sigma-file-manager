@@ -29,6 +29,34 @@ pub fn normalize_path(path: &str) -> String {
     path.to_string()
 }
 
+/// Where Windows keeps saved passwords and their keys. Security software reports programs that
+/// open these folders, even only to list them, so background work must leave them alone.
+pub(crate) const WINDOWS_CREDENTIAL_FOLDERS: [&str; 6] = [
+    "/AppData/Local/Microsoft/Credentials",
+    "/AppData/Local/Microsoft/Vault",
+    "/AppData/Roaming/Microsoft/Credentials",
+    "/AppData/Roaming/Microsoft/Protect",
+    "/AppData/Roaming/Microsoft/Vault",
+    "/ProgramData/Microsoft/Vault",
+];
+
+pub(crate) fn is_in_windows_credential_folder(path: &Path) -> bool {
+    let names: Vec<_> = path
+        .components()
+        .map(|component| component.as_os_str())
+        .collect();
+
+    WINDOWS_CREDENTIAL_FOLDERS.iter().any(|folder| {
+        let folder_names: Vec<&str> = folder.trim_start_matches('/').split('/').collect();
+        names.windows(folder_names.len()).any(|candidate| {
+            candidate
+                .iter()
+                .zip(&folder_names)
+                .all(|(name, folder_name)| name.eq_ignore_ascii_case(folder_name))
+        })
+    })
+}
+
 pub fn path_is_descendant_of(child: &str, ancestor: &str) -> bool {
     if child == ancestor {
         return false;

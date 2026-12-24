@@ -1076,6 +1076,34 @@ fn parent_walk_caches_each_child_folder_size() {
 }
 
 #[test]
+fn windows_credential_folders_are_not_measured() {
+    let _lock = test_lock();
+    let temp_dir = tempfile::tempdir().expect("temp dir");
+    let microsoft = temp_dir.path().join("AppData/Roaming/Microsoft");
+    let user_keys = microsoft.join("Protect/S-1-5-21");
+    let credentials = microsoft.join("credentials");
+    fs::create_dir_all(&user_keys).expect("create keys");
+    fs::create_dir_all(&credentials).expect("create credentials");
+    fs::create_dir_all(microsoft.join("Protected")).expect("create lookalike");
+    fs::write(user_keys.join("Preferred"), b"1").expect("write key");
+    fs::write(credentials.join("2D79F0B1"), b"22").expect("write credential");
+    fs::write(microsoft.join("Protected/notes.txt"), b"4444").expect("write notes");
+
+    for measured in [temp_dir.path(), microsoft.as_path()] {
+        let result = calculate_dir_size(measured, None, &AtomicBool::new(false), None);
+        assert_eq!(result.status, SizeStatus::Complete);
+        assert_eq!(result.size, 4);
+        assert_eq!(result.file_count, 1);
+    }
+    for measured in [&credentials, &user_keys] {
+        let result = calculate_dir_size(measured, None, &AtomicBool::new(false), None);
+        assert_eq!(result.status, SizeStatus::Error);
+    }
+
+    invalidate_dir_size_cache(vec![normalize_path(&temp_dir.path().to_string_lossy())]);
+}
+
+#[test]
 fn timed_out_walk_is_reused_only_by_quick_requests() {
     let _lock = test_lock();
     let temp_dir = tempfile::tempdir().expect("temp dir");

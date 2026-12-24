@@ -7,7 +7,7 @@ use super::{
     lower_current_thread_priority, set_cached_size, CacheEntry, CalculationProgress, DirSizeResult,
     SizeStatus,
 };
-use crate::utils::normalize_path;
+use crate::utils::{is_in_windows_credential_folder, normalize_path};
 use once_cell::sync::Lazy;
 use std::fs;
 use std::io;
@@ -194,7 +194,7 @@ impl Walk {
             }
             if file_type.is_dir() {
                 read.dirs += 1;
-                if self.stays_on_root_device(&entry) {
+                if self.should_enter(&entry) {
                     read.subdirectories.push(entry.path());
                 }
                 continue;
@@ -211,6 +211,10 @@ impl Walk {
 
         read.fully_read = true;
         read
+    }
+
+    fn should_enter(&self, entry: &fs::DirEntry) -> bool {
+        !is_in_windows_credential_folder(&entry.path()) && self.stays_on_root_device(entry)
     }
 
     #[cfg(unix)]
@@ -370,6 +374,9 @@ pub(super) fn calculate_dir_size(
 ) -> DirSizeResult {
     assert_not_on_listing_pool();
     let path_str = normalize_path(&path.to_string_lossy());
+    if is_in_windows_credential_folder(path) {
+        return super::error_result(&path_str, "Windows credential folders are not measured");
+    }
     let root_metadata = match fs::metadata(path) {
         Ok(metadata) => metadata,
         Err(error) => return super::error_result(&path_str, &read_error_message(&error)),
@@ -424,7 +431,7 @@ pub(super) fn calculate_dir_size(
         }
         if file_type.is_dir() {
             root_read.dirs += 1;
-            if walk.stays_on_root_device(&entry) {
+            if walk.should_enter(&entry) {
                 let child_path = entry.path();
                 children.push(ChildFolder {
                     path: normalize_path(&child_path.to_string_lossy()),

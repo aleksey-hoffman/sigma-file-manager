@@ -2854,7 +2854,7 @@ fn create_item_on_disk(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::fs::File;
     use std::io::Write;
@@ -3292,7 +3292,7 @@ mod tests {
         assert_eq!(read_file(&source_file), b"source");
     }
 
-    fn try_symlink_dir(target: &Path, link: &Path) -> bool {
+    pub(crate) fn try_symlink_dir(target: &Path, link: &Path) -> bool {
         #[cfg(unix)]
         {
             std::os::unix::fs::symlink(target, link).is_ok()
