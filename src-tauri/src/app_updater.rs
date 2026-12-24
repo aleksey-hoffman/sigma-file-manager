@@ -537,7 +537,48 @@ fn pick_linux_chromium_appimage_asset(assets: &[Value]) -> Option<(String, Strin
     pick_linux_release_asset(assets, true)
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "linux")))]
+#[cfg(any(target_os = "macos", test))]
+fn macos_release_asset_suffix(is_aarch64: bool) -> &'static str {
+    if is_aarch64 {
+        "-macos-aarch64.dmg"
+    }
+    else {
+        "-macos-x86_64.dmg"
+    }
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn pick_macos_release_asset_for_arch(assets: &[Value], is_aarch64: bool) -> Option<(String, String)> {
+    let suffix = macos_release_asset_suffix(is_aarch64);
+
+    for asset in assets {
+        let Some(name) = asset.get("name").and_then(|value| value.as_str()) else {
+            continue;
+        };
+        let lower = name.to_lowercase();
+        if !lower.starts_with("sigma-file-manager-") || !lower.ends_with(suffix) {
+            continue;
+        }
+        let Some(url) = asset.get("browser_download_url").and_then(|value| value.as_str()) else {
+            continue;
+        };
+        return Some((url.to_string(), name.to_string()));
+    }
+
+    None
+}
+
+#[cfg(any(target_os = "macos", test))]
+fn pick_macos_release_asset(assets: &[Value]) -> Option<(String, String)> {
+    pick_macos_release_asset_for_arch(assets, cfg!(target_arch = "aarch64"))
+}
+
+#[cfg(target_os = "macos")]
+fn pick_release_installer_asset(assets: &[Value], _portable: bool) -> Option<(String, String)> {
+    pick_macos_release_asset(assets)
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
 fn pick_release_installer_asset(_assets: &[Value], _portable: bool) -> Option<(String, String)> {
     None
 }
@@ -729,6 +770,56 @@ mod tests {
 
     fn portable_windows_asset(assets: &[Value]) -> Option<(String, String)> {
         pick_windows_release_asset(assets, true)
+    }
+
+    #[test]
+    fn pick_macos_release_asset_selects_the_current_architecture() {
+        let assets = vec![
+            serde_json::json!({
+                "name": "Sigma-File-Manager-2.3.0-macos-aarch64.dmg",
+                "browser_download_url": "https://example.com/arm.dmg"
+            }),
+            serde_json::json!({
+                "name": "Sigma-File-Manager-2.3.0-macos-x86_64.dmg",
+                "browser_download_url": "https://example.com/intel.dmg"
+            }),
+        ];
+
+        let arm = pick_macos_release_asset_for_arch(&assets, true).unwrap();
+        assert_eq!(arm.1, "Sigma-File-Manager-2.3.0-macos-aarch64.dmg");
+        let intel = pick_macos_release_asset_for_arch(&assets, false).unwrap();
+        assert_eq!(intel.1, "Sigma-File-Manager-2.3.0-macos-x86_64.dmg");
+    }
+
+    #[test]
+    fn pick_macos_release_asset_rejects_the_other_arch_missing_dmg_wrong_prefix_and_incomplete_assets() {
+        let other_arch_only = vec![serde_json::json!({
+            "name": "Sigma-File-Manager-2.3.0-macos-x86_64.dmg",
+            "browser_download_url": "https://example.com/intel.dmg"
+        })];
+        assert!(pick_macos_release_asset_for_arch(&other_arch_only, true).is_none());
+
+        let no_dmg = vec![serde_json::json!({
+            "name": "Sigma-File-Manager-2.3.0-macos-aarch64.zip",
+            "browser_download_url": "https://example.com/arm.zip"
+        })];
+        assert!(pick_macos_release_asset_for_arch(&no_dmg, true).is_none());
+
+        let wrong_prefix = vec![serde_json::json!({
+            "name": "Other-App-2.3.0-macos-aarch64.dmg",
+            "browser_download_url": "https://example.com/other.dmg"
+        })];
+        assert!(pick_macos_release_asset_for_arch(&wrong_prefix, true).is_none());
+
+        let missing_name = vec![serde_json::json!({
+            "browser_download_url": "https://example.com/arm.dmg"
+        })];
+        assert!(pick_macos_release_asset_for_arch(&missing_name, true).is_none());
+
+        let missing_url = vec![serde_json::json!({
+            "name": "Sigma-File-Manager-2.3.0-macos-aarch64.dmg"
+        })];
+        assert!(pick_macos_release_asset_for_arch(&missing_url, true).is_none());
     }
 
     #[test]
