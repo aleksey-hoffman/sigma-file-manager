@@ -19,8 +19,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { SettingsItem } from '@/modules/settings';
+import MediaFitSelect from '@/modules/settings/ui/media-fit-select.vue';
 import { useInfoPanelBooleanSetting } from '@/modules/settings/composables/use-info-panel-boolean-setting';
 import { useInfoPanelLayout } from '@/modules/navigator/components/info-panel/composables/use-info-panel-layout';
+import { useMediaFit } from '@/modules/navigator/composables/use-media-fit';
 import {
   DEFAULT_AUTO_PREVIEW_MAX_SIZE_MB,
   INFO_PANEL_PREVIEW_FILE_TYPES,
@@ -37,6 +39,8 @@ const {
   isDynamicSize: infoPanelDynamicSize,
   setDynamicSize,
 } = useInfoPanelLayout();
+
+const { mediaFit } = useMediaFit('navigator.infoPanel.mediaFit');
 
 const showFullSizeImagePreview = useInfoPanelBooleanSetting('showFullSizeImagePreview');
 const muteVideoPreviewByDefault = useInfoPanelBooleanSetting('muteVideoPreviewByDefault');
@@ -97,6 +101,20 @@ function handleToggleInfoPanelDynamicSize(enabled: boolean) {
             :model-value="infoPanelDynamicSize"
             @update:model-value="handleToggleInfoPanelDynamicSize"
           />
+        </div>
+
+        <div class="info-panel-settings__row">
+          <div class="info-panel-settings__copy">
+            <span class="info-panel-settings__label">
+              {{ t('settings.infoPanel.mediaFit') }}
+            </span>
+            <p class="info-panel-settings__description">
+              {{ t('settings.infoPanel.mediaFitDescription') }}
+            </p>
+          </div>
+          <div class="info-panel-settings__controls">
+            <MediaFitSelect v-model="mediaFit" />
+          </div>
         </div>
 
         <div class="info-panel-settings__row">

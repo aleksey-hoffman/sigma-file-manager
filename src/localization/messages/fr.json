@@ -930,7 +930,9 @@
         "enableBoxSelection": "Activer la sélection par cadre",
         "enableBoxSelectionDescription": "Faites glisser sur un espace vide pour sélectionner plusieurs éléments avec un cadre de sélection. Maintenez Ctrl ou Maj pour ajouter à la sélection ; Alt pour inverser.",
         "increaseFileViewGaps": "Augmenter les espacements de la vue fichiers",
-        "increaseFileViewGapsDescription": "Ajoute un remplissage latéral en liste et augmente les espacements en grille pour faciliter le ciblage."
+        "increaseFileViewGapsDescription": "Ajoute un remplissage latéral en liste et augmente les espacements en grille pour faciliter le ciblage.",
+        "gridThumbnailFit": "Ajustement des miniatures en grille",
+        "gridThumbnailFitDescription": "Façon dont les miniatures d'images et de vidéos s'ajustent aux cartes de la vue en grille."
       },
       "defaultTerminal": {
         "title": "Terminal par défaut",
@@ -1070,6 +1072,12 @@
       "title": "Panneau d'informations",
       "dynamicSize": "Taille dynamique du panneau d'informations",
       "dynamicSizeTooltip": "Si vous redimensionnez le panneau manuellement, cette option se désactive et vos tailles personnalisées sont enregistrées.",
+      "mediaFit": "Ajustement des images et vidéos",
+      "mediaFitDescription": "Façon dont les images et les vidéos s'ajustent à l'aperçu du panneau d'informations. Vous pouvez aussi la changer avec le bouton qui apparaît au survol de l'aperçu.",
+      "mediaFitOptions": {
+        "cover": "Rogner pour remplir",
+        "contain": "Afficher sans rogner"
+      },
       "resetSize": "Réinitialiser la taille du panneau",
       "showFullSizeImagePreview": "Afficher l'image en taille réelle dans l'aperçu du panneau d'informations",
       "showFullSizeImagePreviewDescription": "Vous pouvez aussi sélectionner une image et appuyer sur {shortcut} pour l'afficher en taille réelle dans l'aperçu rapide.",
@@ -1173,7 +1181,7 @@
       "tooltips": "info-bulle, info-bulles, survol, délai, minutage",
       "clipboard": "presse-papiers, coller, copier, couper, barre d'outils, image, capture, chemin, fichiers",
       "homePageMediaBanner": "accueil, page, média, bannière, arrière-plan, image, vidéo",
-      "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
+      "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay, rogner, ajuster, proportions, format d'image",
       "navigator": "conception, interface utilisateur, navigateur, séparateurs, titres, tri, vue, mise en page, liste, grille, élément, fichier, répertoire, survol, échelle, surbrillance, OCD",
       "shortcuts": "raccourcis",
       "tabAppearance": "onglets, onglet actif, gras, texte",
@@ -1188,7 +1196,7 @@
       "whatsNew": "nouveautés, journal des modifications, notes de version, version, mise à jour, actualités",
       "autostart": "démarrage automatique, démarrage, connexion, système, boot",
       "performance": "performances, mémoire, aperçu rapide, impression, fenêtre, lancement, préchargement",
-      "fileView": "vue fichiers, cadre, sélection, glisser, liste, grille, espacements, remplissage",
+      "fileView": "vue fichiers, cadre, sélection, glisser, liste, grille, espacements, remplissage, miniature, rogner, ajuster, proportions, format d'image",
       "defaultTerminal": "terminal, console, shell, commande, défaut, ouvrir dans un terminal",
       "extensions": "extensions, plugins, modules complémentaires, configuration, paramètres"
     },

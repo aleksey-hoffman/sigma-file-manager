@@ -930,7 +930,9 @@
         "enableBoxSelection": "启用框选",
         "enableBoxSelectionDescription": "在空白区域拖动即可用选择框选中多个项目。按住 Ctrl 或 Shift 可添加到选择；按住 Alt 可反选。",
         "increaseFileViewGaps": "增大文件视图间距",
-        "increaseFileViewGapsDescription": "增加列表布局的左右内边距以及网格布局的间距，便于选择。"
+        "increaseFileViewGapsDescription": "增加列表布局的左右内边距以及网格布局的间距，便于选择。",
+        "gridThumbnailFit": "网格缩略图的显示方式",
+        "gridThumbnailFitDescription": "图片和视频缩略图如何填充网格布局中的卡片。"
       },
       "defaultTerminal": {
         "title": "默认终端",
@@ -1070,6 +1072,12 @@
       "title": "信息面板",
       "dynamicSize": "动态信息面板大小",
       "dynamicSizeTooltip": "手动调整信息面板大小后，此选项会自动关闭，并保存你的自定义尺寸。",
+      "mediaFit": "图片和视频的显示方式",
+      "mediaFitDescription": "图片和视频如何填充信息面板的预览区域。将鼠标悬停在预览上时，也可以用出现的按钮切换。",
+      "mediaFitOptions": {
+        "cover": "裁剪以填满",
+        "contain": "完整显示"
+      },
       "resetSize": "重置面板大小",
       "showFullSizeImagePreview": "在信息面板预览区域显示全尺寸图片",
       "showFullSizeImagePreviewDescription": "或者，你也可以选中图片后按 {shortcut}，在快速查看中以全尺寸预览该图片。",
@@ -1173,7 +1181,7 @@
       "tooltips": "工具提示, 提示, 悬停, 延迟, 时间",
       "clipboard": "剪贴板, 粘贴, 复制, 剪切, 工具栏, 图像, 截图, 路径, 文件",
       "homePageMediaBanner": "主页、页面、媒体、横幅、背景、图像、视频",
-      "infoPanelPreview": "信息, 面板, 预览, 图像, 缩略图, 内存, 原图, 全尺寸, 快速查看, 视频, 静音, 自动播放",
+      "infoPanelPreview": "信息, 面板, 预览, 图像, 缩略图, 内存, 原图, 全尺寸, 快速查看, 视频, 静音, 自动播放, 裁剪, 适应, 比例, 宽高比",
       "navigator": "设计、用户界面、导航器、分隔线、标题、排序、视图、布局、列表、网格、项目、文件、目录、悬停、缩放、突出显示、强迫症",
       "shortcuts": "快捷键",
       "tabAppearance": "标签,活动标签,加粗,文本",
@@ -1188,7 +1196,7 @@
       "whatsNew": "新功能, 更新日志, 版本说明, 版本, 更新, 新闻",
       "autostart": "自动启动, 启动, 登录, 系统, 开机启动",
       "performance": "性能, 内存, 快速查看, 打印, 窗口, 启动, 预加载",
-      "fileView": "文件视图, 框选, 拖动选择, 列表, 网格, 间距, 内边距",
+      "fileView": "文件视图, 框选, 拖动选择, 列表, 网格, 间距, 内边距, 缩略图, 裁剪, 适应, 比例, 宽高比",
       "defaultTerminal": "终端, 控制台, shell, 命令, 默认, 在终端中打开",
       "extensions": "扩展, 插件, 附加组件, 配置, 设置"
     },

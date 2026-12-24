@@ -930,7 +930,9 @@
         "enableBoxSelection": "Auswahlrahmen aktivieren",
         "enableBoxSelectionDescription": "Ziehen Sie auf leerem Bereich, um mehrere Elemente mit einem Auswahlrahmen auszuwählen. Halten Sie Strg oder Umschalttaste gedrückt, um zur Auswahl hinzuzufügen; Alt zum Invertieren.",
         "increaseFileViewGaps": "Abstände in der Dateiansicht vergrößern",
-        "increaseFileViewGapsDescription": "Fügt Seitenabstände in der Listenansicht hinzu und vergrößert die Abstände in der Rasteransicht für einfachere Auswahl."
+        "increaseFileViewGapsDescription": "Fügt Seitenabstände in der Listenansicht hinzu und vergrößert die Abstände in der Rasteransicht für einfachere Auswahl.",
+        "gridThumbnailFit": "Einpassung der Raster-Miniaturen",
+        "gridThumbnailFitDescription": "Wie Miniaturen von Bildern und Videos in die Karten der Rasteransicht eingepasst werden."
       },
       "defaultTerminal": {
         "title": "Standardterminal",
@@ -1070,6 +1072,12 @@
       "title": "Infobereich",
       "dynamicSize": "Dynamische Größe des Infobereichs",
       "dynamicSizeTooltip": "Wenn Sie die Größe des Infobereichs manuell ändern, wird diese Option deaktiviert und Ihre angepasste Größe gespeichert.",
+      "mediaFit": "Einpassung von Bildern und Videos",
+      "mediaFitDescription": "Wie Bilder und Videos in die Vorschau des Infobereichs eingepasst werden. Sie können dies auch mit der Schaltfläche umschalten, die beim Bewegen der Maus über die Vorschau erscheint.",
+      "mediaFitOptions": {
+        "cover": "Zuschneiden und füllen",
+        "contain": "Ohne Zuschneiden anzeigen"
+      },
       "resetSize": "Größe des Infobereichs zurücksetzen",
       "showFullSizeImagePreview": "Bild in voller Größe in der Vorschau des Infobereichs anzeigen",
       "showFullSizeImagePreviewDescription": "Alternativ können Sie ein Bild auswählen und {shortcut} drücken, um das Bild in voller Größe in der Schnellansicht anzuzeigen.",
@@ -1173,7 +1181,7 @@
       "tooltips": "Tooltip, Tooltips, Hover, Verzögerung, Zeit",
       "clipboard": "Zwischenablage, einfügen, kopieren, ausschneiden, Symbolleiste, Bild, Screenshot, Pfad, Dateien",
       "homePageMediaBanner": "Startseite, Seite, Medien, Banner, Hintergrund, Bild, Video",
-      "infoPanelPreview": "Info, Panel, Vorschau, Bild, Miniatur, Speicher, Original, volle Größe, Schnellansicht, Video, stumm, Autoplay",
+      "infoPanelPreview": "Info, Panel, Vorschau, Bild, Miniatur, Speicher, Original, volle Größe, Schnellansicht, Video, stumm, Autoplay, zuschneiden, einpassen, Verhältnis, Seitenverhältnis",
       "navigator": "Design, Oberfläche, Navigator, Trennlinien, Titel, Sortierung, Ansicht, Layout, Liste, Raster, Element, Datei, Ordner, Hover, Skalierung, Hervorhebung",
       "shortcuts": "Abkürzungen",
       "tabAppearance": "Tabs, aktiver Tab, fett, Text",
@@ -1188,7 +1196,7 @@
       "whatsNew": "neuigkeiten, änderungsprotokoll, versionshinweise, version, aktualisierung, news",
       "autostart": "Autostart, Start, Systemstart, Boot, Anmeldung, Login, System",
       "performance": "Leistung, Speicher, Schnellansicht, Drucken, Fenster, Start, vorladen",
-      "fileView": "dateiansicht, markierungsrahmen, rahmenauswahl, ziehauswahl, liste, raster, abstände, polsterung",
+      "fileView": "dateiansicht, markierungsrahmen, rahmenauswahl, ziehauswahl, liste, raster, abstände, polsterung, miniatur, zuschneiden, einpassen, seitenverhältnis",
       "defaultTerminal": "terminal, konsole, shell, befehl, eingabeaufforderung, standard, im terminal öffnen",
       "extensions": "Erweiterungen, Plugins, Add-ons, Konfiguration, Einstellungen"
     },

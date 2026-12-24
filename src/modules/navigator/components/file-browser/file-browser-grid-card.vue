@@ -26,6 +26,7 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { BUILTIN_NAVIGATOR_ICON_THEME_IDS, normalizeNavigatorIconThemeId } from '@/types/icon-theme';
 import { isVirtualLocationPath } from '@/utils/virtual-locations';
 import { resolveImageDisplaySrc } from '@/modules/navigator/utils/resolve-image-display-src';
+import { useMediaFit } from '@/modules/navigator/composables/use-media-fit';
 import { useDevicePixelPreviewSize } from '@/modules/navigator/composables/use-device-pixel-preview-size';
 import { getImageSrc } from './utils';
 import { getDriveEntryVolumeSizeBytes } from '@/utils/drive-icon';
@@ -49,6 +50,7 @@ const clipboardStore = useClipboardStore();
 const dirSizesStore = useDirSizesStore();
 const itemCountsStore = useItemCountsStore();
 const { clipboardItems, clipboardType, showClipboardUi } = storeToRefs(clipboardStore);
+const { mediaFit: thumbnailFit } = useMediaFit('navigator.gridThumbnailFit');
 const { t } = useI18n();
 const previewRef = ref<HTMLElement | null>(null);
 const isPreviewInLoadRange = ref(false);
@@ -365,6 +367,7 @@ watch(imagePreviewPlaceholderSrc, () => {
       `file-browser-grid-card--${props.variant}`,
       {
         'file-browser-grid-card--hidden': props.entry.is_hidden,
+        'file-browser-grid-card--thumbnail-contain': thumbnailFit === 'contain',
         'file-browser-grid-card--image': props.variant === 'video' && videoThumbnail,
         'file-browser-grid-card--icon-full': props.variant === 'other'
           || shouldShowImageFallback
@@ -669,6 +672,14 @@ watch(imagePreviewPlaceholderSrc, () => {
 
 .file-browser-grid-card__image--final-loaded {
   opacity: 1;
+}
+
+.file-browser-grid-card--thumbnail-contain .file-browser-grid-card__image {
+  object-fit: contain;
+}
+
+.file-browser-grid-card--thumbnail-contain .file-browser-grid-card__image--placeholder:has(+ .file-browser-grid-card__image--final-loaded) {
+  opacity: 0;
 }
 
 .file-browser-grid-card__icon {

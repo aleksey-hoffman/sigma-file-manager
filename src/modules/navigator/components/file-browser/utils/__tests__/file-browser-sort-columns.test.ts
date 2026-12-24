@@ -41,6 +41,7 @@ function createNavigatorSettings(overrides: Partial<UserSettingsNavigator> = {})
       showFullSizeImagePreview: false,
       muteVideoPreviewByDefault: false,
       autoplayVideoPreview: false,
+      mediaFit: 'cover',
       autoPreviewFileTypes: {
         image: true,
         video: true,
@@ -80,6 +81,7 @@ function createNavigatorSettings(overrides: Partial<UserSettingsNavigator> = {})
     enableBoxSelection: false,
     pinFavorites: false,
     increaseFileViewGaps: false,
+    gridThumbnailFit: 'cover',
     grouping: 'kind',
     ...overrides,
   };

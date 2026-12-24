@@ -7,10 +7,12 @@ import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
 
 const MAX_CONCURRENT_THUMBNAILS = 3;
+// The size is part of the disk cache key. 384x271 is taken by older thumbnails that were cropped, so do not go back to it.
 const VIDEO_THUMBNAIL_SIZE = {
   width: 384,
-  height: 271,
+  height: 272,
 };
+const MAX_VIDEO_THUMBNAIL_FRAME_DIMENSION = 1024;
 
 export interface VideoThumbnailSize {
   width: number;
@@ -39,35 +41,18 @@ function getProcessingVideoThumbnailKey(thumbnailKey: string, generation: number
   return `${generation}|${thumbnailKey}`;
 }
 
-function getCoverDrawRect(
-  sourceWidth: number,
-  sourceHeight: number,
-  targetWidth: number,
-  targetHeight: number,
-) {
-  const sourceAspectRatio = sourceWidth / sourceHeight;
-  const targetAspectRatio = targetWidth / targetHeight;
-
-  if (sourceAspectRatio > targetAspectRatio) {
-    const drawHeight = targetHeight;
-    const drawWidth = drawHeight * sourceAspectRatio;
-
-    return {
-      drawX: (targetWidth - drawWidth) / 2,
-      drawY: 0,
-      drawWidth,
-      drawHeight,
-    };
-  }
-
-  const drawWidth = targetWidth;
-  const drawHeight = drawWidth / sourceAspectRatio;
+export function getVideoThumbnailFrameSize(
+  videoWidth: number,
+  videoHeight: number,
+  targetSize: VideoThumbnailSize,
+): VideoThumbnailSize {
+  const coverScale = Math.max(targetSize.width / videoWidth, targetSize.height / videoHeight);
+  const maxScale = MAX_VIDEO_THUMBNAIL_FRAME_DIMENSION / Math.max(videoWidth, videoHeight);
+  const scale = Math.min(coverScale, maxScale);
 
   return {
-    drawX: 0,
-    drawY: (targetHeight - drawHeight) / 2,
-    drawWidth,
-    drawHeight,
+    width: Math.max(1, Math.round(videoWidth * scale)),
+    height: Math.max(1, Math.round(videoHeight * scale)),
   };
 }
 
@@ -120,24 +105,13 @@ export function useVideoThumbnails() {
 
       video.onseeked = () => {
         const canvas = document.createElement('canvas');
-        canvas.width = request.targetSize.width;
-        canvas.height = request.targetSize.height;
         const canvasContext = canvas.getContext('2d');
 
         if (canvasContext && video.videoWidth > 0 && video.videoHeight > 0) {
-          const drawRect = getCoverDrawRect(
-            video.videoWidth,
-            video.videoHeight,
-            canvas.width,
-            canvas.height,
-          );
-          canvasContext.drawImage(
-            video,
-            drawRect.drawX,
-            drawRect.drawY,
-            drawRect.drawWidth,
-            drawRect.drawHeight,
-          );
+          const frameSize = getVideoThumbnailFrameSize(video.videoWidth, video.videoHeight, request.targetSize);
+          canvas.width = frameSize.width;
+          canvas.height = frameSize.height;
+          canvasContext.drawImage(video, 0, 0, canvas.width, canvas.height);
           resolveThumbnail(canvas.toDataURL('image/jpeg', 0.8));
         }
         else {

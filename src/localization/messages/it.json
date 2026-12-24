@@ -930,7 +930,9 @@
         "enableBoxSelection": "Abilita selezione con riquadro",
         "enableBoxSelectionDescription": "Trascina su uno spazio vuoto per selezionare più elementi con un riquadro di selezione. Tieni premuto Ctrl o Maiusc per aggiungere alla selezione; Alt per invertire.",
         "increaseFileViewGaps": "Aumenta gli spazi nella vista file",
-        "increaseFileViewGapsDescription": "Aggiunge padding laterale nella vista elenco e aumenta le distanze nella vista griglia per una selezione più facile."
+        "increaseFileViewGapsDescription": "Aggiunge padding laterale nella vista elenco e aumenta le distanze nella vista griglia per una selezione più facile.",
+        "gridThumbnailFit": "Adattamento delle miniature nella griglia",
+        "gridThumbnailFitDescription": "Come le miniature di immagini e video si adattano alle schede della vista griglia."
       },
       "defaultTerminal": {
         "title": "Terminale predefinito",
@@ -1070,6 +1072,12 @@
       "title": "Pannello informativo",
       "dynamicSize": "Dimensione dinamica del pannello informativo",
       "dynamicSizeTooltip": "Se ridimensioni manualmente il pannello, questa opzione si disattiva e le dimensioni personalizzate vengono salvate.",
+      "mediaFit": "Adattamento di immagini e video",
+      "mediaFitDescription": "Come immagini e video si adattano all'anteprima del pannello informativo. Puoi cambiarlo anche con il pulsante che appare passando il mouse sull'anteprima.",
+      "mediaFitOptions": {
+        "cover": "Ritaglia per riempire",
+        "contain": "Mostra senza ritagliare"
+      },
       "resetSize": "Reimposta dimensione pannello",
       "showFullSizeImagePreview": "Mostra l'immagine a dimensione piena nell'anteprima del pannello informativo",
       "showFullSizeImagePreviewDescription": "In alternativa, puoi selezionare un'immagine e premere {shortcut} per visualizzare l'immagine a dimensione piena nell'anteprima rapida.",
@@ -1173,7 +1181,7 @@
       "tooltips": "tooltip, suggerimenti, passaggio del mouse, ritardo, tempo",
       "clipboard": "appunti, incolla, copia, taglia, barra strumenti, immagine, screenshot, percorso, file",
       "homePageMediaBanner": "home, pagina, media, banner, sfondo, immagine, video",
-      "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay",
+      "infoPanelPreview": "info, panel, preview, image, thumbnail, memory, original, video, mute, autoplay, ritaglia, adatta, proporzioni, rapporto d'aspetto",
       "navigator": "design, ui, navigatore, divisori, titoli, ordinamento, visualizzazione, layout, elenco, griglia, elemento, file, directory, hover, scala, evidenziazione, OCD",
       "shortcuts": "scorciatoie",
       "tabAppearance": "schede, scheda attiva, grassetto, testo",
@@ -1188,7 +1196,7 @@
       "whatsNew": "novità, registro modifiche, note di rilascio, versione, aggiornamento, notizie",
       "autostart": "avvio automatico, avvio, boot, accesso, sistema, login",
       "performance": "prestazioni, memoria, anteprima rapida, stampa, finestra, avvio, precaricamento",
-      "fileView": "vista file, riquadro, selezione, trascinamento, elenco, griglia, spazi, padding",
+      "fileView": "vista file, riquadro, selezione, trascinamento, elenco, griglia, spazi, padding, miniatura, ritaglia, adatta, proporzioni",
       "defaultTerminal": "terminale, console, shell, comando, predefinito, apri nel terminale",
       "extensions": "estensioni, plugin, componenti aggiuntivi, configurazione, impostazioni"
     },

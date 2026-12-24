@@ -930,7 +930,9 @@
         "enableBoxSelection": "Omogoči izbiro z okvirjem",
         "enableBoxSelectionDescription": "Povlecite po praznem prostoru, da izberete več elementov s kvadratom izbire. Za dodajanje k izbiri držite Ctrl ali Shift, za obrnitev izbire pa Alt.",
         "increaseFileViewGaps": "Povečaj razmike v pogledu datotek",
-        "increaseFileViewGapsDescription": "Doda stranski odmik v seznamu in poveča razmike v mreži za lažje ciljanje."
+        "increaseFileViewGapsDescription": "Doda stranski odmik v seznamu in poveča razmike v mreži za lažje ciljanje.",
+        "gridThumbnailFit": "Prilagoditev sličic v mreži",
+        "gridThumbnailFitDescription": "Kako se sličice slik in videov prilegajo karticam v mreži."
       },
       "defaultTerminal": {
         "title": "Privzeti terminal",
@@ -1070,6 +1072,12 @@
       "title": "Info panel",
       "dynamicSize": "Dinamična velikost info panela",
       "dynamicSizeTooltip": "Če ročno spremenite velikost info panela, se ta možnost izklopi in shranijo vaše prilagojene velikosti.",
+      "mediaFit": "Prilagoditev slik in videov",
+      "mediaFitDescription": "Kako se slike in videi prilegajo predogledu info panela. Preklopite lahko tudi z gumbom, ki se prikaže, ko z miško preidete čez predogled.",
+      "mediaFitOptions": {
+        "cover": "Obreži in zapolni",
+        "contain": "Prikaži brez obrezovanja"
+      },
       "resetSize": "Ponastavi velikost panela",
       "showFullSizeImagePreview": "Prikaži sliko v polni velikosti v predoglednem območju info panela",
       "showFullSizeImagePreviewDescription": "Kot alternativo lahko izberete sliko in pritisnete {shortcut}, da si jo v hitrem ogledu ogledate v polni velikosti.",
@@ -1173,7 +1181,7 @@
       "tooltips": "namigi, lebdenje, zakasnitev, čas",
       "clipboard": "odložišče, prilepi, kopiraj, izreži, orodna vrstica, slika, posnetek zaslona, pot, datoteke",
       "homePageMediaBanner": "domača stran, stran, mediji, pasica, ozadje, slika, video",
-      "infoPanelPreview": "informacije, plošča, predogled, slika, sličica, pomnilnik, izvirnik, polna velikost, hitri ogled, video, utišaj, samodejno predvajanje",
+      "infoPanelPreview": "informacije, plošča, predogled, slika, sličica, pomnilnik, izvirnik, polna velikost, hitri ogled, video, utišaj, samodejno predvajanje, obreži, prilagodi, razmerje, razmerje stranic",
       "navigator": "oblikovanje, vmesnik, navigator, ločila, naslovi, razvrščanje, pogled, postavitev, seznam, mreža, element, datoteka, mapa, lebdenje, merilo, poudarek",
       "shortcuts": "bližnjice",
       "tabAppearance": "zavihki, aktiven zavihek, krepko, besedilo",
@@ -1188,7 +1196,7 @@
       "whatsNew": "novosti, dnevnik sprememb, opombe ob izdaji, različica, posodobitev",
       "autostart": "autostart, zagon, sistem, prijava, zagon ob zagonu",
       "performance": "zmogljivost, pomnilnik, hitri ogled, tiskanje, okno, zagon, prednalaganje",
-      "fileView": "pogled datotek, kvadrat, izbira, povleci, seznam, mreža, razmiki, odmik",
+      "fileView": "pogled datotek, kvadrat, izbira, povleci, seznam, mreža, razmiki, odmik, sličica, obreži, prilagodi, razmerje stranic",
       "defaultTerminal": "terminal, konzola, lupina, ukaz, privzeti, odpri v terminalu",
       "extensions": "razširitve, vtičniki, dodatki, konfiguracija, nastavitve"
     },
