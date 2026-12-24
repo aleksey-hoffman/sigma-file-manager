@@ -20,6 +20,7 @@ import {
 } from '@/localization/shortcut-main-key-label';
 import { isDialogOpened, isInputFieldActive } from '@/utils/dom-interaction-state';
 import router from '@/router';
+import { usePlatformStore } from '@/stores/runtime/platform';
 
 export type { ShortcutId, ShortcutKeys, UserShortcuts };
 export type { UserShortcutStoredValue, ShortcutUserAlternateChordSlots } from '@/types/user-settings';
@@ -1094,16 +1095,51 @@ function formatShortcutMainKeyForDisplay(rawKey: string): string {
   return keyDisplay;
 }
 
+function isMacShortcutDisplay(): boolean {
+  try {
+    return usePlatformStore().isMacOS;
+  }
+  catch {
+    return typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
+  }
+}
+
+function formatShortcutModifierLabels(
+  modifiers: {
+    ctrl?: boolean;
+    alt?: boolean;
+    meta?: boolean;
+    shift?: boolean;
+  },
+  options?: { macControlKey?: boolean },
+): string[] {
+  if (isMacShortcutDisplay()) {
+    const parts: string[] = [];
+    if (modifiers.ctrl && options?.macControlKey) parts.push('⌃');
+    if (modifiers.alt) parts.push('⌥');
+    if (modifiers.shift) parts.push('⇧');
+    if ((modifiers.ctrl && !options?.macControlKey) || modifiers.meta) parts.push('⌘');
+    return parts;
+  }
+
+  const parts: string[] = [];
+  if (modifiers.ctrl) parts.push('Ctrl');
+  if (modifiers.alt) parts.push('Alt');
+  if (modifiers.meta) parts.push('Win');
+  if (modifiers.shift) parts.push('Shift');
+  return parts;
+}
+
 export function formatCaptureChordLabel(
   pressedCodes: ReadonlySet<string>,
   modifierEvent: KeyboardEvent,
 ): string {
-  const parts: string[] = [];
-
-  if (modifierEvent.ctrlKey) parts.push('Ctrl');
-  if (modifierEvent.altKey) parts.push('Alt');
-  if (modifierEvent.metaKey) parts.push('Win');
-  if (modifierEvent.shiftKey) parts.push('Shift');
+  const parts = formatShortcutModifierLabels({
+    ctrl: modifierEvent.ctrlKey,
+    alt: modifierEvent.altKey,
+    meta: modifierEvent.metaKey,
+    shift: modifierEvent.shiftKey,
+  }, { macControlKey: true });
 
   const mainCodes = [...pressedCodes]
     .filter(code => !isModifierPhysicalKeyCode(code))
@@ -1117,7 +1153,7 @@ export function formatCaptureChordLabel(
     }
   }
 
-  return parts.join('+');
+  return isMacShortcutDisplay() ? parts.join('') : parts.join('+');
 }
 
 export function formatShortcutKeys(keys: ShortcutKeys): string {
@@ -1125,12 +1161,7 @@ export function formatShortcutKeys(keys: ShortcutKeys): string {
     return '';
   }
 
-  const parts: string[] = [];
-
-  if (keys.ctrl) parts.push('Ctrl');
-  if (keys.alt) parts.push('Alt');
-  if (keys.meta) parts.push('Win');
-  if (keys.shift) parts.push('Shift');
+  const parts = formatShortcutModifierLabels(keys);
 
   let mainKeyForDisplay = keys.key;
 
@@ -1140,7 +1171,7 @@ export function formatShortcutKeys(keys: ShortcutKeys): string {
 
   parts.push(formatShortcutMainKeyForDisplay(mainKeyForDisplay));
 
-  return parts.join('+');
+  return isMacShortcutDisplay() ? parts.join('') : parts.join('+');
 }
 
 export function parseShortcutString(shortcutString: string): ShortcutKeys | null {

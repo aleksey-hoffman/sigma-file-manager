@@ -357,7 +357,7 @@ function handleCreateLink(linkKind: LinkCreationKind) {
     @open-custom-dialog="handleOpenCustomDialog"
   />
   <FileBrowserMoreOptionsSubmenu
-    v-if="!hasVirtualLocationSelection"
+    v-if="platformStore.isWindows && !hasVirtualLocationSelection"
     :selected-entries="selectedEntries"
   />
   <FileBrowserTerminalSubmenu

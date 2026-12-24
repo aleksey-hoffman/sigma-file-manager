@@ -208,7 +208,7 @@ The funding will be used for funding the development of this and my other big pr
           Installable (.dmg)
         </a>
         <br>
-        <code>*-macos-aarch64.dmg</code> for Apple Silicon, <code>*-macos-x86_64.dmg</code> for Intel. The app is not notarized by Apple, so the first launch is blocked: open it once, then allow it in System Settings > Privacy & Security > Open Anyway.
+        <code>*-macos-aarch64.dmg</code> for Apple Silicon, <code>*-macos-x86_64.dmg</code> for Intel. The app is not notarized by Apple, so the first launch is blocked: open it once, then allow it in System Settings > Privacy & Security > Open Anyway. Updates download the matching release dmg.
       </td>
     </tr>
     <tr>

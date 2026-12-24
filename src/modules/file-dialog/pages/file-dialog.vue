@@ -10,6 +10,7 @@ import {
 import { useI18n } from 'vue-i18n';
 import { AppWindowIcon, XIcon } from '@lucide/vue';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
+import { useRouter } from 'vue-router';
 import type { UnlistenFn } from '@tauri-apps/api/event';
 import type { DirEntry } from '@/types/dir-entry';
 import { Button } from '@/components/ui/button';
@@ -56,6 +57,7 @@ import {
   FILE_DIALOG_SESSION_ENDED_EVENT,
   FILE_DIALOG_SESSION_EVENT,
   getFileDialogSession,
+  isFileDialogWindowLabel,
   showFileDialogWindow,
 } from '../api';
 import { useFileDialog } from '../composables/use-file-dialog';
@@ -67,6 +69,13 @@ const { t } = useI18n();
 const userSettingsStore = useUserSettingsStore();
 const shortcutsStore = useShortcutsStore();
 const currentWindow = getCurrentWebviewWindow();
+const router = useRouter();
+
+async function leaveFileDialogIfMainWindow() {
+  if (!isFileDialogWindowLabel(currentWindow.label)) {
+    await router.replace({ name: 'home' });
+  }
+}
 
 const fileBrowserRef = ref<FileBrowserInstance | null>(null);
 const nameInputRef = ref<{ $el: HTMLInputElement } | null>(null);
@@ -123,6 +132,7 @@ async function loadSession() {
   fileDialog.start(session);
 
   if (!session) {
+    await leaveFileDialogIfMainWindow();
     return;
   }
 
@@ -141,7 +151,7 @@ function handleNameKeydown(event: KeyboardEvent) {
   else if (event.key === 'Escape') {
     event.preventDefault();
     event.stopPropagation();
-    fileDialog.cancel();
+    void cancelFileDialog();
   }
 }
 
@@ -189,8 +199,16 @@ function handleEscape(): boolean {
     return true;
   }
 
-  fileDialog.cancel();
+  void cancelFileDialog();
   return true;
+}
+
+async function cancelFileDialog() {
+  fileDialog.cancel();
+
+  if (!fileDialog.session.value) {
+    await leaveFileDialogIfMainWindow();
+  }
 }
 
 const SHORTCUT_IDS = [
@@ -267,6 +285,7 @@ onMounted(async () => {
   }));
   unlisteners.push(await currentWindow.listen(FILE_DIALOG_SESSION_ENDED_EVENT, () => {
     fileDialog.start(null);
+    void leaveFileDialogIfMainWindow();
   }));
   await loadSession();
 });
@@ -300,7 +319,7 @@ onUnmounted(() => {
         type="button"
         class="file-dialog__close"
         :aria-label="t('common.cancel')"
-        @click="fileDialog.cancel()"
+        @click="cancelFileDialog()"
       >
         <XIcon :size="16" />
       </button>
@@ -391,7 +410,7 @@ onUnmounted(() => {
         <Button
           variant="outline"
           :disabled="fileDialog.isAnswered.value"
-          @click="fileDialog.cancel()"
+          @click="cancelFileDialog()"
         >
           {{ t('common.cancel') }}
         </Button>
