@@ -134,6 +134,7 @@ type FileBrowserInstance = InstanceType<typeof FileBrowser> & {
   goForward?: () => void | Promise<void>;
   navigateToParent?: () => void | Promise<void>;
   openNewItemDialog?: (type: 'file' | 'directory') => void;
+  error?: string | null;
   printEntry?: (entry?: DirEntry) => Promise<void>;
   openProperties?: (entries: DirEntry[]) => Promise<void>;
   performSelectionAction?: (action: ContextMenuAction) => void;
@@ -892,7 +893,7 @@ async function handlePasteShortcut() {
   const pane = getActivePaneRef();
   const pasteTargetPath = getPasteTargetPath();
 
-  if (!pane || !pasteTargetPath) {
+  if (!pane || !pasteTargetPath || pane.error) {
     return;
   }
 
@@ -908,7 +909,7 @@ async function handlePasteToPane(paneIndex: number) {
 
   const pane = paneRefsMap.value.get(tab.id);
 
-  if (!pane) {
+  if (!pane || pane.error) {
     return;
   }
 
@@ -1236,6 +1237,10 @@ function handleCreateNewItemShortcut(type: 'file' | 'directory'): boolean {
   if (hasBlockingRekaDismissableLayersForNavigatorShortcuts()) return false;
 
   const pane = getNavigatorPaneRef();
+
+  if (pane?.error) {
+    return false;
+  }
 
   if (pane?.openNewItemDialog) {
     pane.openNewItemDialog(type);
