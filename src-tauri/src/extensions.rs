@@ -28,6 +28,7 @@ pub use types::{
 };
 
 pub use commands::*;
+pub(crate) use http::HTTP_USER_AGENT;
 
 #[cfg(test)]
 mod tests {

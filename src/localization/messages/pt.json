@@ -144,7 +144,11 @@
     "dropZoneOrDropFiles": "Ou arraste arquivos aqui",
     "addMediaUrlPlaceholder": "Colar URL de imagem ou vídeo",
     "customBackgrounds": "Fundos personalizados",
-    "defaultBackgrounds": "Fundos padrão"
+    "defaultBackgrounds": "Fundos padrão",
+    "addFailed": "Não foi possível adicionar a imagem ou o vídeo",
+    "downloadFailed": "Não foi possível baixar o fundo",
+    "cannotDisplay": "Não é possível exibir",
+    "defaultsUnavailable": "Alguns fundos padrão estão ocultos porque não podem ser baixados no momento. Verifique sua conexão com a internet."
   },
   "drives": {
     "noDrivesFound": "Nenhuma unidade encontrada",

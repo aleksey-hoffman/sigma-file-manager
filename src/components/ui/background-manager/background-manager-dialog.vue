@@ -4,9 +4,14 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue';
+import {
+  computed, ref, watch, onMounted, onUnmounted,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
-import { GlobeIcon, LoaderCircleIcon, PlusIcon, Trash2Icon } from '@lucide/vue';
+import { useEventListener } from '@vueuse/core';
+import {
+  GlobeIcon, ImageOffIcon, LoaderCircleIcon, PlusIcon, Trash2Icon,
+} from '@lucide/vue';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import {
   Drawer,
@@ -17,6 +22,8 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { toast } from '@/components/ui/toaster';
 import {
   Tooltip,
   TooltipContent,
@@ -24,17 +31,15 @@ import {
 } from '@/components/ui/tooltip';
 import {
   useBackgroundMedia,
+  type BackgroundMediaTarget,
   type MediaItem,
-  type MediaSelectionState,
-  type ResolvedMediaSelection,
 } from '@/modules/home/composables/use-background-media';
 import { useBackgroundMediaStore } from '@/stores/runtime/background-media';
 import { useVirtualFilesDrag } from '@/composables/use-virtual-files-drag';
+
 const props = defineProps<{
   open: boolean;
-  selectionState?: MediaSelectionState;
-  defaultMediaId?: string;
-  onApplySelection?: (selection: ResolvedMediaSelection) => Promise<void> | void;
+  target?: BackgroundMediaTarget;
 }>();
 
 const emit = defineEmits<{
@@ -43,28 +48,42 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const backgroundMediaStore = useBackgroundMediaStore();
-const backgroundMediaTarget = props.selectionState && props.onApplySelection
-  ? {
-      getSelection: () => props.selectionState as MediaSelectionState,
-      applySelection: (selection: ResolvedMediaSelection) => props.onApplySelection?.(selection),
-      defaultMediaId: props.defaultMediaId,
-    }
-  : undefined;
 const {
   allMediaItems,
-  currentIndex,
-  getMediaUrl,
-  getPreviewUrl,
+  currentItem,
+  pendingMediaId,
+  getMediaAvailability,
+  getMediaPreview,
+  getMediaSelectionId,
+  getItemDisplayName,
+  getMediaType,
   selectMedia,
   openFilePicker,
   addFilesFromPaths,
   addMediaUrl,
   removeCustomMedia,
-  customItems,
-} = useBackgroundMedia(backgroundMediaTarget);
+} = useBackgroundMedia(props.target);
+
+type CustomMediaItem = Extract<MediaItem, { kind: 'custom' }>;
+type BuiltinMediaItem = Extract<MediaItem, { kind: 'builtin' }>;
+
+const customMediaItems = computed(() => {
+  return allMediaItems.value.filter((item): item is CustomMediaItem => item.kind === 'custom');
+});
+const builtinMediaItems = computed(() => {
+  return allMediaItems.value.filter((item): item is BuiltinMediaItem => item.kind === 'builtin');
+});
+const offeredBuiltinItems = computed(() => {
+  return builtinMediaItems.value.filter(item => getMediaAvailability(item) !== 'unavailable');
+});
+const hasUnavailableBuiltinItems = computed(() => {
+  return offeredBuiltinItems.value.length < builtinMediaItems.value.length;
+});
+const currentMediaId = computed(() => (currentItem.value ? getMediaSelectionId(currentItem.value) : null));
 
 const { getVirtualFileCount, claimVirtualFileDrop } = useVirtualFilesDrag();
 const isAddingFiles = ref(false);
+const isAddingUrl = ref(false);
 const isContentReady = ref(false);
 const urlInput = ref('');
 const isDraggingOver = ref(false);
@@ -73,8 +92,9 @@ watch(
   () => props.open,
   async (isOpen) => {
     if (isOpen) {
-      await backgroundMediaStore.refreshCustomBackgrounds();
+      await backgroundMediaStore.refreshBackgrounds();
       isContentReady.value = props.open;
+      void backgroundMediaStore.checkRemoteBackgrounds();
     }
     else {
       isContentReady.value = false;
@@ -83,15 +103,64 @@ watch(
   { immediate: true },
 );
 
-async function handleAddUrl() {
-  const url = urlInput.value.trim();
+useEventListener(window, 'online', () => {
+  if (props.open) {
+    void backgroundMediaStore.checkRemoteBackgrounds();
+  }
+});
 
-  if (!url) {
+async function handleSelect(item: MediaItem) {
+  if (getMediaAvailability(item) !== 'available') {
     return;
   }
 
-  await addMediaUrl(url);
-  urlInput.value = '';
+  if (await selectMedia(item) === 'failed') {
+    toast.error(t('backgroundManager.downloadFailed'));
+  }
+}
+
+function handlePreviewError(item: CustomMediaItem) {
+  backgroundMediaStore.markMediaUnusable(getMediaPreview(item).url);
+}
+
+function showAddError(error: unknown) {
+  toast.error(t('backgroundManager.addFailed'), {
+    description: error instanceof Error ? error.message : String(error),
+  });
+}
+
+async function handleAddUrl() {
+  const url = urlInput.value.trim();
+
+  if (!url || isAddingUrl.value) {
+    return;
+  }
+
+  try {
+    isAddingUrl.value = true;
+    await addMediaUrl(url);
+    urlInput.value = '';
+  }
+  catch (error) {
+    showAddError(error);
+  }
+  finally {
+    isAddingUrl.value = false;
+  }
+}
+
+async function handleDroppedFiles(paths: string[], mediaPaths: string[]) {
+  try {
+    if (getVirtualFileCount() > 0) {
+      await claimVirtualFileDrop(paths, () => addFilesFromPaths(mediaPaths));
+    }
+    else {
+      await addFilesFromPaths(mediaPaths);
+    }
+  }
+  catch (error) {
+    showAddError(error);
+  }
 }
 
 async function handleDropZoneClick() {
@@ -100,35 +169,11 @@ async function handleDropZoneClick() {
     await openFilePicker();
   }
   catch (error) {
-    console.error('Failed to add media:', error);
+    showAddError(error);
   }
   finally {
     isAddingFiles.value = false;
   }
-}
-
-function getItemDisplayName(item: MediaItem): string {
-  if (item.kind === 'builtin') {
-    return item.data.name;
-  }
-
-  return item.fileName;
-}
-
-function getItemType(item: MediaItem): 'image' | 'video' {
-  if (item.kind === 'builtin') {
-    return item.data.type;
-  }
-
-  return item.type;
-}
-
-function getFlatIndex(item: MediaItem): number {
-  if (item.kind === 'custom') {
-    return item.index;
-  }
-
-  return customItems.value.length + item.index;
 }
 
 let unlistenDrop: (() => void) | null = null;
@@ -162,12 +207,7 @@ onMounted(() => {
           return;
         }
 
-        if (getVirtualFileCount() > 0) {
-          await claimVirtualFileDrop(paths, () => addFilesFromPaths(filtered));
-        }
-        else {
-          await addFilesFromPaths(filtered);
-        }
+        await handleDroppedFiles(paths, filtered);
       }
     })
     .then((unlisten) => {
@@ -227,9 +267,14 @@ onUnmounted(() => {
               <Button
                 variant="secondary"
                 size="sm"
-                :disabled="!urlInput.trim()"
+                :disabled="!urlInput.trim() || isAddingUrl"
                 @click="handleAddUrl"
               >
+                <LoaderCircleIcon
+                  v-if="isAddingUrl"
+                  :size="14"
+                  class="animate-sigma-ui-spin"
+                />
                 {{ t('common.add') }}
               </Button>
             </div>
@@ -256,26 +301,37 @@ onUnmounted(() => {
               </button>
 
               <div
-                v-for="item in allMediaItems.filter(mediaItem => mediaItem.kind === 'custom')"
+                v-for="item in customMediaItems"
                 :key="item.id"
                 class="background-manager__item"
-                :class="{ 'background-manager__item--selected': getFlatIndex(item) === currentIndex }"
-                @click="selectMedia(getFlatIndex(item))"
+                :class="{
+                  'background-manager__item--selected': getMediaSelectionId(item) === currentMediaId,
+                  'background-manager__item--unusable': getMediaAvailability(item) === 'unavailable',
+                }"
+                @click="handleSelect(item)"
               >
                 <div class="background-manager__item-thumb">
+                  <div
+                    v-if="getMediaAvailability(item) === 'unavailable'"
+                    class="background-manager__item-placeholder"
+                  >
+                    <ImageOffIcon :size="24" />
+                  </div>
                   <img
-                    v-if="getItemType(item) === 'image'"
-                    :src="getMediaUrl(item)"
+                    v-else-if="item.type === 'image'"
+                    :src="getMediaPreview(item).url"
                     :alt="getItemDisplayName(item)"
                     class="background-manager__item-media"
                     loading="lazy"
+                    @error="handlePreviewError(item)"
                   >
                   <video
                     v-else
-                    :src="getMediaUrl(item) + '#t=0.5'"
+                    :src="getMediaPreview(item).url + '#t=0.5'"
                     class="background-manager__item-media"
                     muted
                     preload="metadata"
+                    @error="handlePreviewError(item)"
                   />
                 </div>
 
@@ -283,7 +339,12 @@ onUnmounted(() => {
                   <div class="background-manager__item-overlay-text">
                     <span class="background-manager__item-name">{{ getItemDisplayName(item) }}</span>
                     <span class="background-manager__item-type">
-                      {{ t(getItemType(item) === 'image' ? 'common.image' : 'common.video') }}
+                      <template v-if="getMediaAvailability(item) === 'unavailable'">
+                        {{ t('backgroundManager.cannotDisplay') }}
+                      </template>
+                      <template v-else>
+                        {{ t(item.type === 'image' ? 'common.image' : 'common.video') }}
+                      </template>
                     </span>
                   </div>
                 </div>
@@ -314,32 +375,65 @@ onUnmounted(() => {
               {{ t('backgroundManager.defaultBackgrounds') }}
             </h3>
 
-            <div class="background-manager__grid animate-fade-in">
-              <div
-                v-for="item in allMediaItems.filter(mediaItem => mediaItem.kind === 'builtin')"
-                :key="item.data.fileName"
-                class="background-manager__item"
-                :class="{ 'background-manager__item--selected': getFlatIndex(item) === currentIndex }"
-                @click="selectMedia(getFlatIndex(item))"
-              >
-                <div class="background-manager__item-thumb">
-                  <img
-                    :src="getPreviewUrl(item)"
-                    :alt="getItemDisplayName(item)"
-                    class="background-manager__item-media"
-                    loading="lazy"
-                  >
-                </div>
+            <p
+              v-if="hasUnavailableBuiltinItems"
+              class="background-manager__hint"
+            >
+              {{ t('backgroundManager.defaultsUnavailable') }}
+            </p>
 
-                <div class="background-manager__item-overlay">
-                  <div class="background-manager__item-overlay-text">
-                    <span class="background-manager__item-name">{{ getItemDisplayName(item) }}</span>
-                    <span class="background-manager__item-type">
-                      {{ item.data.author }} · {{ t(getItemType(item) === 'image' ? 'common.image' : 'common.video') }}
-                    </span>
+            <div class="background-manager__grid">
+              <template
+                v-for="item in offeredBuiltinItems"
+                :key="item.data.fileName"
+              >
+                <Skeleton
+                  v-if="getMediaAvailability(item) === 'checking'"
+                  class="background-manager__item-skeleton"
+                />
+                <div
+                  v-else
+                  class="background-manager__item animate-fade-in"
+                  :class="{ 'background-manager__item--selected': getMediaSelectionId(item) === currentMediaId }"
+                  @click="handleSelect(item)"
+                >
+                  <div class="background-manager__item-thumb">
+                    <img
+                      v-if="getMediaPreview(item).type === 'image'"
+                      :src="getMediaPreview(item).url"
+                      :alt="getItemDisplayName(item)"
+                      class="background-manager__item-media"
+                      loading="lazy"
+                    >
+                    <video
+                      v-else
+                      :src="getMediaPreview(item).url + '#t=0.5'"
+                      class="background-manager__item-media"
+                      muted
+                      preload="metadata"
+                    />
+                  </div>
+
+                  <div class="background-manager__item-overlay">
+                    <div class="background-manager__item-overlay-text">
+                      <span class="background-manager__item-name">{{ getItemDisplayName(item) }}</span>
+                      <span class="background-manager__item-type">
+                        {{ item.data.author }} · {{ t(getMediaType(item) === 'image' ? 'common.image' : 'common.video') }}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div
+                    v-if="getMediaSelectionId(item) === pendingMediaId"
+                    class="background-manager__item-pending animate-fade-in-fast"
+                  >
+                    <LoaderCircleIcon
+                      :size="24"
+                      class="animate-sigma-ui-spin"
+                    />
                   </div>
                 </div>
-              </div>
+              </template>
             </div>
           </div>
         </div>
@@ -500,6 +594,43 @@ onUnmounted(() => {
   cursor: pointer;
   -webkit-mask-image: radial-gradient(white, black);
   transition: box-shadow var(--motion-quick) var(--motion-ease);
+}
+
+.background-manager__item--unusable {
+  cursor: default;
+}
+
+.background-manager__item-skeleton {
+  aspect-ratio: 4 / 3;
+  background-color: hsl(var(--foreground) / 8%);
+}
+
+.background-manager__item-placeholder {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 32px;
+  background: hsl(var(--muted));
+  color: hsl(var(--muted-foreground));
+}
+
+.background-manager__item-pending {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: hsl(0deg 0% 0% / 40%);
+  color: #ffffff;
+  inset: 0;
+}
+
+.background-manager__hint {
+  margin: 0 0 12px;
+  color: hsl(var(--muted-foreground));
+  font-size: 13px;
 }
 
 .background-manager__item:hover {

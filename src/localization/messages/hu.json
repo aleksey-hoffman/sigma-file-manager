@@ -144,7 +144,11 @@
     "dropZoneOrDropFiles": "Vagy húzza ide a fájlokat",
     "addMediaUrlPlaceholder": "Illesszen be kép- vagy videó-URL-t",
     "customBackgrounds": "Egyéni hátterek",
-    "defaultBackgrounds": "Alapértelmezett hátterek"
+    "defaultBackgrounds": "Alapértelmezett hátterek",
+    "addFailed": "Nem sikerült hozzáadni a képet vagy videót",
+    "downloadFailed": "Nem sikerült letölteni a hátteret",
+    "cannotDisplay": "Nem jeleníthető meg",
+    "defaultsUnavailable": "Néhány alapértelmezett háttér el van rejtve, mert jelenleg nem tölthető le. Ellenőrizze az internetkapcsolatot."
   },
   "drives": {
     "noDrivesFound": "Nem találhatók meghajtók",

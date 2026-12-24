@@ -144,7 +144,11 @@
     "dropZoneOrDropFiles": "Или перетащите файлы сюда",
     "addMediaUrlPlaceholder": "Вставьте URL изображения или видео",
     "customBackgrounds": "Пользовательские фоны",
-    "defaultBackgrounds": "Фоны по умолчанию"
+    "defaultBackgrounds": "Фоны по умолчанию",
+    "addFailed": "Не удалось добавить изображение или видео",
+    "downloadFailed": "Не удалось скачать фон",
+    "cannotDisplay": "Не удается отобразить",
+    "defaultsUnavailable": "Некоторые фоны по умолчанию скрыты, потому что сейчас их нельзя скачать. Проверьте подключение к интернету."
   },
   "drives": {
     "noDrivesFound": "Диски не найдены",

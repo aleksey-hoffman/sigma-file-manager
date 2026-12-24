@@ -144,7 +144,11 @@
     "dropZoneOrDropFiles": "یا فایل‌ها را اینجا رها کنید",
     "addMediaUrlPlaceholder": "آدرس تصویر یا ویدیو را بچسبانید",
     "customBackgrounds": "پس زمینه های سفارشی",
-    "defaultBackgrounds": "پس زمینه های پیش فرض"
+    "defaultBackgrounds": "پس زمینه های پیش فرض",
+    "addFailed": "افزودن این تصویر یا ویدیو ممکن نشد",
+    "downloadFailed": "دانلود پس زمینه ناموفق بود",
+    "cannotDisplay": "قابل نمایش نیست",
+    "defaultsUnavailable": "برخی از پس زمینه های پیش فرض پنهان شده اند، زیرا اکنون قابل دانلود نیستند. اتصال اینترنت خود را بررسی کنید."
   },
   "drives": {
     "noDrivesFound": "هیچ درایوی پیدا نشد",

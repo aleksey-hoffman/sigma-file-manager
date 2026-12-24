@@ -144,7 +144,11 @@
     "dropZoneOrDropFiles": "Hoặc kéo thả tệp vào đây",
     "addMediaUrlPlaceholder": "Dán URL hình ảnh hoặc video",
     "customBackgrounds": "Nền tùy chỉnh",
-    "defaultBackgrounds": "Nền mặc định"
+    "defaultBackgrounds": "Nền mặc định",
+    "addFailed": "Không thể thêm hình ảnh hoặc video này",
+    "downloadFailed": "Không thể tải hình nền",
+    "cannotDisplay": "Không thể hiển thị",
+    "defaultsUnavailable": "Một số nền mặc định bị ẩn vì hiện không thể tải xuống. Hãy kiểm tra kết nối internet của bạn."
   },
   "drives": {
     "noDrivesFound": "Không tìm thấy ổ đĩa",

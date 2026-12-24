@@ -144,7 +144,11 @@
     "dropZoneOrDropFiles": "或将文件拖放到此处",
     "addMediaUrlPlaceholder": "粘贴图片或视频网址",
     "customBackgrounds": "自定义背景",
-    "defaultBackgrounds": "默认背景"
+    "defaultBackgrounds": "默认背景",
+    "addFailed": "无法添加此图片或视频",
+    "downloadFailed": "无法下载背景",
+    "cannotDisplay": "无法显示",
+    "defaultsUnavailable": "部分默认背景目前无法下载，因此已隐藏。请检查网络连接。"
   },
   "drives": {
     "noDrivesFound": "未找到驱动器",

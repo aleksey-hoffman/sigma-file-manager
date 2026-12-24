@@ -4,7 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { Infusion } from './index';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -12,6 +12,7 @@ import { useAppStateStore } from '@/stores/runtime/app-state';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
 import { useDropOverlayStore } from '@/stores/runtime/drop-overlay';
 import { useBackgroundMedia } from '@/modules/home/composables/use-background-media';
+import { useDisplayMedia } from '@/modules/home/composables/use-display-media';
 import { backgroundMedia, DEFAULT_INFUSION_BACKGROUND_FILE_NAME } from '@/data/background-media';
 import type { InfusionPage } from '@/types/user-settings';
 import {
@@ -25,9 +26,10 @@ const appStateStore = useAppStateStore();
 const appWindowStore = useAppWindowStore();
 const dropOverlayStore = useDropOverlayStore();
 const route = useRoute();
-const { getMediaUrl, ensureMediaCached, resolveMediaSelection } = useBackgroundMedia();
+const { resolveMediaSelection } = useBackgroundMedia();
 
 const infusionSettings = computed(() => userSettingsStore.userSettings.infusion);
+const infusionEnabled = computed(() => infusionSettings.value.enabled);
 
 const currentRouteName = computed(() => (route.name as InfusionPage) || '');
 
@@ -48,42 +50,20 @@ const infusionMediaSelectionOptions = {
   },
 };
 
-function getInfusionMediaFromBackground(background: {
-  index?: number;
-  mediaId?: string;
-}) {
-  const selection = resolveMediaSelection(background, infusionMediaSelectionOptions);
-
-  if (selection) {
-    return {
-      url: getMediaUrl(selection.item),
-      type: selection.type,
-    };
+const {
+  displayUrl: infusionSrc,
+  displayType: infusionType,
+  markMediaUnusable,
+} = useDisplayMedia(() => {
+  if (!infusionEnabled.value) {
+    return null;
   }
 
-  return {
-    url: '',
-    type: 'image' as const,
-  };
-}
-
-const infusionMediaInfo = computed(() => getInfusionMediaFromBackground(effectivePageSettings.value.background));
-
-const infusionSrc = computed(() => infusionMediaInfo.value.url);
-const infusionType = computed(() => infusionMediaInfo.value.type);
-
-watch(
-  () => resolveMediaSelection(
+  return resolveMediaSelection(
     effectivePageSettings.value.background,
     infusionMediaSelectionOptions,
-  )?.item ?? null,
-  (selectionItem) => {
-    if (selectionItem) {
-      ensureMediaCached(selectionItem);
-    }
-  },
-  { immediate: true },
-);
+  )?.item ?? null;
+});
 
 const infusionOpacity = computed(() => effectivePageSettings.value.opacity / 100);
 const infusionBlur = computed(() => effectivePageSettings.value.blur);
@@ -106,8 +86,6 @@ const infusionBlendMode = computed(() => {
 });
 const infusionBlendTarget = computed(() => normalizeInfusionBlendTarget(effectivePageSettings.value.blendTarget));
 const infusionBlendTint = computed(() => normalizeInfusionBlendTint(effectivePageSettings.value.blendTint));
-const infusionEnabled = computed(() => infusionSettings.value.enabled);
-
 const pauseOverlayBackgroundVideo = computed(() => {
   if (infusionType.value !== 'video') {
     return false;
@@ -137,5 +115,6 @@ const pauseOverlayBackgroundVideo = computed(() => {
     :blend-target="infusionBlendTarget"
     :blend-tint="infusionBlendTint"
     :pause-playback="pauseOverlayBackgroundVideo"
+    @media-error="markMediaUnusable"
   />
 </template>

@@ -144,7 +144,11 @@
     "dropZoneOrDropFiles": "O arrastra los archivos aquí",
     "addMediaUrlPlaceholder": "Pegar URL de imagen o video",
     "customBackgrounds": "Fondos personalizados",
-    "defaultBackgrounds": "Fondos predeterminados"
+    "defaultBackgrounds": "Fondos predeterminados",
+    "addFailed": "No se pudo añadir la imagen o el vídeo",
+    "downloadFailed": "No se pudo descargar el fondo",
+    "cannotDisplay": "No se puede mostrar",
+    "defaultsUnavailable": "Algunos fondos predeterminados están ocultos porque no se pueden descargar en este momento. Comprueba tu conexión a internet."
   },
   "drives": {
     "noDrivesFound": "No se encontraron unidades",

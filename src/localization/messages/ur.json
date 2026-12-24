@@ -144,7 +144,11 @@
     "dropZoneOrDropFiles": "یا فائلیں یہاں گھسیٹ کر چھوڑیں",
     "addMediaUrlPlaceholder": "تصویر یا ویڈیو URL چسپاں کریں",
     "customBackgrounds": "کسٹم پس منظر",
-    "defaultBackgrounds": "ڈیفالٹ پس منظر"
+    "defaultBackgrounds": "ڈیفالٹ پس منظر",
+    "addFailed": "یہ تصویر یا ویڈیو شامل نہیں ہو سکی",
+    "downloadFailed": "پس منظر ڈاؤن لوڈ نہیں ہو سکا",
+    "cannotDisplay": "دکھایا نہیں جا سکتا",
+    "defaultsUnavailable": "کچھ ڈیفالٹ پس منظر چھپے ہوئے ہیں کیونکہ وہ ابھی ڈاؤن لوڈ نہیں ہو سکتے۔ اپنا انٹرنیٹ کنکشن چیک کریں۔"
   },
   "drives": {
     "noDrivesFound": "کوئی ڈرائیو نہیں ملی",

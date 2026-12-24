@@ -144,7 +144,11 @@
     "dropZoneOrDropFiles": "Ali povlecite datoteke sem",
     "addMediaUrlPlaceholder": "Prilepite URL slike ali videa",
     "customBackgrounds": "Lastna ozadja",
-    "defaultBackgrounds": "Privzeta ozadja"
+    "defaultBackgrounds": "Privzeta ozadja",
+    "addFailed": "Slike ali videa ni bilo mogoče dodati",
+    "downloadFailed": "Ozadja ni bilo mogoče prenesti",
+    "cannotDisplay": "Ni mogoče prikazati",
+    "defaultsUnavailable": "Nekatera privzeta ozadja so skrita, ker jih trenutno ni mogoče prenesti. Preverite internetno povezavo."
   },
   "drives": {
     "noDrivesFound": "Ni najdenih pogonov",

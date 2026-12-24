@@ -144,7 +144,11 @@
     "dropZoneOrDropFiles": "Oder Dateien hierher ziehen",
     "addMediaUrlPlaceholder": "Bild- oder Video-URL einfügen",
     "customBackgrounds": "Benutzerdefinierte Hintergründe",
-    "defaultBackgrounds": "Standardhintergründe"
+    "defaultBackgrounds": "Standardhintergründe",
+    "addFailed": "Bild oder Video konnte nicht hinzugefügt werden",
+    "downloadFailed": "Hintergrund konnte nicht heruntergeladen werden",
+    "cannotDisplay": "Kann nicht angezeigt werden",
+    "defaultsUnavailable": "Einige Standardhintergründe sind ausgeblendet, weil sie derzeit nicht heruntergeladen werden können. Überprüfe deine Internetverbindung."
   },
   "drives": {
     "noDrivesFound": "Keine Laufwerke gefunden",
