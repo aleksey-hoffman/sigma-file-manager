@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { $, browser } from '@wdio/globals';
-import { installExtension, runPaletteCommand } from '../helpers/extensions.js';
+import { installExtension, reportNotVerified, runPaletteCommand } from '../helpers/extensions.js';
 import { openNavigatorFromSidebar } from '../helpers/main-window.js';
 
 const FIRST_TEXT = 'sfm e2e first clipboard entry';
@@ -50,7 +50,7 @@ describe('Clipboard History', function () {
   before(async function () {
     const clipboardKind = getClipboardKind();
     if (clipboardKind === 'other') {
-      console.log('Clipboard History not verified: the clipboard holds something other than text');
+      reportNotVerified('Clipboard History', 'the clipboard holds something other than text');
       this.skip();
     }
     savedClipboard = clipboardKind === 'text' ? readClipboardAsBase64() : '';

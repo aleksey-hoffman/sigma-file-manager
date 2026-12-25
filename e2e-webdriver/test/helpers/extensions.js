@@ -145,6 +145,15 @@ export async function installExtension({ id, name, hasBinaries = false }) {
   console.log(`${name} ${version} installed from ${localDirectory ?? 'the marketplace'}`);
 }
 
+// GitHub reads "::warning" only at the start of a line, and WebdriverIO prefixes
+// everything a test prints, so wdio.conf.js prints these when the run ends.
+export function reportNotVerified(name, reason) {
+  fs.appendFileSync(
+    path.join(process.env.SFM_E2E_DATA_DIR, 'not-verified.txt'),
+    `::warning title=${name} not verified::${reason}\n`,
+  );
+}
+
 export function createWorkDirectory(directoryName) {
   const directory = path.join(process.env.SFM_E2E_DATA_DIR, 'work', directoryName);
   fs.mkdirSync(directory, { recursive: true });

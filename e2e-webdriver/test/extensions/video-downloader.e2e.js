@@ -11,6 +11,7 @@ import {
   installExtension,
   openDirectory,
   probeMedia,
+  reportNotVerified,
   runPaletteCommand,
   selectFormOption,
 } from '../helpers/extensions.js';
@@ -50,7 +51,7 @@ function getInconclusiveReason(output) {
 function skipOrFail(testContext, failure, output) {
   const inconclusiveReason = getInconclusiveReason(output);
   if (inconclusiveReason) {
-    console.log(`::warning title=Video Downloader not verified::${testContext.test.title}: ${inconclusiveReason}`);
+    reportNotVerified('Video Downloader', `${testContext.test.title}: ${inconclusiveReason}`);
     testContext.skip();
   }
   assert.fail(`${failure}\n${output}`);

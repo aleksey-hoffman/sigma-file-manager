@@ -33,6 +33,7 @@ const E2E_DATA_DIR_PREFIX = 'sfm-e2e-';
 const E2E_PRINT_DATA_DIRS_FLAG = '--sfm-e2e-print-data-dirs';
 const E2E_MARKER_FILE_NAME = 'sfm-e2e-isolated-data-dir.json';
 const E2E_ABORT_FILE_NAME = 'sfm-e2e-abort.txt';
+const E2E_NOT_VERIFIED_FILE_NAME = 'not-verified.txt';
 const E2E_WEBVIEW_SUBDIR = 'webview';
 
 const driverPort = Number(process.env.SFM_E2E_DRIVER_PORT || 4444);
@@ -165,6 +166,8 @@ export const config = {
   },
 
   onComplete: async (exitCode) => {
+    printNotVerifiedWarnings();
+
     if (exitCode !== 0) {
       copyAppLogsToFailureArtifacts();
     }
@@ -177,6 +180,14 @@ export const config = {
     await removeRunDataDirectory();
   },
 };
+
+function printNotVerifiedWarnings() {
+  const warningsPath = path.join(e2eDataDirectory, E2E_NOT_VERIFIED_FILE_NAME);
+  if (fs.existsSync(warningsPath)) {
+    const warnings = fs.readFileSync(warningsPath, 'utf8').trim().split('\n');
+    console.log([...new Set(warnings)].join('\n'));
+  }
+}
 
 function getApplicationProxyEnvironment() {
   const proxy = process.env.SFM_E2E_PROXY;
