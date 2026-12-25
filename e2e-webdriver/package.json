@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "install-edge-driver": "node ./scripts/install-edge-driver.mjs",
-    "test": "wdio run wdio.conf.js"
+    "test": "wdio run wdio.conf.js",
+    "test:extensions": "wdio run wdio.conf.js --suite extensions"
   },
   "devDependencies": {
     "@wdio/cli": "^9.29.1",

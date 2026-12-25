@@ -1,0 +1,41 @@
+name: Extensions
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  marketplace-windows:
+    runs-on: windows-2025
+    timeout-minutes: 75
+    env:
+      SFM_E2E_ARTIFACTS_DIR: ${{ github.workspace }}\e2e-webdriver\artifacts
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build app for WebDriver
+        uses: ./.github/actions/build-windows-e2e
+        with:
+          save-rust-cache: false
+
+      - name: Test marketplace extensions
+        timeout-minutes: 30
+        run: npm run test:e2e:extensions:skip-build
+
+      - name: Upload e2e artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extensions-windows-artifacts
+          path: e2e-webdriver/artifacts
+          if-no-files-found: ignore
+          retention-days: 7

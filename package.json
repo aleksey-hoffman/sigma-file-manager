@@ -17,6 +17,8 @@
     "test:e2e": "npm run test:e2e:webdriver",
     "test:e2e:webdriver": "npm run test --prefix e2e-webdriver",
     "test:e2e:webdriver:skip-build": "cross-env SFM_SKIP_TAURI_BUILD_FOR_WEBDRIVER=1 npm run test --prefix e2e-webdriver",
+    "test:e2e:extensions": "npm run test:extensions --prefix e2e-webdriver",
+    "test:e2e:extensions:skip-build": "cross-env SFM_SKIP_TAURI_BUILD_FOR_WEBDRIVER=1 npm run test:extensions --prefix e2e-webdriver",
     "test:e2e:webdriver:install-edge-driver": "npm run install-edge-driver --prefix e2e-webdriver",
     "test:unit": "node ./scripts/vitest-run.mjs",
     "test:unit:run": "node ./scripts/vitest-run.mjs run",
