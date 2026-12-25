@@ -2,10 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-use crate::utils::{is_unc_recycle_path, path_entry_exists};
+use crate::utils::{is_unc_recycle_path, path_is_gone};
 use rayon::prelude::*;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 const SIZE_CHECK_TIME_LIMIT: Duration = Duration::from_secs(2);
@@ -149,7 +150,11 @@ fn volume_bin_limits(volume_guid: &str) -> BinLimits {
 fn is_larger_than(path: &Path, limit: u64, deadline: Instant) -> bool {
     let mut total: u64 = 0;
 
-    for entry in walkdir::WalkDir::new(path).into_iter().flatten() {
+    for entry in walkdir::WalkDir::new(path)
+        .follow_root_links(false)
+        .into_iter()
+        .flatten()
+    {
         if entry.file_type().is_file() {
             total += entry.metadata().map_or(0, |metadata| metadata.len());
         }
@@ -193,12 +198,14 @@ pub fn unavailable_paths(paths: Vec<String>) -> Vec<String> {
 
 /// Windows needs about as long to start a recycle operation as to recycle several files, so
 /// items are sent together. A batch reports only its first failure and may stop early, so the
-/// items it left behind are sent again one by one to get a result for each of them.
+/// items it left behind are sent again one by one to get a result for each of them. Items that
+/// are left after a cancel are not errors: their result is `Ok(false)`.
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 fn send_batch(
     paths: &[&Path],
+    cancel: &AtomicBool,
     send: impl Fn(&[&Path]) -> Result<(), String>,
-) -> Vec<Result<(), String>> {
+) -> Vec<Result<bool, String>> {
     let batch_result = send(paths);
     // An item Windows already gave a reason for would only fail, or ask the user, once more.
     let is_batch_failure = |path: &Path| {
@@ -211,42 +218,48 @@ fn send_batch(
     paths
         .iter()
         .map(|path| {
-            if !path_entry_exists(path) {
-                return Ok(());
+            if path_is_gone(path) {
+                return Ok(true);
             }
 
             let result = if paths.len() == 1 || is_batch_failure(path) {
                 batch_result.clone()
+            } else if cancel.load(Ordering::Relaxed) {
+                return Ok(false);
             } else {
                 send(&[path])
             };
 
-            if path_entry_exists(path) {
+            if path_is_gone(path) {
+                Ok(true)
+            } else {
                 Err(result
                     .err()
                     .unwrap_or_else(|| format!("Could not move to the trash: {}", path.display())))
-            } else {
-                Ok(())
             }
         })
         .collect()
 }
 
 #[cfg(not(target_os = "macos"))]
-pub fn move_to_trash(paths: &[&Path]) -> Vec<Result<(), String>> {
-    send_batch(paths, |batch| {
+pub fn move_to_trash(paths: &[&Path], cancel: &AtomicBool) -> Vec<Result<bool, String>> {
+    send_batch(paths, cancel, |batch| {
         trash::delete_all(batch).map_err(crate::utils::format_trash_error)
     })
 }
 
 #[cfg(target_os = "macos")]
-pub fn move_to_trash(paths: &[&Path]) -> Vec<Result<(), String>> {
+pub fn move_to_trash(paths: &[&Path], cancel: &AtomicBool) -> Vec<Result<bool, String>> {
     paths
         .iter()
         .map(|path| {
+            if cancel.load(Ordering::Relaxed) {
+                return Ok(false);
+            }
+
             let trashed_path = crate::utils::trash_macos_item(path)?;
             crate::delete_job::record_macos_trashed_item(&path.to_string_lossy(), trashed_path);
-            Ok(())
+            Ok(true)
         })
         .collect()
 }
@@ -263,7 +276,7 @@ fn bin_record_path(item_path: &Path) -> Option<PathBuf> {
 pub fn remove_stale_bin_records(item_paths: &[PathBuf]) {
     for item_path in item_paths {
         if let Some(record_path) = bin_record_path(item_path) {
-            if !path_entry_exists(item_path) {
+            if path_is_gone(item_path) {
                 let _ = std::fs::remove_file(record_path);
             }
         }
@@ -297,6 +310,41 @@ mod tests {
     }
 
     #[test]
+    fn a_link_is_not_measured_by_what_it_points_to() {
+        let temp = tempfile::tempdir().unwrap();
+        let folder = temp.path().join("photos");
+        let link = temp.path().join("link");
+        fs::create_dir(&folder).unwrap();
+        fs::write(folder.join("photo.jpg"), [0; 600]).unwrap();
+        crate::permanent_delete::tests::link_folder(&folder, &link);
+        let deadline = Instant::now() + Duration::from_secs(60);
+
+        assert!(is_larger_than(&folder, 500, deadline));
+        assert!(!is_larger_than(&link, 500, deadline));
+    }
+
+    #[test]
+    fn cancel_stops_the_one_by_one_retry() {
+        let temp = tempfile::tempdir().unwrap();
+        let first = temp.path().join("first.txt");
+        let second = temp.path().join("second.txt");
+        fs::write(&first, b"first").unwrap();
+        fs::write(&second, b"second").unwrap();
+        let cancel = AtomicBool::new(false);
+
+        let results = send_batch(&[&first, &second], &cancel, |batch| {
+            if batch.len() > 1 {
+                return Err("batch failed".to_string());
+            }
+            cancel.store(true, Ordering::Relaxed);
+            fs::remove_file(batch[0]).map_err(|error| error.to_string())
+        });
+
+        assert_eq!(results, vec![Ok(true), Ok(false)]);
+        assert!(second.exists());
+    }
+
+    #[test]
     fn network_paths_cannot_be_recycled() {
         let share_path = r"\\server\share\file.txt".to_string();
         let local_path = std::env::temp_dir()
@@ -319,7 +367,7 @@ mod tests {
         fs::write(&locked, b"locked").unwrap();
         let batch_sizes = RefCell::new(Vec::new());
 
-        let results = send_batch(&[&locked, &free], |batch| {
+        let results = send_batch(&[&locked, &free], &AtomicBool::new(false), |batch| {
             batch_sizes.borrow_mut().push(batch.len());
 
             for path in batch {
@@ -331,7 +379,7 @@ mod tests {
             Ok(())
         });
 
-        assert_eq!(results, vec![Err("in use".to_string()), Ok(())]);
+        assert_eq!(results, vec![Err("in use".to_string()), Ok(true)]);
         assert_eq!(*batch_sizes.borrow(), vec![2, 1, 1]);
         assert!(locked.exists());
     }
@@ -345,7 +393,7 @@ mod tests {
         fs::write(&other, b"other").unwrap();
         let sent = RefCell::new(Vec::new());
 
-        let results = send_batch(&[&refused, &other], |batch| {
+        let results = send_batch(&[&refused, &other], &AtomicBool::new(false), |batch| {
             sent.borrow_mut().push(batch.len());
 
             if batch.contains(&refused.as_path()) {
@@ -355,7 +403,7 @@ mod tests {
         });
 
         assert!(results[0].is_err());
-        assert_eq!(results[1], Ok(()));
+        assert_eq!(results[1], Ok(true));
         assert_eq!(*sent.borrow(), vec![2, 1]);
     }
 
@@ -365,7 +413,7 @@ mod tests {
         let kept = temp.path().join("kept.txt");
         fs::write(&kept, b"kept").unwrap();
 
-        assert!(send_batch(&[&kept], |_| Ok(()))[0].is_err());
+        assert!(send_batch(&[&kept], &AtomicBool::new(false), |_| Ok(()))[0].is_err());
     }
 
     #[cfg(windows)]

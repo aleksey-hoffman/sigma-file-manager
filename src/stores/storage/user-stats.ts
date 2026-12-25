@@ -735,14 +735,15 @@ export const useUserStatsStore = defineStore('userStats', () => {
     return [...currentItems, ...items.filter(item => !currentPaths.has(itemPathKey(item.path)))];
   }
 
-  async function restoreItems(items: StoredPathItems) {
+  async function restoreItems(items: StoredPathItems, restoredPaths: string[]) {
+    const isRestored = matchDeletedPaths(restoredPaths);
     const stats = userStats.value;
     const counts = pathFields.map(key => stats[key].length);
-    stats.pins = restoreMissingItems(stats.pins, items.pins);
-    stats.favorites = restoreMissingItems(stats.favorites, items.favorites);
-    stats.taggedItems = restoreMissingItems(stats.taggedItems, items.taggedItems);
-    stats.history = restoreMissingItems(stats.history, items.history);
-    stats.frequentItems = restoreMissingItems(stats.frequentItems, items.frequentItems);
+    stats.pins = restoreMissingItems(stats.pins, items.pins.filter(isRestored));
+    stats.favorites = restoreMissingItems(stats.favorites, items.favorites.filter(isRestored));
+    stats.taggedItems = restoreMissingItems(stats.taggedItems, items.taggedItems.filter(isRestored));
+    stats.history = restoreMissingItems(stats.history, items.history.filter(isRestored));
+    stats.frequentItems = restoreMissingItems(stats.frequentItems, items.frequentItems.filter(isRestored));
     await saveStats(...pathFields.filter((key, index) => stats[key].length !== counts[index]));
   }
 

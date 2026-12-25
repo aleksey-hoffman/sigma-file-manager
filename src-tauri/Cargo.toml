@@ -116,6 +116,8 @@ webview2-com = "0.39.1"
 windows-core = "0.58"
 windows = { version = "0.58", features = [
     "implement",
+    "Wdk_Foundation",
+    "Wdk_Storage_FileSystem",
     "Win32_Storage_Packaging_Appx",
     "Win32_System_Com",
     "Win32_System_Com_StructuredStorage",
@@ -134,6 +136,7 @@ windows = { version = "0.58", features = [
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_System_Console",
     "Win32_System_Threading",
+    "Win32_System_IO",
     "Win32_System_Pipes",
     "Win32_System_ProcessStatus",
     "Win32_System_RemoteDesktop",

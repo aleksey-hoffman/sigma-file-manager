@@ -17,7 +17,8 @@ interface PlanDeleteJobsOptions<TEntry extends DeletePlanEntry> {
   entries: TEntry[];
   useTrash: boolean;
   requestPermanentConfirm: (entries: TEntry[]) => Promise<boolean>;
-  listRecycleBinUnavailablePaths?: (paths: string[]) => Promise<string[]>;
+  /** Returns null when the user cancels the check. */
+  listRecycleBinUnavailablePaths?: (paths: string[]) => Promise<string[] | null>;
 }
 
 function recyclePathKey(path: string): string {
@@ -54,7 +55,7 @@ export async function planDeleteJobs<TEntry extends DeletePlanEntry>(
 
   const listUnavailable = options.listRecycleBinUnavailablePaths
     ?? listRecycleBinUnavailablePaths;
-  let unavailablePaths: string[] = [];
+  let unavailablePaths: string[] | null;
 
   try {
     unavailablePaths = await listUnavailable(paths);
@@ -64,6 +65,10 @@ export async function planDeleteJobs<TEntry extends DeletePlanEntry>(
       paths,
       useTrash: true,
     }];
+  }
+
+  if (unavailablePaths === null) {
+    return null;
   }
 
   if (unavailablePaths.length === 0) {

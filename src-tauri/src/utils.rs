@@ -166,6 +166,16 @@ pub fn path_entry_exists(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok()
 }
 
+/// Every path on a disconnected drive or share also looks missing, so the parent folder has to
+/// be reachable before an item counts as deleted.
+pub fn path_is_gone(path: &Path) -> bool {
+    !path_entry_exists(path)
+        && path
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+            .is_none_or(path_entry_exists)
+}
+
 pub(crate) fn remove_symlink(path: &Path, metadata: &Metadata) -> std::io::Result<()> {
     #[cfg(windows)]
     {

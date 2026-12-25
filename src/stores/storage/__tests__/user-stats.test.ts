@@ -266,7 +266,7 @@ describe('user stats reorder setters', () => {
     const snapshot = store.getItemsUnderPaths(['/moved']);
     await store.handlePathsDeleted(['/moved']);
     expect(storedValues.get('pins')).toEqual([]);
-    await store.restoreItems(snapshot);
+    await store.restoreItems(snapshot, ['/moved']);
     expect(store.isPinned('/moved/new')).toBe(true);
     expect(store.isPinned('/folder/child')).toBe(false);
   });
@@ -548,6 +548,26 @@ describe('deleting pinned items and favorites', () => {
     scope.stop();
   });
 
+  it('keeps a delete that needs no confirmation when the page closes during the trash check', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({}));
+    let finishCheck!: (unavailablePaths: string[]) => void;
+    vi.mocked(invoke).mockReturnValue(new Promise((resolve) => {
+      finishCheck = resolve;
+    }));
+    const scope = effectScope();
+    const dialog = scope.run(() => useDeleteConfirm())!;
+    const result = dialog.planDeletion([{ path: 'C:/large' }, { path: 'E:/file.txt' }], true);
+
+    scope.stop();
+    finishCheck(['E:/file.txt']);
+
+    expect(await result).toEqual([{
+      paths: ['C:/large'],
+      useTrash: true,
+    }]);
+  });
+
   it('trashes the original selection only after confirmation and cancels on unmount', async () => {
     const store = useUserStatsStore();
     await store.init(createStatsBootstrap({ pins: [{ path: '/pinned' }] }));
@@ -582,8 +602,8 @@ describe('user stats restored paths', () => {
     await store.handlePathsDeleted(['/docs']);
     expect(store.favorites.map(item => item.path)).toEqual(['/keep.txt']);
 
-    await store.restoreItems(storedItems);
-    await store.restoreItems(storedItems);
+    await store.restoreItems(storedItems, ['/docs']);
+    await store.restoreItems(storedItems, ['/docs']);
 
     expect(store.favorites.map(item => item.path)).toEqual(['/keep.txt', '/docs/a.txt']);
     expect(store.taggedItems.map(item => item.path)).toEqual(['/docs/sub/b.txt']);

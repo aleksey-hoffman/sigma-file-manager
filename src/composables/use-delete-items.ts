@@ -25,10 +25,7 @@ export function useDeleteItems() {
   const userStatsStore = useUserStatsStore();
   const workspacesStore = useWorkspacesStore();
 
-  async function runJob(
-    job: PlannedDeleteJob,
-    onDeleted?: (deletedPaths: string[]) => void,
-  ): Promise<boolean> {
+  async function runJob(job: PlannedDeleteJob): Promise<boolean> {
     const sharedParentDirectory = getSharedSourceDirectory(job.paths);
     const parentDirectories = [...new Set(job.paths.map(path => getParentDirectory(path)))];
 
@@ -46,8 +43,6 @@ export function useDeleteItems() {
         workspacesStore.handlePathsDeleted(result.deletedPaths);
         userStatsStore.handlePathsDeleted(result.deletedPaths);
         userSettingsStore.handlePathsDeleted(result.deletedPaths);
-        workspacesStore.handleDirectoryContentsChanged(parentDirectories);
-        onDeleted?.(result.deletedPaths);
       }
 
       return result.success && !result.cancelled;
@@ -62,11 +57,7 @@ export function useDeleteItems() {
     }
   }
 
-  async function deleteItems(
-    entries: { path: string }[],
-    useTrash: boolean = true,
-    onDeleted?: (deletedPaths: string[]) => void,
-  ): Promise<boolean> {
+  async function deleteItems(entries: { path: string }[], useTrash: boolean = true): Promise<boolean> {
     const jobs = await deleteConfirm.planDeletion(entries, useTrash);
 
     if (!jobs) {
@@ -76,7 +67,7 @@ export function useDeleteItems() {
     let allSucceeded = true;
 
     for (const job of jobs) {
-      const succeeded = await runJob(job, onDeleted);
+      const succeeded = await runJob(job);
       allSucceeded = allSucceeded && succeeded;
     }
 

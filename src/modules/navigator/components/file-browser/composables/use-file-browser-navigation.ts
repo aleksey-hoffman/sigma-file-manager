@@ -30,7 +30,7 @@ import {
   remapDirEntry,
   replacePathPrefix,
 } from '@/utils/file-operation-paths';
-import normalizePath, { getPathDisplayName } from '@/utils/normalize-path';
+import normalizePath, { getParentDirectory, getPathDisplayName } from '@/utils/normalize-path';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import {
   buildVirtualDirectoryFromDrives,
@@ -150,10 +150,42 @@ export function useFileBrowserNavigation(
 
   let watchedPath: string | null = null;
   let dirChangeUnlisten: UnlistenFn | null = null;
+  let watcherRefresh: {
+    path: string;
+    changedAgain: boolean;
+  } | null = null;
   // Without a maximum wait, a long operation keeps postponing the refresh until it ends.
-  const refreshFromWatcher = useDebounceFn(() => {
-    if (currentPath.value && watchedPath === currentPath.value) {
-      void silentRefresh();
+  const refreshFromWatcher = useDebounceFn(async () => {
+    const path = currentPath.value;
+
+    if (!path || watchedPath !== path) {
+      return;
+    }
+
+    // Each refresh discards the one before it, so in a folder that is slow to read, overlapping
+    // refreshes would never show a result.
+    if (watcherRefresh?.path === path) {
+      watcherRefresh.changedAgain = true;
+      return;
+    }
+
+    const refresh = {
+      path,
+      changedAgain: false,
+    };
+    watcherRefresh = refresh;
+
+    try {
+      await silentRefresh();
+    }
+    finally {
+      if (watcherRefresh === refresh) {
+        watcherRefresh = null;
+      }
+    }
+
+    if (refresh.changedAgain && !isDisposed) {
+      void refreshFromWatcher();
     }
   }, DIR_WATCHER_DEBOUNCE_MS, { maxWait: DIR_WATCHER_MAX_WAIT_MS });
   let watcherValidationTimer: ReturnType<typeof setTimeout> | null = null;
@@ -965,6 +997,9 @@ export function useFileBrowserNavigation(
 
     if (isAffected) {
       await navigateToDefaultDirectory();
+    }
+    else if (deletedPaths.some(path => arePathsEquivalent(getParentDirectory(path), currentPath.value))) {
+      await silentRefresh();
     }
   });
 

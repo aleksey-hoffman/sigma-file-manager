@@ -3,11 +3,15 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { onScopeDispose, ref } from 'vue';
+import { i18n } from '@/localization';
+import { useDeleteJobsStore } from '@/stores/runtime/delete-jobs';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
+import { showOperationErrorToast } from '@/utils/operation-toast';
 import { planDeleteJobs } from '@/utils/recycle-bin-delete';
 
 export function useDeleteConfirm() {
   const userStats = useUserStatsStore();
+  const deleteJobsStore = useDeleteJobsStore();
   const isOpen = ref(false);
   const pendingPaths = ref<string[]>([]);
   const isProtected = ref(false);
@@ -23,7 +27,17 @@ export function useDeleteConfirm() {
       trashUnavailable?: boolean;
     },
   ): Promise<boolean> {
-    if (disposed) return Promise.resolve(false);
+    if (disposed) {
+      if (reason.trashUnavailable) {
+        showOperationErrorToast({
+          title: i18n.global.t('notifications.errorTrashItems'),
+          error: i18n.global.t('fileBrowser.deleteDialog.trashUnavailable'),
+          paths,
+        });
+      }
+
+      return Promise.resolve(false);
+    }
 
     pendingPaths.value = paths;
     isProtected.value = reason.protectedItems ?? false;
@@ -48,16 +62,15 @@ export function useDeleteConfirm() {
         return null;
       }
 
-      const jobs = await planDeleteJobs({
+      return await planDeleteJobs({
         entries: paths.map(path => ({ path })),
         useTrash,
         requestPermanentConfirm: pending => requestConfirm(
           pending.map(entry => entry.path),
           { trashUnavailable: useTrash },
         ),
+        listRecycleBinUnavailablePaths: deleteJobsStore.checkTrash,
       });
-
-      return disposed ? null : jobs;
     }
     finally {
       planning = false;

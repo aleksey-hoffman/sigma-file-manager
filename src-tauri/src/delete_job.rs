@@ -15,8 +15,9 @@ use tauri::{AppHandle, Emitter};
 use tokio::sync::mpsc::UnboundedSender;
 
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
-// Cancel takes effect between batches, so a batch should not take longer than a moment.
-const TRASH_BATCH_SIZE: usize = 50;
+const FIRST_TRASH_BATCH_SIZE: usize = 4;
+// Only Windows is slow to start a trash operation. Elsewhere a batch would just delay a cancel.
+const MAX_TRASH_BATCH_SIZE: usize = if cfg!(windows) { 50 } else { 1 };
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -101,9 +102,15 @@ pub struct DeleteOutcome {
     pub cancelled: bool,
     pub failed_count: u32,
     last_error: Option<String>,
+    partly_deleted_paths: Vec<String>,
 }
 
 impl DeleteOutcome {
+    fn sync_search_index(&self) {
+        crate::global_search::queue_parent_folder_sync(&self.deleted_paths);
+        crate::global_search::queue_subtree_sync(&self.partly_deleted_paths);
+    }
+
     fn record_failure(&mut self, error: String) {
         self.failed_count += 1;
         self.last_error = Some(error);
@@ -160,12 +167,29 @@ pub fn delete_paths(
     for (path, result) in existing_paths.iter().zip(results) {
         match result {
             Ok(true) => outcome.deleted_paths.push(path.clone()),
-            Ok(false) => outcome.cancelled = true,
-            Err(error) => outcome.record_failure(error),
+            Ok(false) => {
+                outcome.cancelled = true;
+                outcome.partly_deleted_paths.push(path.clone());
+            }
+            Err(error) => {
+                outcome.record_failure(error);
+                outcome.partly_deleted_paths.push(path.clone());
+            }
         }
     }
 
     outcome
+}
+
+/// Cancel takes effect between batches, so a batch should not take longer than a moment.
+fn next_trash_batch_size(size: usize, elapsed: Duration) -> usize {
+    if elapsed > Duration::from_secs(1) {
+        (size / 2).max(1)
+    } else if elapsed < Duration::from_millis(500) {
+        (size * 2).min(MAX_TRASH_BATCH_SIZE)
+    } else {
+        size
+    }
 }
 
 fn trash_paths(
@@ -175,26 +199,32 @@ fn trash_paths(
     outcome: &mut DeleteOutcome,
 ) {
     let mut processed_count = 0;
+    let mut batch_size = FIRST_TRASH_BATCH_SIZE.min(MAX_TRASH_BATCH_SIZE);
 
-    for batch in paths.chunks(TRASH_BATCH_SIZE) {
+    while processed_count < paths.len() {
         if cancel.load(Ordering::Relaxed) {
             outcome.cancelled = true;
             return;
         }
 
+        let batch_end = (processed_count + batch_size).min(paths.len());
+        let batch = &paths[processed_count..batch_end];
         let targets: Vec<&Path> = batch.iter().map(Path::new).collect();
-        on_progress(processed_count, paths.len() as u64, targets[0]);
+        on_progress(processed_count as u64, paths.len() as u64, targets[0]);
+        let started = Instant::now();
 
-        for (path, result) in batch.iter().zip(move_to_trash(&targets)) {
+        for (path, result) in batch.iter().zip(move_to_trash(&targets, cancel)) {
             match result {
-                Ok(()) => outcome.deleted_paths.push(path.clone()),
+                Ok(true) => outcome.deleted_paths.push(path.clone()),
+                Ok(false) => outcome.cancelled = true,
                 Err(error) => outcome.record_failure(error),
             }
         }
 
-        processed_count += batch.len() as u64;
+        batch_size = next_trash_batch_size(batch_size, started.elapsed());
+        processed_count = batch_end;
         on_progress(
-            processed_count,
+            processed_count as u64,
             paths.len() as u64,
             targets[targets.len() - 1],
         );
@@ -275,8 +305,16 @@ fn select_trashed_items(
         .collect()
 }
 
+/// A restore can bring back only some of the items, and the app still has to know which ones.
+#[derive(Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreOutcome {
+    restored_paths: Vec<String>,
+    error: Option<String>,
+}
+
 #[cfg(not(target_os = "macos"))]
-fn restore_trashed_items_blocking(paths: Vec<String>) -> Result<(), String> {
+fn restore_trashed_items_blocking(paths: Vec<String>) -> Result<RestoreOutcome, String> {
     if let Some(existing_path) = paths.iter().find(|path| path_entry_exists(Path::new(path))) {
         return Err(format!("Path already exists: {}", existing_path));
     }
@@ -289,16 +327,21 @@ fn restore_trashed_items_blocking(paths: Vec<String>) -> Result<(), String> {
     let result = trash::os_limited::restore_all(items).map_err(crate::utils::format_trash_error);
     #[cfg(windows)]
     crate::recycle_bin::remove_stale_bin_records(&bin_paths);
-    result?;
 
     // Windows also reports success when it skipped some of the items.
-    match paths
-        .iter()
-        .find(|path| !path_entry_exists(Path::new(path)))
-    {
-        Some(missing_path) => Err(format!("Could not restore {}", missing_path)),
-        None => Ok(()),
-    }
+    let (restored_paths, missing_paths): (Vec<String>, Vec<String>) = paths
+        .into_iter()
+        .partition(|path| path_entry_exists(Path::new(path)));
+    let error = result.err().or_else(|| {
+        missing_paths
+            .first()
+            .map(|path| format!("Could not restore {}", path))
+    });
+
+    Ok(RestoreOutcome {
+        restored_paths,
+        error,
+    })
 }
 
 #[cfg(target_os = "macos")]
@@ -360,29 +403,45 @@ fn restore_macos_trashed_item(trashed_path: &Path, original_path: &Path) -> Resu
 }
 
 #[cfg(target_os = "macos")]
-fn restore_trashed_items_blocking(paths: Vec<String>) -> Result<(), String> {
+fn restore_recorded_item(path: &str) -> Result<(), String> {
+    let Some(trashed_path) = recorded_macos_trash_path(path) else {
+        return Err(format!("Not found in the trash: {}", path));
+    };
+    let is_missing = !path_entry_exists(&trashed_path);
+
+    if !is_missing {
+        restore_macos_trashed_item(&trashed_path, Path::new(path))?;
+    }
+
+    forget_macos_trash_record(path);
+
+    if is_missing {
+        Err(format!("Not found in the trash: {}", path))
+    } else {
+        Ok(())
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn restore_trashed_items_blocking(paths: Vec<String>) -> Result<RestoreOutcome, String> {
     if let Some(existing_path) = paths.iter().find(|path| path_entry_exists(Path::new(path))) {
         return Err(format!("Path already exists: {}", existing_path));
     }
 
+    let mut outcome = RestoreOutcome::default();
+
     for path in paths {
-        let original_path = Path::new(&path);
-        let Some(trashed_path) = recorded_macos_trash_path(&path) else {
-            return Err(format!("Not found in the trash: {}", path));
-        };
-        if !path_entry_exists(&trashed_path) {
-            forget_macos_trash_record(&path);
-            return Err(format!("Not found in the trash: {}", path));
+        match restore_recorded_item(&path) {
+            Ok(()) => outcome.restored_paths.push(path),
+            Err(error) => outcome.error = Some(error),
         }
-        restore_macos_trashed_item(&trashed_path, original_path)?;
-        forget_macos_trash_record(&path);
     }
 
-    Ok(())
+    Ok(outcome)
 }
 
 #[tauri::command]
-pub async fn restore_trashed_items(paths: Vec<String>) -> Result<(), String> {
+pub async fn restore_trashed_items(paths: Vec<String>) -> Result<RestoreOutcome, String> {
     tokio::task::spawn_blocking(move || {
         let result = restore_trashed_items_blocking(paths.clone());
         crate::global_search::queue_parent_folder_sync(&paths);
@@ -446,7 +505,7 @@ pub async fn start_delete_job(
         let _ = emit_progress.await;
 
         if let Ok(outcome) = &work_result {
-            crate::global_search::queue_parent_folder_sync(&outcome.deleted_paths);
+            outcome.sync_search_index();
         }
 
         let finished = match work_result {
@@ -584,6 +643,61 @@ mod tests {
         assert!(!file_path.exists());
     }
 
+    fn delete_file_permanently(path: &Path) -> super::DeleteOutcome {
+        delete_paths(
+            vec![path.to_string_lossy().to_string()],
+            false,
+            &AtomicBool::new(false),
+            &|_, _, _| {},
+        )
+    }
+
+    #[test]
+    fn permanent_delete_removes_a_broken_link() {
+        let temp = tempfile::tempdir().unwrap();
+        let target = temp.path().join("target");
+        let link = temp.path().join("link");
+        fs::create_dir(&target).unwrap();
+        crate::permanent_delete::tests::link_folder(&target, &link);
+        fs::remove_dir(&target).unwrap();
+
+        let outcome = delete_file_permanently(&link);
+
+        assert_eq!(outcome.error(), None);
+        assert!(!crate::utils::path_entry_exists(&link));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn permanent_delete_keeps_backslash_in_unix_file_name() {
+        let temp = tempfile::tempdir().unwrap();
+        let backslash_file = temp.path().join("back\\slash.txt");
+        let nested_folder = temp.path().join("back");
+        let nested_file = nested_folder.join("slash.txt");
+        fs::write(&backslash_file, b"target").unwrap();
+        fs::create_dir_all(&nested_folder).unwrap();
+        fs::write(&nested_file, b"keep").unwrap();
+
+        let outcome = delete_file_permanently(&backslash_file);
+
+        assert_eq!(outcome.error(), None);
+        assert!(!backslash_file.exists());
+        assert_eq!(fs::read(&nested_file).unwrap(), b"keep");
+    }
+
+    #[test]
+    fn trash_batches_shrink_when_they_are_slow() {
+        use super::{next_trash_batch_size, MAX_TRASH_BATCH_SIZE};
+        use std::time::Duration;
+
+        assert_eq!(next_trash_batch_size(4, Duration::from_secs(5)), 2);
+        assert_eq!(next_trash_batch_size(1, Duration::from_secs(5)), 1);
+        assert_eq!(
+            next_trash_batch_size(MAX_TRASH_BATCH_SIZE, Duration::ZERO),
+            MAX_TRASH_BATCH_SIZE
+        );
+    }
+
     #[test]
     fn trash_of_a_missing_unc_path_leaves_nothing_deleted() {
         let unc_path = r"\\server\share\file.txt".to_string();
@@ -620,7 +734,10 @@ mod tests {
 
     #[cfg(target_os = "macos")]
     fn trash(path: &Path) {
-        assert_eq!(crate::recycle_bin::move_to_trash(&[path]), vec![Ok(())]);
+        assert_eq!(
+            crate::recycle_bin::move_to_trash(&[path], &AtomicBool::new(false)),
+            vec![Ok(true)]
+        );
     }
 
     #[cfg(target_os = "macos")]

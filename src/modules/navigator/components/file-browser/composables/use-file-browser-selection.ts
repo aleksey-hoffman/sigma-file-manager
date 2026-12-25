@@ -270,6 +270,12 @@ export function useFileBrowserSelection(
 
   onPathsMoved(deselectPaths);
 
+  watch(() => workspacesStore.lastDeletedPaths, (deletedPaths) => {
+    if (deletedPaths) {
+      deselectPaths(new Set(deletedPaths.map(normalizePathForComparison)));
+    }
+  }, { flush: 'sync' });
+
   function removeFromSelection(entry: DirEntry) {
     deselectPaths(new Set([normalizePathForComparison(entry.path)]));
   }
@@ -1099,10 +1105,7 @@ export function useFileBrowserSelection(
       return false;
     }
 
-    return confirmAndDeleteItems(entries, useTrash, (deletedPaths) => {
-      deselectPaths(new Set(deletedPaths.map(normalizePathForComparison)));
-      onRefresh();
-    });
+    return confirmAndDeleteItems(entries, useTrash);
   }
 
   function performSelectionAction(action: ContextMenuAction) {

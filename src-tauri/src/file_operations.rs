@@ -2664,31 +2664,6 @@ fn rename_item_on_disk(source_path: String, new_name: String) -> FileOperationRe
 }
 
 #[tauri::command]
-pub fn delete_items(paths: Vec<String>, use_trash: bool) -> FileOperationResult {
-    let outcome = crate::delete_job::delete_paths(
-        paths,
-        use_trash,
-        &std::sync::atomic::AtomicBool::new(false),
-        &|_, _, _| {},
-    );
-    crate::global_search::queue_parent_folder_sync(&outcome.deleted_paths);
-    let nothing_to_delete = outcome.deleted_paths.is_empty() && outcome.failed_count == 0;
-
-    FileOperationResult {
-        success: outcome.failed_count == 0 && !nothing_to_delete,
-        error: if nothing_to_delete {
-            Some("No paths to delete".to_string())
-        } else {
-            outcome.error()
-        },
-        copied_count: Some(outcome.deleted_paths.len() as u32),
-        failed_count: Some(outcome.failed_count),
-        skipped_count: Some(0),
-        moved_paths: Vec::new(),
-    }
-}
-
-#[tauri::command]
 pub fn ensure_directory(directory_path: String) -> FileOperationResult {
     let directory = Path::new(&directory_path);
 
@@ -3505,37 +3480,6 @@ pub(crate) mod tests {
         fs::symlink_metadata(path)
             .map(|metadata| metadata.file_type().is_symlink())
             .unwrap_or(false)
-    }
-
-    #[test]
-    fn delete_items_removes_a_broken_link() {
-        let temp = tempdir().unwrap();
-        let Some(link) = broken_folder_link(temp.path()) else {
-            return;
-        };
-
-        let result = delete_items(vec![link.to_string_lossy().to_string()], false);
-
-        assert!(result.success, "{:?}", result.error);
-        assert!(!path_entry_exists(&link));
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn delete_items_keeps_backslash_in_unix_file_name() {
-        let temp = tempdir().unwrap();
-        let backslash_file = temp.path().join("back\\slash.txt");
-        let nested_folder = temp.path().join("back");
-        let nested_file = nested_folder.join("slash.txt");
-        fs::write(&backslash_file, b"target").unwrap();
-        fs::create_dir_all(&nested_folder).unwrap();
-        fs::write(&nested_file, b"keep").unwrap();
-
-        let result = delete_items(vec![backslash_file.to_string_lossy().to_string()], false);
-
-        assert!(result.success, "{:?}", result.error);
-        assert!(!path_entry_exists(&backslash_file));
-        assert_eq!(fs::read(&nested_file).unwrap(), b"keep");
     }
 
     #[test]

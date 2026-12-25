@@ -2,56 +2,155 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-use crate::utils::{path_entry_exists, remove_dir_or_file};
+use crate::open_folder::{remove_item, OpenFolder};
+use crate::utils::{path_is_gone, remove_dir_or_file};
 use rayon::prelude::*;
+use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{LazyLock, Mutex};
 
 // More threads barely help on an SSD and slow down a hard drive.
 const DELETE_THREADS: usize = 4;
+const DELETE_THREAD_STACK_BYTES: usize = 16 * 1024 * 1024;
 
 static DELETE_POOL: LazyLock<rayon::ThreadPool> = LazyLock::new(|| {
     rayon::ThreadPoolBuilder::new()
         .num_threads(DELETE_THREADS)
         .thread_name(|index| format!("delete-{index}"))
+        .stack_size(DELETE_THREAD_STACK_BYTES)
         .build()
         .expect("delete thread pool")
 });
 
-#[derive(Default)]
-struct DeletePlan {
-    files: Vec<PathBuf>,
-    folders: Vec<PathBuf>,
+struct PlannedFolder {
+    path: PathBuf,
+    files: Vec<OsString>,
+    subfolders: Vec<usize>,
 }
 
-/// Links are listed as files and never entered, so what they point to is left alone.
-/// A folder always comes before the folders inside it.
-fn list_items(root: &Path, cancel: &AtomicBool, plan: &mut DeletePlan) {
-    let is_folder =
-        |path: &Path| std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.is_dir());
+impl PlannedFolder {
+    fn name(&self) -> &OsStr {
+        self.path.file_name().unwrap_or(self.path.as_os_str())
+    }
+}
 
-    if !is_folder(root) {
-        plan.files.push(root.to_path_buf());
-        return;
+enum PlannedRoot {
+    File,
+    Folder(usize),
+}
+
+struct DeleteRun<'run> {
+    cancel: &'run AtomicBool,
+    on_progress: &'run (dyn Fn(u64, u64, &Path) + Sync),
+    folders: Vec<PlannedFolder>,
+    total: u64,
+    processed: AtomicU64,
+    failures: Mutex<Vec<(PathBuf, String)>>,
+}
+
+impl DeleteRun<'_> {
+    fn is_cancelled(&self) -> bool {
+        self.cancel.load(Ordering::Relaxed)
     }
 
-    let mut pending = vec![root.to_path_buf()];
+    fn add_folder(&mut self, path: PathBuf) -> usize {
+        self.total += 1;
+        self.folders.push(PlannedFolder {
+            path,
+            files: Vec::new(),
+            subfolders: Vec::new(),
+        });
+        self.folders.len() - 1
+    }
 
-    while let Some(folder) = pending.pop() {
-        if cancel.load(Ordering::Relaxed) {
-            return;
+    /// Links are listed as files and never entered, so what they point to is left alone.
+    fn plan_root(&mut self, root: &Path) -> PlannedRoot {
+        if !std::fs::symlink_metadata(root).is_ok_and(|metadata| metadata.is_dir()) {
+            self.total += 1;
+            return PlannedRoot::File;
         }
 
-        for entry in std::fs::read_dir(&folder).into_iter().flatten().flatten() {
-            if entry.file_type().is_ok_and(|file_type| file_type.is_dir()) {
-                pending.push(entry.path());
-            } else {
-                plan.files.push(entry.path());
+        let root_index = self.add_folder(root.to_path_buf());
+        let mut next_index = root_index;
+
+        while next_index < self.folders.len() && !self.is_cancelled() {
+            let entries = std::fs::read_dir(&self.folders[next_index].path);
+
+            for entry in entries.into_iter().flatten().flatten() {
+                if entry.file_type().is_ok_and(|file_type| file_type.is_dir()) {
+                    let subfolder_index = self.add_folder(entry.path());
+                    self.folders[next_index].subfolders.push(subfolder_index);
+                } else {
+                    self.total += 1;
+                    self.folders[next_index].files.push(entry.file_name());
+                }
+            }
+
+            next_index += 1;
+        }
+
+        PlannedRoot::Folder(root_index)
+    }
+
+    fn finish_item(&self, path: &Path, result: std::io::Result<()>) {
+        if let Err(error) = result {
+            if let Ok(mut failures) = self.failures.lock() {
+                failures.push((path.to_path_buf(), error.to_string()));
             }
         }
 
-        plan.folders.push(folder);
+        let processed = self.processed.fetch_add(1, Ordering::Relaxed) + 1;
+        (self.on_progress)(processed, self.total, path);
+    }
+
+    fn delete_contents(&self, folder: &OpenFolder, planned: &PlannedFolder) {
+        planned.files.par_iter().for_each(|name| {
+            if !self.is_cancelled() {
+                self.finish_item(&planned.path.join(name), folder.remove(name, false));
+            }
+        });
+
+        planned.subfolders.par_iter().for_each(|index| {
+            let subfolder = &self.folders[*index];
+
+            self.delete_folder(
+                subfolder,
+                || folder.open_folder(subfolder.name()),
+                || folder.remove(subfolder.name(), true),
+            );
+        });
+    }
+
+    fn delete_folder(
+        &self,
+        planned: &PlannedFolder,
+        open: impl Fn() -> std::io::Result<OpenFolder>,
+        remove: impl Fn() -> std::io::Result<()>,
+    ) {
+        if self.is_cancelled() {
+            return;
+        }
+
+        let opened = open().map(|folder| self.delete_contents(&folder, planned));
+
+        if !self.is_cancelled() {
+            self.finish_item(&planned.path, opened.and_then(|()| remove()));
+        }
+    }
+
+    fn delete_root(&self, path: &Path, root: &PlannedRoot) {
+        match root {
+            PlannedRoot::Folder(index) => self.delete_folder(
+                &self.folders[*index],
+                || OpenFolder::open(path),
+                || remove_item(path, true),
+            ),
+            PlannedRoot::File if !self.is_cancelled() => {
+                self.finish_item(path, remove_item(path, false));
+            }
+            PlannedRoot::File => {}
+        }
     }
 }
 
@@ -62,47 +161,29 @@ pub fn delete_permanently(
     cancel: &AtomicBool,
     on_progress: &(dyn Fn(u64, u64, &Path) + Sync),
 ) -> Vec<Result<bool, String>> {
-    let mut plan = DeletePlan::default();
-
-    for path in paths {
-        list_items(path, cancel, &mut plan);
-    }
-
-    let total = (plan.files.len() + plan.folders.len()) as u64;
-    let processed = AtomicU64::new(0);
-    let failures: Mutex<Vec<(PathBuf, String)>> = Mutex::new(Vec::new());
+    let mut run = DeleteRun {
+        cancel,
+        on_progress,
+        folders: Vec::new(),
+        total: 0,
+        processed: AtomicU64::new(0),
+        failures: Mutex::new(Vec::new()),
+    };
+    let roots: Vec<PlannedRoot> = paths.iter().map(|path| run.plan_root(path)).collect();
 
     DELETE_POOL.install(|| {
-        plan.files.par_iter().for_each(|file| {
-            if cancel.load(Ordering::Relaxed) {
-                return;
-            }
-
-            if let Err(error) = remove_dir_or_file(file) {
-                if let Ok(mut failures) = failures.lock() {
-                    failures.push((file.clone(), error));
-                }
-            }
-
-            on_progress(processed.fetch_add(1, Ordering::Relaxed) + 1, total, file);
-        });
+        paths
+            .par_iter()
+            .zip(&roots)
+            .for_each(|(path, root)| run.delete_root(path, root));
     });
 
-    for folder in plan.folders.iter().rev() {
-        if cancel.load(Ordering::Relaxed) {
-            break;
-        }
-
-        let _ = std::fs::remove_dir(folder);
-        on_progress(processed.fetch_add(1, Ordering::Relaxed) + 1, total, folder);
-    }
-
-    let failures = failures.into_inner().unwrap_or_default();
+    let failures = run.failures.into_inner().unwrap_or_default();
 
     paths
         .iter()
         .map(|path| {
-            if !path_entry_exists(path) {
+            if path_is_gone(path) {
                 return Ok(true);
             }
 
@@ -124,8 +205,9 @@ pub fn delete_permanently(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+    use crate::utils::path_entry_exists;
     use std::fs;
 
     fn delete(paths: &[&Path], cancel: &AtomicBool) -> Vec<Result<bool, String>> {
@@ -133,7 +215,7 @@ mod tests {
     }
 
     #[cfg(windows)]
-    fn link_folder(target: &Path, link: &Path) {
+    pub(crate) fn link_folder(target: &Path, link: &Path) {
         let status = std::process::Command::new("cmd")
             .args(["/c", "mklink", "/J"])
             .arg(link)
@@ -145,7 +227,7 @@ mod tests {
     }
 
     #[cfg(unix)]
-    fn link_folder(target: &Path, link: &Path) {
+    pub(crate) fn link_folder(target: &Path, link: &Path) {
         std::os::unix::fs::symlink(target, link).unwrap();
     }
 
@@ -158,11 +240,6 @@ mod tests {
         fs::write(kept.join("important.txt"), b"keep").unwrap();
         fs::create_dir_all(tree.join("a/b/empty")).unwrap();
         fs::write(tree.join("a/b/file.txt"), b"data").unwrap();
-        let read_only = tree.join("a/read-only.txt");
-        fs::write(&read_only, b"data").unwrap();
-        let mut permissions = fs::metadata(&read_only).unwrap().permissions();
-        permissions.set_readonly(true);
-        fs::set_permissions(&read_only, permissions).unwrap();
         link_folder(&kept, &tree.join("a").join("link"));
         let selected_link = temp.path().join("selected-link");
         link_folder(&kept, &selected_link);
@@ -191,6 +268,38 @@ mod tests {
 
         assert_eq!(results, vec![Ok(false)]);
         assert!(fs::read_dir(&folder).unwrap().count() >= 500 - DELETE_THREADS);
+    }
+
+    #[test]
+    fn deletes_read_only_files() {
+        let temp = tempfile::tempdir().unwrap();
+        let tree = temp.path().join("tree");
+        let nested_file = tree.join("nested.txt");
+        let selected_file = temp.path().join("selected.txt");
+        fs::create_dir(&tree).unwrap();
+
+        for file in [&nested_file, &selected_file] {
+            fs::write(file, b"delete").unwrap();
+            let mut permissions = fs::metadata(file).unwrap().permissions();
+            permissions.set_readonly(true);
+            fs::set_permissions(file, permissions).unwrap();
+        }
+
+        let results = delete(&[&tree, &selected_file], &AtomicBool::new(false));
+
+        assert_eq!(results, vec![Ok(true), Ok(true)]);
+        assert!(!path_entry_exists(&tree));
+        assert!(!path_entry_exists(&selected_file));
+    }
+
+    #[test]
+    fn a_path_that_cannot_be_reached_is_not_reported_as_deleted() {
+        let temp = tempfile::tempdir().unwrap();
+        let unreachable = temp.path().join("disconnected-drive").join("photos");
+
+        let results = delete(&[&unreachable], &AtomicBool::new(false));
+
+        assert!(results[0].is_err());
     }
 
     #[cfg(windows)]
