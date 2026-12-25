@@ -842,11 +842,12 @@ mod tests {
         let recorded = super::recorded_macos_trash_path(&file_path.to_string_lossy()).unwrap();
         fs::remove_file(&recorded).unwrap();
 
-        let error =
+        let outcome =
             super::restore_trashed_items_blocking(vec![file_path.to_string_lossy().into_owned()])
-                .unwrap_err();
+                .unwrap();
 
-        assert!(error.contains("Not found in the trash"));
+        assert!(outcome.restored_paths.is_empty());
+        assert!(outcome.error.unwrap().contains("Not found in the trash"));
         assert!(!file_path.exists());
     }
 }
