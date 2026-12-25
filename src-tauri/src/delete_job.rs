@@ -306,7 +306,7 @@ fn select_trashed_items(
 }
 
 /// A restore can bring back only some of the items, and the app still has to know which ones.
-#[derive(Default, Serialize)]
+#[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RestoreOutcome {
     restored_paths: Vec<String>,
