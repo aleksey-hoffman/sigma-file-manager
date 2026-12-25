@@ -35,6 +35,8 @@ const E2E_MARKER_FILE_NAME = 'sfm-e2e-isolated-data-dir.json';
 const E2E_ABORT_FILE_NAME = 'sfm-e2e-abort.txt';
 const E2E_WEBVIEW_SUBDIR = 'webview';
 
+const driverPort = Number(process.env.SFM_E2E_DRIVER_PORT || 4444);
+
 const e2eDataDirectory = resolveRunDataDirectory();
 
 let tauriDriverProcess;
@@ -42,8 +44,13 @@ let exitCleanly = false;
 
 export const config = {
   hostname: '127.0.0.1',
-  port: 4444,
+  port: driverPort,
   specs: ['./test/specs/**/*.js'],
+  // Installs the marketplace extensions and uses live sites, so it only runs
+  // when asked for: npm run test:e2e:extensions
+  suites: {
+    extensions: ['./test/extensions/**/*.js'],
+  },
   maxInstances: 1,
   capabilities: [
     {
@@ -100,7 +107,7 @@ export const config = {
       },
     };
 
-    const tauriDriverArguments = [];
+    const tauriDriverArguments = ['--port', String(driverPort), '--native-port', String(driverPort + 1)];
     if (process.platform === 'win32') {
       const edgeDriverPath = await resolveEdgeDriverPath();
       tauriDriverArguments.push('--native-driver', edgeDriverPath);
@@ -110,7 +117,7 @@ export const config = {
       tauriDriverArguments,
       {
         stdio: [null, process.stdout, process.stderr],
-        env: { ...process.env, [E2E_DATA_DIR_ENV]: e2eDataDirectory },
+        env: { ...process.env, ...getApplicationProxyEnvironment(), [E2E_DATA_DIR_ENV]: e2eDataDirectory },
       },
     );
 
@@ -170,6 +177,11 @@ export const config = {
     await removeRunDataDirectory();
   },
 };
+
+function getApplicationProxyEnvironment() {
+  const proxy = process.env.SFM_E2E_PROXY;
+  return proxy ? { HTTP_PROXY: proxy, HTTPS_PROXY: proxy, NO_PROXY: 'localhost,127.0.0.1' } : {};
+}
 
 function buildApplicationIfNeeded() {
   if (process.env.SFM_SKIP_TAURI_BUILD_FOR_WEBDRIVER === '1') {
