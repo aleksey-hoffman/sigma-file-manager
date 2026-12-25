@@ -17,7 +17,7 @@ import {
 
 const EXTENSION_ID = 'sigma.video-downloader';
 const COMMAND_ID = 'sigma.video-downloader.download-video';
-const FAILURE_TEXT = /\bERROR:|yt-dlp exited with an error/;
+const FAILURE_TEXT = /Download failed/;
 const IDLE_LIMIT_MS = 10000;
 
 const ARCHIVE_VIDEO = 'https://archive.org/details/electricsheep-flock-244-32500-3/00244=32593=23650=23640.avi';
@@ -56,11 +56,15 @@ function skipOrFail(testContext, failure, output) {
   assert.fail(`${failure}\n${output}`);
 }
 
-async function openPreview(testContext, url) {
+async function enterUrl(url) {
   await runPaletteCommand(COMMAND_ID);
   const urlInput = $('.ext-form-view input[id="url"]');
   await urlInput.waitForDisplayed({ timeout: 15000 });
   await urlInput.setValue(url);
+}
+
+async function openPreview(testContext, url) {
+  await enterUrl(url);
 
   await browser.waitUntil(async () => {
     return await $('.ext-form-view__preview-card-title').isExisting()
@@ -79,7 +83,7 @@ function listFinishedFiles(directory) {
   return isDownloading || names.length > 1 ? [] : names;
 }
 
-async function downloadInto(testContext, directory, expectedExtension) {
+async function downloadInto(testContext, url, directory, expectedExtension) {
   await clickFormPrimaryButton();
 
   const seenNotifications = [];
@@ -111,7 +115,7 @@ async function downloadInto(testContext, directory, expectedExtension) {
     skipOrFail(
       testContext,
       failureToast ? 'The extension reported a failed download' : 'The download ended without a file or an error message',
-      seenNotifications.slice(-8).join('\n'),
+      [...seenNotifications.slice(-8), getYtDlpOutput(url)].join('\n'),
     );
   }
 
@@ -141,49 +145,41 @@ describe('Video Downloader', function () {
     await openPreview(this, ARCHIVE_VIDEO);
     await selectFormOption('videoQuality', '360p');
 
-    const media = probeMedia(await downloadInto(this, directory, /\.(mp4|ogv)$/));
+    const media = probeMedia(await downloadInto(this, ARCHIVE_VIDEO, directory, /\.(mp4|ogv)$/));
     assert.ok(media.streamTypes.includes('video'), 'Expected a video stream');
     assert.ok(media.duration > 4 && media.duration < 7, `Unexpected duration ${media.duration}`);
   });
 
-  it('shows a YouTube preview and asks for cookies before the first download', async function () {
-    await openDirectory(createWorkDirectory('youtube-preview'));
-    await openPreview(this, SHORT_YOUTUBE_VIDEO);
+  it('does not offer YouTube cookies when another site fails', async () => {
+    await openDirectory(createWorkDirectory('unavailable'));
+    await enterUrl('https://example.com/no-video-here');
 
-    assert.equal(await $('.ext-form-view__preview-card-title').getText(), 'Me at the zoo');
-    assert.ok(await $('.ext-form-view__inline-button').isDisplayed(), 'Expected the cookie setup button');
+    const alert = $('.ext-form-view__alert');
+    await alert.waitForDisplayed({ timeout: 90000 });
+    assert.equal(await $('.ext-form-view__inline-button').isExisting(), false, 'Cookies only help with YouTube');
   });
 
-  describe('with a cookies file', () => {
-    // The cookies file is picked in a native dialog, which WebDriver cannot
-    // drive. An empty one lets the flow continue without anyone's account.
-    before(() => {
-      const cookiesDirectory = path.join(process.env.SFM_E2E_DATA_DIR, 'data', 'extensions-storage', EXTENSION_ID, 'secrets');
-      fs.mkdirSync(cookiesDirectory, { recursive: true });
-      fs.writeFileSync(path.join(cookiesDirectory, 'youtube-cookies.txt'), '# Netscape HTTP Cookie File\n');
-    });
+  it('downloads audio from YouTube as mp3 without cookies', async function () {
+    const directory = createWorkDirectory('youtube-audio');
+    await openDirectory(directory);
+    await openPreview(this, SHORT_YOUTUBE_VIDEO);
+    assert.equal(await $('.ext-form-view__preview-card-title').getText(), 'Me at the zoo');
+    await selectFormOption('mode', 'Audio only');
 
-    it('downloads audio from YouTube as mp3', async function () {
-      const directory = createWorkDirectory('youtube-audio');
-      await openDirectory(directory);
-      await openPreview(this, SHORT_YOUTUBE_VIDEO);
-      await selectFormOption('mode', 'Audio only');
+    const media = probeMedia(await downloadInto(this, SHORT_YOUTUBE_VIDEO, directory, /\.mp3$/));
+    assert.deepEqual(media.streamTypes, ['audio']);
+    assert.ok(media.duration > 17 && media.duration < 21, `Unexpected duration ${media.duration}`);
+  });
 
-      const media = probeMedia(await downloadInto(this, directory, /\.mp3$/));
-      assert.deepEqual(media.streamTypes, ['audio']);
-      assert.ok(media.duration > 17 && media.duration < 21, `Unexpected duration ${media.duration}`);
-    });
+  it('downloads a normal-length YouTube video with sound', async function () {
+    const directory = createWorkDirectory('youtube-video');
+    await openDirectory(directory);
+    await openPreview(this, LONG_YOUTUBE_VIDEO);
+    await selectFormOption('videoQuality', '360p');
 
-    it('downloads a normal-length YouTube video with sound', async function () {
-      const directory = createWorkDirectory('youtube-video');
-      await openDirectory(directory);
-      await openPreview(this, LONG_YOUTUBE_VIDEO);
-      await selectFormOption('videoQuality', '360p');
-
-      const media = probeMedia(await downloadInto(this, directory, /\.(mp4|webm|mkv)$/));
-      assert.deepEqual(media.streamTypes, ['audio', 'video']);
-      assert.ok(media.height <= 360, `Expected at most 360p, got ${media.height}p`);
-      assert.ok(media.duration > 630 && media.duration < 640, `Unexpected duration ${media.duration}`);
-    });
+    const media = probeMedia(await downloadInto(this, LONG_YOUTUBE_VIDEO, directory, /\.(mp4|webm|mkv)$/));
+    assert.deepEqual(media.streamTypes, ['audio', 'video']);
+    assert.ok(media.height <= 360, `Expected at most 360p, got ${media.height}p`);
+    assert.ok(media.duration > 630 && media.duration < 640, `Unexpected duration ${media.duration}`);
   });
 });
