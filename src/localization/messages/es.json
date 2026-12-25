@@ -290,6 +290,7 @@
       "protectedDescription": "La selección incluye estos elementos fijados o favoritos. ¿Eliminar toda la selección?",
       "descriptionSingle": "{path} se eliminará permanentemente.",
       "description": "Esta operación eliminará permanentemente 0 elementos de tu equipo. | Esta operación eliminará permanentemente 1 elemento de tu equipo. | Esta operación eliminará permanentemente {count} elementos de tu equipo. | Esta operación eliminará permanentemente {count} elementos de tu equipo.",
+      "trashUnavailable": "No es posible mover a la papelera: esta ubicación no tiene papelera o la papelera es demasiado pequeña.",
       "confirm": "Confirma solo si entiendes que esta acción no se puede deshacer."
     },
     "goBack": "Atrás",
@@ -918,6 +919,17 @@
         "description": "Elige qué página mostrar al iniciar la aplicación.",
         "last": "Última página"
       },
+      "windowClose": {
+        "title": "Cuando se cierra la ventana",
+        "options": {
+          "keepRunning": "Seguir ejecutándose en la bandeja",
+          "quitApp": "Salir de la aplicación"
+        },
+        "descriptions": {
+          "keepRunning": "La aplicación permanece en la bandeja del sistema y se abre más rápido la próxima vez.",
+          "quitApp": "Primero terminan las operaciones de archivos en curso."
+        }
+      },
       "decreaseZoomLevel": "Disminuir el nivel de zoom",
       "increaseZoomLevel": "Aumentar el nivel de zoom",
       "resetZoomLevel": "Restablecer nivel de zoom",
@@ -1111,6 +1123,17 @@
       "files": "Archivos"
     },
     "tabs": {
+      "startupTabs": {
+        "title": "Cuando se abre la ventana",
+        "options": {
+          "previousTabs": "Restaurar las pestañas anteriores",
+          "defaultTab": "Empezar con una pestaña predeterminada"
+        },
+        "descriptions": {
+          "previousTabs": "Las pestañas se conservan al cerrar la ventana o reiniciar la aplicación.",
+          "defaultTab": "Las pestañas se cierran al cerrar la ventana o reiniciar la aplicación, y se muestra la página de arranque. Vuelve a abrir las pestañas anteriores en el explorador con {shortcut}."
+        }
+      },
       "lastTabCloseBehavior": {
         "title": "Cuando se cierra la última pestaña",
         "createDefaultTab": "Crear una pestaña en la carpeta predeterminada",
@@ -1193,6 +1216,8 @@
       "tabsWorkspaces": "pestañas, espacios de trabajo, cerrar, última pestaña, pestaña predeterminada",
       "defaultDirectory": "inicio, locations, este equipo, equipo, unidades, carpeta predeterminada, directorio predeterminado, nueva pestaña, ruta personalizada",
       "startupPage": "página de arranque, inicio, arranque, abrir al iniciar, página de inicio, dashboard, navigator, última página, restaurar, página",
+      "windowClose": "cerrar ventana, salir, bandeja, segundo plano, ocultar, minimizar a la bandeja",
+      "startupTabs": "pestañas, arranque, restaurar pestañas, pestañas anteriores, pestaña predeterminada, nueva sesión, cerrar ventana, volver a abrir, página de arranque",
       "globalSearch": "global, buscar, encontrar, buscar, filtrar, escanear",
       "stats": "estadísticas, datos, usuario, favoritos, etiquetas, historial, reciente, panel, almacenamiento",
       "driveDetection": "unidad, usb, almacenamiento, disco, dispositivo, detección, conexión",

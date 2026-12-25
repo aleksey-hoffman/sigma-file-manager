@@ -35,7 +35,10 @@ import {
   type MediaItem,
 } from '@/modules/home/composables/use-background-media';
 import { useBackgroundMediaStore } from '@/stores/runtime/background-media';
+import { useDeleteItems } from '@/composables/use-delete-items';
 import { useVirtualFilesDrag } from '@/composables/use-virtual-files-drag';
+import DeleteConfirmDialog from '@/modules/navigator/components/file-browser/delete-confirm-dialog.vue';
+import { useWorkspacesStore } from '@/stores/storage/workspaces';
 
 const props = defineProps<{
   open: boolean;
@@ -61,7 +64,7 @@ const {
   openFilePicker,
   addFilesFromPaths,
   addMediaUrl,
-  removeCustomMedia,
+  handleCustomMediaDeleted,
 } = useBackgroundMedia(props.target);
 
 type CustomMediaItem = Extract<MediaItem, { kind: 'custom' }>;
@@ -83,6 +86,18 @@ const hasUnavailableBuiltinItems = computed(() => {
   return offeredBuiltinItems.value.length < builtinMediaItems.value.length;
 });
 
+const workspacesStore = useWorkspacesStore();
+const {
+  deleteConfirm: {
+    isOpen: isDeleteConfirmOpen,
+    pendingPaths: deletePendingPaths,
+    isProtected: isDeleteProtected,
+    isTrashUnavailable,
+    handleConfirm: handleDeleteConfirm,
+    handleOpenChange: handleDeleteOpenChange,
+  },
+  deleteItems,
+} = useDeleteItems();
 const { getVirtualFileCount, claimVirtualFileDrop } = useVirtualFilesDrag();
 const isAddingFiles = ref(false);
 const isAddingUrl = ref(false);
@@ -111,6 +126,18 @@ useEventListener(window, 'online', () => {
     void backgroundMediaStore.checkRemoteBackgrounds();
   }
 });
+
+watch(() => workspacesStore.lastModifiedDirectoryPaths, () => {
+  if (props.open) {
+    void backgroundMediaStore.refreshCustomBackgrounds();
+  }
+});
+
+async function deleteCustomMedia(path: string) {
+  if (await deleteItems([{ path }])) {
+    await handleCustomMediaDeleted(path);
+  }
+}
 
 async function handleSelect(item: MediaItem) {
   if (getMediaAvailability(item) !== 'available') {
@@ -359,7 +386,7 @@ onUnmounted(() => {
                         variant="ghost"
                         size="icon"
                         class="background-manager__item-delete"
-                        @click.stop="removeCustomMedia(item.path)"
+                        @click.stop="deleteCustomMedia(item.path)"
                       >
                         <Trash2Icon :size="16" />
                       </Button>
@@ -457,6 +484,15 @@ onUnmounted(() => {
       </ScrollArea>
     </DrawerContent>
   </Drawer>
+
+  <DeleteConfirmDialog
+    :open="isDeleteConfirmOpen"
+    :paths="deletePendingPaths"
+    :protected-items="isDeleteProtected"
+    :trash-unavailable="isTrashUnavailable"
+    @update:open="handleDeleteOpenChange"
+    @confirm="handleDeleteConfirm"
+  />
 </template>
 
 <style>

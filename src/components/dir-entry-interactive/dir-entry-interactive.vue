@@ -283,6 +283,7 @@ function handleNewItemCancel() {
     :open="deleteIsOpen"
     :paths="deletePendingPaths"
     :protected-items="deleteConfirm.isProtected.value"
+    :trash-unavailable="deleteConfirm.isTrashUnavailable.value"
     @update:open="deleteConfirm.handleOpenChange"
     @confirm="deleteConfirm.handleConfirm"
   />

@@ -290,6 +290,7 @@
       "protectedDescription": "Your selection includes these pinned items or favorites. Delete the entire selection?",
       "descriptionSingle": "{path} will be permanently removed.",
       "description": "This operation will permanently delete 0 items from your computer. | This operation will permanently delete 1 item from your computer. | This operation will permanently delete {count} items from your computer. | This operation will permanently delete {count} items from your computer.",
+      "trashUnavailable": "Moving to trash is not possible: this location has no trash, or the trash is too small.",
       "confirm": "Confirm, if you understand this cannot be undone."
     },
     "goBack": "Go back",
@@ -918,6 +919,17 @@
         "description": "Choose which page to show when the app starts.",
         "last": "Last page"
       },
+      "windowClose": {
+        "title": "When the window is closed",
+        "options": {
+          "keepRunning": "Keep running in the tray",
+          "quitApp": "Quit the app"
+        },
+        "descriptions": {
+          "keepRunning": "The app stays in the system tray and opens faster next time.",
+          "quitApp": "File operations that are still running finish first."
+        }
+      },
       "decreaseZoomLevel": "Decrease zoom level",
       "increaseZoomLevel": "Increase zoom level",
       "resetZoomLevel": "Reset zoom level",
@@ -1111,6 +1123,17 @@
       "files": "Files"
     },
     "tabs": {
+      "startupTabs": {
+        "title": "When the window is opened",
+        "options": {
+          "previousTabs": "Restore previous tabs",
+          "defaultTab": "Start with a default tab"
+        },
+        "descriptions": {
+          "previousTabs": "Tabs are kept when you close the window or restart the app.",
+          "defaultTab": "Tabs are closed when you close the window or restart the app, and the startup page is shown. Reopen previous tabs in the navigator with {shortcut}."
+        }
+      },
       "lastTabCloseBehavior": {
         "title": "When last tab is closed",
         "createDefaultTab": "Create a tab at the default directory",
@@ -1193,6 +1216,8 @@
       "tabsWorkspaces": "tabs, workspaces, close, last tab, default tab",
       "defaultDirectory": "home, locations, this pc, computer, drives, default folder, default directory, new tab, custom path",
       "startupPage": "startup page, startup, launch, open on launch, home, dashboard, navigator, last page, restore, page",
+      "windowClose": "close window, quit, exit, tray, background, hide, minimize to tray",
+      "startupTabs": "tabs, startup, restore tabs, previous tabs, default tab, new session, close window, reopen, startup page",
       "globalSearch": "global, search, find, look, filter, scan",
       "stats": "stats, data, user, favorites, tags, history, recent, dashboard, storage",
       "driveDetection": "drive, usb, storage, disk, device, detection, connection",

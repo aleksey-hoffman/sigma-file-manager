@@ -428,7 +428,7 @@ export function useBackgroundMedia(target?: BackgroundMediaTarget) {
     }
   }
 
-  async function removeCustomMedia(path: string) {
+  async function handleCustomMediaDeleted(path: string) {
     const fileName = path.split(/[/\\]/).pop() ?? path;
 
     if (userSettings.value.homeBannerPositions?.[fileName]) {
@@ -438,7 +438,7 @@ export function useBackgroundMedia(target?: BackgroundMediaTarget) {
       await userSettingsStore.set(homeBannerStorageKeys.positions, positions);
     }
 
-    await backgroundMediaStore.removeCustomBackground(path);
+    await backgroundMediaStore.refreshCustomBackgrounds();
 
     const selection = buildResolvedMediaSelection(mediaOptions.value[normalizedIndex.value] ?? null);
 
@@ -466,6 +466,6 @@ export function useBackgroundMedia(target?: BackgroundMediaTarget) {
     openFilePicker,
     addFilesFromPaths,
     addMediaUrl,
-    removeCustomMedia,
+    handleCustomMediaDeleted,
   };
 }

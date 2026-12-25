@@ -242,6 +242,8 @@ export type UserSettings = {
   launchAtStartup: boolean;
   launchAtStartupHidden: boolean;
   startupPage: StartupPage;
+  startupTabs: StartupTabs;
+  windowCloseBehavior: WindowCloseBehavior;
   lastRoute: LastRoute;
   performance: PerformanceSettings;
   appUpdates: AppUpdatesSettings;
@@ -354,6 +356,10 @@ export type ListSortDirection = 'asc' | 'desc';
 export type LastTabCloseBehavior = 'createDefaultTab' | 'closeWindow' | 'navigateToHomePage';
 
 export type StartupPage = 'last' | 'home' | 'dashboard' | 'navigator';
+
+export type StartupTabs = 'previousTabs' | 'defaultTab';
+
+export type WindowCloseBehavior = 'keepRunning' | 'quitApp';
 
 export type RestorableRouteName
   = 'home'

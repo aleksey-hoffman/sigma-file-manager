@@ -63,6 +63,19 @@ describe('status center store', () => {
     ]);
   });
 
+  it('reports file changes only while an operation other than a folder size scan is active', () => {
+    const statusCenterStore = useStatusCenterStore();
+
+    addOperation('scan', 'dir-size');
+    expect(statusCenterStore.isChangingFiles).toBe(false);
+
+    addOperation('copy', 'copy');
+    expect(statusCenterStore.isChangingFiles).toBe(true);
+
+    statusCenterStore.completeOperation('copy');
+    expect(statusCenterStore.isChangingFiles).toBe(false);
+  });
+
   it('prunes the oldest completed operations when a type exceeds the cap', () => {
     const statusCenterStore = useStatusCenterStore();
 

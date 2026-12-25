@@ -253,6 +253,8 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     launchAtStartup: false,
     launchAtStartupHidden: false,
     startupPage: 'home',
+    startupTabs: 'previousTabs',
+    windowCloseBehavior: 'keepRunning',
     lastRoute: {
       name: 'home',
       fullPageId: '',
@@ -756,22 +758,29 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     }
   }
 
-  function getFolderSettingsUnderPaths(paths: string[]): StoredNavigatorFolderSettingsMap {
-    const currentMap = getStoredNavigatorFolderSettingsMap(userSettings.value.navigator);
-    const remainingMap = removeNavigatorFolderSettingsPaths(currentMap, paths) ?? currentMap;
+  function getFolderSettingsUnderPaths(
+    paths: string[],
+    folderSettings = getStoredNavigatorFolderSettingsMap(userSettings.value.navigator),
+  ): StoredNavigatorFolderSettingsMap {
+    const remainingMap = removeNavigatorFolderSettingsPaths(folderSettings, paths) ?? folderSettings;
 
     return Object.fromEntries(
-      Object.entries(currentMap).filter(([path]) => !(path in remainingMap)),
+      Object.entries(folderSettings).filter(([path]) => !(path in remainingMap)),
     );
   }
 
-  async function restoreFolderSettings(folderSettings: StoredNavigatorFolderSettingsMap) {
-    if (Object.keys(folderSettings).length === 0) {
+  async function restoreFolderSettings(
+    folderSettings: StoredNavigatorFolderSettingsMap,
+    restoredPaths: string[],
+  ) {
+    const restoredSettings = getFolderSettingsUnderPaths(restoredPaths, folderSettings);
+
+    if (Object.keys(restoredSettings).length === 0) {
       return;
     }
 
     await updateFolderSettings(currentMap => ({
-      ...folderSettings,
+      ...restoredSettings,
       ...currentMap,
     }));
   }

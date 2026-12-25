@@ -290,6 +290,7 @@
       "protectedDescription": "La selezione include gli elementi fissati o preferiti elencati qui sotto. Eliminare tutta la selezione?",
       "descriptionSingle": "{path} verrà eliminato definitivamente.",
       "description": "Questa operazione eliminerà definitivamente 0 elementi dal tuo computer. | Questa operazione eliminerà definitivamente 1 elemento dal tuo computer. | Questa operazione eliminerà definitivamente {count} elementi dal tuo computer. | Questa operazione eliminerà definitivamente {count} elementi dal tuo computer.",
+      "trashUnavailable": "Impossibile spostare nel cestino: questa posizione non ha un cestino o il cestino è troppo piccolo.",
       "confirm": "Conferma, se capisci che questa operazione non può essere annullata."
     },
     "goBack": "Indietro",
@@ -918,6 +919,17 @@
         "description": "Scegli quale pagina mostrare all'avvio dell'app.",
         "last": "Ultima pagina"
       },
+      "windowClose": {
+        "title": "Quando la finestra viene chiusa",
+        "options": {
+          "keepRunning": "Continua nell'area di notifica",
+          "quitApp": "Esci dall'app"
+        },
+        "descriptions": {
+          "keepRunning": "L'app resta nell'area di notifica e la volta successiva si apre più velocemente.",
+          "quitApp": "Le operazioni sui file in corso vengono prima completate."
+        }
+      },
       "decreaseZoomLevel": "Diminuisci il livello di zoom",
       "increaseZoomLevel": "Aumenta il livello di zoom",
       "resetZoomLevel": "Reimposta livello di zoom",
@@ -1111,6 +1123,17 @@
       "files": "File"
     },
     "tabs": {
+      "startupTabs": {
+        "title": "Quando la finestra viene aperta",
+        "options": {
+          "previousTabs": "Ripristina le schede precedenti",
+          "defaultTab": "Inizia con una scheda predefinita"
+        },
+        "descriptions": {
+          "previousTabs": "Le schede vengono mantenute quando chiudi la finestra o riavvii l'app.",
+          "defaultTab": "Le schede vengono chiuse quando chiudi la finestra o riavvii l'app e viene mostrata la pagina di avvio. Riapri le schede precedenti nel navigatore con {shortcut}."
+        }
+      },
       "lastTabCloseBehavior": {
         "title": "Quando l'ultima scheda viene chiusa",
         "createDefaultTab": "Crea una scheda nella cartella predefinita",
@@ -1193,6 +1216,8 @@
       "tabsWorkspaces": "schede, spazi di lavoro, chiudi, ultima scheda, scheda predefinita",
       "defaultDirectory": "home, locations, questo PC, computer, unità, cartella predefinita, nuova scheda, percorso personalizzato",
       "startupPage": "pagina di avvio, avvio, apri all'avvio, home, dashboard, navigator, ultima pagina, ripristina, pagina",
+      "windowClose": "chiudi finestra, esci, area di notifica, sfondo, nascondi, riduci",
+      "startupTabs": "schede, avvio, ripristina schede, schede precedenti, scheda predefinita, nuova sessione, chiudi finestra, riapri, pagina di avvio",
       "globalSearch": "globale, ricerca, trova, visualizza, filtra, scansiona",
       "stats": "statistiche, dati, utente, preferiti, etichette, cronologia, recente, dashboard, archiviazione",
       "driveDetection": "unità, usb, archiviazione, disco, dispositivo, rilevamento, connessione",

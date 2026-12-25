@@ -46,11 +46,13 @@ import {
 } from '@/utils/launch-directories';
 import { applyUiZoomStep } from '@/utils/ui-zoom';
 import { useClipboardFocusSync } from '@/composables/use-clipboard-focus-sync';
+import { useMainWindowClose } from '@/composables/use-main-window-close';
 import { toggleMainWindowFullscreen } from '@/utils/window-fullscreen';
 import { removeAppSplash } from '@/utils/app-splash';
 import { invokeWithStartupPrefetch } from '@/utils/startup-prefetch';
 import { waitForIdle, type WaitForIdleOptions } from '@/utils/wait-for-idle';
 import { logInitTrace, traceInitStep } from '@/utils/init-trace';
+import normalizePath from '@/utils/normalize-path';
 import { warmPathComparisonVolumeCache } from '@/utils/path-comparison-volume-cache';
 import { preloadNavigatorRoute } from '@/utils/open-navigator-directory';
 import {
@@ -104,6 +106,11 @@ export function useInit() {
   const { checkAndShowChangelog } = useChangelog();
   const { initAutoCheck } = useAppUpdater();
   useClipboardFocusSync();
+  const {
+    listenForMainWindowClose,
+    stopListeningForMainWindowClose,
+    whenTabsReset,
+  } = useMainWindowClose(router);
   let appLaunchArgsUnlisten: UnlistenFn | null = null;
   let auxiliaryWindowLifecycleUnlisten: UnlistenFn | null = null;
   const backgroundTasks = new Set<Promise<void>>();
@@ -232,6 +239,7 @@ export function useInit() {
     }
 
     await router.push({ name: 'navigator' });
+    const unusedStartupTab = workspacesStore.getUnusedStartupTab();
 
     for (const launchTarget of launchTargets) {
       await workspacesStore.openOrFocusTabGroup(launchTarget.directoryPath);
@@ -242,6 +250,12 @@ export function useInit() {
           launchTarget.focusPath,
         );
       }
+    }
+
+    if (unusedStartupTab && !launchTargets.some(
+      launchTarget => normalizePath(launchTarget.directoryPath) === normalizePath(unusedStartupTab.path),
+    )) {
+      workspacesStore.discardTab(unusedStartupTab);
     }
 
     return true;
@@ -271,6 +285,7 @@ export function useInit() {
     }
 
     appLaunchArgsUnlisten = await listen<LaunchContext>(APP_LAUNCH_ARGS_EVENT, async (event) => {
+      await whenTabsReset();
       const didOpenTargets = await openDirectoriesFromLaunchArgs(event.payload);
 
       if (didOpenTargets) {
@@ -371,7 +386,12 @@ export function useInit() {
     await traceInitStep('userStatsStore.init', () => userStatsStore.init());
     await traceInitStep(
       'workspacesStore.init',
-      () => workspacesStore.init(undefined, { loadInitialTabGroup: false }),
+      () => workspacesStore.init(undefined, {
+        loadInitialTabGroup: false,
+        startWithDefaultTab: isMainWindow
+          && userSettingsStore.userSettings.startupTabs === 'defaultTab'
+          && !isCurrentNavigationReload(),
+      }),
     );
 
     await iconThemePreload;
@@ -562,6 +582,7 @@ export function useInit() {
     if (isMainWebviewWindow()) {
       registerShortcutHandlers();
       void registerAppLaunchArgsListener();
+      void listenForMainWindowClose();
     }
   });
 
@@ -569,6 +590,7 @@ export function useInit() {
     if (isMainWebviewWindow()) {
       unregisterShortcutHandlers();
       unregisterAppLaunchArgsListener();
+      stopListeningForMainWindowClose();
     }
 
     appWindowStore.disposeMainWindowStateListeners();

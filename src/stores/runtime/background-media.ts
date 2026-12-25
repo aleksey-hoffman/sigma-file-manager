@@ -420,15 +420,6 @@ export const useBackgroundMediaStore = defineStore('backgroundMedia', () => {
     return addedEntry;
   }
 
-  async function removeCustomBackground(path: string): Promise<void> {
-    await invoke('delete_items', {
-      paths: [path],
-      useTrash: true,
-    });
-
-    await refreshCustomBackgrounds();
-  }
-
   return {
     customBackgrounds,
     cachedBackgrounds,
@@ -448,6 +439,5 @@ export const useBackgroundMediaStore = defineStore('backgroundMedia', () => {
     refreshCustomBackgrounds,
     addFilesFromPaths,
     addMediaUrl,
-    removeCustomBackground,
   };
 });

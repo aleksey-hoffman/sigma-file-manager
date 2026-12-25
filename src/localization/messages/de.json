@@ -290,6 +290,7 @@
       "protectedDescription": "Die Auswahl enthält die folgenden angehefteten Elemente oder Favoriten. Die gesamte Auswahl löschen?",
       "descriptionSingle": "{path} wird dauerhaft gelöscht.",
       "description": "Dadurch werden 0 Elemente endgültig von Ihrem Computer gelöscht. | Dadurch wird 1 Element endgültig von Ihrem Computer gelöscht. | Dadurch werden {count} Elemente endgültig von Ihrem Computer gelöscht. | Dadurch werden {count} Elemente endgültig von Ihrem Computer gelöscht.",
+      "trashUnavailable": "Verschieben in den Papierkorb ist nicht möglich: Dieser Speicherort hat keinen Papierkorb oder der Papierkorb ist zu klein.",
       "confirm": "Bestätigen Sie, wenn Sie verstehen, dass dies nicht rückgängig gemacht werden kann."
     },
     "goBack": "Zurück",
@@ -918,6 +919,17 @@
         "description": "Wählen Sie, welche Seite beim Start der App angezeigt wird.",
         "last": "Letzte Seite"
       },
+      "windowClose": {
+        "title": "Wenn das Fenster geschlossen wird",
+        "options": {
+          "keepRunning": "Im Infobereich weiter ausführen",
+          "quitApp": "App beenden"
+        },
+        "descriptions": {
+          "keepRunning": "Die App bleibt im Infobereich und öffnet sich beim nächsten Mal schneller.",
+          "quitApp": "Laufende Dateivorgänge werden zuerst abgeschlossen."
+        }
+      },
       "decreaseZoomLevel": "Zoomstufe verringern",
       "increaseZoomLevel": "Zoomstufe erhöhen",
       "resetZoomLevel": "Zoomstufe zurücksetzen",
@@ -1111,6 +1123,17 @@
       "files": "Dateien"
     },
     "tabs": {
+      "startupTabs": {
+        "title": "Wenn das Fenster geöffnet wird",
+        "options": {
+          "previousTabs": "Vorherige Tabs wiederherstellen",
+          "defaultTab": "Mit einem Standard-Tab starten"
+        },
+        "descriptions": {
+          "previousTabs": "Tabs bleiben erhalten, wenn Sie das Fenster schließen oder die App neu starten.",
+          "defaultTab": "Tabs werden geschlossen, wenn Sie das Fenster schließen oder die App neu starten, und die Seite beim Start wird angezeigt. Vorherige Tabs öffnen Sie im Navigator mit {shortcut} wieder."
+        }
+      },
       "lastTabCloseBehavior": {
         "title": "Wenn der letzte Tab geschlossen wird",
         "createDefaultTab": "Tab im Standardordner erstellen",
@@ -1193,6 +1216,8 @@
       "tabsWorkspaces": "Tabs, Arbeitsbereiche, schließen, letzter Tab, Standard-Tab",
       "defaultDirectory": "Home, Locations, Arbeitsplatz, Computer, Laufwerke, Standardordner, Standardverzeichnis, neuer Tab, benutzerdefinierter Pfad",
       "startupPage": "Seite beim Start, Start, Startseite, Dashboard, Navigator, letzte Seite, wiederherstellen, Seite",
+      "windowClose": "Fenster schließen, beenden, Infobereich, Tray, Hintergrund, ausblenden, minimieren",
+      "startupTabs": "Tabs, Start, Tabs wiederherstellen, vorherige Tabs, Standard-Tab, neue Sitzung, Fenster schließen, wieder öffnen, Seite beim Start",
       "globalSearch": "global, suchen, finden, suchen, filtern, scannen",
       "stats": "Statistiken, Daten, Benutzer, Favoriten, Tags, Verlauf, kürzlich, Dashboard, Speicher",
       "driveDetection": "Laufwerk, USB, Speicher, Festplatte, Gerät, Erkennung, Verbindung",

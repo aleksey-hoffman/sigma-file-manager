@@ -33,6 +33,15 @@ vi.mock('@/stores/storage/user-settings', async () => {
     useUserSettingsStore: defineStore('userSettings', () => ({ userSettings: ref({}) })),
   };
 });
+vi.mock('@/composables/use-delete-items', () => ({
+  useDeleteItems: () => ({
+    deleteConfirm: {},
+    deleteItems: vi.fn(),
+  }),
+}));
+vi.mock('@/stores/storage/workspaces', () => ({
+  useWorkspacesStore: () => ({ lastModifiedDirectoryPaths: null }),
+}));
 vi.mock('@/composables/use-virtual-files-drag', () => ({
   useVirtualFilesDrag: () => ({
     getVirtualFileCount: () => 0,
@@ -60,6 +69,7 @@ async function openManager(selectedFileName: string) {
         DrawerHeader: slotStub,
         DrawerTitle: slotStub,
         ScrollArea: slotStub,
+        DeleteConfirmDialog: true,
       },
     },
   });

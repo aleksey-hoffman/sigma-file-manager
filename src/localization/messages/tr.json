@@ -290,6 +290,7 @@
       "protectedDescription": "Seçim, aşağıdaki sabitlenmiş öğeleri veya favorileri içeriyor. Seçilenlerin tümü silinsin mi?",
       "descriptionSingle": "{path} kalıcı olarak silinecek.",
       "description": "Bu işlem 0 öğeyi bilgisayarınızdan kalıcı olarak siler. | Bu işlem 1 öğeyi bilgisayarınızdan kalıcı olarak siler. | Bu işlem {count} öğeyi bilgisayarınızdan kalıcı olarak siler. | Bu işlem {count} öğeyi bilgisayarınızdan kalıcı olarak siler.",
+      "trashUnavailable": "Çöp kutusuna taşınamıyor: bu konumda çöp kutusu yok veya çöp kutusu çok küçük.",
       "confirm": "Yalnızca bunun geri alınamayacağını anlıyorsanız onaylayın."
     },
     "goBack": "Geri",
@@ -918,6 +919,17 @@
         "description": "Uygulama başladığında hangi sayfanın gösterileceğini seçin.",
         "last": "Son sayfa"
       },
+      "windowClose": {
+        "title": "Pencere kapatıldığında",
+        "options": {
+          "keepRunning": "Sistem tepsisinde çalışmaya devam et",
+          "quitApp": "Uygulamadan çık"
+        },
+        "descriptions": {
+          "keepRunning": "Uygulama sistem tepsisinde kalır ve bir sonraki sefer daha hızlı açılır.",
+          "quitApp": "Devam eden dosya işlemleri önce tamamlanır."
+        }
+      },
       "decreaseZoomLevel": "Yakınlaştırma seviyesini azalt",
       "increaseZoomLevel": "Yakınlaştırma seviyesini artır",
       "resetZoomLevel": "Zoom seviyesini sıfırla",
@@ -1111,6 +1123,17 @@
       "files": "Dosyalar"
     },
     "tabs": {
+      "startupTabs": {
+        "title": "Pencere açıldığında",
+        "options": {
+          "previousTabs": "Önceki sekmeleri geri yükle",
+          "defaultTab": "Varsayılan sekmeyle başla"
+        },
+        "descriptions": {
+          "previousTabs": "Pencereyi kapattığınızda veya uygulamayı yeniden başlattığınızda sekmeler korunur.",
+          "defaultTab": "Pencereyi kapattığınızda veya uygulamayı yeniden başlattığınızda sekmeler kapatılır ve başlangıç sayfası gösterilir. Önceki sekmeleri navigatörde {shortcut} ile yeniden açabilirsiniz."
+        }
+      },
       "lastTabCloseBehavior": {
         "title": "Son sekme kapatıldığında",
         "createDefaultTab": "Varsayılan klasörde sekme oluştur",
@@ -1193,6 +1216,8 @@
       "tabsWorkspaces": "sekmeler, çalışma alanları, kapat, son sekme, varsayılan sekme",
       "defaultDirectory": "ana sayfa, locations, bu bilgisayar, sürücüler, varsayılan klasör, varsayılan dizin, yeni sekme, özel yol",
       "startupPage": "başlangıç sayfası, başlangıç, başlangıçta aç, ana sayfa, pano, gezgin, son sayfa, geri yükle, sayfa",
+      "windowClose": "pencereyi kapat, çıkış, sistem tepsisi, arka plan, gizle, küçült",
+      "startupTabs": "sekmeler, başlangıç, sekmeleri geri yükle, önceki sekmeler, varsayılan sekme, yeni oturum, pencereyi kapat, yeniden aç, başlangıç sayfası",
       "globalSearch": "global, ara, bul, bak, filtrele, tara",
       "stats": "istatistikler, veri, kullanıcı, favoriler, etiketler, geçmiş, son, gösterge paneli, depolama",
       "driveDetection": "sürücü, usb, depolama, disk, cihaz, algılama, bağlantı",

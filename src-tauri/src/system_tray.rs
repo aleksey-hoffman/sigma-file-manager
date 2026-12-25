@@ -10,6 +10,9 @@ use tauri::{
 
 use crate::main_window;
 
+#[cfg(windows)]
+const FILE_DIALOG_POLL_INTERVAL: std::time::Duration = std::time::Duration::from_millis(500);
+
 fn build_tray_menu<R: Runtime>(
     app: &AppHandle<R>,
     shortcut_hint: Option<&str>,
@@ -146,6 +149,23 @@ pub fn update_tray_shortcut(app: tauri::AppHandle, shortcut: String) {
         if let Ok(menu) = build_tray_menu(&app, shortcut_hint) {
             let _ = tray.set_menu(Some(menu));
         }
+    }
+}
+
+/// Called once the page has saved its state. An app whose file dialog SFM is showing keeps
+/// waiting for the answer, and the user can open the main window again in the meantime.
+#[tauri::command]
+pub async fn quit_after_main_window_closed(app: AppHandle) {
+    #[cfg(windows)]
+    while crate::file_dialog::has_open_sessions(&app) {
+        tokio::time::sleep(FILE_DIALOG_POLL_INTERVAL).await;
+    }
+
+    let is_main_window_open = app
+        .get_webview_window(main_window::LABEL)
+        .is_some_and(|window| window.is_visible().unwrap_or(false));
+    if !is_main_window_open {
+        quit_app(&app);
     }
 }
 

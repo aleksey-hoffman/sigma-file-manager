@@ -290,6 +290,7 @@
       "protectedDescription": "Các mục đã chọn bao gồm những mục đã ghim hoặc yêu thích dưới đây. Xóa tất cả các mục đã chọn?",
       "descriptionSingle": "{path} sẽ bị xóa vĩnh viễn.",
       "description": "Thao tác này sẽ xóa vĩnh viễn 0 mục khỏi máy tính của bạn. | Thao tác này sẽ xóa vĩnh viễn 1 mục khỏi máy tính của bạn. | Thao tác này sẽ xóa vĩnh viễn {count} mục khỏi máy tính của bạn. | Thao tác này sẽ xóa vĩnh viễn {count} mục khỏi máy tính của bạn.",
+      "trashUnavailable": "Không thể chuyển vào thùng rác: vị trí này không có thùng rác hoặc thùng rác quá nhỏ.",
       "confirm": "Chỉ xác nhận nếu bạn hiểu rằng không thể hoàn tác."
     },
     "goBack": "Quay lại",
@@ -918,6 +919,17 @@
         "description": "Chọn trang hiển thị khi ứng dụng khởi động.",
         "last": "Trang gần nhất"
       },
+      "windowClose": {
+        "title": "Khi cửa sổ được đóng",
+        "options": {
+          "keepRunning": "Tiếp tục chạy trong khay hệ thống",
+          "quitApp": "Thoát ứng dụng"
+        },
+        "descriptions": {
+          "keepRunning": "Ứng dụng vẫn ở khay hệ thống và mở nhanh hơn vào lần sau.",
+          "quitApp": "Các thao tác tệp đang chạy sẽ hoàn tất trước."
+        }
+      },
       "decreaseZoomLevel": "Giảm mức thu phóng",
       "increaseZoomLevel": "Tăng mức thu phóng",
       "resetZoomLevel": "Đặt lại mức thu phóng",
@@ -1111,6 +1123,17 @@
       "files": "Tệp"
     },
     "tabs": {
+      "startupTabs": {
+        "title": "Khi cửa sổ được mở",
+        "options": {
+          "previousTabs": "Khôi phục các tab trước đó",
+          "defaultTab": "Bắt đầu với một tab mặc định"
+        },
+        "descriptions": {
+          "previousTabs": "Các tab được giữ lại khi bạn đóng cửa sổ hoặc khởi động lại ứng dụng.",
+          "defaultTab": "Các tab sẽ đóng khi bạn đóng cửa sổ hoặc khởi động lại ứng dụng, và trang khởi động được hiển thị. Mở lại các tab trước đó trong trình duyệt tệp bằng {shortcut}."
+        }
+      },
       "lastTabCloseBehavior": {
         "title": "Khi tab cuối cùng được đóng",
         "createDefaultTab": "Tạo tab tại thư mục mặc định",
@@ -1193,6 +1216,8 @@
       "tabsWorkspaces": "tab, không gian làm việc, đóng, tab cuối, tab mặc định",
       "defaultDirectory": "home, locations, máy tính, ổ đĩa, thư mục mặc định, tab mới, đường dẫn tùy chỉnh",
       "startupPage": "trang khởi động, khởi động, mở khi khởi động, trang chủ, bảng điều khiển, navigator, trang gần nhất, khôi phục, trang",
+      "windowClose": "đóng cửa sổ, thoát, khay hệ thống, chạy nền, ẩn, thu nhỏ",
+      "startupTabs": "tab, khởi động, khôi phục tab, tab trước đó, tab mặc định, phiên mới, đóng cửa sổ, mở lại, trang khởi động",
       "globalSearch": "toàn cầu, tìm kiếm, tìm, xem, lọc, quét",
       "stats": "thống kê, dữ liệu, người dùng, yêu thích, thẻ, lịch sử, gần đây, bảng điều khiển, lưu trữ",
       "driveDetection": "ổ đĩa, usb, lưu trữ, đĩa, thiết bị, phát hiện, kết nối",

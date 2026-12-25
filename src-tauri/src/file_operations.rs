@@ -6,8 +6,8 @@ mod transfer;
 pub(crate) use transfer::is_active_stage;
 
 use crate::utils::{
-    delete_path_to_trash, minimize_delete_paths, normalize_path, path_entry_exists,
-    remove_dir_or_file, source_and_destination_same_directory, unique_path_with_index,
+    normalize_path, path_entry_exists, source_and_destination_same_directory,
+    unique_path_with_index,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -2664,73 +2664,6 @@ fn rename_item_on_disk(source_path: String, new_name: String) -> FileOperationRe
 }
 
 #[tauri::command]
-pub fn delete_items(paths: Vec<String>, use_trash: bool) -> FileOperationResult {
-    let result = delete_items_on_disk(paths.clone(), use_trash);
-    crate::global_search::queue_parent_folder_sync(&paths);
-    result
-}
-
-fn delete_items_on_disk(paths: Vec<String>, use_trash: bool) -> FileOperationResult {
-    let paths = minimize_delete_paths(paths);
-    if paths.is_empty() {
-        return FileOperationResult {
-            success: false,
-            error: Some("No paths to delete".to_string()),
-            copied_count: None,
-            failed_count: None,
-            skipped_count: None,
-            moved_paths: Vec::new(),
-        };
-    }
-
-    let mut deleted_count: u32 = 0;
-    let mut failed_count: u32 = 0;
-    let mut last_error: Option<String> = None;
-
-    for path_str in &paths {
-        let path = Path::new(path_str);
-
-        if !path_entry_exists(path) {
-            failed_count += 1;
-            last_error = Some(format!("Path does not exist: {}", path_str));
-            continue;
-        }
-
-        let result = if use_trash {
-            delete_path_to_trash(path, path_str)
-        } else {
-            remove_dir_or_file(path)
-        };
-
-        match result {
-            Ok(()) => deleted_count += 1,
-            Err(error) => {
-                failed_count += 1;
-                last_error = Some(error);
-            }
-        }
-    }
-
-    let error = match (failed_count, last_error) {
-        (count, Some(last)) if count > 1 => {
-            Some(format!("{} paths failed. Last error: {}", count, last))
-        }
-        (_, Some(last)) => Some(last),
-        (count, None) if count > 1 => Some(format!("{} paths failed", count)),
-        (_, None) => None,
-    };
-
-    FileOperationResult {
-        success: failed_count == 0,
-        error,
-        copied_count: Some(deleted_count),
-        failed_count: Some(failed_count),
-        skipped_count: Some(0),
-        moved_paths: Vec::new(),
-    }
-}
-
-#[tauri::command]
 pub fn ensure_directory(directory_path: String) -> FileOperationResult {
     let directory = Path::new(&directory_path);
 
@@ -3547,37 +3480,6 @@ pub(crate) mod tests {
         fs::symlink_metadata(path)
             .map(|metadata| metadata.file_type().is_symlink())
             .unwrap_or(false)
-    }
-
-    #[test]
-    fn delete_items_removes_a_broken_link() {
-        let temp = tempdir().unwrap();
-        let Some(link) = broken_folder_link(temp.path()) else {
-            return;
-        };
-
-        let result = delete_items(vec![link.to_string_lossy().to_string()], false);
-
-        assert!(result.success, "{:?}", result.error);
-        assert!(!path_entry_exists(&link));
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn delete_items_keeps_backslash_in_unix_file_name() {
-        let temp = tempdir().unwrap();
-        let backslash_file = temp.path().join("back\\slash.txt");
-        let nested_folder = temp.path().join("back");
-        let nested_file = nested_folder.join("slash.txt");
-        fs::write(&backslash_file, b"target").unwrap();
-        fs::create_dir_all(&nested_folder).unwrap();
-        fs::write(&nested_file, b"keep").unwrap();
-
-        let result = delete_items(vec![backslash_file.to_string_lossy().to_string()], false);
-
-        assert!(result.success, "{:?}", result.error);
-        assert!(!path_entry_exists(&backslash_file));
-        assert_eq!(fs::read(&nested_file).unwrap(), b"keep");
     }
 
     #[test]

@@ -28,7 +28,7 @@ function maximizeWindow() {
 }
 
 function closeWindow() {
-  appWindow.hide();
+  appWindow.close();
 }
 </script>
 

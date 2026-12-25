@@ -77,6 +77,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   }>>([]);
   const closedTabGroupHistory = ref<ClosedTabGroupHistoryEntry[]>([]);
   const currentTabPathNavigationRequest = ref<CurrentTabPathNavigationRequest | null>(null);
+  let startupTab: Pick<Tab, 'id' | 'path'> | null = null;
   const pendingLaunchReveal = computed(() => pendingLaunchRevealQueue.value[0] ?? null);
 
   const primaryWorkspace: ComputedRef<Workspace | null> = computed(() => (
@@ -312,6 +313,19 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     }
   }
 
+  function getTabGroupHistoryEntries(workspace: Workspace): ClosedTabGroupHistoryEntry[] {
+    return workspace.tabGroups.map((tabGroup, index) => ({
+      tabGroup,
+      index,
+    }));
+  }
+
+  function showOnlyTab(workspace: Workspace, tab: Tab) {
+    workspace.tabGroups = [[tab]];
+    workspace.currentTabGroupIndex = 0;
+    workspace.currentTabIndex = 0;
+  }
+
   async function closeAllTabGroups() {
     if (!currentWorkspace.value) {
       return;
@@ -324,30 +338,16 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
       return;
     }
 
-    const closedTabGroups = currentWorkspace.value.tabGroups.map((tabGroup, index) => ({
-      tabGroup,
-      index,
-    }));
+    recordClosedTabGroups(getTabGroupHistoryEntries(currentWorkspace.value));
+    const newTab = await createNewTab();
+    showOnlyTab(currentWorkspace.value, newTab);
+    await openTabGroup([newTab]);
 
     if (behavior === 'navigateToHomePage') {
-      recordClosedTabGroups(closedTabGroups);
-      const newTab = await createNewTab();
-      const newTabGroup = [newTab];
-      currentWorkspace.value.tabGroups = [newTabGroup];
-      currentWorkspace.value.currentTabGroupIndex = 0;
-      currentWorkspace.value.currentTabIndex = 0;
-      await openTabGroup(newTabGroup);
       await router.push({ name: 'home' });
       return;
     }
 
-    recordClosedTabGroups(closedTabGroups);
-    const newTab = await createNewTab();
-    const newTabGroup = [newTab];
-    currentWorkspace.value.tabGroups = [newTabGroup];
-    currentWorkspace.value.currentTabGroupIndex = 0;
-    currentWorkspace.value.currentTabIndex = 0;
-    await openTabGroup(newTabGroup);
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
@@ -356,6 +356,50 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
       },
       duration: 2000,
     });
+  }
+
+  async function startWithDefaultTab() {
+    const defaultTab = await createNewTab();
+    const workspace = currentWorkspace.value;
+
+    if (!workspace) {
+      return;
+    }
+
+    recordClosedTabGroups(getTabGroupHistoryEntries(workspace).filter(
+      ({ tabGroup }) => isTabGroupSplit(tabGroup) || tabGroup[0]?.path !== defaultTab.path,
+    ));
+    showOnlyTab(workspace, defaultTab);
+    startupTab = {
+      id: defaultTab.id,
+      path: defaultTab.path,
+    };
+  }
+
+  function getUnusedStartupTab(): Tab | null {
+    const [onlyTab, ...otherTabs] = tabs.value;
+
+    return onlyTab
+      && otherTabs.length === 0
+      && onlyTab.id === startupTab?.id
+      && onlyTab.path === startupTab.path
+      ? onlyTab
+      : null;
+  }
+
+  function discardTab(tab: Tab) {
+    const workspace = currentWorkspace.value;
+    const tabGroupIndex = getTabGroupIndex(workspace, [tab]) ?? -1;
+
+    if (!workspace || tabGroupIndex < 0) {
+      return;
+    }
+
+    workspace.tabGroups.splice(tabGroupIndex, 1);
+
+    if (tabGroupIndex < workspace.currentTabGroupIndex) {
+      setCurrentTabGroupIndex(workspace.currentTabGroupIndex - 1);
+    }
   }
 
   function closeOtherTabGroups(keepTabGroup?: Tab[]) {
@@ -369,11 +413,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
       return;
     }
 
-    const closedTabGroups = currentWorkspace.value.tabGroups
-      .map((tabGroup, index) => ({
-        tabGroup,
-        index,
-      }))
+    const closedTabGroups = getTabGroupHistoryEntries(currentWorkspace.value)
       .filter(entry => entry.tabGroup[0]?.id !== tabGroupToKeep[0]?.id);
 
     recordClosedTabGroups(closedTabGroups);
@@ -1063,7 +1103,10 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
   async function init(
     bootstrapFile?: StartupStorageFileBootstrap,
-    options?: { loadInitialTabGroup?: boolean },
+    options?: {
+      loadInitialTabGroup?: boolean;
+      startWithDefaultTab?: boolean;
+    },
   ) {
     try {
       const resolvedBootstrapFile = bootstrapFile ?? await getStartupStorageFile('workspaces');
@@ -1079,7 +1122,10 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
         loaded = await loadWorkspaces();
       }
 
-      if (!loaded) {
+      if (options?.startWithDefaultTab) {
+        await startWithDefaultTab();
+      }
+      else if (!loaded) {
         await preloadDefaultTab();
       }
 
@@ -1117,6 +1163,10 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     closedTabGroupHistory,
     pendingLaunchReveal,
     init,
+    saveWorkspaces,
+    startWithDefaultTab,
+    getUnusedStartupTab,
+    discardTab,
     addNewTabGroup,
     openNewTabGroup,
     openPathInCurrentTab,

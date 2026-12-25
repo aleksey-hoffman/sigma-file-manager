@@ -188,7 +188,7 @@ describe('background media selection', () => {
     const media = useBackgroundMedia();
 
     const request = media.selectAdjacentMedia(1);
-    await media.removeCustomMedia('custom/photo.jpg');
+    await media.handleCustomMediaDeleted('custom/photo.jpg');
     download.resolve(`sources/${firstRemote.fileName}`);
 
     expect(await request).toBe('selected');

@@ -198,6 +198,10 @@ mod windows_sessions {
         }
     }
 
+    pub fn has_open_sessions(app: &AppHandle) -> bool {
+        with_sessions(app, |sessions| !sessions.is_empty())
+    }
+
     pub fn session_for_window(app: &AppHandle, label: &str) -> Option<SessionView> {
         with_sessions(app, |sessions| {
             sessions

@@ -217,11 +217,15 @@ function setupNavigationDataSource(
 
 function setupExternalDataSource(options: UseFileBrowserOptions): DataSource {
   const globalSearchStore = useGlobalSearchStore();
+  const workspacesStore = useWorkspacesStore();
   const userSettingsStore = useUserSettingsStore();
   const getEntries = options.externalEntries ?? (() => []);
   const getBasePath = options.basePath ?? (() => '');
 
   const externalDirContents = computed(() => ({ entries: getEntries() }));
+
+  watch(() => workspacesStore.lastDeletedPaths, () => globalSearchStore.search());
+
   const grouping = computed(() => resolveNavigatorFolderSettings(
     userSettingsStore.userSettings.navigator,
     getBasePath(),
