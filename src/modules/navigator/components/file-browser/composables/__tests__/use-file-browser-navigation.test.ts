@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
+import { mount } from '@vue/test-utils';
+import {
+  afterEach, beforeEach, describe, expect, it, vi,
+} from 'vitest';
+import { defineComponent, reactive } from 'vue';
+import type { DirContents } from '@/types/dir-entry';
+import { useFileBrowserNavigation } from '../use-file-browser-navigation';
+
+const READ_TIME_MS = 3000;
+
+const mocks = vi.hoisted(() => ({
+  readDirectory: vi.fn(),
+  emitDirectoryChange: vi.fn<(payload: { watchedPath: string }) => void>(),
+}));
+
+const workspacesStore = reactive({
+  lastRenamedPath: null,
+  lastMovedPaths: null,
+  lastDeletedPaths: null as string[] | null,
+  lastModifiedDirectoryPaths: null,
+  pathRenameEpoch: 0,
+});
+
+vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(async () => undefined) }));
+vi.mock('@tauri-apps/api/path', () => ({ homeDir: vi.fn(async () => '/home') }));
+vi.mock('@tauri-apps/api/event', () => ({
+  listen: async (_name: string, handler: (event: { payload: { watchedPath: string } }) => void) => {
+    mocks.emitDirectoryChange.mockImplementation(payload => handler({ payload }));
+
+    return () => {};
+  },
+}));
+vi.mock('@/utils/open-path-default', () => ({ openPathsDefault: vi.fn() }));
+vi.mock('@/modules/home/composables/use-drives', async () => {
+  const { ref } = await import('vue');
+  return { sharedDrives: ref([]) };
+});
+vi.mock('@/utils/virtual-locations', async importOriginal => ({
+  ...await importOriginal<typeof import('@/utils/virtual-locations')>(),
+  resolveDirectoryContents: mocks.readDirectory,
+}));
+vi.mock('@/stores/storage/workspaces', () => ({ useWorkspacesStore: () => workspacesStore }));
+vi.mock('@/stores/storage/user-stats', () => ({
+  useUserStatsStore: () => ({ recordItemOpen: vi.fn() }),
+}));
+vi.mock('@/stores/storage/user-settings', () => ({
+  useUserSettingsStore: () => ({ userSettings: { navigator: { layout: { type: 'list' } } } }),
+}));
+vi.mock('@/stores/storage/user-paths', () => ({
+  useUserPathsStore: () => ({ userPaths: { homeDir: '/home' } }),
+}));
+vi.mock('@/stores/runtime/navigator-icons', () => ({
+  useNavigatorIconsStore: () => ({ prefetchForDirectoryEntries: vi.fn() }),
+}));
+vi.mock('@/stores/runtime/link-metadata', () => ({
+  useLinkMetadataStore: () => ({
+    invalidate: vi.fn(),
+    primeMetadata: vi.fn(),
+  }),
+}));
+vi.mock('@/stores/runtime/item-counts', () => ({
+  useItemCountsStore: () => ({
+    invalidate: vi.fn(),
+    primeItemCounts: vi.fn(),
+  }),
+}));
+vi.mock('@/stores/runtime/platform', () => ({
+  usePlatformStore: () => ({ currentPlatform: 'linux' }),
+}));
+
+function createContents(path: string): DirContents {
+  return {
+    path,
+    entries: [],
+    total_count: 0,
+    dir_count: 0,
+    file_count: 0,
+    opened_directory_times: {
+      modified_time: 0,
+      accessed_time: 0,
+      created_time: 0,
+    },
+  };
+}
+
+async function openDirectory(onSelectionClear = vi.fn()) {
+  let navigation!: ReturnType<typeof useFileBrowserNavigation>;
+  const wrapper = mount(defineComponent({
+    setup() {
+      navigation = useFileBrowserNavigation(() => undefined, undefined, onSelectionClear);
+      return () => null;
+    },
+  }));
+  mocks.readDirectory.mockImplementation(async (path: string) => createContents(path));
+  await navigation.readDir('/docs');
+  await vi.advanceTimersByTimeAsync(0);
+  mocks.readDirectory.mockClear();
+  onSelectionClear.mockClear();
+
+  return {
+    navigation,
+    wrapper,
+  };
+}
+
+describe('useFileBrowserNavigation', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    workspacesStore.lastDeletedPaths = null;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shows new contents of a folder that changes faster than it can be read', async () => {
+    const { navigation, wrapper } = await openDirectory();
+    let runningReads = 0;
+    let mostRunningReads = 0;
+    mocks.readDirectory.mockImplementation(async (path: string) => {
+      runningReads += 1;
+      mostRunningReads = Math.max(mostRunningReads, runningReads);
+      await new Promise(resolve => setTimeout(resolve, READ_TIME_MS));
+      runningReads -= 1;
+      return createContents(path);
+    });
+    const contentsBefore = navigation.dirContents.value;
+
+    for (let elapsed = 0; elapsed < 20_000; elapsed += 100) {
+      mocks.emitDirectoryChange({ watchedPath: '/docs' });
+      await vi.advanceTimersByTimeAsync(100);
+    }
+
+    expect(mostRunningReads).toBe(1);
+    expect(navigation.dirContents.value).not.toBe(contentsBefore);
+
+    const readsWhileChanging = mocks.readDirectory.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(mocks.readDirectory.mock.calls.length).toBeGreaterThan(readsWhileChanging);
+    expect(navigation.isRefreshing.value).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('refreshes once after a delete and keeps the selection', async () => {
+    const onSelectionClear = vi.fn();
+    const { wrapper } = await openDirectory(onSelectionClear);
+
+    workspacesStore.lastDeletedPaths = ['/other/a.txt'];
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mocks.readDirectory).not.toHaveBeenCalled();
+
+    workspacesStore.lastDeletedPaths = ['/docs/a.txt', '/docs/b.txt'];
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mocks.readDirectory).toHaveBeenCalledTimes(1);
+    expect(onSelectionClear).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+});

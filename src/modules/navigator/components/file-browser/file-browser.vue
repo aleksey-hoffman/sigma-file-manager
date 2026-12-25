@@ -398,6 +398,7 @@ defineExpose({
       :open="deleteIsOpen"
       :paths="deletePendingPaths"
       :protected-items="fb.deleteConfirm.isProtected.value"
+      :trash-unavailable="fb.deleteConfirm.isTrashUnavailable.value"
       @update:open="fb.deleteConfirm.handleOpenChange"
       @confirm="fb.deleteConfirm.handleConfirm"
     />

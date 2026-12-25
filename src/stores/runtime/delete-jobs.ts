@@ -8,9 +8,12 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { i18n } from '@/localization';
 import { showOperationErrorToast, showOperationToast, type UndoAction } from '@/utils/operation-toast';
+import { listRecycleBinUnavailablePaths } from '@/utils/recycle-bin-delete';
 import uniqueId from '@/utils/unique-id';
 import { sourceDisplayNameFromPaths } from '@/utils/source-display-name';
 import { useStatusCenterStore } from './status-center';
+
+const TRASH_CHECK_INDICATOR_DELAY_MS = 300;
 
 interface DeleteJobProgressPayload {
   jobId: string;
@@ -62,6 +65,7 @@ function toastDeleteSuccess(
 export const useDeleteJobsStore = defineStore('delete-jobs', () => {
   const eventUnlisteners = shallowRef<UnlistenFn[]>([]);
   const registrations = new Map<string, Promise<void>>();
+  const trashCheckIds = new Set<string>();
   const completionHandlers = new Map<
     string,
     {
@@ -209,7 +213,43 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
     });
   }
 
+  /** Returns null when the user cancels the check. */
+  async function checkTrash(paths: string[]): Promise<string[] | null> {
+    const statusCenterStore = useStatusCenterStore();
+    const checkId = uniqueId();
+    trashCheckIds.add(checkId);
+    const indicatorTimer = setTimeout(() => {
+      statusCenterStore.addOperation({
+        id: checkId,
+        type: 'deleteTrash',
+        status: 'pending',
+        label: i18n.global.t('notifications.trashingItems'),
+        path: '',
+        message: i18n.global.t('statusCenter.preparing'),
+        sourceDisplayName: sourceDisplayNameFromPaths(paths),
+      });
+    }, TRASH_CHECK_INDICATOR_DELAY_MS);
+
+    try {
+      const unavailablePaths = await listRecycleBinUnavailablePaths(paths);
+      return trashCheckIds.has(checkId) ? unavailablePaths : null;
+    }
+    catch (error) {
+      if (!trashCheckIds.has(checkId)) return null;
+      throw error;
+    }
+    finally {
+      clearTimeout(indicatorTimer);
+      trashCheckIds.delete(checkId);
+      statusCenterStore.removeOperation(checkId);
+    }
+  }
+
   async function cancelJob(jobId: string) {
+    if (trashCheckIds.delete(jobId)) {
+      return true;
+    }
+
     await registrations.get(jobId);
     return invoke<boolean>('cancel_delete_job', { jobId });
   }
@@ -217,6 +257,7 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
   return {
     ensureEventListeners,
     startJob,
+    checkTrash,
     cancelJob,
   };
 });

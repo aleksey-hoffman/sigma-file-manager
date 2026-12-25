@@ -28,9 +28,12 @@ mod lan_share;
 mod link_operations;
 mod main_window;
 mod main_window_state;
+mod open_folder;
 mod open_with;
+mod permanent_delete;
 mod process_runner;
 mod raw_image_preview;
+mod recycle_bin;
 mod startup_reveal;
 mod startup_storage_bootstrap;
 mod system_clipboard;
@@ -434,7 +437,6 @@ pub fn run() {
             file_operations::ensure_directory,
             file_operations::move_items,
             file_operations::rename_item,
-            file_operations::delete_items,
             file_operations::create_item,
             file_unlock::find_locking_processes,
             file_unlock::end_locking_processes,

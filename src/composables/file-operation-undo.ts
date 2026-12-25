@@ -15,6 +15,11 @@ import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { getParentDirectory, getPathLeafName } from '@/utils/normalize-path';
 import { showOperationToast, type UndoAction } from '@/utils/operation-toast';
 
+interface RestoreOutcome {
+  restoredPaths: string[];
+  error: string | null;
+}
+
 async function refreshDirectories(directoryPaths: string[]) {
   const uniquePaths = [...new Set(directoryPaths)];
   await useDirSizesStore().invalidate(uniquePaths);
@@ -106,9 +111,15 @@ export function createTrashUndo(trashedPaths: string[]): UndoAction | null {
   const folderSettings = userSettingsStore.getFolderSettingsUnderPaths(trashedPaths);
 
   return async () => {
-    await invoke('restore_trashed_items', { paths: trashedPaths });
-    await userStatsStore.restoreItems(storedItems);
-    await userSettingsStore.restoreFolderSettings(folderSettings);
-    await refreshDirectories(trashedPaths.map(path => getParentDirectory(path)));
+    const { restoredPaths, error } = await invoke<RestoreOutcome>('restore_trashed_items', {
+      paths: trashedPaths,
+    });
+    await userStatsStore.restoreItems(storedItems, restoredPaths);
+    await userSettingsStore.restoreFolderSettings(folderSettings, restoredPaths);
+    await refreshDirectories(restoredPaths.map(path => getParentDirectory(path)));
+
+    if (error) {
+      throw new Error(error);
+    }
   };
 }
