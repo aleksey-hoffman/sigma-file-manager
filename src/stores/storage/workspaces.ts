@@ -9,6 +9,7 @@ import { defineStore } from 'pinia';
 import { ref, watch, computed, markRaw } from 'vue';
 import { useDebounceFn } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
+import { isFileDialogWindowLabel } from '@/modules/file-dialog/api';
 import router from '@/router';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
@@ -995,6 +996,19 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     }
   }
 
+  /** The folders open in the main window right now, which this window's own state doesn't follow. */
+  async function readStoredTabFolders(): Promise<string[]> {
+    try {
+      const storedWorkspaces = parseWorkspaces(await workspacesStorage.value?.get<unknown>('workspaces'));
+      const tabGroups = storedWorkspaces?.find(workspace => workspace.isCurrent)?.tabGroups ?? [];
+      return tabGroups.flat().filter(tab => tab.type === 'directory').map(tab => tab.path);
+    }
+    catch (error) {
+      console.error('Failed to read the open tabs:', error);
+      return [];
+    }
+  }
+
   const persistedWorkspaces = computed(() => workspaces.value.map(workspace => ({
     id: workspace.id,
     isPrimary: workspace.isPrimary,
@@ -1023,6 +1037,10 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
   }
 
   async function saveWorkspaces() {
+    if (isFileDialogWindowLabel(getCurrentWindow().label)) {
+      return;
+    }
+
     try {
       if (workspacesStorage.value && isInitialized.value) {
         const snapshot = getWorkspacesSnapshot();
@@ -1163,6 +1181,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     closedTabGroupHistory,
     pendingLaunchReveal,
     init,
+    readStoredTabFolders,
     saveWorkspaces,
     startWithDefaultTab,
     getUnusedStartupTab,

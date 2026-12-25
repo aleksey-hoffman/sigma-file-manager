@@ -14,22 +14,14 @@ import type { Tab } from '@/types/workspaces';
 import type { Component } from 'vue';
 import {
   CopyPlusIcon,
-  FolderIcon,
-  HardDriveIcon,
   Layers,
   SearchIcon,
   UngroupIcon,
   XIcon,
   XLineTopIcon,
 } from '@lucide/vue';
-import {
-  canonicalizePath,
-  getPathDisplayName,
-  getPathDisplayValue,
-  isUnixFilesystemRoot,
-  isWindowsDriveRootPath,
-} from '@/utils/normalize-path';
-import { getIconComponent, type UserDirectory } from '@/modules/home/composables/use-user-directories';
+import { getPathDisplayName, getPathDisplayValue } from '@/utils/normalize-path';
+import { getDirectoryIconComponent, type UserDirectory } from '@/modules/home/composables/use-user-directories';
 import {
   Tooltip,
   TooltipContent,
@@ -155,14 +147,7 @@ function getTabIcon(tab: Tab): Component {
     return SearchIcon;
   }
 
-  if (isWindowsDriveRootPath(tab.path) || isUnixFilesystemRoot(tab.path)) {
-    return HardDriveIcon;
-  }
-
-  const tabPath = canonicalizePath(tab.path);
-  const userDirectory = props.userDirectories.find(directory => canonicalizePath(directory.path) === tabPath);
-
-  return userDirectory ? getIconComponent(userDirectory.iconName) : FolderIcon;
+  return getDirectoryIconComponent(tab.path, props.userDirectories);
 }
 
 const tabIcons = computed(() => props.tabGroup.map(getTabIcon));

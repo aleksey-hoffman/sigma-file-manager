@@ -267,6 +267,29 @@ fn get_launch_context() -> LaunchContext {
     }
 }
 
+/// The main window may not be there yet: it is created on demand after a start for a file dialog.
+fn send_to_main_window(app: &tauri::AppHandle, launch_context: LaunchContext) {
+    #[cfg(windows)]
+    if app.get_webview_window(main_window::LABEL).is_none() {
+        *MAIN_WINDOW_LAUNCH_CONTEXT
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(launch_context);
+        return;
+    }
+    let _ = app.emit("app-launch-args", launch_context);
+}
+
+pub(crate) fn open_path_in_main_window(app: &tauri::AppHandle, path: String) {
+    let executable = std::env::current_exe()
+        .map(|path| path.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    send_to_main_window(
+        app,
+        build_launch_context(vec![executable, path], None, false, false),
+    );
+    system_tray::focus_main_window(app);
+}
+
 fn handle_second_instance(app: &tauri::AppHandle, argv: Vec<String>, cwd: String) {
     #[cfg(windows)]
     {
@@ -290,13 +313,7 @@ fn handle_second_instance(app: &tauri::AppHandle, argv: Vec<String>, cwd: String
                 filter_result.had_absorbed_paths,
                 had_delegated_shell_paths,
             );
-            if app.get_webview_window(main_window::LABEL).is_some() {
-                let _ = app.emit("app-launch-args", launch_context);
-            } else {
-                *MAIN_WINDOW_LAUNCH_CONTEXT
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(launch_context);
-            }
+            send_to_main_window(app, launch_context);
         }
 
         if should_focus {
@@ -391,6 +408,8 @@ pub fn run() {
             file_dialog::file_dialog_get_session,
             file_dialog::file_dialog_show_window,
             file_dialog::file_dialog_answer,
+            file_dialog::file_dialog_free_path,
+            file_dialog::file_dialog_open_in_main_window,
             default_file_manager::is_default_file_manager,
             default_file_manager::set_default_file_manager,
             app_updater::check_for_updates,
@@ -462,6 +481,7 @@ pub fn run() {
             image_thumbnails::cache_video_thumbnail,
             image_thumbnails::generate_image_thumbnail,
             image_thumbnails::generate_raw_image_view,
+            image_thumbnails::get_image_dimensions,
             image_thumbnails::get_cached_video_thumbnail,
             open_with::get_associated_programs,
             open_with::open_with_program,

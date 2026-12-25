@@ -41,8 +41,10 @@ const props = withDefaults(defineProps<{
   isActivePane?: boolean;
   isSplitView?: boolean;
   entryFilter?: (entry: DirEntry) => boolean;
+  isEntryDimmed?: (entry: DirEntry) => boolean;
   entryRank?: FileBrowserEntryRank;
   interceptFileOpen?: boolean;
+  selectsFirstMatch?: boolean;
 }>(), {
   tab: undefined,
   paneIndex: undefined,
@@ -54,8 +56,10 @@ const props = withDefaults(defineProps<{
   isActivePane: undefined,
   isSplitView: false,
   entryFilter: undefined,
+  isEntryDimmed: undefined,
   entryRank: undefined,
   interceptFileOpen: false,
+  selectsFirstMatch: true,
 });
 
 const emit = defineEmits<{
@@ -87,6 +91,7 @@ const fb = useFileBrowser({
   entryFilter: () => props.entryFilter,
   entryRank: () => props.entryRank,
   interceptFileOpen: props.interceptFileOpen,
+  selectsFirstMatch: () => props.selectsFirstMatch,
 });
 
 const externalClipboardContext = useExternalClipboardContext();
@@ -193,6 +198,7 @@ provideFileBrowserContext({
   error: fb.error,
   selectedEntries: fb.selectedEntries,
   isEntrySelected: fb.isEntrySelected,
+  isEntryDimmed: entry => props.isEntryDimmed?.(entry) ?? false,
   contextMenu: fb.contextMenu,
   getImageThumbnail: fb.getImageThumbnail,
   getImageThumbnailPlaceholder: fb.getImageThumbnailPlaceholder,
@@ -237,6 +243,11 @@ defineExpose({
   isFilterOpen: fb.isFilterOpen,
   filterQuery: fb.filterQuery,
   currentPath: fb.currentPath,
+  pathInput: fb.pathInput,
+  parentPath: fb.parentPath,
+  canGoBack: fb.canGoBack,
+  entries: fb.entries,
+  entriesBeforeEntryFilter: fb.entriesBeforeEntryFilter,
   selectedEntries: fb.selectedEntries,
   toggleFilter: fb.toggleFilter,
   focusFilter: fb.focusFilter,
@@ -248,6 +259,7 @@ defineExpose({
   openFile: fb.openFile,
   clearSelection: fb.clearSelection,
   selectAll: fb.selectAll,
+  scrollToPath: fb.scrollToPath,
   requestFocusEntryAfterRefresh: fb.requestFocusEntryAfterRefresh,
   armFocusRevealStaleRestoreGuard: fb.armFocusRevealStaleRestoreGuard,
   getFocusedEntryRect: fb.getFocusedEntryRect,

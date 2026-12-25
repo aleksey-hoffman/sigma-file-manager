@@ -18,7 +18,7 @@ import {
 
 export type NavigationPanelPhase = 'closed' | 'opening' | 'open' | 'closing';
 
-export function useNavigationPanelLayout(options: { alwaysOpen?: boolean } = {}) {
+export function useNavigationPanelLayout() {
   const userSettingsStore = useUserSettingsStore();
   const isSmallScreen = useIsSmallScreen();
   const navigationPanelWidthDefault = computed(() => {
@@ -31,7 +31,7 @@ export function useNavigationPanelLayout(options: { alwaysOpen?: boolean } = {})
     return clampNavigationPanelWidthPx(savedWidth);
   });
   const phase = ref<NavigationPanelPhase>(
-    options.alwaysOpen || userSettingsStore.userSettings.navigator.navigationPanel.show ? 'open' : 'closed',
+    userSettingsStore.userSettings.navigator.navigationPanel.show ? 'open' : 'closed',
   );
   const navigationPanelWidthPx = ref(phase.value === 'open' ? navigationPanelWidthDefault.value : 0);
   let transitionFallbackTimeoutId: number | null = null;
