@@ -144,7 +144,12 @@
     "dropZoneOrDropFiles": "Oder Dateien hierher ziehen",
     "addMediaUrlPlaceholder": "Bild- oder Video-URL einfügen",
     "customBackgrounds": "Benutzerdefinierte Hintergründe",
-    "defaultBackgrounds": "Standardhintergründe"
+    "defaultBackgrounds": "Standardhintergründe",
+    "addFailed": "Bild oder Video konnte nicht hinzugefügt werden",
+    "downloadFailed": "Hintergrund konnte nicht heruntergeladen werden",
+    "cannotDisplay": "Kann nicht angezeigt werden",
+    "notAvailableNow": "Derzeit nicht verfügbar",
+    "defaultsUnavailable": "Einige Standardhintergründe sind ausgeblendet, weil sie derzeit nicht heruntergeladen werden können. Überprüfe deine Internetverbindung."
   },
   "drives": {
     "noDrivesFound": "Keine Laufwerke gefunden",
@@ -1261,7 +1266,8 @@
     "showOnUpdate": "Änderungsprotokoll bei App-Update anzeigen",
     "viewChangelog": "Änderungsprotokoll anzeigen",
     "current": "Aktuell",
-    "selectVersion": "Version auswählen"
+    "selectVersion": "Version auswählen",
+    "mediaUnavailable": "Einige Bilder oder Videos dieser Version können derzeit nicht heruntergeladen werden. Überprüfe deine Internetverbindung."
   },
   "extensions": {
     "extension": "Erweiterung",

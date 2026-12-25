@@ -144,7 +144,12 @@
     "dropZoneOrDropFiles": "Veya dosyaları buraya sürükleyin",
     "addMediaUrlPlaceholder": "Resim veya video URL'si yapıştırın",
     "customBackgrounds": "Özel arka planlar",
-    "defaultBackgrounds": "Varsayılan arka planlar"
+    "defaultBackgrounds": "Varsayılan arka planlar",
+    "addFailed": "Bu görsel veya video eklenemedi",
+    "downloadFailed": "Arka plan indirilemedi",
+    "cannotDisplay": "Görüntülenemiyor",
+    "notAvailableNow": "Şu anda kullanılamıyor",
+    "defaultsUnavailable": "Bazı varsayılan arka planlar şu anda indirilemediği için gizlendi. İnternet bağlantınızı kontrol edin."
   },
   "drives": {
     "noDrivesFound": "Sürücü bulunamadı",
@@ -1261,7 +1266,8 @@
     "showOnUpdate": "Güncelleme sırasında değişiklik günlüğünü göster",
     "viewChangelog": "Değişiklik günlüğünü görüntüle",
     "current": "Mevcut",
-    "selectVersion": "Sürüm seç"
+    "selectVersion": "Sürüm seç",
+    "mediaUnavailable": "Bu sürümün bazı görselleri veya videoları şu anda indirilemiyor. İnternet bağlantınızı kontrol edin."
   },
   "extensions": {
     "extension": "Uzantı",

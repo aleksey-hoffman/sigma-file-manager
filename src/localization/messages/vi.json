@@ -144,7 +144,12 @@
     "dropZoneOrDropFiles": "Hoặc kéo thả tệp vào đây",
     "addMediaUrlPlaceholder": "Dán URL hình ảnh hoặc video",
     "customBackgrounds": "Nền tùy chỉnh",
-    "defaultBackgrounds": "Nền mặc định"
+    "defaultBackgrounds": "Nền mặc định",
+    "addFailed": "Không thể thêm hình ảnh hoặc video này",
+    "downloadFailed": "Không thể tải hình nền",
+    "cannotDisplay": "Không thể hiển thị",
+    "notAvailableNow": "Hiện không khả dụng",
+    "defaultsUnavailable": "Một số nền mặc định bị ẩn vì hiện không thể tải xuống. Hãy kiểm tra kết nối internet của bạn."
   },
   "drives": {
     "noDrivesFound": "Không tìm thấy ổ đĩa",
@@ -1261,7 +1266,8 @@
     "showOnUpdate": "Hiển thị nhật ký thay đổi khi cập nhật",
     "viewChangelog": "Xem nhật ký thay đổi",
     "current": "Hiện tại",
-    "selectVersion": "Chọn phiên bản"
+    "selectVersion": "Chọn phiên bản",
+    "mediaUnavailable": "Hiện không thể tải xuống một số hình ảnh hoặc video của phiên bản này. Hãy kiểm tra kết nối internet của bạn."
   },
   "extensions": {
     "extension": "Tiện ích mở rộng",

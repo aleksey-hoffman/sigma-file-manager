@@ -144,7 +144,12 @@
     "dropZoneOrDropFiles": "Ou glissez-déposez des fichiers ici",
     "addMediaUrlPlaceholder": "Collez l'URL d'une image ou vidéo",
     "customBackgrounds": "Arrière-plans personnalisés",
-    "defaultBackgrounds": "Arrière-plans par défaut"
+    "defaultBackgrounds": "Arrière-plans par défaut",
+    "addFailed": "Impossible d'ajouter cette image ou cette vidéo",
+    "downloadFailed": "Impossible de télécharger l'arrière-plan",
+    "cannotDisplay": "Impossible à afficher",
+    "notAvailableNow": "Indisponible pour le moment",
+    "defaultsUnavailable": "Certains arrière-plans par défaut sont masqués, car ils ne peuvent pas être téléchargés pour le moment. Vérifiez votre connexion Internet."
   },
   "drives": {
     "noDrivesFound": "Aucun lecteur trouvé",
@@ -1261,7 +1266,8 @@
     "showOnUpdate": "Afficher le journal lors des mises à jour",
     "viewChangelog": "Voir le journal des modifications",
     "current": "Actuel",
-    "selectVersion": "Sélectionner la version"
+    "selectVersion": "Sélectionner la version",
+    "mediaUnavailable": "Certaines images ou vidéos de cette version ne peuvent pas être téléchargées pour le moment. Vérifiez votre connexion Internet."
   },
   "extensions": {
     "extension": "Extension",

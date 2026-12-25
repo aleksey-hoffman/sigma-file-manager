@@ -14,13 +14,14 @@ import { SettingsItem } from '@/modules/settings';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useI18n } from 'vue-i18n';
 import {
-  SparklesIcon, RefreshCcwIcon, ImageIcon, RotateCcwIcon, CheckIcon,
+  SparklesIcon, RefreshCcwIcon, ImageIcon, RotateCcwIcon, CheckIcon, LoaderCircleIcon,
 } from '@lucide/vue';
 import { useBackgroundMedia } from '@/modules/home/composables/use-background-media';
-import type { ResolvedMediaSelection } from '@/modules/home/composables/use-background-media';
+import type { BackgroundMediaTarget, ResolvedMediaSelection } from '@/modules/home/composables/use-background-media';
 import { backgroundMedia, DEFAULT_INFUSION_BACKGROUND_FILE_NAME } from '@/data/background-media';
 import type { InfusionPage, MixBlendMode } from '@/types/user-settings';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/components/ui/toaster';
 import { BaseCombobox } from '@/components/base';
 import {
   getComboboxHighlightedOptionValue,
@@ -47,10 +48,6 @@ const isBackgroundManagerOpen = ref(false);
 watch(isBackgroundManagerOpen, (open) => {
   dropOverlayStore.setBackgroundManagerOpen(open);
 }, { immediate: true });
-const {
-  ensureMediaCached,
-  resolveOffsetMediaSelection,
-} = useBackgroundMedia();
 
 const infusionSettings = computed(() => userSettingsStore.userSettings.infusion);
 
@@ -292,13 +289,7 @@ const infusionMediaSelectionOptions = {
   },
 };
 
-async function applyInfusionBackgroundSelection(selection: ResolvedMediaSelection) {
-  const isReady = await ensureMediaCached(selection.item);
-
-  if (!isReady) {
-    return;
-  }
-
+function applyInfusionBackgroundSelection(selection: ResolvedMediaSelection) {
   const page = effectivePageToCustomize.value;
   const background = {
     type: selection.type,
@@ -311,18 +302,21 @@ async function applyInfusionBackgroundSelection(selection: ResolvedMediaSelectio
   userSettingsStore.setUserSettingsStorage(getStorageKeyForPage(page, 'background'), background);
 }
 
+const infusionBackgroundTarget: BackgroundMediaTarget = {
+  id: 'infusion',
+  getSelection: () => currentPageSettings.value.background,
+  applySelection: applyInfusionBackgroundSelection,
+  selectionOptions: infusionMediaSelectionOptions,
+};
+
+const { pendingMediaId, selectAdjacentMedia } = useBackgroundMedia(infusionBackgroundTarget);
+
 async function selectNextBackground() {
-  const selection = resolveOffsetMediaSelection(
-    currentPageSettings.value.background,
-    1,
-    infusionMediaSelectionOptions,
-  );
+  const result = await selectAdjacentMedia(1);
 
-  if (!selection) {
-    return;
+  if (result === 'failed') {
+    toast.error(t('backgroundManager.downloadFailed'));
   }
-
-  await applyInfusionBackgroundSelection(selection);
 }
 
 const infusionPagesToPersist: InfusionPage[] = ['', 'home', 'navigator', 'dashboard', 'settings', 'extensions'];
@@ -553,7 +547,15 @@ async function resetVisualEffectsSection(): Promise<void> {
                       size="sm"
                       @click="selectNextBackground"
                     >
-                      <RefreshCcwIcon :size="18" />
+                      <LoaderCircleIcon
+                        v-if="pendingMediaId"
+                        :size="18"
+                        class="animate-sigma-ui-spin"
+                      />
+                      <RefreshCcwIcon
+                        v-else
+                        :size="18"
+                      />
                     </Button>
                   </TooltipTrigger>
                   <TooltipContent>
@@ -665,9 +667,7 @@ async function resetVisualEffectsSection(): Promise<void> {
       <BackgroundManagerDialog
         v-if="isBackgroundManagerOpen"
         v-model:open="isBackgroundManagerOpen"
-        :selection-state="currentPageSettings.background"
-        :default-media-id="DEFAULT_INFUSION_BACKGROUND_FILE_NAME"
-        :on-apply-selection="applyInfusionBackgroundSelection"
+        :target="infusionBackgroundTarget"
       />
     </template>
   </SettingsItem>

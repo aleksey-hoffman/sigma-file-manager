@@ -144,7 +144,12 @@
     "dropZoneOrDropFiles": "またはここにファイルをドロップ",
     "addMediaUrlPlaceholder": "画像または動画のURLを貼り付け",
     "customBackgrounds": "カスタム背景",
-    "defaultBackgrounds": "デフォルトの背景"
+    "defaultBackgrounds": "デフォルトの背景",
+    "addFailed": "この画像または動画を追加できませんでした",
+    "downloadFailed": "背景をダウンロードできませんでした",
+    "cannotDisplay": "表示できません",
+    "notAvailableNow": "現在利用できません",
+    "defaultsUnavailable": "現在ダウンロードできないため、一部のデフォルトの背景は非表示になっています。インターネット接続を確認してください。"
   },
   "drives": {
     "noDrivesFound": "ドライブが見つかりません",
@@ -1261,7 +1266,8 @@
     "showOnUpdate": "アプリ更新時に更新履歴を表示",
     "viewChangelog": "更新履歴を表示",
     "current": "現在",
-    "selectVersion": "バージョンを選択"
+    "selectVersion": "バージョンを選択",
+    "mediaUnavailable": "このバージョンの一部の画像または動画を現在ダウンロードできません。インターネット接続を確認してください。"
   },
   "extensions": {
     "extension": "拡張機能",

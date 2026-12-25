@@ -4,7 +4,8 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
+import { MediaCrossfade } from '@/components/ui/media-crossfade';
 import type { InfusionBlendTarget, MixBlendMode } from '@/types/user-settings';
 
 interface Props {
@@ -45,26 +46,9 @@ const props = withDefaults(defineProps<Props>(), {
   pausePlayback: false,
 });
 
-const videoElementRef = ref<HTMLVideoElement | null>(null);
-
-watch(
-  [() => props.pausePlayback, videoElementRef, () => props.type, () => props.src],
-  ([pausePlayback]) => {
-    const videoElement = videoElementRef.value;
-
-    if (!videoElement || props.type !== 'video') {
-      return;
-    }
-
-    if (pausePlayback) {
-      videoElement.pause();
-    }
-    else {
-      void videoElement.play().catch(() => {});
-    }
-  },
-  { immediate: true },
-);
+const emit = defineEmits<{
+  mediaError: [src: string];
+}>();
 
 const imageStyle = computed(() => ({
   '--infusion-opacity': props.opacity,
@@ -153,22 +137,12 @@ const containerClass = computed(() => [
         class="infusion-media"
         :style="mediaWrapperStyle"
       >
-        <img
-          v-if="props.type === 'image'"
-          class="infusion-image"
+        <MediaCrossfade
           :src="props.src"
-          alt=""
-        >
-        <video
-          v-if="props.type === 'video'"
-          ref="videoElementRef"
-          class="infusion-video"
-          :src="props.src"
-          autoplay
-          loop
-          muted
-          playsinline
-          alt=""
+          :type="props.type"
+          :media-class="props.type === 'video' ? 'infusion-video' : 'infusion-image'"
+          :paused="props.pausePlayback"
+          @error="emit('mediaError', $event)"
         />
       </div>
     </div>
@@ -224,8 +198,8 @@ const containerClass = computed(() => [
   height: 100%;
 }
 
-.infusion-image,
-.infusion-video {
+.infusion-media :deep(.infusion-image),
+.infusion-media :deep(.infusion-video) {
   display: block;
   width: 100%;
   height: 100%;

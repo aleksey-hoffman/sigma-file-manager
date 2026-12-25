@@ -144,7 +144,12 @@
     "dropZoneOrDropFiles": "Vagy húzza ide a fájlokat",
     "addMediaUrlPlaceholder": "Illesszen be kép- vagy videó-URL-t",
     "customBackgrounds": "Egyéni hátterek",
-    "defaultBackgrounds": "Alapértelmezett hátterek"
+    "defaultBackgrounds": "Alapértelmezett hátterek",
+    "addFailed": "Nem sikerült hozzáadni a képet vagy videót",
+    "downloadFailed": "Nem sikerült letölteni a hátteret",
+    "cannotDisplay": "Nem jeleníthető meg",
+    "notAvailableNow": "Jelenleg nem érhető el",
+    "defaultsUnavailable": "Néhány alapértelmezett háttér el van rejtve, mert jelenleg nem tölthető le. Ellenőrizze az internetkapcsolatot."
   },
   "drives": {
     "noDrivesFound": "Nem találhatók meghajtók",
@@ -1261,7 +1266,8 @@
     "showOnUpdate": "Változásnapló megjelenítése alkalmazásfrissítéskor",
     "viewChangelog": "Változásnapló megtekintése",
     "current": "Jelenlegi",
-    "selectVersion": "Verzió kiválasztása"
+    "selectVersion": "Verzió kiválasztása",
+    "mediaUnavailable": "A verzió egyes képei vagy videói jelenleg nem tölthetők le. Ellenőrizze az internetkapcsolatot."
   },
   "extensions": {
     "extension": "Bővítmény",

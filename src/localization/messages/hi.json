@@ -144,7 +144,12 @@
     "dropZoneOrDropFiles": "या फ़ाइलों को यहां खींचें और छोड़ें",
     "addMediaUrlPlaceholder": "छवि या वीडियो URL चिपकाएँ",
     "customBackgrounds": "कस्टम पृष्ठभूमि",
-    "defaultBackgrounds": "डिफ़ॉल्ट पृष्ठभूमि"
+    "defaultBackgrounds": "डिफ़ॉल्ट पृष्ठभूमि",
+    "addFailed": "यह छवि या वीडियो जोड़ा नहीं जा सका",
+    "downloadFailed": "पृष्ठभूमि डाउनलोड नहीं हो सकी",
+    "cannotDisplay": "दिखाया नहीं जा सकता",
+    "notAvailableNow": "अभी उपलब्ध नहीं है",
+    "defaultsUnavailable": "कुछ डिफ़ॉल्ट पृष्ठभूमियाँ छिपी हुई हैं क्योंकि उन्हें अभी डाउनलोड नहीं किया जा सकता। अपना इंटरनेट कनेक्शन जाँचें।"
   },
   "drives": {
     "noDrivesFound": "कोई ड्राइव नहीं मिली",
@@ -1261,7 +1266,8 @@
     "showOnUpdate": "ऐप अपडेट पर चेंजलॉग दिखाएं",
     "viewChangelog": "चेंजलॉग देखें",
     "current": "मौजूदा",
-    "selectVersion": "संस्करण चुनें"
+    "selectVersion": "संस्करण चुनें",
+    "mediaUnavailable": "इस संस्करण की कुछ तस्वीरें या वीडियो अभी डाउनलोड नहीं किए जा सकते। अपना इंटरनेट कनेक्शन जाँचें।"
   },
   "extensions": {
     "extension": "एक्सटेंशन",
