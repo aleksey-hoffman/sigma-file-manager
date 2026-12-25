@@ -146,13 +146,29 @@ describe('move undo', () => {
 
 describe('trash undo', () => {
   it('restores the items and what was stored about them', async () => {
-    mocks.invoke.mockResolvedValue(undefined);
+    mocks.invoke.mockResolvedValue({
+      restoredPaths: ['/docs/a.txt'],
+      error: null,
+    });
 
     await createTrashUndo(['/docs/a.txt'])?.();
 
     expect(mocks.invoke).toHaveBeenCalledWith('restore_trashed_items', { paths: ['/docs/a.txt'] });
-    expect(mocks.restoreItems).toHaveBeenCalledWith('stored items');
-    expect(mocks.restoreFolderSettings).toHaveBeenCalledWith('folder settings');
+    expect(mocks.restoreItems).toHaveBeenCalledWith('stored items', ['/docs/a.txt']);
+    expect(mocks.restoreFolderSettings).toHaveBeenCalledWith('folder settings', ['/docs/a.txt']);
+    expect(mocks.handleDirectoryContentsChanged).toHaveBeenCalledWith(['/docs']);
+  });
+
+  it('restores the stored data of the items that came back before reporting the rest', async () => {
+    mocks.invoke.mockResolvedValue({
+      restoredPaths: ['/docs/a.txt'],
+      error: 'Could not restore /other/b.txt',
+    });
+
+    await expect(createTrashUndo(['/docs/a.txt', '/other/b.txt'])?.())
+      .rejects.toThrow('Could not restore /other/b.txt');
+    expect(mocks.restoreItems).toHaveBeenCalledWith('stored items', ['/docs/a.txt']);
+    expect(mocks.restoreFolderSettings).toHaveBeenCalledWith('folder settings', ['/docs/a.txt']);
     expect(mocks.handleDirectoryContentsChanged).toHaveBeenCalledWith(['/docs']);
   });
 

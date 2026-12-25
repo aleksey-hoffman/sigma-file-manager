@@ -13,17 +13,14 @@ import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
-import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import {
   useClipboardStore,
   type FileOperationResult,
 } from '@/stores/runtime/clipboard';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
-import { useDeleteJobsStore } from '@/stores/runtime/delete-jobs';
 import { toast, ToastProgress, ToastStatic } from '@/components/ui/toaster';
 import { renameEntry } from '@/composables/rename-entry';
-import { createTrashUndo } from '@/composables/file-operation-undo';
 import { showOperationErrorToast } from '@/utils/operation-toast';
 import { useFileUnlockStore } from '@/stores/runtime/file-unlock';
 import { useLanShare } from '@/composables/use-lan-share';
@@ -33,7 +30,6 @@ import normalizePath, { getParentDirectory, joinPath } from '@/utils/normalize-p
 import { isVirtualLocationPath } from '@/utils/virtual-locations';
 import {
   arePathsEquivalent,
-  getSharedSourceDirectory,
   isDestinationInsideAnySourceDirectory,
   normalizePathForComparison,
   remapDirEntry,
@@ -42,8 +38,7 @@ import { getRenameConflictError } from '@/utils/rename-conflict';
 import { useFileBrowserClickSelection } from '@/modules/navigator/components/file-browser/composables/use-file-browser-click-selection';
 import { blurFocusedDirEntry } from '@/modules/navigator/utils/blur-focused-dir-entry';
 import { createIndexedFileName, safeFileNameFromUrl } from '@/utils/remote-file';
-import { basenameFromPath } from '@/utils/source-display-name';
-import { useDeleteConfirm } from '@/composables/use-delete-confirm';
+import { useDeleteItems } from '@/composables/use-delete-items';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { isContextMenuActionVisible } from '@/modules/navigator/components/file-browser/utils/context-menu-action-visibility';
 import { applyBackgroundContextMenu } from '@/modules/navigator/components/file-browser/utils/file-browser-background-context-menu';
@@ -74,13 +69,11 @@ export function useFileBrowserSelection(
   const platformStore = usePlatformStore();
   const workspacesStore = useWorkspacesStore();
   const userStatsStore = useUserStatsStore();
-  const userSettingsStore = useUserSettingsStore();
   const clipboardStore = useClipboardStore();
   const dirSizesStore = useDirSizesStore();
   const linkMetadataStore = useLinkMetadataStore();
-  const deleteJobsStore = useDeleteJobsStore();
   const { startShare } = useLanShare();
-  const deleteConfirm = useDeleteConfirm();
+  const { deleteConfirm, deleteItems: confirmAndDeleteItems } = useDeleteItems();
   const {
     performCopyMoveWithConflicts,
     conflictDialogState,
@@ -276,6 +269,12 @@ export function useFileBrowserSelection(
   }
 
   onPathsMoved(deselectPaths);
+
+  watch(() => workspacesStore.lastDeletedPaths, (deletedPaths) => {
+    if (deletedPaths) {
+      deselectPaths(new Set(deletedPaths.map(normalizePathForComparison)));
+    }
+  }, { flush: 'sync' });
 
   function removeFromSelection(entry: DirEntry) {
     deselectPaths(new Set([normalizePathForComparison(entry.path)]));
@@ -1100,66 +1099,13 @@ export function useFileBrowserSelection(
   }
 
   async function deleteItems(entries: DirEntry[], useTrash: boolean = true): Promise<boolean> {
-    if (entries.length === 0) {
-      return false;
-    }
-
     const deleteAction: ContextMenuAction = useTrash ? 'delete' : 'delete-permanently';
 
     if (!canPerformAction(deleteAction, entries)) {
       return false;
     }
 
-    const jobs = await deleteConfirm.planDeletion(entries, useTrash);
-
-    if (!jobs) {
-      return false;
-    }
-
-    let allSucceeded = true;
-
-    for (const job of jobs) {
-      const sharedParentDirectory = getSharedSourceDirectory(job.paths);
-      const displayPath = sharedParentDirectory
-        ? basenameFromPath(sharedParentDirectory)
-        : '';
-
-      try {
-        const result = await deleteJobsStore.startJob(job.paths, job.useTrash, {
-          label: job.useTrash ? t('notifications.trashingItems') : t('notifications.deletingItems'),
-          displayPath,
-          getUndo: createTrashUndo,
-        });
-
-        if (result.deletedPaths.length > 0) {
-          workspacesStore.handlePathsDeleted(result.deletedPaths);
-          userStatsStore.handlePathsDeleted(result.deletedPaths);
-          userSettingsStore.handlePathsDeleted(result.deletedPaths);
-
-          dirSizesStore.invalidate([currentPathRef.value, ...result.deletedPaths]);
-
-          clearSelection();
-          onRefresh();
-        }
-
-        if (!result.success || result.cancelled) {
-          allSucceeded = false;
-        }
-      }
-      catch (error) {
-        allSucceeded = false;
-        toast.custom(markRaw(ToastStatic), {
-          componentProps: {
-            data: {
-              title: job.useTrash ? t('notifications.errorTrashItems') : t('notifications.errorDeleteItems'),
-              description: String(error),
-            },
-          },
-        });
-      }
-    }
-
-    return allSucceeded;
+    return confirmAndDeleteItems(entries, useTrash);
   }
 
   function performSelectionAction(action: ContextMenuAction) {
