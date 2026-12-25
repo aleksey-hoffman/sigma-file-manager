@@ -285,6 +285,7 @@
       "protectedDescription": "La selezione include gli elementi fissati o preferiti elencati qui sotto. Eliminare tutta la selezione?",
       "descriptionSingle": "{path} verrà eliminato definitivamente.",
       "description": "Questa operazione eliminerà definitivamente 0 elementi dal tuo computer. | Questa operazione eliminerà definitivamente 1 elemento dal tuo computer. | Questa operazione eliminerà definitivamente {count} elementi dal tuo computer. | Questa operazione eliminerà definitivamente {count} elementi dal tuo computer.",
+      "trashUnavailable": "Impossibile spostare nel cestino: questa posizione non ha un cestino o il cestino è troppo piccolo.",
       "confirm": "Conferma, se capisci che questa operazione non può essere annullata."
     },
     "goBack": "Indietro",

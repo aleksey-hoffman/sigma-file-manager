@@ -9,6 +9,7 @@ import {
   nextTick,
   onUnmounted,
 } from 'vue';
+import { useDebounceFn } from '@vueuse/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { homeDir } from '@tauri-apps/api/path';
@@ -29,7 +30,7 @@ import {
   remapDirEntry,
   replacePathPrefix,
 } from '@/utils/file-operation-paths';
-import normalizePath, { getPathDisplayName } from '@/utils/normalize-path';
+import normalizePath, { getParentDirectory, getPathDisplayName } from '@/utils/normalize-path';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import {
   buildVirtualDirectoryFromDrives,
@@ -49,6 +50,7 @@ import {
 import {
   DIR_CHANGE_EVENT,
   DIR_WATCHER_DEBOUNCE_MS,
+  DIR_WATCHER_MAX_WAIT_MS,
   type DirChangePayload,
 } from '@/modules/navigator/constants/dir-watcher';
 
@@ -148,7 +150,44 @@ export function useFileBrowserNavigation(
 
   let watchedPath: string | null = null;
   let dirChangeUnlisten: UnlistenFn | null = null;
-  let watcherRefreshTimer: ReturnType<typeof setTimeout> | null = null;
+  let watcherRefresh: {
+    path: string;
+    changedAgain: boolean;
+  } | null = null;
+  // Without a maximum wait, a long operation keeps postponing the refresh until it ends.
+  const refreshFromWatcher = useDebounceFn(async () => {
+    const path = currentPath.value;
+
+    if (!path || watchedPath !== path) {
+      return;
+    }
+
+    // Each refresh discards the one before it, so in a folder that is slow to read, overlapping
+    // refreshes would never show a result.
+    if (watcherRefresh?.path === path) {
+      watcherRefresh.changedAgain = true;
+      return;
+    }
+
+    const refresh = {
+      path,
+      changedAgain: false,
+    };
+    watcherRefresh = refresh;
+
+    try {
+      await silentRefresh();
+    }
+    finally {
+      if (watcherRefresh === refresh) {
+        watcherRefresh = null;
+      }
+    }
+
+    if (refresh.changedAgain && !isDisposed) {
+      void refreshFromWatcher();
+    }
+  }, DIR_WATCHER_DEBOUNCE_MS, { maxWait: DIR_WATCHER_MAX_WAIT_MS });
   let watcherValidationTimer: ReturnType<typeof setTimeout> | null = null;
   let iconPrefetchTimer: ReturnType<typeof setTimeout> | null = null;
   let watcherOperation = Promise.resolve();
@@ -271,17 +310,7 @@ export function useFileBrowserNavigation(
         if (!dirChangeUnlisten) {
           const unlisten = await listen<DirChangePayload>(DIR_CHANGE_EVENT, (event) => {
             if (event.payload.watchedPath === watchedPath) {
-              if (watcherRefreshTimer) {
-                clearTimeout(watcherRefreshTimer);
-              }
-
-              watcherRefreshTimer = setTimeout(() => {
-                if (currentPath.value && watchedPath === currentPath.value) {
-                  silentRefresh();
-                }
-
-                watcherRefreshTimer = null;
-              }, DIR_WATCHER_DEBOUNCE_MS);
+              void refreshFromWatcher();
             }
             else if (currentPath.value) {
               if (watcherValidationTimer) {
@@ -310,10 +339,7 @@ export function useFileBrowserNavigation(
   }
 
   async function stopWatchingImmediately(): Promise<void> {
-    if (watcherRefreshTimer) {
-      clearTimeout(watcherRefreshTimer);
-      watcherRefreshTimer = null;
-    }
+    refreshFromWatcher.cancel();
 
     if (watcherValidationTimer) {
       clearTimeout(watcherValidationTimer);
@@ -971,6 +997,9 @@ export function useFileBrowserNavigation(
 
     if (isAffected) {
       await navigateToDefaultDirectory();
+    }
+    else if (deletedPaths.some(path => arePathsEquivalent(getParentDirectory(path), currentPath.value))) {
+      await silentRefresh();
     }
   });
 

@@ -285,6 +285,7 @@
       "protectedDescription": "La selección incluye estos elementos fijados o favoritos. ¿Eliminar toda la selección?",
       "descriptionSingle": "{path} se eliminará permanentemente.",
       "description": "Esta operación eliminará permanentemente 0 elementos de tu equipo. | Esta operación eliminará permanentemente 1 elemento de tu equipo. | Esta operación eliminará permanentemente {count} elementos de tu equipo. | Esta operación eliminará permanentemente {count} elementos de tu equipo.",
+      "trashUnavailable": "No es posible mover a la papelera: esta ubicación no tiene papelera o la papelera es demasiado pequeña.",
       "confirm": "Confirma solo si entiendes que esta acción no se puede deshacer."
     },
     "goBack": "Atrás",
