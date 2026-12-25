@@ -28,6 +28,7 @@ export interface FileBrowserContext {
 
   selectedEntries: Ref<DirEntry[]>;
   isEntrySelected: (entry: DirEntry) => boolean;
+  isEntryDimmed: (entry: DirEntry) => boolean;
   contextMenu: Ref<ContextMenuState>;
 
   getImageThumbnail: (entry: DirEntry, maxDimension?: number) => string | undefined;

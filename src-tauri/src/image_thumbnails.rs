@@ -662,6 +662,13 @@ fn generate_image_thumbnail_file(
 }
 
 #[tauri::command]
+pub async fn get_image_dimensions(path: String) -> Result<(u32, u32), String> {
+    tauri::async_runtime::spawn_blocking(move || image_dimensions(Path::new(&path)))
+        .await
+        .map_err(|error| format!("Failed to read image dimensions: {error}"))?
+}
+
+#[tauri::command]
 pub async fn generate_raw_image_view(
     app: tauri::AppHandle,
     path: String,

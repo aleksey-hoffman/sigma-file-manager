@@ -2,7 +2,9 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { determineFileType } from '@/stores/runtime/quick-view';
 import normalizePath, { getPathLeafName, joinPath } from '@/utils/normalize-path';
+import type { FileTypeFilter } from '../types';
 
 function wildcardMatches(pattern: string, name: string): boolean {
   let patternIndex = 0;
@@ -69,6 +71,21 @@ export function firstSpecExtension(spec: string): string | null {
   }
 
   return null;
+}
+
+/** Whether at least half of the extensions in the spec are images, as in "All images" of a photo editor. */
+export function specIsForImages(spec: string): boolean {
+  const extensions = specPatterns(spec)
+    .map(firstSpecExtension)
+    .filter(extension => extension !== null);
+  const imageExtensions = extensions.filter(extension => determineFileType(`file.${extension}`) === 'image');
+
+  return extensions.length > 0 && imageExtensions.length * 2 >= extensions.length;
+}
+
+/** "All images (*.png;*.jpg)" gives "All images": the patterns repeat what the name already says. */
+export function fileTypeLabel(filter: FileTypeFilter): string {
+  return filter.name.replace(/\s*[([][^()[\]]*\*[^()[\]]*[)\]]\s*$/, '') || filter.name || filter.spec;
 }
 
 function hasExtension(fileName: string): boolean {

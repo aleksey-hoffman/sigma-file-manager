@@ -87,6 +87,11 @@ fn executable_base_name(path: &str) -> Option<String> {
 }
 
 #[cfg(windows)]
+pub(crate) fn windows_process_image_path(process_id: u32) -> Option<String> {
+    unsafe { get_windows_process_image_path(process_id) }
+}
+
+#[cfg(windows)]
 unsafe fn get_windows_process_image_path(process_id: u32) -> Option<String> {
     use windows::core::PWSTR;
     use windows::Win32::Foundation::CloseHandle;

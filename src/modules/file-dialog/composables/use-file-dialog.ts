@@ -2,21 +2,25 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { computed, reactive, ref, shallowRef } from 'vue';
-import { invoke } from '@tauri-apps/api/core';
+import {
+  computed, reactive, ref, shallowRef, watch,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import { toast } from '@/components/ui/toaster';
 import type { DirEntry } from '@/types/dir-entry';
-import type { Tab } from '@/types/workspaces';
-import normalizePath, { getParentDirectory, getParentPath, getPathLeafName } from '@/utils/normalize-path';
+import { getParentDirectory, getParentPath, getPathLeafName } from '@/utils/normalize-path';
+import { arePathsEquivalent } from '@/utils/file-operation-paths';
 import { isValidFileName } from '@/utils/is-valid-file-name';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
-import { answerFileDialog } from '../api';
+import { isVirtualLocationPath } from '@/utils/virtual-locations';
+import { answerFileDialog, isDirectory, pathExists } from '../api';
 import type {
   FileDialogControlValue,
   FileDialogOutcome,
   FileDialogSession,
 } from '../types';
+import { useFileDialogTabs } from './use-file-dialog-tabs';
+import { useNameConflict } from './use-name-conflict';
 import {
   namesFieldText,
   parseTypedNames,
@@ -41,8 +45,9 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
   const filterIndex = ref(1);
   const controlValues = reactive(new Map<number, FileDialogControlValue>());
   const isAnswered = ref(false);
-  const overwriteTarget = ref<string | null>(null);
-  let resolveOverwrite: ((replace: boolean) => void) | null = null;
+  const showsOtherTypes = ref(false);
+  let selectionNameText = '';
+  const { activeTab, ...tabs } = useFileDialogTabs();
 
   const request = computed(() => session.value?.request ?? null);
   const mode = computed(() => request.value?.mode ?? 'open');
@@ -50,29 +55,16 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
   const currentFilterSpec = computed(() => filters.value[filterIndex.value - 1]?.spec ?? '');
   const takesFolders = computed(() => mode.value === 'open' && !!request.value?.folderLabel.trim());
 
-  const tab = computed<Tab | undefined>(() => {
-    if (!session.value) {
-      return undefined;
-    }
-
-    return {
-      id: `file-dialog-${session.value.id}`,
-      name: '',
-      path: session.value.startFolder ? normalizePath(session.value.startFolder) : '',
-      type: 'directory',
-      paneWidth: 100,
-      filterQuery: '',
-      dirEntries: [],
-      selectedDirEntries: [],
-    };
-  });
+  function isOtherType(entry: DirEntry): boolean {
+    return !entry.is_dir && !specMatchesName(currentFilterSpec.value, entry.name);
+  }
 
   function entryFilter(entry: DirEntry): boolean {
-    if (entry.is_dir) {
-      return true;
-    }
+    return mode.value === 'folder' || showsOtherTypes.value || !isOtherType(entry);
+  }
 
-    return mode.value !== 'folder' && specMatchesName(currentFilterSpec.value, entry.name);
+  function isEntryDimmed(entry: DirEntry): boolean {
+    return mode.value === 'folder' ? !entry.is_dir : isOtherType(entry);
   }
 
   const selectedFolder = computed(() => {
@@ -80,7 +72,44 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
     return onlyEntry?.is_dir && otherEntries.length === 0 ? onlyEntry : null;
   });
 
+  const folderTarget = computed(() => selectedFolder.value?.path ?? currentPath.value);
+  const folderTargetText = computed(() => (
+    isVirtualLocationPath(folderTarget.value) ? '' : toWindowsPath(folderTarget.value)
+  ));
+
+  const saveTarget = computed(() => {
+    const typedName = nameText.value.trim();
+
+    if (mode.value !== 'save' || !typedName || !currentPath.value) {
+      return null;
+    }
+
+    const typedPath = resolveTypedPath(currentPath.value, typedName);
+    const parentPath = getParentPath(typedPath) ?? currentPath.value;
+    const fileName = withSaveExtension(getPathLeafName(typedPath), {
+      filterSpec: currentFilterSpec.value,
+      defaultExtension: request.value?.defaultExtension ?? '',
+      strictFileTypes: request.value?.strictFileTypes ?? false,
+    });
+
+    return {
+      typedPath,
+      parentPath,
+      path: resolveTypedPath(parentPath, fileName),
+    };
+  });
+
+  const { nameConflict, checkNameConflict, wasConflictNoticed, setWindowShown } = useNameConflict(computed(() => (
+    request.value?.overwritePrompt && saveTarget.value && isValidFileName(getPathLeafName(saveTarget.value.path))
+      ? saveTarget.value.path
+      : null
+  )));
+
   const okLabel = computed(() => {
+    if (nameConflict.value) {
+      return t('conflictDialog.replace');
+    }
+
     if (takesFolders.value && selectedFolder.value) {
       return request.value!.folderLabel;
     }
@@ -93,7 +122,21 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
       return t('common.save');
     }
 
-    return mode.value === 'folder' ? t('fileDialog.selectFolder') : t('fileDialog.open');
+    if (mode.value === 'folder') {
+      const folderName = getPathLeafName(nameText.value);
+      return folderName ? t('fileDialog.selectNamedFolder', { name: folderName }) : t('fileDialog.selectFolder');
+    }
+
+    const nameCount = request.value?.allowMultiple ? parseTypedNames(nameText.value).length : 1;
+    return nameCount > 1 ? t('fileDialog.openFiles', nameCount) : t('fileDialog.open');
+  });
+
+  const canConfirm = computed(() => {
+    if (isAnswered.value) {
+      return false;
+    }
+
+    return !!nameText.value.trim() || !!selectedFolder.value || takesFolders.value;
   });
 
   const nameLabel = computed(() => {
@@ -117,12 +160,13 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
   });
 
   function start(nextSession: FileDialogSession | null) {
-    settleOverwrite(false);
     toast.dismiss();
+    setWindowShown(false);
     session.value = nextSession;
     isAnswered.value = false;
     selectedEntries.value = [];
-    overwriteTarget.value = null;
+    showsOtherTypes.value = false;
+    selectionNameText = '';
     controlValues.clear();
 
     if (!nextSession) {
@@ -130,7 +174,12 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
     }
 
     const nextRequest = nextSession.request;
-    nameText.value = nextRequest.mode === 'save' ? nextRequest.fileName : '';
+    tabs.startTabs(nextSession.startFolder);
+    nameText.value = {
+      open: '',
+      save: nextRequest.fileName,
+      folder: folderTargetText.value,
+    }[nextRequest.mode];
     filterIndex.value = Math.min(Math.max(nextRequest.filterIndex, 1), Math.max(nextRequest.filters.length, 1));
 
     for (const control of nextRequest.controls) {
@@ -146,25 +195,39 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
   function handleSelectionChange(entries: DirEntry[]) {
     selectedEntries.value = entries;
     const files = entries.filter(entry => !entry.is_dir);
-    const folders = entries.filter(entry => entry.is_dir);
 
     if (mode.value === 'folder') {
-      if (folders.length === 1) {
-        nameText.value = folders[0].name;
-      }
-
       return;
     }
 
     if (files.length > 0) {
       const namedFiles = mode.value === 'save' || !request.value?.allowMultiple ? files.slice(0, 1) : files;
       nameText.value = namesFieldText(namedFiles.map(entry => entry.path));
+      selectionNameText = nameText.value;
+    }
+    else if (mode.value === 'open' && nameText.value === selectionNameText) {
+      nameText.value = '';
     }
   }
 
   function handleCurrentDirChange(entry: DirEntry | null) {
     currentPath.value = entry?.path ?? '';
   }
+
+  watch(tabs.activeTabId, () => {
+    handleSelectionChange([]);
+    currentPath.value = activeTab.value?.path ?? '';
+  }, { flush: 'sync' });
+
+  watch(folderTargetText, (path) => {
+    if (mode.value === 'folder') {
+      nameText.value = path;
+    }
+  }, { flush: 'sync' });
+
+  watch(filterIndex, () => {
+    showsOtherTypes.value = false;
+  });
 
   /** A flow that started for an earlier dialog never answers the one shown now. */
   async function answer(sessionId: number, outcome: FileDialogOutcome, paths: string[] = []) {
@@ -200,17 +263,11 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
     }
   }
 
-  async function pathExists(path: string): Promise<boolean> {
-    return await invoke<boolean>('path_exists', { path });
-  }
-
-  async function isDirectory(path: string): Promise<boolean> {
-    const [result] = await invoke<boolean[]>('paths_are_directories', { paths: [path] });
-    return result === true;
-  }
-
   async function openFolder(path: string) {
-    nameText.value = '';
+    if (mode.value !== 'folder') {
+      nameText.value = '';
+    }
+
     await navigation()?.navigateToPath(path);
   }
 
@@ -219,26 +276,24 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
     const target = await resolveNavigableItemTarget(path, isFile);
 
     if (!target.opensAsFile) {
-      await openFolder(target.targetPath);
+      await navigation()?.navigateToPath(target.targetPath);
       return;
     }
 
     const folderPath = getParentDirectory(target.targetPath);
     navigation()?.requestFocusEntryAfterRefresh(folderPath, target.targetPath);
-    await openFolder(folderPath);
+    await navigation()?.navigateToPath(folderPath);
   }
 
-  function askToReplace(path: string): Promise<boolean> {
-    overwriteTarget.value = path;
-    return new Promise((resolve) => {
-      resolveOverwrite = resolve;
-    });
-  }
+  function useFreeName() {
+    if (!nameConflict.value) {
+      return;
+    }
 
-  function settleOverwrite(replace: boolean) {
-    overwriteTarget.value = null;
-    resolveOverwrite?.(replace);
-    resolveOverwrite = null;
+    const { freePath } = nameConflict.value;
+    nameText.value = arePathsEquivalent(getParentPath(freePath) ?? '', currentPath.value)
+      ? getPathLeafName(freePath)
+      : toWindowsPath(freePath);
   }
 
   /** The current folder can be a virtual location (Locations, the WSL root) that no app can open. */
@@ -309,10 +364,10 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
     await answer(sessionId, 'picked', allowedPaths);
   }
 
-  async function confirmSave(sessionId: number) {
-    const typedName = nameText.value.trim();
+  async function confirmSave(sessionId: number, options: { mayReplace: boolean }) {
+    const target = saveTarget.value;
 
-    if (!typedName) {
+    if (!target) {
       if (selectedFolder.value) {
         await openFolder(selectedFolder.value.path);
         return;
@@ -322,43 +377,46 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
       return;
     }
 
-    const typedPath = resolveTypedPath(currentPath.value, typedName);
-
-    if (await isDirectory(typedPath)) {
-      await openFolder(typedPath);
+    if (await isDirectory(target.typedPath)) {
+      await openFolder(target.typedPath);
       return;
     }
 
-    const parentPath = getParentPath(typedPath) ?? currentPath.value;
-    const fileName = withSaveExtension(getPathLeafName(typedPath), {
-      filterSpec: currentFilterSpec.value,
-      defaultExtension: request.value?.defaultExtension ?? '',
-      strictFileTypes: request.value?.strictFileTypes ?? false,
-    });
-    const targetPath = resolveTypedPath(parentPath, fileName);
-
-    if (rejectInvalidName(targetPath)) {
+    if (rejectInvalidName(target.path)) {
       return;
     }
 
-    if (!await isDirectory(parentPath)) {
-      toast.error(t('fileDialog.folderNotFound', { name: getPathLeafName(parentPath) || parentPath }));
+    if (!await isDirectory(target.parentPath)) {
+      toast.error(t('fileDialog.folderNotFound', { name: getPathLeafName(target.parentPath) || target.parentPath }));
       return;
     }
 
-    if (request.value?.overwritePrompt && await pathExists(targetPath)) {
-      if (!await askToReplace(targetPath)) {
+    if (await isDirectory(target.path)) {
+      toast.error(t('fileDialog.nameExists', {
+        name: getPathLeafName(target.path),
+        folder: getPathLeafName(target.parentPath),
+      }));
+      return;
+    }
+
+    if (request.value?.overwritePrompt && await pathExists(target.path)) {
+      const isReplacing = options.mayReplace
+        && nameConflict.value?.path === target.path
+        && wasConflictNoticed();
+
+      if (!isReplacing) {
+        await checkNameConflict();
         return;
       }
     }
 
-    await answer(sessionId, 'picked', [targetPath]);
+    await answer(sessionId, 'picked', [target.path]);
   }
 
   async function confirmFolder(sessionId: number) {
     const typedName = nameText.value.trim();
 
-    if (typedName) {
+    if (typedName && typedName !== folderTargetText.value) {
       const typedPath = resolveTypedPath(currentPath.value, typedName);
 
       if (await isDirectory(typedPath)) {
@@ -370,10 +428,8 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
       return;
     }
 
-    const folderPath = selectedFolder.value?.path ?? currentPath.value;
-
-    if (folderPath) {
-      await answerFolder(sessionId, folderPath);
+    if (folderTarget.value) {
+      await answerFolder(sessionId, folderTarget.value);
     }
   }
 
@@ -385,7 +441,7 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
     const sessionId = session.value.id;
 
     if (mode.value === 'save') {
-      await confirmSave(sessionId);
+      await confirmSave(sessionId, { mayReplace: true });
     }
     else if (mode.value === 'folder') {
       await confirmFolder(sessionId);
@@ -405,7 +461,7 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
 
     if (mode.value === 'save') {
       nameText.value = entry.name;
-      await confirmSave(sessionId);
+      await confirmSave(sessionId, { mayReplace: false });
       return;
     }
 
@@ -430,16 +486,24 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
     mode,
     filters,
     filterIndex,
+    currentFilterSpec,
     nameText,
     nameLabel,
     okLabel,
     title,
-    tab,
+    tabs,
+    activeTab,
     currentPath,
+    selectedEntries,
     controlValues,
-    overwriteTarget,
+    nameConflict,
+    setWindowShown,
+    canConfirm,
     isAnswered,
+    showsOtherTypes,
+    isOtherType,
     entryFilter,
+    isEntryDimmed,
     start,
     handleSelectionChange,
     handleCurrentDirChange,
@@ -448,7 +512,7 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
     confirm,
     cancel,
     useWindowsDialog,
-    settleOverwrite,
+    useFreeName,
     setControlValue,
   };
 }

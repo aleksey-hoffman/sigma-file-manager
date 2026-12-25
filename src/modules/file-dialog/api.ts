@@ -36,6 +36,32 @@ export async function showFileDialogWindow(): Promise<void> {
   await invoke('file_dialog_show_window');
 }
 
+export async function getFreePath(path: string): Promise<string> {
+  return await invoke<string>('file_dialog_free_path', { path });
+}
+
+export async function openInMainWindow(path: string): Promise<void> {
+  await invoke('file_dialog_open_in_main_window', { path });
+}
+
+export async function getImageDimensions(path: string): Promise<[number, number] | null> {
+  try {
+    return await invoke<[number, number]>('get_image_dimensions', { path });
+  }
+  catch {
+    return null;
+  }
+}
+
+export async function pathExists(path: string): Promise<boolean> {
+  return await invoke<boolean>('path_exists', { path });
+}
+
+export async function isDirectory(path: string): Promise<boolean> {
+  const [result] = await invoke<boolean[]>('paths_are_directories', { paths: [path] });
+  return result === true;
+}
+
 export async function answerFileDialog(sessionId: number, response: FileDialogResponse): Promise<void> {
   await invoke('file_dialog_answer', {
     sessionId,

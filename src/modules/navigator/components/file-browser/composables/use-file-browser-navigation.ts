@@ -928,6 +928,11 @@ export function useFileBrowserNavigation(
         await navigateToDefaultDirectory();
       }
       else {
+        if (currentPath.value && history.value.length === 0) {
+          history.value = [currentPath.value];
+          historyIndex.value = 0;
+        }
+
         schedulePendingDirectoryRecordIfCurrent(currentTab.path);
       }
     }

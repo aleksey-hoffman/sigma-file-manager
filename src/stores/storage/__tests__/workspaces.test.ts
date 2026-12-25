@@ -13,6 +13,7 @@ import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
 
 const {
   closeWindowMock,
+  currentWindowMock,
   invokeMock,
   lazyStoreGetMock,
   lazyStoreSaveMock,
@@ -21,6 +22,7 @@ const {
   userSettingsMock,
 } = vi.hoisted(() => ({
   closeWindowMock: vi.fn(),
+  currentWindowMock: { label: 'main' },
   invokeMock: vi.fn(),
   lazyStoreGetMock: vi.fn(),
   lazyStoreSaveMock: vi.fn(),
@@ -44,6 +46,7 @@ vi.mock('@tauri-apps/api/core', () => ({
 
 vi.mock('@tauri-apps/api/window', () => ({
   getCurrentWindow: () => ({
+    label: currentWindowMock.label,
     close: closeWindowMock,
   }),
 }));
@@ -999,6 +1002,40 @@ describe('workspaces split view mode', () => {
 
     expect(workspacesStore.currentSplitViewMode).toBe('linked');
     expect(userSettingsMock.navigator.splitViewMode).toBe('split');
+  });
+});
+
+describe('workspaces in the file dialog window', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    lazyStoreSaveMock.mockClear();
+    lazyStoreGetMock.mockReset();
+    mockDirectoryReadResponses();
+  });
+
+  afterEach(() => {
+    currentWindowMock.label = 'main';
+  });
+
+  it('never writes its outdated tabs over those of the main window', async () => {
+    const workspacesStore = useWorkspacesStore();
+    await workspacesStore.init({
+      path: 'mock/user-workspaces.json',
+      status: 'missing',
+      data: null,
+      schemaVersion: null,
+      error: null,
+      recovery: null,
+    });
+    await workspacesStore.openNewTabGroup('C:/Work');
+    await workspacesStore.saveWorkspaces();
+    expect(lazyStoreSaveMock).toHaveBeenCalled();
+
+    lazyStoreSaveMock.mockClear();
+    currentWindowMock.label = 'file-dialog';
+    await workspacesStore.openNewTabGroup('C:/Photos');
+    await workspacesStore.saveWorkspaces();
+    expect(lazyStoreSaveMock).not.toHaveBeenCalled();
   });
 });
 

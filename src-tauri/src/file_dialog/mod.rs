@@ -84,6 +84,8 @@ mod windows_sessions {
         id: u64,
         request: DialogRequest,
         start_folder: Option<String>,
+        recent_folders: Vec<String>,
+        app_path: Option<String>,
     }
 
     fn with_sessions<T>(app: &AppHandle, action: impl FnOnce(&mut Vec<Session>) -> T) -> T {
@@ -203,15 +205,24 @@ mod windows_sessions {
     }
 
     pub fn session_for_window(app: &AppHandle, label: &str) -> Option<SessionView> {
-        with_sessions(app, |sessions| {
+        let (id, request, start_folder) = with_sessions(app, |sessions| {
             sessions
                 .iter()
                 .find(|session| session.window_label == label)
-                .map(|session| SessionView {
-                    id: session.id,
-                    request: session.request.clone(),
-                    start_folder: session.start_folder.clone(),
+                .map(|session| {
+                    (
+                        session.id,
+                        session.request.clone(),
+                        session.start_folder.clone(),
+                    )
                 })
+        })?;
+        Some(SessionView {
+            id,
+            start_folder,
+            recent_folders: remembered::recent_folders(&request.app_executable),
+            app_path: crate::clipboard_source::windows_process_image_path(request.app_process_id),
+            request,
         })
     }
 
@@ -394,6 +405,23 @@ pub fn file_dialog_answer(
     response: sfm_file_dialog_common::DialogResponse,
 ) -> Result<(), String> {
     answer(&window, session_id, response)
+}
+
+/// A free name next to a file that is already there: "photo (2).png" for "photo.png".
+#[tauri::command]
+pub async fn file_dialog_free_path(path: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::utils::unique_path_with_index(std::path::Path::new(&path), 2, "file", None, None)
+            .to_string_lossy()
+            .into_owned()
+    })
+    .await
+    .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn file_dialog_open_in_main_window(app: tauri::AppHandle, path: String) {
+    crate::open_path_in_main_window(&app, path);
 }
 
 #[cfg(not(windows))]

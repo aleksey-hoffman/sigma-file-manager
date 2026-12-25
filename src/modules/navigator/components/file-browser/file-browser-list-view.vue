@@ -81,6 +81,7 @@ interface FileBrowserListDisplayRow extends FileBrowserListVirtualRow {
   entryDescription: string | undefined;
   entryStyle: Record<string, string>;
   isSelected: boolean;
+  isDimmed: boolean;
   isInClipboard: boolean;
   clipboardType: string | undefined;
   itemsDisplay: string;
@@ -367,6 +368,7 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
   const entryDescription = ctx.entryDescription?.(entry);
   const clipboardPathType = clipboardPathsMap.value.get(entry.path) || undefined;
   const isSelected = ctx.isEntrySelected(entry);
+  const isDimmed = ctx.isEntryDimmed(entry);
   const kindLabel = visible.kind ? t(getDirEntryKindKey(entry)) : '';
   const linkTargetKindLabel = visible.linkTarget && entry.link_type ? t(getDirEntryKindKey(entry)) : '';
   const isMetadataColumnVisible = visible.links || visible.linkStatus;
@@ -409,6 +411,7 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
     linkStatusLabel,
     isLinkSkeletonVisible ? 'link-skeleton' : '',
     isTagSelectorMounted ? 'tags-open' : '',
+    isDimmed ? 'dimmed' : '',
   ];
 
   return {
@@ -417,6 +420,7 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
     entryDescription,
     entryStyle: getEntryStyle(row),
     isSelected,
+    isDimmed,
     isInClipboard: clipboardPathType !== undefined,
     clipboardType: clipboardPathType,
     itemsDisplay,
@@ -521,6 +525,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
               'file-browser-list-view__entry--dir': row.entry.is_dir,
               'file-browser-list-view__entry--file': row.entry.is_file,
               'file-browser-list-view__entry--hidden': row.entry.is_hidden,
+              'file-browser-list-view__entry--dimmed': row.isDimmed,
             }"
             :style="row.entryStyle"
             :data-entry-path="row.entry.path"
@@ -679,6 +684,10 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 
 .file-browser-list-view__entry--hidden {
   opacity: 0.5;
+}
+
+.file-browser-list-view__entry--dimmed {
+  opacity: 0.4;
 }
 
 .file-browser-list-view__entry[data-link-status="broken"] .file-browser-list-view__entry-icon,

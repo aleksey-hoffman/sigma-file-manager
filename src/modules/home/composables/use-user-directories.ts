@@ -15,8 +15,13 @@ import {
   videoDir,
 } from '@tauri-apps/api/path';
 import type { Component } from 'vue';
-import normalizePath from '@/utils/normalize-path';
+import normalizePath, {
+  canonicalizePath,
+  isUnixFilesystemRoot,
+  isWindowsDriveRootPath,
+} from '@/utils/normalize-path';
 import {
+  HardDriveIcon,
   HomeIcon,
   MonitorIcon,
   DownloadIcon,
@@ -222,6 +227,16 @@ export function getIconComponent(iconName: string): Component {
   return userDirectoryIcons[iconName as UserDirectoryIconName]
     ?? getLucideIcon(iconName)
     ?? FolderIcon;
+}
+
+export function getDirectoryIconComponent(path: string, directories: readonly UserDirectory[]): Component {
+  if (isWindowsDriveRootPath(path) || isUnixFilesystemRoot(path)) {
+    return HardDriveIcon;
+  }
+
+  const directoryPath = canonicalizePath(path);
+  const userDirectory = directories.find(directory => canonicalizePath(directory.path) === directoryPath);
+  return userDirectory ? getIconComponent(userDirectory.iconName) : FolderIcon;
 }
 
 function isBuiltInDirectoryId(directoryId: string): boolean {

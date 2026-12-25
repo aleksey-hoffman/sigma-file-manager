@@ -71,10 +71,12 @@ export interface UseFileBrowserOptions {
   scrollStateKey?: () => string | undefined;
   entryFilter?: () => ((entry: DirEntry) => boolean) | undefined;
   interceptFileOpen?: boolean;
+  selectsFirstMatch?: () => boolean;
 }
 
 interface DataSource {
   entries: ComputedRef<DirEntry[]>;
+  entriesBeforeEntryFilter: ComputedRef<DirEntry[]>;
   grouping: ComputedRef<NavigatorGrouping>;
   showHiddenFiles: ComputedRef<boolean>;
   currentPath: ComputedRef<string>;
@@ -181,6 +183,7 @@ function setupNavigationDataSource(
       const entryFilter = options.entryFilter?.();
       return entryFilter ? filteredEntries.value.filter(entryFilter) : filteredEntries.value;
     }),
+    entriesBeforeEntryFilter: filteredEntries,
     grouping,
     showHiddenFiles,
     currentPath: computed(() => navigation.currentPath.value),
@@ -253,6 +256,7 @@ function setupExternalDataSource(options: UseFileBrowserOptions): DataSource {
 
   return {
     entries: sortedEntries,
+    entriesBeforeEntryFilter: sortedEntries,
     grouping,
     showHiddenFiles: showAllEntries,
     currentPath: computed(() => getBasePath()),
@@ -615,7 +619,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
       isCancelled = true;
     });
 
-    if (!filterQuery.trim()) {
+    if (!filterQuery.trim() || options.selectsFirstMatch?.() === false) {
       return;
     }
 
@@ -643,6 +647,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     showHiddenFiles: dataSource.showHiddenFiles,
     grouping,
     entries: visualEntries,
+    entriesBeforeEntryFilter: dataSource.entriesBeforeEntryFilter,
     currentPath: dataSource.currentPath,
     isDirectoryEmpty: dataSource.isDirectoryEmpty,
     dirContents: dataSource.dirContents,
@@ -680,6 +685,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     clearSelection: selection.clearSelection,
     selectAll: selection.selectAll,
     selectEntryByPath: selection.selectEntryByPath,
+    scrollToPath: virtualLayout.scrollToPath,
     requestFocusEntryAfterRefresh: selection.requestFocusEntryAfterRefresh,
     armFocusRevealStaleRestoreGuard: selection.armFocusRevealStaleRestoreGuard,
     removeFromSelection: selection.removeFromSelection,

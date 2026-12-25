@@ -70,6 +70,8 @@ export interface FileDialogSession {
   id: number;
   request: FileDialogRequest;
   startFolder: string | null;
+  recentFolders: string[];
+  appPath: string | null;
 }
 
 export type FileDialogOutcome = 'picked' | 'cancelled' | 'useWindowsDialog';
