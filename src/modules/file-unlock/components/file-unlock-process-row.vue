@@ -147,7 +147,7 @@ function handleCloseHandles() {
           <TooltipTrigger as-child>
             <Button
               variant="ghost"
-              size="xs"
+              size="sm"
               :disabled="disabled"
               data-testid="file-unlock-close-handles"
               @click="handleCloseHandles"
@@ -172,7 +172,7 @@ function handleCloseHandles() {
           <TooltipTrigger as-child>
             <Button
               :variant="isArmed('end') || isArmed('end-elevated') ? 'destructive' : 'outline'"
-              size="xs"
+              size="sm"
               :disabled="disabled"
               data-testid="file-unlock-end-process"
               @click="handleEnd"

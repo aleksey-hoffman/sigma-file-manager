@@ -8,7 +8,7 @@ import { buildAddressBarParts } from '../address-bar-parts';
 
 describe('buildAddressBarParts', () => {
   it('builds Locations > / for the unix filesystem root', () => {
-    const parts = buildAddressBarParts('/', 'linux', 'Locations');
+    const parts = buildAddressBarParts('/', 'linux', 'Locations', 'Recycle bin');
 
     expect(parts.map(part => ({
       path: part.path,
@@ -26,7 +26,7 @@ describe('buildAddressBarParts', () => {
   });
 
   it('builds Locations > C: for a windows drive root', () => {
-    const parts = buildAddressBarParts('C:/', 'windows', 'Locations');
+    const parts = buildAddressBarParts('C:/', 'windows', 'Locations', 'Recycle bin');
 
     expect(parts.map(part => ({
       path: part.path,
@@ -44,7 +44,7 @@ describe('buildAddressBarParts', () => {
   });
 
   it('builds Locations > / for trailing-slash-only unix roots', () => {
-    const parts = buildAddressBarParts('///', 'linux', 'Locations');
+    const parts = buildAddressBarParts('///', 'linux', 'Locations', 'Recycle bin');
 
     expect(parts.map(part => ({
       path: part.path,
@@ -62,7 +62,7 @@ describe('buildAddressBarParts', () => {
   });
 
   it('does not prepend Locations for nested unix home paths', () => {
-    const parts = buildAddressBarParts('/home/user', 'linux', 'Locations');
+    const parts = buildAddressBarParts('/home/user', 'linux', 'Locations', 'Recycle bin');
 
     expect(parts.map(part => ({
       path: part.path,

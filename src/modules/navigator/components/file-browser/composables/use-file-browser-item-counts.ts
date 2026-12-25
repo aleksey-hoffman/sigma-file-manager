@@ -10,6 +10,7 @@ import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { FileBrowserVirtualRow } from './use-file-browser-virtual-layout';
 import { getVirtualRowEntries } from '../utils/file-browser-virtual-rows';
 import { getNavigatorSortSettingsForLayout } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
+import { getFileBrowserListColumnSettings } from '../utils/file-browser-list-column-settings';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 
 interface UseFileBrowserItemCountsOptions {
@@ -39,14 +40,17 @@ export function useFileBrowserItemCounts(options: UseFileBrowserItemCountsOption
       return false;
     }
 
-    const navigatorSettings = userSettingsStore.userSettings.navigator;
+    const columnVisibility = getFileBrowserListColumnSettings(
+      userSettingsStore.userSettings.navigator,
+      options.currentPath.value,
+    ).visibility;
     const activeSortColumn = getNavigatorSortSettingsForLayout(
       appliedFolderSettings.value,
       options.layout(),
     ).column;
 
     return options.layout() === 'grid'
-      || navigatorSettings.listColumnVisibility.items
+      || columnVisibility.items
       || activeSortColumn === 'items';
   });
   const shouldHydrateDirectoryItemCountsForSort = computed(() => {

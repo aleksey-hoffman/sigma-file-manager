@@ -292,7 +292,6 @@ const canSaveCommand = computed(() => {
             <span class="custom-command-dialog__section-label">{{ t('openWith.customCommands') }}</span>
             <Button
               variant="ghost"
-              size="sm"
               @click="startAddingCommand"
             >
               <PlusIcon :size="16" />
@@ -327,7 +326,7 @@ const canSaveCommand = computed(() => {
                   <TooltipTrigger as-child>
                     <Button
                       variant="ghost"
-                      size="xs"
+                      size="sm"
                       @click.stop="runCommand(command)"
                     >
                       <PlayIcon :size="14" />
@@ -339,7 +338,7 @@ const canSaveCommand = computed(() => {
                   <TooltipTrigger as-child>
                     <Button
                       variant="ghost"
-                      size="xs"
+                      size="sm"
                       @click.stop="startEditingCommand(command)"
                     >
                       <InfoIcon :size="14" />
@@ -351,7 +350,7 @@ const canSaveCommand = computed(() => {
                   <TooltipTrigger as-child>
                     <Button
                       variant="ghost"
-                      size="xs"
+                      size="sm"
                       class="custom-command-dialog__delete-btn"
                       @click.stop="deleteCommand(command.id)"
                     >

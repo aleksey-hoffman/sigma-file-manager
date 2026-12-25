@@ -45,6 +45,15 @@ export interface StartDeleteJobOptions {
   getUndo?: (trashedPaths: string[]) => UndoAction | null;
 }
 
+interface JobRequest {
+  command: string;
+  args: Record<string, unknown>;
+  useTrash: boolean;
+  /** The files that the unlock dialog offers to close when the job fails. */
+  paths: string[];
+  sourceDisplayName: string;
+}
+
 function toastDeleteSuccess(
   payload: DeleteJobFinishedPayload,
   getUndo: StartDeleteJobOptions['getUndo'],
@@ -173,11 +182,7 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
     eventUnlisteners.value = [progressUnlisten, finishedUnlisten];
   }
 
-  async function startJob(
-    paths: string[],
-    useTrash: boolean,
-    options: StartDeleteJobOptions,
-  ): Promise<DeleteJobResult> {
+  async function runJob(request: JobRequest, options: StartDeleteJobOptions): Promise<DeleteJobResult> {
     await ensureEventListeners();
     const statusCenterStore = useStatusCenterStore();
     const jobId = uniqueId();
@@ -186,21 +191,20 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
       completionHandlers.set(jobId, {
         resolve,
         getUndo: options.getUndo,
-        paths,
+        paths: request.paths,
       });
       statusCenterStore.addOperation({
         id: jobId,
-        type: useTrash ? 'deleteTrash' : 'deletePermanent',
+        type: request.useTrash ? 'deleteTrash' : 'deletePermanent',
         status: 'in-progress',
         label: options.label,
         path: options.displayPath,
         progress: 0,
-        sourceDisplayName: sourceDisplayNameFromPaths(paths),
+        sourceDisplayName: request.sourceDisplayName,
       });
 
-      const registration = invoke<void>('start_delete_job', {
-        paths,
-        useTrash,
+      const registration = invoke<void>(request.command, {
+        ...request.args,
         jobId,
       });
 
@@ -211,6 +215,37 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
         reject(error);
       });
     });
+  }
+
+  function startJob(
+    paths: string[],
+    useTrash: boolean,
+    options: StartDeleteJobOptions,
+  ): Promise<DeleteJobResult> {
+    return runJob({
+      command: 'start_delete_job',
+      args: {
+        paths,
+        useTrash,
+      },
+      useTrash,
+      paths,
+      sourceDisplayName: sourceDisplayNameFromPaths(paths),
+    }, options);
+  }
+
+  /** Deletes items that are already in the recycle bin. Without `itemIds` it empties the bin. */
+  function startRecycleBinJob(
+    itemIds: string[] | null,
+    source: Pick<JobRequest, 'paths' | 'sourceDisplayName'>,
+    options: StartDeleteJobOptions,
+  ): Promise<DeleteJobResult> {
+    return runJob({
+      ...source,
+      command: 'start_recycle_bin_delete_job',
+      args: { itemIds },
+      useTrash: false,
+    }, options);
   }
 
   /** Returns null when the user cancels the check. */
@@ -257,6 +292,7 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
   return {
     ensureEventListeners,
     startJob,
+    startRecycleBinJob,
     checkTrash,
     cancelJob,
   };

@@ -10,8 +10,10 @@ import {
 } from '@/utils/normalize-path';
 import {
   isVirtualDirectoryPath,
-  isVirtualLocationPath,
+  isLocationsVirtualPath,
+  isRecycleBinVirtualPath,
   LOCATIONS_VIRTUAL_PATH,
+  RECYCLE_BIN_VIRTUAL_PATH,
   shouldPrependLocationsCrumb,
 } from '@/utils/virtual-locations';
 
@@ -28,12 +30,21 @@ export function buildAddressBarParts(
   currentPath: string,
   platform: string | null,
   locationsLabel: string,
+  recycleBinLabel: string,
 ): AddressBarPart[] {
   if (!currentPath) {
     return [];
   }
 
-  if (isVirtualLocationPath(currentPath)) {
+  if (isRecycleBinVirtualPath(currentPath)) {
+    return [{
+      path: RECYCLE_BIN_VIRTUAL_PATH,
+      name: recycleBinLabel,
+      isLast: true,
+    }];
+  }
+
+  if (isLocationsVirtualPath(currentPath)) {
     return [{
       path: LOCATIONS_VIRTUAL_PATH,
       name: locationsLabel,

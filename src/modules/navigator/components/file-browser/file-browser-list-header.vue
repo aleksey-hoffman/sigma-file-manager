@@ -41,7 +41,11 @@ const userSettingsStore = useUserSettingsStore();
 const ctx = useFileBrowserContext();
 const isColumnsPopoverOpen = ref(false);
 const { setMeasuredColumnWidths, setHeaderGridElement } = useFileBrowserListColumns();
-const { visibleOptionalListColumns, visibleListColumnOrderKey } = useFileBrowserVisibleListColumns();
+const {
+  columnVisibility,
+  visibleOptionalListColumns,
+  visibleListColumnOrderKey,
+} = useFileBrowserVisibleListColumns();
 const headerGridRef = ref<HTMLElement | null>(null);
 let headerResizeObserver: ResizeObserver | null = null;
 
@@ -49,7 +53,6 @@ const appliedFolderSettings = computed(() => resolveNavigatorFolderSettings(
   userSettingsStore.userSettings.navigator,
   ctx.currentPath.value,
 ));
-const columnVisibility = computed(() => userSettingsStore.userSettings.navigator.listColumnVisibility);
 const listColumnFillWidth = computed(() => userSettingsStore.userSettings.navigator.listColumnFillWidth);
 const listSortColumn = computed(() => appliedFolderSettings.value.listSortColumn);
 const listSortDirection = computed(() => appliedFolderSettings.value.listSortDirection);
@@ -90,6 +93,8 @@ const headerMeasurementSignature = computed(() => {
     visibility.kind,
     visibility.links,
     visibility.linkStatus,
+    visibility.originalLocation,
+    visibility.deletedAt,
     userSettingsStore.userSettings.navigator.listColumnWidths.name,
     userSettingsStore.userSettings.navigator.listColumnWidths.items,
     userSettingsStore.userSettings.navigator.listColumnWidths.size,
@@ -99,6 +104,8 @@ const headerMeasurementSignature = computed(() => {
     userSettingsStore.userSettings.navigator.listColumnWidths.kind,
     userSettingsStore.userSettings.navigator.listColumnWidths.links,
     userSettingsStore.userSettings.navigator.listColumnWidths.linkStatus,
+    userSettingsStore.userSettings.navigator.listColumnWidths.originalLocation,
+    userSettingsStore.userSettings.navigator.listColumnWidths.deletedAt,
     listColumnFillWidth.value,
   ].join('|');
 });
@@ -116,7 +123,7 @@ function syncMeasuredColumnWidths() {
   setMeasuredColumnWidths(measureHeaderColumnWidths(
     headerGridRef.value,
     columnVisibility.value,
-    userSettingsStore.userSettings.navigator.listColumnOrder,
+    visibleOptionalListColumns.value.map(column => column.id),
   ));
 }
 
@@ -340,6 +347,7 @@ defineExpose({
 }
 
 .file-browser-list-view__header-item--sortable {
+  max-width: calc(100% + 12px);
   border: none;
   margin: -2px -6px;
   background: transparent;

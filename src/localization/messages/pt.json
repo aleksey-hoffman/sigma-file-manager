@@ -772,6 +772,21 @@
       "removeAllTagsConfirmDescription": "Todos os itens ficarão sem tags. Os nomes das tags permanecerão."
     }
   },
+  "recycleBin": {
+    "title": "Lixeira",
+    "restore": "Restaurar",
+    "empty": "Esvaziar lixeira",
+    "freesUpSpace": "Isso vai liberar {size} de espaço.",
+    "originalLocation": "Local original",
+    "dateDeleted": "Data de exclusão",
+    "openOriginalLocation": "Abrir local original",
+    "restoreToOpen": "Restaure o item para abri-lo",
+    "unknownLocation": "Local desconhecido",
+    "isEmpty": "A lixeira está vazia",
+    "isEmptyDescription": "Arquivos e pastas excluídos aparecerão aqui para que você possa restaurá-los ou excluí-los permanentemente.",
+    "restoredNItems": "0 itens restaurados | 1 item restaurado | {count} itens restaurados | {count} itens restaurados",
+    "restoreFailed": "Não foi possível restaurar alguns itens"
+  },
   "globalSearch": {
     "title": "Pesquisa global",
     "driveScanInProgress": "Indexação do disco em andamento",
@@ -832,6 +847,7 @@
     "switchToDashboardPage": "Alternar para o painel",
     "switchToSettingsPage": "Alternar para a página de configurações",
     "switchToExtensionsPage": "Alternar para a página de extensões",
+    "openRecycleBin": "Abrir a lixeira",
     "navigatePageBack": "Navegar para a página anterior",
     "navigatePageForward": "Navegar para a próxima página",
     "closeOpenedDialogOverlay": "Fechar diálogo / sobreposição / menu / seleção",

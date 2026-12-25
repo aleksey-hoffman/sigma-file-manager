@@ -77,7 +77,7 @@ impl From<Option<ReadDirOptions>> for ReadEntryOptions {
     }
 }
 
-fn get_mime_type(extension: &Option<String>) -> Option<String> {
+pub(crate) fn get_mime_type(extension: &Option<String>) -> Option<String> {
     extension.as_ref().map(|ext| {
         match ext.as_str() {
             "txt" | "text" => "text/plain",
@@ -134,8 +134,8 @@ fn get_mime_type(extension: &Option<String>) -> Option<String> {
     })
 }
 
-#[cfg(all(test, windows))]
-pub(super) fn windows_system_drive_root() -> String {
+#[cfg(windows)]
+pub(crate) fn windows_system_drive_root() -> String {
     let system_drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".to_string());
     let trimmed_system_drive = system_drive.trim_end_matches('\\').trim_end_matches('/');
     normalize_path(&format!("{trimmed_system_drive}\\")).to_lowercase()
@@ -632,7 +632,12 @@ fn read_entry(path: &Path, options: ReadEntryOptions) -> Option<DirEntry> {
         link_target,
         link_status,
         hard_link_count,
+        trash_metadata: None,
     })
+}
+
+pub(crate) fn read_listed_entry(path: &Path) -> Option<DirEntry> {
+    read_entry(path, ReadEntryOptions::default())
 }
 
 fn is_entry_hidden(entry: &DirEntry) -> bool {
@@ -834,8 +839,10 @@ pub fn get_dir_entry(path: String) -> Result<DirEntry, String> {
         }
     }
 
-    read_entry(entry_path, ReadEntryOptions::full())
-        .ok_or_else(|| format!("Failed to read path: {}", path))
+    let mut entry = read_entry(entry_path, ReadEntryOptions::full())
+        .ok_or_else(|| format!("Failed to read path: {}", path))?;
+    crate::recycle_bin::describe_trashed_entry(entry_path, &mut entry);
+    Ok(entry)
 }
 
 pub fn get_link_metadata_batch(

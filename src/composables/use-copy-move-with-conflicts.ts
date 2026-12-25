@@ -24,6 +24,7 @@ import {
   getSharedSourceDirectory,
   isDestinationInsideAnySourceDirectory,
 } from '@/utils/file-operation-paths';
+import { isVirtualLocationPath } from '@/utils/virtual-path-constants';
 import {
   getTopLevelNameConflicts,
   splitTopLevelSamePathSources,
@@ -56,7 +57,7 @@ export function useCopyMoveWithConflicts() {
     destinationPath: string,
     operation: CopyMoveOperationType,
   ): Promise<CopyMoveJobOutcome | null> {
-    if (sourcePaths.length === 0) {
+    if (sourcePaths.length === 0 || isVirtualLocationPath(destinationPath)) {
       return null;
     }
 

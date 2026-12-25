@@ -12,8 +12,12 @@ import { useWorkspacesStore } from '@/stores/storage/workspaces';
 const pathsMoved = createEventHook<Set<string>>();
 export const onPathsMoved = pathsMoved.on;
 
+export async function notifyPathsMoved(paths: string[]): Promise<void> {
+  await pathsMoved.trigger(new Set(paths.map(normalizePathForComparison)));
+}
+
 export async function recordMovedPaths(movedPaths: MovedPathPair[]): Promise<void> {
-  await pathsMoved.trigger(new Set(movedPaths.map(pair => normalizePathForComparison(pair.from))));
+  await notifyPathsMoved(movedPaths.map(pair => pair.from));
   useWorkspacesStore().handlePathsMoved(movedPaths);
   await useUserStatsStore().handlePathsMoved(movedPaths);
   await useUserSettingsStore().handlePathsMoved(movedPaths);

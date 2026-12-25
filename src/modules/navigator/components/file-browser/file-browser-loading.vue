@@ -20,6 +20,8 @@ const columnSkeletonClassMap: Record<ListReorderableColumnId, string> = {
   kind: 'file-browser-loading__kind',
   links: 'file-browser-loading__links',
   linkStatus: 'file-browser-loading__link-status',
+  originalLocation: 'file-browser-loading__original-location',
+  deletedAt: 'file-browser-loading__deleted-at',
 };
 </script>
 
@@ -108,6 +110,8 @@ const columnSkeletonClassMap: Record<ListReorderableColumnId, string> = {
 
 .file-browser-loading__modified,
 .file-browser-loading__link-status,
+.file-browser-loading__original-location,
+.file-browser-loading__deleted-at,
 .file-browser-loading__created {
   width: 100px;
   height: 14px;

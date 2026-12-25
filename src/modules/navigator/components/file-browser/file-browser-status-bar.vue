@@ -13,6 +13,7 @@ import {
   XIcon,
   MenuIcon,
   EllipsisVerticalIcon,
+  RotateCcwIcon,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
@@ -40,6 +41,7 @@ import FileBrowserExtensionMenuItems from './file-browser-extension-menu-items.v
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { formatBytes } from './utils';
 import type { LinkCreationKind } from '@/utils/link-operations';
+import { isTrashedEntry } from '@/utils/trash-entry';
 
 const MAX_VISIBLE_ITEMS = 100;
 
@@ -83,6 +85,9 @@ const showActivePaneIndicator = computed(() => props.isSplitView && props.isActi
 
 const selectedEntriesArray = computed(() => props.selectedEntries ?? []);
 
+const canRestoreSelection = computed(() =>
+  selectedEntriesArray.value.length > 0 && selectedEntriesArray.value.every(isTrashedEntry));
+
 const selectionStats = computed(() => {
   const entries = selectedEntriesArray.value;
   if (entries.length === 0) return null;
@@ -100,8 +105,12 @@ const selectionStats = computed(() => {
     else if (entry.is_dir) {
       dirCount++;
       const dirSizeInfo = dirSizesStore.getSize(entry.path);
+      const trashedSize = entry.trash_metadata?.size;
 
-      if (dirSizeInfo && dirSizeInfo.status === 'Complete') {
+      if (typeof trashedSize === 'number') {
+        totalSize += trashedSize;
+      }
+      else if (dirSizeInfo && dirSizeInfo.status === 'Complete') {
         totalSize += dirSizeInfo.size;
       }
       else {
@@ -309,10 +318,18 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
         <Popover v-model:open="showItemsPopoverOpen">
           <PopoverAnchor as-child>
             <div class="file-browser-status-bar__actions">
+              <Button
+                v-if="canRestoreSelection"
+                class="file-browser-status-bar__button"
+                :title="t('recycleBin.restore')"
+                @click="handleAction('restore')"
+              >
+                <RotateCcwIcon :size="14" />
+                <span>{{ t('recycleBin.restore') }}</span>
+              </Button>
               <div class="file-browser-status-bar__actions--expanded">
                 <Button
                   variant="ghost"
-                  size="sm"
                   class="file-browser-status-bar__button"
                   :title="t('common.showItems')"
                   @click="showItemsPopoverOpen = true"
@@ -323,7 +340,6 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
 
                 <Button
                   variant="ghost"
-                  size="sm"
                   class="file-browser-status-bar__button"
                   :title="t('shortcuts.selectAllItemsInCurrentDirectory')"
                   @click="emit('selectAll')"
@@ -334,7 +350,6 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
 
                 <Button
                   variant="ghost"
-                  size="sm"
                   class="file-browser-status-bar__button"
                   :title="t('fileBrowser.deselectAll')"
                   @click="emit('deselectAll')"
@@ -347,7 +362,6 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
                   <DropdownMenuTrigger as-child>
                     <Button
                       variant="ghost"
-                      size="sm"
                       class="file-browser-status-bar__button"
                       :title="t('common.menu')"
                     >
@@ -385,7 +399,6 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
                   <DropdownMenuTrigger as-child>
                     <Button
                       variant="ghost"
-                      size="sm"
                       class="file-browser-status-bar__button"
                       :title="t('common.actions')"
                     >

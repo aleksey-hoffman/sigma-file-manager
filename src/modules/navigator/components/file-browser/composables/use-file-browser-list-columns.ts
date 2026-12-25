@@ -26,6 +26,8 @@ import {
   redistributeListColumnWidths,
   type FileBrowserListColumnId,
 } from '../utils/file-browser-list-columns';
+import { getFileBrowserListColumnSettings } from '../utils/file-browser-list-column-settings';
+import { useFileBrowserContext } from './use-file-browser-context';
 import {
   refreshScrollAreaHorizontalMetrics,
   resolveScrollAreaViewportElement,
@@ -51,6 +53,7 @@ const FILE_BROWSER_LIST_COLUMNS_KEY: InjectionKey<FileBrowserListColumnsContext>
 
 export function provideFileBrowserListColumns(): FileBrowserListColumnsContext {
   const userSettingsStore = useUserSettingsStore();
+  const ctx = useFileBrowserContext();
   const activeResizeColumnId = ref<FileBrowserListColumnId | null>(null);
   const resizePreviewWidths = ref<ListColumnWidths>({});
   const resizePreviewFlexWeights = ref<ListColumnFlexWeights>({});
@@ -59,9 +62,13 @@ export function provideFileBrowserListColumns(): FileBrowserListColumnsContext {
   const headerGridElementRef = ref<HTMLElement | null>(null);
   const scrollViewportElementRef = ref<HTMLElement | null>(null);
 
-  const columnVisibility = computed(() => userSettingsStore.userSettings.navigator.listColumnVisibility);
+  const columnSettings = computed(() => getFileBrowserListColumnSettings(
+    userSettingsStore.userSettings.navigator,
+    ctx.currentPath.value,
+  ));
+  const columnVisibility = computed(() => columnSettings.value.visibility);
   const listColumnFillWidth = computed(() => userSettingsStore.userSettings.navigator.listColumnFillWidth);
-  const listColumnOrder = computed(() => userSettingsStore.userSettings.navigator.listColumnOrder);
+  const listColumnOrder = computed(() => columnSettings.value.order);
 
   function areColumnWidthsEqual(left: ListColumnWidths, right: ListColumnWidths) {
     const leftEntries = Object.entries(left);

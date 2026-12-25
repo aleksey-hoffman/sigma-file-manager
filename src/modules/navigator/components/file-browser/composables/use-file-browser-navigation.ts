@@ -35,6 +35,7 @@ import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-targe
 import {
   buildVirtualDirectoryFromDrives,
   getNavigableParentPath,
+  isRecycleBinVirtualPath,
   isVirtualDirectoryPath,
   isVirtualLocationPath,
   resolveDirectoryContents,
@@ -254,6 +255,11 @@ export function useFileBrowserNavigation(
 
   function schedulePendingDirectoryRecord(path: string) {
     cancelPendingDirectoryRecord();
+
+    if (isRecycleBinVirtualPath(path)) {
+      return;
+    }
+
     pendingDirectoryPath = path;
     pendingDirectoryRecordTimer = setTimeout(() => {
       if (pendingDirectoryPath === path) {
@@ -330,6 +336,11 @@ export function useFileBrowserNavigation(
           }
 
           dirChangeUnlisten = unlisten;
+        }
+
+        if (isRecycleBinVirtualPath(normalizedPath)) {
+          // Items can reach the bin after the list was read and before the watcher started.
+          void silentRefresh();
         }
       }
       catch (error) {
@@ -735,7 +746,7 @@ export function useFileBrowserNavigation(
       isRefreshing.value = false;
       scheduleDirectoryIconPrefetch(result.entries);
 
-      if (!isVirtualDirectoryPath(result.path)) {
+      if (!isVirtualDirectoryPath(result.path) || isRecycleBinVirtualPath(result.path)) {
         logDirWatcherDiag('readDir starting watcher after load', {
           path: result.path,
           entryCount: result.entries.length,

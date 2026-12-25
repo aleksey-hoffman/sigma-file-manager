@@ -7,6 +7,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/toaster';
 import { FileUnlockDialog } from '@/modules/file-unlock';
+import { RecycleBinDeleteDialog } from '@/modules/recycle-bin';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 
 const userSettingsStore = useUserSettingsStore();
@@ -21,6 +22,7 @@ const userSettingsStore = useUserSettingsStore();
     <TooltipProvider :delay-duration="userSettingsStore.userSettings.tooltipDelayMs">
       <RouterView />
       <FileUnlockDialog />
+      <RecycleBinDeleteDialog />
     </TooltipProvider>
   </div>
 </template>

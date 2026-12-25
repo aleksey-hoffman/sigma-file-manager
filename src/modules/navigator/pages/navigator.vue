@@ -93,6 +93,8 @@ import {
 import { getNavigatorPaneSwitchTarget } from '@/modules/navigator/utils/navigator-pane-switch';
 import { copyTextWithToast } from '@/utils/copy-text-with-toast';
 import { getPathDisplayName } from '@/utils/normalize-path';
+import { isTrashedEntry } from '@/utils/trash-entry';
+import { isRecycleBinVirtualPath } from '@/utils/virtual-path-constants';
 import {
   registerNavigationProvider,
   unregisterNavigationProvider,
@@ -196,6 +198,14 @@ async function handleInternalDrop(
 }
 
 provideFileBrowserInternalDropHandler(async (items, destinationPath, operation) => {
+  if (isRecycleBinVirtualPath(destinationPath)) {
+    if (operation === 'move') {
+      await getNavigatorPaneRef()?.deleteItems(items.filter(item => !isTrashedEntry(item)), true);
+    }
+
+    return;
+  }
+
   await handleInternalDrop(items, destinationPath, operation);
 });
 
@@ -325,6 +335,12 @@ watch(() => workspacesStore.currentTabGroup, (newGroup, oldGroup) => {
   }
 });
 
+watch(() => workspacesStore.currentTab?.id, (tabId) => {
+  if (tabId) {
+    activeTabId.value = tabId;
+  }
+});
+
 const infoPanelEntry = computed(() => {
   if (selectedEntries.value.length > 0) {
     return selectedEntries.value[selectedEntries.value.length - 1];
@@ -364,7 +380,7 @@ const singlePanePastePath = computed(() => {
   const currentPath = currentActivePath.value;
   const actionContext = getVirtualLocationActionContext(selectedEntries.value, currentPath);
 
-  if (actionContext.isBrowsingVirtualLocations) {
+  if (actionContext.isBrowsingVirtualLocations && !isRecycleBinVirtualPath(currentPath ?? '')) {
     return actionContext.actionDirectoryPath ?? undefined;
   }
 
@@ -785,7 +801,7 @@ function getPasteTargetPath(): string | undefined {
   const currentPath = getActiveCurrentPath();
   const actionContext = getNavigatorActionContext(currentPath);
 
-  if (actionContext.isBrowsingVirtualLocations) {
+  if (actionContext.isBrowsingVirtualLocations && !isRecycleBinVirtualPath(currentPath ?? '')) {
     return actionContext.actionDirectoryPath ?? undefined;
   }
 

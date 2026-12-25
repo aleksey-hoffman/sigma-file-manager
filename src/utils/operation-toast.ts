@@ -71,8 +71,12 @@ export function showOperationToast(options: {
   paths?: OperationToastPaths;
   duration?: number;
   undo?: UndoAction | null;
+  action?: {
+    text: string;
+    run: () => void;
+  };
 }) {
-  const { title, description = '', paths, undo } = options;
+  const { title, description = '', paths, undo, action } = options;
 
   const toastId = toast.custom(markRaw(ToastStatic), {
     componentProps: {
@@ -85,6 +89,13 @@ export function showOperationToast(options: {
           onAction: () => {
             toast.dismiss(toastId);
             void runUndo(undo);
+          },
+        }),
+        ...(action && {
+          actionText: action.text,
+          onAction: () => {
+            toast.dismiss(toastId);
+            action.run();
           },
         }),
       },

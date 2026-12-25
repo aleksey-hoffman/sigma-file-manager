@@ -34,7 +34,6 @@ const { t } = useI18n();
       <template #footer>
         <Button
           variant="secondary"
-          size="sm"
           @click="$emit('goHome')"
         >
           {{ t('fileBrowser.goHome') }}

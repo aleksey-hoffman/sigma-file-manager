@@ -38,7 +38,7 @@ function getButtonVariant(element: UIElement): 'default' | 'outline' | 'destruct
       <Button
         v-else-if="element.type === 'button'"
         :variant="getButtonVariant(element)"
-        :size="element.size || 'xs'"
+        :size="element.size || 'sm'"
         :disabled="element.disabled"
         @click="handleButtonClick(element.id || '')"
       >

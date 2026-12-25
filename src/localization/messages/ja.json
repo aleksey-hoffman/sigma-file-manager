@@ -772,6 +772,21 @@
       "removeAllTagsConfirmDescription": "すべての項目のタグが外れます。タグ名は残ります。"
     }
   },
+  "recycleBin": {
+    "title": "ゴミ箱",
+    "restore": "元に戻す",
+    "empty": "ゴミ箱を空にする",
+    "freesUpSpace": "{size} の空き容量が増えます。",
+    "originalLocation": "元の場所",
+    "dateDeleted": "削除日時",
+    "openOriginalLocation": "元の場所を開く",
+    "restoreToOpen": "開くには、まず項目を復元してください",
+    "unknownLocation": "不明な場所",
+    "isEmpty": "ゴミ箱は空です",
+    "isEmptyDescription": "削除したファイルやフォルダーがここに表示され、元に戻したり完全に削除したりできます。",
+    "restoredNItems": "0 個のアイテムを元に戻しました | 1 個のアイテムを元に戻しました | {count} 個のアイテムを元に戻しました | {count} 個のアイテムを元に戻しました",
+    "restoreFailed": "一部のアイテムを元に戻せませんでした"
+  },
   "globalSearch": {
     "title": "グローバル検索",
     "driveScanInProgress": "ドライブのインデックス作成中",
@@ -832,6 +847,7 @@
     "switchToDashboardPage": "ダッシュボードに切り替え",
     "switchToSettingsPage": "設定ページに切り替え",
     "switchToExtensionsPage": "拡張機能ページに切り替え",
+    "openRecycleBin": "ゴミ箱を開く",
     "navigatePageBack": "前のページへ移動",
     "navigatePageForward": "次のページへ移動",
     "closeOpenedDialogOverlay": "ダイアログ / オーバーレイ / メニュー / 選択を閉じる",

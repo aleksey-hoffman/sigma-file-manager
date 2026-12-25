@@ -23,6 +23,7 @@ import {
 } from '@/utils/file-operation-paths';
 import normalizePath, { canonicalizePath, getPathDisplayName } from '@/utils/normalize-path';
 import {
+  isRecycleBinVirtualPath,
   isVirtualLocationPath,
   resolveDirEntry,
   resolveDirectoryContents,
@@ -751,6 +752,10 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
         throw Error('Tab doesn\'t exist');
       }
 
+      if (tabGroupIndex !== currentWorkspace.value?.currentTabGroupIndex) {
+        setCurrentTabIndex(0);
+      }
+
       setCurrentTabGroupIndex(tabGroupIndex);
 
       // A newly mounted navigator pane owns the live listing and paints cached rows first.
@@ -1001,7 +1006,9 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     try {
       const storedWorkspaces = parseWorkspaces(await workspacesStorage.value?.get<unknown>('workspaces'));
       const tabGroups = storedWorkspaces?.find(workspace => workspace.isCurrent)?.tabGroups ?? [];
-      return tabGroups.flat().filter(tab => tab.type === 'directory').map(tab => tab.path);
+      return tabGroups.flat()
+        .filter(tab => tab.type === 'directory' && !isRecycleBinVirtualPath(tab.path))
+        .map(tab => tab.path);
     }
     catch (error) {
       console.error('Failed to read the open tabs:', error);

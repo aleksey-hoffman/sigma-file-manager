@@ -21,13 +21,12 @@ import {
 } from '@/components/ui/tooltip';
 import { ArrowUpIcon, ArrowDownIcon } from '@lucide/vue';
 import {
-  FILE_BROWSER_SORT_COLUMNS,
   getFileBrowserListColumnLabel,
+  getFileBrowserSortColumns,
   getNavigatorSortColumnChangePatch,
   getNavigatorSortSettingsForLayout,
   getNextNavigatorSortDirection,
   getResolvedNavigatorSortColumn,
-  isListSortColumn,
   type NavigatorSortSource,
 } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import type { NavigatorFolderSettingsPatch } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
@@ -35,6 +34,7 @@ import type { NavigatorFolderSettingsPatch } from '@/modules/navigator/utils/res
 const props = defineProps<{
   sortLayout: 'list' | 'grid';
   sortSource: NavigatorSortSource;
+  path?: string;
 }>();
 
 const emit = defineEmits<{
@@ -43,6 +43,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
+const sortColumns = computed(() => getFileBrowserSortColumns(props.path ?? ''));
 const sortSettings = computed(() => getNavigatorSortSettingsForLayout(
   props.sortSource,
   props.sortLayout,
@@ -54,14 +55,16 @@ const activeSortColumn = computed(() => getResolvedNavigatorSortColumn(
 const activeSortDirection = computed(() => sortSettings.value.direction);
 
 function handleSortColumnChange(value: unknown) {
-  if (typeof value !== 'string' || !isListSortColumn(value)) {
+  const column = sortColumns.value.find(sortColumn => sortColumn === value);
+
+  if (!column) {
     return;
   }
 
   emit('persist', getNavigatorSortColumnChangePatch(
     props.sortSource,
     props.sortLayout,
-    value,
+    column,
   ));
 }
 
@@ -88,7 +91,7 @@ function toggleSortDirection() {
       </SelectTrigger>
       <SelectContent>
         <SelectItem
-          v-for="column in FILE_BROWSER_SORT_COLUMNS"
+          v-for="column in sortColumns"
           :key="column"
           :value="column"
         >

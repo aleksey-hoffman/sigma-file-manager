@@ -772,6 +772,21 @@
       "removeAllTagsConfirmDescription": "所有项目都将取消标签。标签名称会保留。"
     }
   },
+  "recycleBin": {
+    "title": "回收站",
+    "restore": "还原",
+    "empty": "清空回收站",
+    "freesUpSpace": "将释放 {size} 空间。",
+    "originalLocation": "原位置",
+    "dateDeleted": "删除日期",
+    "openOriginalLocation": "打开原位置",
+    "restoreToOpen": "还原后才能打开此项目",
+    "unknownLocation": "未知位置",
+    "isEmpty": "回收站为空",
+    "isEmptyDescription": "删除的文件和文件夹会显示在这里，你可以还原或永久删除它们。",
+    "restoredNItems": "已还原 0 项 | 已还原 1 项 | 已还原 {count} 项 | 已还原 {count} 项",
+    "restoreFailed": "无法还原部分项目"
+  },
   "globalSearch": {
     "title": "全局搜索",
     "driveScanInProgress": "正在索引驱动器",
@@ -832,6 +847,7 @@
     "switchToDashboardPage": "切换到仪表板",
     "switchToSettingsPage": "切换到设置页面",
     "switchToExtensionsPage": "切换到扩展页面",
+    "openRecycleBin": "打开回收站",
     "navigatePageBack": "导航到上一页",
     "navigatePageForward": "导航到下一页",
     "closeOpenedDialogOverlay": "关闭对话框 / 浮层 / 菜单 / 选择",

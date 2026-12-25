@@ -171,16 +171,40 @@ fn prepare_clipboard_paths(paths: &[String]) -> Vec<PathBuf> {
 
 #[cfg(target_os = "windows")]
 fn windows_clear_file_clipboard() -> Result<(), String> {
-    with_windows_clipboard(|| {
+    with_windows_clipboard(|window| {
         use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard};
 
         unsafe {
-            windows_open_clipboard()?;
+            windows_open_clipboard(window)?;
             let clipboard_result =
                 EmptyClipboard().map_err(|error| format!("EmptyClipboard failed: {error}"));
             let _ = CloseClipboard();
             clipboard_result
         }
+    })
+}
+
+/// Tells other apps the original names of files from the recycle bin, which stores them under
+/// other names. The format is one name per path, each with a null, and one more null at the end.
+#[cfg(target_os = "windows")]
+fn recycle_bin_name_map(paths: &[PathBuf]) -> Option<Vec<u8>> {
+    let names: Vec<String> = paths
+        .iter()
+        .filter_map(|path| crate::recycle_bin::transfer_name(path))
+        .collect();
+    let has_other_name = names.len() == paths.len()
+        && names.iter().zip(paths).any(|(name, path)| {
+            path.file_name()
+                .is_some_and(|stored_name| stored_name != name.as_str())
+        });
+
+    has_other_name.then(|| {
+        names
+            .iter()
+            .flat_map(|name| name.encode_utf16().chain(once(0)))
+            .chain(once(0))
+            .flat_map(u16::to_le_bytes)
+            .collect()
     })
 }
 
@@ -204,8 +228,8 @@ fn windows_set_file_clipboard(paths: &[String], is_move: bool) -> Result<(), Str
         return Ok(());
     }
 
-    with_windows_clipboard(|| unsafe {
-        windows_open_clipboard()?;
+    with_windows_clipboard(|window| unsafe {
+        windows_open_clipboard(window)?;
         let clipboard_result = (|| {
             EmptyClipboard().map_err(|error| format!("EmptyClipboard failed: {error}"))?;
 
@@ -242,6 +266,11 @@ fn windows_set_file_clipboard(paths: &[String], is_move: bool) -> Result<(), Str
 
             SetClipboardData(CF_HDROP.0 as u32, HANDLE(global_handle.0))
                 .map_err(|error| format!("SetClipboardData CF_HDROP failed: {error}"))?;
+
+            if let Some(name_map) = recycle_bin_name_map(&hdrop_paths) {
+                let name_map_format = RegisterClipboardFormatW(w!("FileNameMapW"));
+                set_windows_clipboard_bytes(name_map_format, &name_map)?;
+            }
 
             if let Some(first_path) = hdrop_paths.first() {
                 let file_name_w_format = RegisterClipboardFormatW(w!("FileNameW"));
@@ -289,8 +318,8 @@ fn windows_read_file_clipboard() -> Result<SystemClipboardFiles, String> {
     use windows::Win32::System::Ole::{CF_HDROP, DROPEFFECT_MOVE};
     use windows::Win32::UI::Shell::{DragQueryFileW, HDROP};
 
-    with_windows_clipboard(|| unsafe {
-        windows_open_clipboard()?;
+    with_windows_clipboard(|window| unsafe {
+        windows_open_clipboard(window)?;
         let clipboard_result = (|| {
             if IsClipboardFormatAvailable(CF_HDROP.0 as u32).is_err() {
                 return Ok(SystemClipboardFiles {
@@ -347,7 +376,7 @@ pub(crate) fn stage_clipboard_virtual_files_sync() -> Result<Vec<String>, String
     const CLIPBOARD_BUSY: windows::core::HRESULT = windows::core::HRESULT(0x800401D0_u32 as i32);
 
     std::thread::spawn(|| {
-        with_windows_clipboard(|| unsafe {
+        with_windows_clipboard(|_| unsafe {
             let is_ole_initialized = OleInitialize(None).is_ok();
             let mut data_object_result = OleGetClipboard();
 

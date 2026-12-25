@@ -38,7 +38,7 @@ export interface GroupedEntries {
   others: DirEntry[];
 }
 
-export type ContextMenuAction = 'rename' | 'copy' | 'cut' | 'link' | 'paste' | 'delete' | 'delete-permanently' | 'open-with' | 'properties' | 'quick-view' | 'print' | 'share' | 'open-in-new-tab' | 'toggle-pin' | 'toggle-favorite' | 'edit-tags' | 'copy-path' | 'unlock' | 'create-file' | 'create-directory' | 'disconnect';
+export type ContextMenuAction = 'rename' | 'copy' | 'cut' | 'link' | 'paste' | 'delete' | 'delete-permanently' | 'open-with' | 'properties' | 'quick-view' | 'print' | 'share' | 'open-in-new-tab' | 'toggle-pin' | 'toggle-favorite' | 'edit-tags' | 'copy-path' | 'unlock' | 'create-file' | 'create-directory' | 'disconnect' | 'restore' | 'open-original-location' | 'empty-recycle-bin';
 
 export type SelectionType = 'single' | 'multiple';
 export type EntryType = 'file' | 'directory';

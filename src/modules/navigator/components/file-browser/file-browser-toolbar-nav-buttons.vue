@@ -38,6 +38,7 @@ defineProps<{
   canGoForward: boolean;
   canGoUp: boolean;
   isLoading: boolean;
+  canCreateItems: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -214,27 +215,29 @@ const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRig
           <RefreshCwIcon :size="14" />
           {{ t('common.refresh') }}
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          class="file-browser-toolbar-nav-buttons__menu-item-with-shortcut"
-          @click="emit('createNewDirectory')"
-        >
-          <FolderPlusIcon :size="14" />
-          <span>{{ t('fileBrowser.newItem.directory') }}</span>
-          <ContextMenuShortcut>
-            {{ shortcutsStore.getShortcutLabel('createNewDirectory') }}
-          </ContextMenuShortcut>
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          class="file-browser-toolbar-nav-buttons__menu-item-with-shortcut"
-          @click="emit('createNewFile')"
-        >
-          <FilePlusIcon :size="14" />
-          <span>{{ t('fileBrowser.newItem.file') }}</span>
-          <ContextMenuShortcut>
-            {{ shortcutsStore.getShortcutLabel('createNewFile') }}
-          </ContextMenuShortcut>
-        </DropdownMenuItem>
+        <template v-if="canCreateItems">
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            class="file-browser-toolbar-nav-buttons__menu-item-with-shortcut"
+            @click="emit('createNewDirectory')"
+          >
+            <FolderPlusIcon :size="14" />
+            <span>{{ t('fileBrowser.newItem.directory') }}</span>
+            <ContextMenuShortcut>
+              {{ shortcutsStore.getShortcutLabel('createNewDirectory') }}
+            </ContextMenuShortcut>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            class="file-browser-toolbar-nav-buttons__menu-item-with-shortcut"
+            @click="emit('createNewFile')"
+          >
+            <FilePlusIcon :size="14" />
+            <span>{{ t('fileBrowser.newItem.file') }}</span>
+            <ContextMenuShortcut>
+              {{ shortcutsStore.getShortcutLabel('createNewFile') }}
+            </ContextMenuShortcut>
+          </DropdownMenuItem>
+        </template>
       </DropdownMenuContent>
     </DropdownMenu>
   </div>

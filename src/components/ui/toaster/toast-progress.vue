@@ -113,7 +113,7 @@ const descriptionText = computed(() => {
       class="sigma-ui-toast-progress__toolbar"
     >
       <Button
-        size="xs"
+        size="sm"
         variant="secondary"
         @click="props.data.cleanup"
       >

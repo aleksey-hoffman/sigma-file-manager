@@ -772,6 +772,21 @@
       "removeAllTagsConfirmDescription": "Со всех элементов будут сняты теги. Названия тегов сохранятся."
     }
   },
+  "recycleBin": {
+    "title": "Корзина",
+    "restore": "Восстановить",
+    "empty": "Очистить корзину",
+    "freesUpSpace": "Освободится {size}.",
+    "originalLocation": "Исходное расположение",
+    "dateDeleted": "Дата удаления",
+    "openOriginalLocation": "Открыть исходное расположение",
+    "restoreToOpen": "Чтобы открыть элемент, сначала восстановите его",
+    "unknownLocation": "Неизвестное расположение",
+    "isEmpty": "Корзина пуста",
+    "isEmptyDescription": "Здесь появятся удаленные файлы и папки. Их можно будет восстановить или удалить навсегда.",
+    "restoredNItems": "Восстановлено 0 элементов | Восстановлен {count} элемент | Восстановлено {count} элемента | Восстановлено {count} элементов",
+    "restoreFailed": "Не удалось восстановить некоторые элементы"
+  },
   "globalSearch": {
     "title": "Глобальный поиск",
     "driveScanInProgress": "Идет индексация диска",
@@ -832,6 +847,7 @@
     "switchToDashboardPage": "Переключиться на дашборд",
     "switchToSettingsPage": "Переключиться на страницу настроек",
     "switchToExtensionsPage": "Переключиться на страницу расширений",
+    "openRecycleBin": "Открыть корзину",
     "navigatePageBack": "Перейти на предыдущую страницу",
     "navigatePageForward": "Перейти на следующую страницу",
     "closeOpenedDialogOverlay": "Закрыть диалог / оверлей / меню / выделение",

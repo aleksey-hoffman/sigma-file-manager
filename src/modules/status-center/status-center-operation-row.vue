@@ -407,7 +407,6 @@ function handleDismiss() {
     <Button
       v-if="isCancellable"
       variant="ghost"
-      size="sm"
       class="status-center-operation-row__action"
       :aria-label="t('common.cancel')"
       @click="handleCancel"
@@ -422,7 +421,6 @@ function handleDismiss() {
     <Button
       v-else
       variant="ghost"
-      size="sm"
       class="status-center-operation-row__action"
       :aria-label="t('common.close')"
       @click="handleDismiss"

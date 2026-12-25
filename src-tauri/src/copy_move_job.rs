@@ -8,6 +8,7 @@ use crate::file_operations::{
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
 use tauri::{AppHandle, Emitter};
@@ -53,14 +54,16 @@ pub struct CopyMoveJobFinishedPayload {
 static COPY_MOVE_JOBS: LazyLock<Mutex<HashMap<String, Arc<AtomicBool>>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
+/// Returns the name of the first item, which can differ from the end of its path.
 #[tauri::command]
 pub async fn start_copy_move_job(
     app: AppHandle,
     request: CopyMoveJobRequest,
-) -> Result<(), String> {
-    if request.source_paths.is_empty() {
+) -> Result<Option<String>, String> {
+    let Some(first_source_path) = request.source_paths.first() else {
         return Err("No source paths".to_string());
-    }
+    };
+    let first_name = crate::recycle_bin::transfer_name(Path::new(first_source_path));
 
     let cancel = Arc::new(AtomicBool::new(false));
     {
@@ -178,7 +181,7 @@ pub async fn start_copy_move_job(
         }
     });
 
-    Ok(())
+    Ok(first_name)
 }
 
 #[tauri::command]

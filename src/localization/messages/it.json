@@ -772,6 +772,21 @@
       "removeAllTagsConfirmDescription": "Tutti gli elementi resteranno senza tag. I nomi dei tag resteranno."
     }
   },
+  "recycleBin": {
+    "title": "Cestino",
+    "restore": "Ripristina",
+    "empty": "Svuota cestino",
+    "freesUpSpace": "Verranno liberati {size} di spazio.",
+    "originalLocation": "Posizione originale",
+    "dateDeleted": "Data di eliminazione",
+    "openOriginalLocation": "Apri posizione originale",
+    "restoreToOpen": "Ripristina l'elemento per aprirlo",
+    "unknownLocation": "Posizione sconosciuta",
+    "isEmpty": "Il cestino è vuoto",
+    "isEmptyDescription": "I file e le cartelle eliminati appariranno qui, così potrai ripristinarli o eliminarli definitivamente.",
+    "restoredNItems": "0 elementi ripristinati | 1 elemento ripristinato | {count} elementi ripristinati | {count} elementi ripristinati",
+    "restoreFailed": "Impossibile ripristinare alcuni elementi"
+  },
   "globalSearch": {
     "title": "Ricerca globale",
     "driveScanInProgress": "Indicizzazione dell'unità in corso",
@@ -832,6 +847,7 @@
     "switchToDashboardPage": "Passa alla dashboard",
     "switchToSettingsPage": "Passa alla pagina delle impostazioni",
     "switchToExtensionsPage": "Passa alla pagina delle estensioni",
+    "openRecycleBin": "Apri il cestino",
     "navigatePageBack": "Vai alla pagina precedente",
     "navigatePageForward": "Vai alla pagina successiva",
     "closeOpenedDialogOverlay": "Chiudi dialogo / sovrapposizione / menu / selezione",

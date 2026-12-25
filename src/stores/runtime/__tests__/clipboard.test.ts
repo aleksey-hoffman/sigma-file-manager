@@ -53,6 +53,7 @@ vi.mock('@/stores/runtime/dir-sizes', () => ({
 }));
 
 import { useClipboardStore } from '@/stores/runtime/clipboard';
+import { RECYCLE_BIN_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 
 function createEntry(overrides: Partial<DirEntry> = {}): DirEntry {
   return {
@@ -128,6 +129,30 @@ describe('clipboard store', () => {
     expect(store.hasFileItems).toBe(true);
     expect(store.hasImageContent).toBe(false);
     expect(store.showClipboardUi).toBe(true);
+  });
+
+  it('lets only moved items that are not trashed yet be pasted into the recycle bin', () => {
+    invokeMock.mockResolvedValue(undefined);
+    const store = useClipboardStore();
+
+    store.setClipboard('move', [createEntry()]);
+    expect(store.canPasteTo(RECYCLE_BIN_VIRTUAL_PATH)).toBe(true);
+
+    store.setClipboard('copy', [createEntry()]);
+    expect(store.canPasteTo(RECYCLE_BIN_VIRTUAL_PATH)).toBe(false);
+
+    store.setClipboard('move', [createEntry({
+      path: 'C:/$Recycle.Bin/S-1-5-21/$RABCDEF.txt',
+      trash_metadata: {
+        id: 'item',
+        original_path: 'C:/Source/file.txt',
+        original_folder: 'C:/Source',
+        deleted_at: 1,
+        size: 10,
+      },
+    })]);
+    expect(store.canPasteTo(RECYCLE_BIN_VIRTUAL_PATH)).toBe(false);
+    expect(store.canPasteTo('C:/Source')).toBe(true);
   });
 
   it('waits for a pending system clipboard write before syncing from the system clipboard', async () => {

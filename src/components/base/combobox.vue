@@ -289,7 +289,7 @@ function onItemSelect(event: Event, option: ComboboxOption): void {
 }
 
 .combobox__input {
-  height: 2.25rem;
+  height: var(--control-height);
   padding-left: 2.25rem;
   border: none;
   border-radius: 0;

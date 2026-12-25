@@ -4,7 +4,8 @@
 
 import { normalizePathForComparison, replacePathPrefix } from '@/utils/file-operation-paths';
 import { isRecord } from '@/stores/schemas/schema-utils';
-import { isListSortColumn } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
+import { getFileBrowserSortColumns } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
+import { isRecycleBinVirtualPath } from '@/utils/virtual-path-constants';
 import {
   isNavigatorGrouping,
   type ListSortColumn,
@@ -74,6 +75,7 @@ function resolveFolderLayoutName(value: unknown, fallback: NavigatorFolderLayout
 function resolveSortColumn(
   value: unknown,
   fallback: ListSortColumn | null,
+  availableColumns: readonly ListSortColumn[],
 ): ListSortColumn | null {
   if (value === undefined) {
     return fallback;
@@ -83,11 +85,7 @@ function resolveSortColumn(
     return null;
   }
 
-  if (typeof value === 'string' && isListSortColumn(value)) {
-    return value;
-  }
-
-  return fallback;
+  return availableColumns.find(column => column === value) ?? fallback;
 }
 
 function resolveSortDirection(value: unknown, fallback: ListSortDirection): ListSortDirection {
@@ -116,20 +114,44 @@ export function createNavigatorFolderSettingsSnapshot(
   };
 }
 
-function mergeFolderSettingsWithGlobal(
-  folderSettings: Record<string, unknown>,
+/** What a folder looks like until the user changes something in it. */
+function createNavigatorFolderSettingsDefaults(
   navigator: UserSettingsNavigator,
+  path: string,
 ): NavigatorFolderSettings {
   const globalSnapshot = createNavigatorFolderSettingsSnapshot(navigator);
 
+  if (!isRecycleBinVirtualPath(path)) {
+    return globalSnapshot;
+  }
+
   return {
-    layout: resolveFolderLayoutName(folderSettings.layout, globalSnapshot.layout),
-    listSortColumn: resolveSortColumn(folderSettings.listSortColumn, globalSnapshot.listSortColumn),
-    listSortDirection: resolveSortDirection(folderSettings.listSortDirection, globalSnapshot.listSortDirection),
-    gridSortColumn: resolveSortColumn(folderSettings.gridSortColumn, globalSnapshot.gridSortColumn),
-    gridSortDirection: resolveSortDirection(folderSettings.gridSortDirection, globalSnapshot.gridSortDirection),
-    showHiddenFiles: resolveBoolean(folderSettings.showHiddenFiles, globalSnapshot.showHiddenFiles),
-    grouping: resolveGrouping(folderSettings.grouping, globalSnapshot.grouping),
+    ...globalSnapshot,
+    listSortColumn: 'deletedAt',
+    listSortDirection: 'desc',
+    gridSortColumn: 'deletedAt',
+    gridSortDirection: 'desc',
+    showHiddenFiles: true,
+    grouping: 'none',
+  };
+}
+
+function mergeFolderSettingsWithDefaults(
+  folderSettings: Record<string, unknown>,
+  navigator: UserSettingsNavigator,
+  path: string,
+): NavigatorFolderSettings {
+  const defaults = createNavigatorFolderSettingsDefaults(navigator, path);
+  const sortColumns = getFileBrowserSortColumns(path);
+
+  return {
+    layout: resolveFolderLayoutName(folderSettings.layout, defaults.layout),
+    listSortColumn: resolveSortColumn(folderSettings.listSortColumn, defaults.listSortColumn, sortColumns),
+    listSortDirection: resolveSortDirection(folderSettings.listSortDirection, defaults.listSortDirection),
+    gridSortColumn: resolveSortColumn(folderSettings.gridSortColumn, defaults.gridSortColumn, sortColumns),
+    gridSortDirection: resolveSortDirection(folderSettings.gridSortDirection, defaults.gridSortDirection),
+    showHiddenFiles: resolveBoolean(folderSettings.showHiddenFiles, defaults.showHiddenFiles),
+    grouping: resolveGrouping(folderSettings.grouping, defaults.grouping),
   };
 }
 
@@ -200,11 +222,12 @@ export function createNavigatorFolderSettingsOverrideSnapshot(
   path: string,
   patch: NavigatorFolderSettingsPatch,
 ): Record<string, unknown> | null {
-  const effective = mergeFolderSettingsWithGlobal(
+  const effective = mergeFolderSettingsWithDefaults(
     createNavigatorFolderSettingsWriteSnapshot(navigator, path, patch),
     navigator,
+    path,
   );
-  const defaults = createNavigatorFolderSettingsSnapshot(navigator);
+  const defaults = createNavigatorFolderSettingsDefaults(navigator, path);
   const overrides: Record<string, unknown> = {};
 
   for (const key of NAVIGATOR_FOLDER_SETTING_KEYS) {
@@ -227,8 +250,8 @@ export function hasNavigatorFolderSettings(
   }
 
   return navigatorFolderSettingsDifferFromDefaults(
-    mergeFolderSettingsWithGlobal(storedSettings, navigator),
-    createNavigatorFolderSettingsSnapshot(navigator),
+    mergeFolderSettingsWithDefaults(storedSettings, navigator, path),
+    createNavigatorFolderSettingsDefaults(navigator, path),
   );
 }
 
@@ -239,10 +262,10 @@ export function resolveNavigatorFolderSettings(
   const storedSettings = lookupStoredNavigatorFolderSettings(navigator, path);
 
   if (!storedSettings) {
-    return createNavigatorFolderSettingsSnapshot(navigator);
+    return createNavigatorFolderSettingsDefaults(navigator, path);
   }
 
-  return mergeFolderSettingsWithGlobal(storedSettings, navigator);
+  return mergeFolderSettingsWithDefaults(storedSettings, navigator, path);
 }
 
 export function createNavigatorFolderSettingsWriteSnapshot(

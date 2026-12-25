@@ -28,10 +28,10 @@ const forwardedProps = useForwardProps(props);
 .sigma-ui-select-trigger {
   display: flex;
   width: 100%;
-  height: 2.5rem;
+  height: var(--control-height);
   align-items: center;
   justify-content: space-between;
-  padding: 0.5rem 0.75rem;
+  padding: 0 0.75rem;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius-md);
   background-color: hsl(var(--input));

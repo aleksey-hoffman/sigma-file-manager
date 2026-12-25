@@ -343,7 +343,6 @@ function preventPopoverClose(event: Event) {
 
                   <Button
                     variant="secondary"
-                    size="sm"
                     class="home-banner__position-done"
                     @click="isPositionPopoverOpen = false"
                   >

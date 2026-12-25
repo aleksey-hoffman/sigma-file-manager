@@ -772,6 +772,21 @@
       "removeAllTagsConfirmDescription": "כל הפריטים יישארו ללא תגיות. שמות התגיות יישמרו."
     }
   },
+  "recycleBin": {
+    "title": "אשפה",
+    "restore": "שחזר",
+    "empty": "רוקן את האשפה",
+    "freesUpSpace": "פעולה זו תפנה {size} של שטח אחסון.",
+    "originalLocation": "מיקום מקורי",
+    "dateDeleted": "תאריך מחיקה",
+    "openOriginalLocation": "פתח את המיקום המקורי",
+    "restoreToOpen": "יש לשחזר את הפריט כדי לפתוח אותו",
+    "unknownLocation": "מיקום לא ידוע",
+    "isEmpty": "האשפה ריקה",
+    "isEmptyDescription": "קבצים ותיקיות שנמחקו יופיעו כאן, כך שניתן יהיה לשחזר אותם או למחוק אותם לצמיתות.",
+    "restoredNItems": "0 פריטים שוחזרו | פריט אחד שוחזר | {count} פריטים שוחזרו | {count} פריטים שוחזרו",
+    "restoreFailed": "לא ניתן לשחזר חלק מהפריטים"
+  },
   "globalSearch": {
     "title": "חיפוש גלובלי",
     "driveScanInProgress": "מתבצע אינדוקס של הכונן",
@@ -832,6 +847,7 @@
     "switchToDashboardPage": "עבור לדף לוח המחוונים",
     "switchToSettingsPage": "עבור לדף ההגדרות",
     "switchToExtensionsPage": "עבור לדף התוספים",
+    "openRecycleBin": "פתח את האשפה",
     "navigatePageBack": "נווט לדף הקודם",
     "navigatePageForward": "נווט לדף הבא",
     "closeOpenedDialogOverlay": "בטל תיבת דו-שיח / שכבת-על / תפריט / בחירה",

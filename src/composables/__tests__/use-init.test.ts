@@ -371,6 +371,7 @@ vi.mock('@/stores/storage/utils/startup-storage-recovery-notice', () => ({
 }));
 
 vi.mock('@/utils/open-navigator-directory', () => ({
+  openRecycleBin: vi.fn(),
   preloadNavigatorRoute: vi.fn(),
 }));
 

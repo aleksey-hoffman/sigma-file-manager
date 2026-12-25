@@ -30,7 +30,7 @@ const forwarded = useForwardProps(props);
   position: absolute;
   top: 50%;
   left: 0;
-  padding: 0.75rem;
+  padding: 0.5rem;
   transform: translateY(-50%);
 }
 

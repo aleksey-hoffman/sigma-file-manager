@@ -772,6 +772,21 @@
       "removeAllTagsConfirmDescription": "Vsi elementi bodo brez oznak. Imena oznak ostanejo."
     }
   },
+  "recycleBin": {
+    "title": "Koš",
+    "restore": "Obnovi",
+    "empty": "Izprazni koš",
+    "freesUpSpace": "Sprostilo se bo {size} prostora.",
+    "originalLocation": "Prvotno mesto",
+    "dateDeleted": "Datum izbrisa",
+    "openOriginalLocation": "Odpri prvotno mesto",
+    "restoreToOpen": "Za odpiranje element najprej obnovite",
+    "unknownLocation": "Neznano mesto",
+    "isEmpty": "Koš je prazen",
+    "isEmptyDescription": "Izbrisane datoteke in mape se bodo pojavile tukaj, da jih lahko obnovite ali trajno izbrišete.",
+    "restoredNItems": "Obnovljenih 0 predmetov | Obnovljen {count} predmet | Obnovljena {count} predmeta | Obnovljeni {count} predmeti | Obnovljenih {count} predmetov",
+    "restoreFailed": "Nekaterih predmetov ni bilo mogoče obnoviti"
+  },
   "globalSearch": {
     "title": "Globalno iskanje",
     "driveScanInProgress": "Indeksiranje pogona je v teku",
@@ -832,6 +847,7 @@
     "switchToDashboardPage": "Preklopi na nadzorno ploščo",
     "switchToSettingsPage": "Preklopi na stran z nastavitvami",
     "switchToExtensionsPage": "Preklopi na stran z razširitvami",
+    "openRecycleBin": "Odpri koš",
     "navigatePageBack": "Pojdi na prejšnjo stran",
     "navigatePageForward": "Pojdi na naslednjo stran",
     "closeOpenedDialogOverlay": "Zapri dialog / prekrivanje / meni / izbiro",

@@ -83,7 +83,7 @@ function clearSearch() {
     <PopoverTrigger as-child>
       <Button
         variant="outline"
-        size="xs"
+        size="sm"
         class="faceted-filter__trigger"
       >
         <CirclePlusIcon class="faceted-filter__trigger-icon" />
@@ -136,7 +136,6 @@ function clearSearch() {
           >
             <Button
               variant="outline"
-              size="sm"
               class="faceted-filter__empty-create-button"
               @click="createFromSearchQuery"
             >

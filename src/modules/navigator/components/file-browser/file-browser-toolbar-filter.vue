@@ -234,7 +234,7 @@ function selectProperty(property: QuickSearchProperty) {
               <TooltipTrigger as-child>
                 <Button
                   type="button"
-                  size="xs"
+                  size="sm"
                   variant="outline"
                   :class="[
                     'file-browser-toolbar-filter__property-toggle',
@@ -354,6 +354,7 @@ function selectProperty(property: QuickSearchProperty) {
 
 <style>
 .file-browser-toolbar-filter__popover.sigma-ui-popover-content {
+  z-index: 40;
   width: min(340px, calc(100vw - 32px));
   padding: 4px;
 }

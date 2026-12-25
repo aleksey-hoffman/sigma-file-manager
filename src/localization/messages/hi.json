@@ -772,6 +772,21 @@
       "removeAllTagsConfirmDescription": "सभी आइटम बिना टैग के हो जाएँगे। टैग नाम रहेंगे।"
     }
   },
+  "recycleBin": {
+    "title": "ट्रैश",
+    "restore": "पुनर्स्थापित करें",
+    "empty": "ट्रैश खाली करें",
+    "freesUpSpace": "इससे {size} जगह खाली होगी।",
+    "originalLocation": "मूल स्थान",
+    "dateDeleted": "हटाने की तारीख",
+    "openOriginalLocation": "मूल स्थान खोलें",
+    "restoreToOpen": "इस आइटम को खोलने के लिए पहले इसे पुनर्स्थापित करें",
+    "unknownLocation": "अज्ञात स्थान",
+    "isEmpty": "ट्रैश खाली है",
+    "isEmptyDescription": "हटाई गई फ़ाइलें और फ़ोल्डर यहाँ दिखेंगे, ताकि आप उन्हें पुनर्स्थापित कर सकें या स्थायी रूप से हटा सकें।",
+    "restoredNItems": "0 आइटम पुनर्स्थापित किए गए | 1 आइटम पुनर्स्थापित किया गया | {count} आइटम पुनर्स्थापित किए गए | {count} आइटम पुनर्स्थापित किए गए",
+    "restoreFailed": "कुछ आइटम पुनर्स्थापित नहीं किए जा सके"
+  },
   "globalSearch": {
     "title": "ग्लोबल खोज",
     "driveScanInProgress": "ड्राइव अनुक्रमण प्रगति पर है",
@@ -832,6 +847,7 @@
     "switchToDashboardPage": "डैशबोर्ड पर स्विच करें",
     "switchToSettingsPage": "सेटिंग्स पेज पर स्विच करें",
     "switchToExtensionsPage": "एक्सटेंशन पेज पर स्विच करें",
+    "openRecycleBin": "ट्रैश खोलें",
     "navigatePageBack": "पिछले पेज पर जाएँ",
     "navigatePageForward": "अगले पेज पर जाएँ",
     "closeOpenedDialogOverlay": "संवाद / ओवरले / मेनू / चयन बंद करें",

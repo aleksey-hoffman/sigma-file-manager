@@ -10,12 +10,17 @@ import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { useQuickViewStore } from '@/stores/runtime/quick-view';
+import { useRecycleBinStore } from '@/stores/runtime/recycle-bin';
 import { useGlobalSearchStore } from '@/stores/runtime/global-search';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useScrollRestoration } from '@/composables/use-scroll-restoration';
+import { i18n } from '@/localization';
 import type { DirEntry, DirContents } from '@/types/dir-entry';
 import type { NavigatorGrouping } from '@/types/user-settings';
 import type { Tab } from '@/types/workspaces';
+import { showOperationToast } from '@/utils/operation-toast';
+import { isTrashedEntry } from '@/utils/trash-entry';
+import { isRecycleBinVirtualPath } from '@/utils/virtual-path-constants';
 import { useFileBrowserNavigation } from './use-file-browser-navigation';
 import { useFileBrowserSelection } from './use-file-browser-selection';
 import { useFileBrowserEntries } from './use-file-browser-entries';
@@ -313,11 +318,24 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
         boxSelection.stopBoxSelection();
       });
   const userStatsStore = useUserStatsStore();
+  const recycleBinStore = useRecycleBinStore();
   const grouping = dataSource.grouping;
 
   let openPropertiesForSelection: (entries: DirEntry[]) => void = () => {};
 
   async function openEntry(entry: DirEntry) {
+    if (isTrashedEntry(entry)) {
+      showOperationToast({
+        title: i18n.global.t('recycleBin.restoreToOpen'),
+        duration: 5000,
+        action: {
+          text: i18n.global.t('recycleBin.restore'),
+          run: () => void recycleBinStore.restore([entry]),
+        },
+      });
+      return;
+    }
+
     if (isExternalMode) {
       options.onOpenEntry(entry);
       return;
@@ -338,7 +356,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     const opensFilesTogether = entries.length > 1
       && !isExternalMode
       && !options.interceptFileOpen
-      && entries.every(entry => !entry.is_dir);
+      && entries.every(entry => !entry.is_dir && !isTrashedEntry(entry));
 
     if (opensFilesTogether) {
       await dataSource.openFiles(entries.map(entry => entry.path));
@@ -444,6 +462,12 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     confirmRename: selection.confirmRename,
     createNewItem: selection.createNewItem,
   });
+
+  function openNewItemDialog(type: 'directory' | 'file', targetPaths?: string[]) {
+    if (targetPaths || !isRecycleBinVirtualPath(dataSource.currentPath.value)) {
+      dialogs.openNewItemDialog(type, targetPaths);
+    }
+  }
 
   const drag = useFileBrowserDrag({
     selectedEntries: selection.selectedEntries,
@@ -734,7 +758,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     isNewItemDialogOpen: dialogs.isNewItemDialogOpen,
     openOpenWithDialog: dialogs.openOpenWithDialog,
     closeOpenWithDialog: dialogs.closeOpenWithDialog,
-    openNewItemDialog: dialogs.openNewItemDialog,
+    openNewItemDialog,
     handleRenameConfirm: dialogs.handleRenameConfirm,
     handleRenameCancel: dialogs.handleRenameCancel,
     handleNewItemConfirm: dialogs.handleNewItemConfirm,

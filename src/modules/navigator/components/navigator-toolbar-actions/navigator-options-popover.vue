@@ -150,8 +150,6 @@ defineOptions({
 .navigator-options-popover__segments.sigma-ui-tabs-list {
   display: flex;
   width: 100%;
-  height: 36px;
-  padding: 3px;
   background-color: hsl(var(--foreground) / 5%);
   gap: 3px;
 }

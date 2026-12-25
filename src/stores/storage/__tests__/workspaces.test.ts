@@ -271,6 +271,23 @@ describe('workspaces storage duplicate tabs', () => {
     expect(currentTab.dirEntries.map(entry => entry.path)).toEqual(['D:/Documents/current.txt']);
   });
 
+  it('keeps a current tab when a split tab is left while its right pane is active', async () => {
+    mockDirectoryReadResponses();
+
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [
+      createWorkspace([
+        [createTab('left', 'D:/Left'), createTab('right', 'D:/Right')],
+        [createTab('single', 'D:/Single')],
+      ]),
+    ];
+    workspacesStore.setCurrentTabIndex(1);
+
+    await workspacesStore.openTabGroup(workspacesStore.currentWorkspace!.tabGroups[1]);
+
+    expect(workspacesStore.currentTab?.id).toBe('single');
+  });
+
   it('does not request history when reopening the current tab path', async () => {
     mockDirectoryReadResponses();
 
@@ -1036,6 +1053,24 @@ describe('workspaces in the file dialog window', () => {
     await workspacesStore.openNewTabGroup('C:/Photos');
     await workspacesStore.saveWorkspaces();
     expect(lazyStoreSaveMock).not.toHaveBeenCalled();
+  });
+
+  it('takes only real folders from the tabs of the main window', async () => {
+    const workspacesStore = useWorkspacesStore();
+    await workspacesStore.init({
+      path: 'mock/user-workspaces.json',
+      status: 'missing',
+      data: null,
+      schemaVersion: null,
+      error: null,
+      recovery: null,
+    });
+    lazyStoreGetMock.mockResolvedValue([createWorkspace([
+      [createTab('work-tab', 'C:/Work')],
+      [createTab('recycle-bin-tab', 'sfm://recycle-bin'), createTab('photos-tab', 'D:/Photos')],
+    ])]);
+
+    expect(await workspacesStore.readStoredTabFolders()).toEqual(['C:/Work', 'D:/Photos']);
   });
 });
 

@@ -772,6 +772,21 @@
       "removeAllTagsConfirmDescription": "Tous les éléments perdront leurs tags. Les noms des tags seront conservés."
     }
   },
+  "recycleBin": {
+    "title": "Corbeille",
+    "restore": "Restaurer",
+    "empty": "Vider la corbeille",
+    "freesUpSpace": "Cela libérera {size} d'espace.",
+    "originalLocation": "Emplacement d'origine",
+    "dateDeleted": "Date de suppression",
+    "openOriginalLocation": "Ouvrir l'emplacement d'origine",
+    "restoreToOpen": "Restaurez l'élément pour l'ouvrir",
+    "unknownLocation": "Emplacement inconnu",
+    "isEmpty": "La corbeille est vide",
+    "isEmptyDescription": "Les fichiers et dossiers supprimés apparaîtront ici. Vous pourrez les restaurer ou les supprimer définitivement.",
+    "restoredNItems": "0 élément restauré | 1 élément restauré | {count} éléments restaurés | {count} éléments restaurés",
+    "restoreFailed": "Impossible de restaurer certains éléments"
+  },
   "globalSearch": {
     "title": "Recherche globale",
     "driveScanInProgress": "Indexation du lecteur en cours",
@@ -832,6 +847,7 @@
     "switchToDashboardPage": "Passer au tableau de bord",
     "switchToSettingsPage": "Passer à la page des paramètres",
     "switchToExtensionsPage": "Passer à la page des extensions",
+    "openRecycleBin": "Ouvrir la corbeille",
     "navigatePageBack": "Aller à la page précédente",
     "navigatePageForward": "Aller à la page suivante",
     "closeOpenedDialogOverlay": "Fermer dialogue / superposition / menu / sélection",

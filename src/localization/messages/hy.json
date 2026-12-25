@@ -772,6 +772,21 @@
       "removeAllTagsConfirmDescription": "Բոլոր տարրերը կմնան առանց թեգերի։ Թեգերի անունները կպահպանվեն։"
     }
   },
+  "recycleBin": {
+    "title": "Աղբարկղ",
+    "restore": "Վերականգնել",
+    "empty": "Դատարկել աղբարկղը",
+    "freesUpSpace": "Կազատվի {size} տարածք։",
+    "originalLocation": "Սկզբնական տեղը",
+    "dateDeleted": "Ջնջման ամսաթիվը",
+    "openOriginalLocation": "Բացել սկզբնական տեղը",
+    "restoreToOpen": "Բացելու համար նախ վերականգնեք տարրը",
+    "unknownLocation": "Անհայտ տեղ",
+    "isEmpty": "Աղբարկղը դատարկ է",
+    "isEmptyDescription": "Ջնջված ֆայլերն ու պանակները կհայտնվեն այստեղ, որպեսզի կարողանաք վերականգնել կամ ընդմիշտ ջնջել դրանք։",
+    "restoredNItems": "Վերականգնվեց 0 իր | Վերականգնվեց 1 իր | Վերականգնվեց {count} իր | Վերականգնվեց {count} իր",
+    "restoreFailed": "Չհաջողվեց վերականգնել որոշ իրեր"
+  },
   "globalSearch": {
     "title": "Գլոբալ որոնում",
     "driveScanInProgress": "Դրայվի ինդեքսավորումը ընթացքի մեջ է",
@@ -832,6 +847,7 @@
     "switchToDashboardPage": "Գնալ վահանակի էջ",
     "switchToSettingsPage": "Բացել կարգավորումները",
     "switchToExtensionsPage": "Բացել ընդլայնումները",
+    "openRecycleBin": "Բացել աղբարկղը",
     "navigatePageBack": "Գնալ նախորդ էջ",
     "navigatePageForward": "Գնալ հաջորդ էջ",
     "closeOpenedDialogOverlay": "Փակել երկխոսության պատուհանը / վերադրումը / մենյուն / ընտրությունը",

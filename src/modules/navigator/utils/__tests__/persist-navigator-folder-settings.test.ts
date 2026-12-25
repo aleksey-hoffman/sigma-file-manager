@@ -97,6 +97,13 @@ function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSe
     listColumnWidths: {},
     listColumnFlexWeights: {},
     listColumnOrder: ['items', 'size', 'modified', 'created', 'tags', 'kind', 'links', 'linkStatus'],
+    recycleBinColumnVisibility: {
+      originalLocation: true,
+      deletedAt: true,
+      size: true,
+      kind: false,
+    },
+    recycleBinColumnOrder: ['originalLocation', 'deletedAt', 'size', 'kind'],
     listSortColumn: null,
     listSortDirection: 'asc',
     gridSortColumn: 'name',

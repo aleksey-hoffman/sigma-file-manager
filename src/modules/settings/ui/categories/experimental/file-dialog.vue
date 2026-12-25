@@ -138,7 +138,6 @@ onMounted(refresh);
           {{ t('settings.experimental.fileDialog.launchAtStartupHint') }}
         </p>
         <Button
-          size="sm"
           :disabled="isEnablingLaunchAtStartup"
           @click="launchHiddenOnSystemLogin"
         >

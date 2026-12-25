@@ -8,7 +8,8 @@ import { DIR_SIZE_CONSTANTS } from '@/constants';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useStatusCenterStore } from '@/stores/runtime/status-center';
 import normalizePath from '@/utils/normalize-path';
-import { isVirtualDirectoryPath } from '@/utils/virtual-path-constants';
+import { getKnownDirSizeBytes } from '@/utils/dir-size-display';
+import { isRecycleBinVirtualPath, isVirtualDirectoryPath } from '@/utils/virtual-path-constants';
 import type { FileBrowserVirtualRow } from './use-file-browser-virtual-layout';
 import { getVirtualRowEntries } from '../utils/file-browser-virtual-rows';
 
@@ -73,7 +74,7 @@ export function useFileBrowserDirSizes(options: UseFileBrowserDirSizesOptions): 
       return;
     }
 
-    if (isVirtualDirectoryPath(currentPath)) {
+    if (isVirtualDirectoryPath(currentPath) && !isRecycleBinVirtualPath(currentPath)) {
       directorySizeWatch.sync([]);
       return;
     }
@@ -86,7 +87,7 @@ export function useFileBrowserDirSizes(options: UseFileBrowserDirSizesOptions): 
       getVirtualRowEntries(options.visibleRows.value),
       options.displayEntries.value,
       DIR_SIZE_CONSTANTS.BATCH_LIMIT,
-    );
+    ).filter(entry => getKnownDirSizeBytes(entry) === null);
     directorySizeWatch.sync(
       entries.map(entry => entry.path),
       { modifiedTimes: new Map(entries.map(entry => [entry.path, entry.modified_time])) },

@@ -204,6 +204,20 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     isReadOnly: false,
   })),
   {
+    id: 'openRecycleBin',
+    labelKey: 'shortcuts.openRecycleBin',
+    defaultKeys: {
+      alt: true,
+      key: '6',
+    },
+    scope: 'global',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
     id: 'navigatePageBack',
     labelKey: 'shortcuts.navigatePageBack',
     defaultKeys: {

@@ -112,6 +112,7 @@ const shortcutIcons: Record<ShortcutId, Component> = {
   switchToDashboardPage: BookmarkIcon,
   switchToSettingsPage: SettingsIcon,
   switchToExtensionsPage: BlocksIcon,
+  openRecycleBin: Trash2Icon,
   navigatePageBack: ArrowLeftIcon,
   navigatePageForward: ArrowRightIcon,
   toggleFilter: TextSearchIcon,
@@ -1234,7 +1235,6 @@ const hasVisibleLocalShortcuts = computed(() => visibleLocalShortcuts.value.leng
     <template #title-suffix>
       <ConfirmButton
         variant="outline"
-        size="sm"
         class="shortcuts-settings-item__reset-all"
         @click="resetAllShortcuts"
       >

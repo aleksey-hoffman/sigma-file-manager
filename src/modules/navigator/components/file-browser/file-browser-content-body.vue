@@ -5,7 +5,8 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { FolderOpenIcon } from '@lucide/vue';
+import { computed } from 'vue';
+import { FolderOpenIcon, Trash2Icon } from '@lucide/vue';
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu';
 import { EmptyState } from '@/components/ui/empty-state';
 import FileBrowserGridView from './file-browser-grid-view.vue';
@@ -14,6 +15,7 @@ import FileBrowserContextMenu from './file-browser-context-menu.vue';
 import FileBrowserLoading from './file-browser-loading.vue';
 import FileBrowserError from './file-browser-error.vue';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
+import { isRecycleBinVirtualPath } from '@/utils/virtual-path-constants';
 
 const props = withDefaults(defineProps<{
   layout?: 'list' | 'grid';
@@ -25,6 +27,7 @@ const props = withDefaults(defineProps<{
 
 const ctx = useFileBrowserContext();
 const { t } = useI18n();
+const isRecycleBin = computed(() => isRecycleBinVirtualPath(ctx.currentPath.value));
 </script>
 
 <template>
@@ -47,9 +50,9 @@ const { t } = useI18n();
           @contextmenu="ctx.handleBackgroundContextMenu"
         >
           <EmptyState
-            :icon="FolderOpenIcon"
-            :title="t('fileBrowser.directoryIsEmpty')"
-            :description="t('fileBrowser.directoryIsEmptyDescription')"
+            :icon="isRecycleBin ? Trash2Icon : FolderOpenIcon"
+            :title="isRecycleBin ? t('recycleBin.isEmpty') : t('fileBrowser.directoryIsEmpty')"
+            :description="isRecycleBin ? t('recycleBin.isEmptyDescription') : t('fileBrowser.directoryIsEmptyDescription')"
             :bordered="false"
           />
         </div>

@@ -35,6 +35,7 @@ import NavigatorLayoutSortControls from '@/modules/navigator/components/navigato
 import { isNavigatorGrouping } from '@/types/user-settings';
 import { NAVIGATOR_GROUPING_OPTIONS } from '@/modules/navigator/utils/navigator-grouping-options';
 import { canonicalizePath } from '@/utils/normalize-path';
+import { isRecycleBinVirtualPath } from '@/utils/virtual-path-constants';
 
 type LayoutType = 'list' | 'grid';
 
@@ -190,6 +191,7 @@ async function handleUseGlobalSettings() {
           class="navigator-options-popover__control"
           :sort-layout="currentLayout"
           :sort-source="applied"
+          :path="props.path"
           @persist="persistFolderPatch"
         />
       </div>
@@ -249,6 +251,7 @@ async function handleUseGlobalSettings() {
             {{ t('navigator.folderOptions.overridesDefaults') }}
           </p>
           <button
+            v-if="!isRecycleBinVirtualPath(props.path)"
             type="button"
             class="file-browser-pane-options-menu__action"
             @click="handleSetAsDefault"

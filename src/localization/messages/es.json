@@ -772,6 +772,21 @@
       "removeAllTagsConfirmDescription": "Todos los elementos quedarán sin etiquetas. Los nombres de las etiquetas se conservarán."
     }
   },
+  "recycleBin": {
+    "title": "Papelera",
+    "restore": "Restaurar",
+    "empty": "Vaciar papelera",
+    "freesUpSpace": "Se liberarán {size} de espacio.",
+    "originalLocation": "Ubicación original",
+    "dateDeleted": "Fecha de eliminación",
+    "openOriginalLocation": "Abrir ubicación original",
+    "restoreToOpen": "Restaura el elemento para abrirlo",
+    "unknownLocation": "Ubicación desconocida",
+    "isEmpty": "La papelera está vacía",
+    "isEmptyDescription": "Los archivos y carpetas eliminados aparecerán aquí para restaurarlos o eliminarlos de forma permanente.",
+    "restoredNItems": "Se restauraron 0 elementos | Se restauró 1 elemento | Se restauraron {count} elementos | Se restauraron {count} elementos",
+    "restoreFailed": "No se pudieron restaurar algunos elementos"
+  },
   "globalSearch": {
     "title": "Búsqueda global",
     "driveScanInProgress": "Indexación de la unidad en curso",
@@ -832,6 +847,7 @@
     "switchToDashboardPage": "Cambiar al tablero",
     "switchToSettingsPage": "Cambiar a la página de configuración",
     "switchToExtensionsPage": "Cambiar a la página de extensiones",
+    "openRecycleBin": "Abrir la papelera",
     "navigatePageBack": "Navegar a la página anterior",
     "navigatePageForward": "Navegar a la página siguiente",
     "closeOpenedDialogOverlay": "Cerrar diálogo / superposición / menú / selección",

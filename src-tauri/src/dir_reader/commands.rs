@@ -9,9 +9,10 @@ use super::network_shares;
 use super::path_helpers;
 use super::read::{self, DirItemCountOptions, ReadDirOptions};
 use super::types::{
-    DirContents, DirEntryItemCount, DirEntryLinkMetadata, DriveInfo, MountableDevice,
-    NetworkShareParams,
+    DirContents, DirEntryItemCount, DirEntryLinkMetadata, DriveInfo, ExistingTransferTarget,
+    MountableDevice, NetworkShareParams,
 };
+use crate::utils::normalize_path;
 
 #[tauri::command]
 pub async fn list_server_shares(host: String) -> Result<Vec<String>, String> {
@@ -133,25 +134,32 @@ pub async fn directory_is_accessible(path: String) -> Result<bool, String> {
 
 #[tauri::command]
 pub async fn existing_transfer_targets(
-    paths: Vec<String>,
     sources: Vec<String>,
-) -> Result<Vec<String>, String> {
+    destination: String,
+) -> Result<Vec<ExistingTransferTarget>, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        let destination = std::path::Path::new(&destination);
         let mut existing = Vec::new();
-        if paths.len() != sources.len() {
-            return Err("Missing source or destination".into());
-        }
-        for (path, source) in paths.into_iter().zip(sources) {
-            crate::file_operations::check_copy_destination(
-                std::path::Path::new(&source),
-                std::path::Path::new(&path),
-            )?;
-            match std::fs::symlink_metadata(&path) {
-                Ok(_) => existing.push(path),
+
+        for source_path in sources {
+            let source = std::path::Path::new(&source_path);
+            let Some(name) = crate::recycle_bin::transfer_name(source) else {
+                continue;
+            };
+            let target = destination.join(&name);
+            crate::file_operations::check_copy_destination(source, &target)?;
+
+            match std::fs::symlink_metadata(&target) {
+                Ok(_) => existing.push(ExistingTransferTarget {
+                    source_path,
+                    destination_path: normalize_path(&target.to_string_lossy()),
+                    name,
+                }),
                 Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-                Err(error) => return Err(format!("{path}: {error}")),
+                Err(error) => return Err(format!("{}: {error}", target.display())),
             }
         }
+
         Ok(existing)
     })
     .await

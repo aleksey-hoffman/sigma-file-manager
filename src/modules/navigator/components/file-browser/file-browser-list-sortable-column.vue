@@ -46,7 +46,10 @@ function getColumnLabel() {
           class="file-browser-list-view__header-item file-browser-list-view__header-item--sortable file-browser-list-view__header-size file-browser-list-view__header-size--with-info"
           @click="emit('sort', props.columnId)"
         >
-          {{ getColumnLabel() }}
+          <span
+            class="file-browser-list-view__header-label"
+            :title="getColumnLabel()"
+          >{{ getColumnLabel() }}</span>
           <InfoIcon
             :size="12"
             class="file-browser-list-view__header-info-icon"
@@ -101,7 +104,10 @@ function getColumnLabel() {
       :class="`file-browser-list-view__header-${props.columnId}`"
       @click="emit('sort', props.columnId)"
     >
-      {{ getColumnLabel() }}
+      <span
+        class="file-browser-list-view__header-label"
+        :title="getColumnLabel()"
+      >{{ getColumnLabel() }}</span>
       <LoaderCircleIcon
         v-if="(props.columnId === 'kind' || props.columnId === 'links' || props.columnId === 'linkStatus') && ctx.isLinkMetadataLoading.value"
         :size="12"
@@ -120,3 +126,15 @@ function getColumnLabel() {
     </button>
   </FileBrowserListHeaderCell>
 </template>
+
+<style scoped>
+.file-browser-list-view__header-label {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.file-browser-list-view__header-item > svg {
+  flex-shrink: 0;
+}
+</style>

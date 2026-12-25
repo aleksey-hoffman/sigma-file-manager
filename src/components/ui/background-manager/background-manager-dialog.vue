@@ -296,7 +296,6 @@ onUnmounted(() => {
               />
               <Button
                 variant="secondary"
-                size="sm"
                 :disabled="!urlInput.trim() || isAddingUrl"
                 @click="handleAddUrl"
               >

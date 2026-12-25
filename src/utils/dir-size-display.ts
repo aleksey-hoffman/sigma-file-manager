@@ -3,6 +3,8 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { formatBytes } from '@/modules/navigator/components/file-browser/utils';
+import type { DirEntry } from '@/types/dir-entry';
+import { getDriveEntryVolumeSizeBytes } from '@/utils/drive-icon';
 import type { DirSizeInfo } from '@/stores/runtime/dir-sizes';
 
 export const UNKNOWN_DIR_SIZE = '—';
@@ -19,6 +21,11 @@ export const DIR_SIZE_HINT_MESSAGE_KEYS: Record<DirSizeHint, string> = {
   unreadable: 'dirSizeHints.unreadable',
   skipped: 'dirSizeHints.skipped',
 };
+
+/** The size of a folder that came with its listing, so it doesn't have to be measured. */
+export function getKnownDirSizeBytes(entry: DirEntry): number | null {
+  return entry.trash_metadata?.size ?? getDriveEntryVolumeSizeBytes(entry);
+}
 
 export function getSettledDirSizeDisplay(
   sizeInfo: Pick<DirSizeInfo, 'status' | 'size' | 'skippedCount'> | null | undefined,

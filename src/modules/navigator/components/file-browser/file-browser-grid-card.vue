@@ -29,8 +29,12 @@ import { resolveImageDisplaySrc } from '@/modules/navigator/utils/resolve-image-
 import { useMediaFit } from '@/modules/navigator/composables/use-media-fit';
 import { useDevicePixelPreviewSize } from '@/modules/navigator/composables/use-device-pixel-preview-size';
 import { getImageSrc } from './utils';
-import { getDriveEntryVolumeSizeBytes } from '@/utils/drive-icon';
-import { DIR_SIZE_HINT_MESSAGE_KEYS, getSettledDirSizeDisplay, UNKNOWN_DIR_SIZE } from '@/utils/dir-size-display';
+import {
+  DIR_SIZE_HINT_MESSAGE_KEYS,
+  getKnownDirSizeBytes,
+  getSettledDirSizeDisplay,
+  UNKNOWN_DIR_SIZE,
+} from '@/utils/dir-size-display';
 
 const DEFAULT_GRID_THUMBNAIL_SIZE = {
   width: 340,
@@ -274,10 +278,10 @@ function cancelPreviewThumbnail(): void {
 function getDirSizeDisplay(entry: DirEntry): string | null {
   const itemCount = getDirItemCount(entry);
   const itemCountStr = itemCount !== null ? t('common.itemCount', { count: itemCount }) : null;
-  const driveVolumeSize = getDriveEntryVolumeSizeBytes(entry);
+  const knownSize = getKnownDirSizeBytes(entry);
 
-  if (driveVolumeSize !== null) {
-    const sizeStr = formatBytes(driveVolumeSize);
+  if (knownSize !== null) {
+    const sizeStr = formatBytes(knownSize);
     return itemCountStr ? `${itemCountStr} · ${sizeStr}` : sizeStr;
   }
 
@@ -382,7 +386,7 @@ watch(imagePreviewPlaceholderSrc, () => {
     :data-selected="ctx.isEntrySelected(props.entry) || undefined"
     :data-in-clipboard="clipboardPathsMap.has(props.entry.path) || undefined"
     :data-clipboard-type="clipboardPathsMap.get(props.entry.path) || undefined"
-    :data-drop-target="props.variant === 'dir' || undefined"
+    :data-drop-target="(props.variant === 'dir' && !props.entry.trash_metadata) || undefined"
     @mousedown="ctx.onEntryMouseDown(props.entry, $event)"
     @mouseup="ctx.onEntryMouseUp(props.entry, $event)"
     @focus="ctx.handleEntryFocus(props.entry, $event)"

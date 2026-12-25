@@ -21,12 +21,12 @@ const model = defineModel<string | number>();
 .sigma-ui-input {
   display: flex;
   width: 100%;
-  height: 2.5rem;
+  height: var(--control-height);
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius-sm);
   background-color: hsl(var(--input));
   font-size: 0.875rem;
-  padding-block: 0.5rem;
+  padding-block: 0.25rem;
   padding-inline: 0.75rem;
 }
 

@@ -52,6 +52,16 @@ export type DirEntry = {
   link_target?: string | null;
   link_status?: DirEntryLinkStatus | null;
   hard_link_count?: number | null;
+  trash_metadata?: TrashMetadata | null;
+};
+
+/** Set for an item in the recycle bin. Its `path` is where the bin keeps the item. */
+export type TrashMetadata = {
+  id: string;
+  original_path: string | null;
+  original_folder: string | null;
+  deleted_at: number;
+  size: number | null;
 };
 
 export type DirEntryLinkMetadata = {

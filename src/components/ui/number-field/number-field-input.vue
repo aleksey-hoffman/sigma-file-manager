@@ -18,8 +18,8 @@ import { NumberFieldInput } from 'reka-ui';
 .sigma-ui-number-field-input {
   display: flex;
   width: 100%;
-  height: 2.5rem;
-  padding: 0.5rem;
+  height: var(--control-height);
+  padding: 0.25rem 0.5rem;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius);
   background-color: transparent;

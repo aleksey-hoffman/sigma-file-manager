@@ -248,7 +248,6 @@ async function handleBrowse() {
           <Button
             v-if="directory && !isCreating"
             variant="destructive"
-            size="sm"
             class="user-directory-editor-dialog__delete-button"
             @click="handleDelete"
           >

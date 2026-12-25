@@ -25,7 +25,7 @@ import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolv
 import { arePathsEquivalent, normalizePathForComparison, remapDirEntry, replacePathPrefix } from '@/utils/file-operation-paths';
 import {
   getNavigableParentPath,
-  isVirtualLocationPath,
+  isLocationsVirtualPath,
   resolveDirectoryContents,
 } from '@/utils/virtual-locations';
 import { LOCATIONS_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
@@ -82,7 +82,7 @@ export function useDirectoryTree(options: {
   }
 
   function getDirectoryTreeOrder(path: string): DirectoryTreeOrder {
-    if (!isVirtualLocationPath(path)) {
+    if (!isLocationsVirtualPath(path)) {
       return { kind: 'name' };
     }
 

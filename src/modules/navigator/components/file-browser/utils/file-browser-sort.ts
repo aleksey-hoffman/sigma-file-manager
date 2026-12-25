@@ -28,6 +28,10 @@ export function getFileBrowserEntryResolvedSizeBytes(entry: DirEntry, dirSizesSt
     return Number(entry.size) || 0;
   }
 
+  if (entry.trash_metadata?.size) {
+    return entry.trash_metadata.size;
+  }
+
   const sizeInfo = dirSizesStore.getSize(entry.path);
 
   if (sizeInfo && (sizeInfo.status === 'Complete' || (sizeInfo.status === 'Loading' && sizeInfo.size > 0))) {
@@ -42,7 +46,7 @@ function getFileBrowserEntryStaticSizeBytes(entry: DirEntry): number {
     return Number(entry.size) || 0;
   }
 
-  return 0;
+  return entry.trash_metadata?.size ?? 0;
 }
 
 export function sortFileBrowserEntries(
@@ -97,6 +101,15 @@ export function sortFileBrowserEntries(
     }
     else if (column === 'created') {
       comparison = Number(entryA.created_time) - Number(entryB.created_time);
+    }
+    else if (column === 'originalLocation') {
+      comparison = nameCollator.compare(
+        entryA.trash_metadata?.original_folder ?? '',
+        entryB.trash_metadata?.original_folder ?? '',
+      );
+    }
+    else if (column === 'deletedAt') {
+      comparison = Number(entryA.trash_metadata?.deleted_at ?? 0) - Number(entryB.trash_metadata?.deleted_at ?? 0);
     }
     else if (column === 'linkStatus') {
       const linkFieldsA = getLinkSortFields?.(entryA);

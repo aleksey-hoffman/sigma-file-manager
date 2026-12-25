@@ -6,6 +6,8 @@ import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction, ContextMenuItemConfig, EntryType, SelectionType } from '@/modules/navigator/components/file-browser/types';
 import { isActionBlockedByEntryPolicy } from '@/utils/entry-action-policy';
 import { canDisconnectDriveEntry } from '@/utils/drive-disconnect-policy';
+import { isTrashedEntry } from '@/utils/trash-entry';
+import { isRecycleBinVirtualPath } from '@/utils/virtual-path-constants';
 
 const CONTEXT_MENU_ITEMS: ContextMenuItemConfig[] = [
   {
@@ -133,6 +135,18 @@ export function isContextMenuActionVisible(
 
   if (action === 'open-in-new-tab' && options?.canOpenTabs === false) {
     return false;
+  }
+
+  if (action === 'restore') {
+    return entries.every(isTrashedEntry);
+  }
+
+  if (action === 'open-original-location') {
+    return entries.length === 1 && !!entries[0].trash_metadata?.original_folder && options?.canOpenTabs !== false;
+  }
+
+  if (action === 'empty-recycle-bin') {
+    return entries.length === 1 && isRecycleBinVirtualPath(entries[0].path);
   }
 
   if (action === 'disconnect') {

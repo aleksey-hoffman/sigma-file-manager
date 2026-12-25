@@ -772,6 +772,21 @@
       "removeAllTagsConfirmDescription": "Mọi mục sẽ bị bỏ thẻ. Tên thẻ vẫn được giữ lại."
     }
   },
+  "recycleBin": {
+    "title": "Thùng rác",
+    "restore": "Khôi phục",
+    "empty": "Dọn sạch thùng rác",
+    "freesUpSpace": "Thao tác này sẽ giải phóng {size} dung lượng.",
+    "originalLocation": "Vị trí ban đầu",
+    "dateDeleted": "Ngày xóa",
+    "openOriginalLocation": "Mở vị trí ban đầu",
+    "restoreToOpen": "Hãy khôi phục mục này trước khi mở",
+    "unknownLocation": "Vị trí không xác định",
+    "isEmpty": "Thùng rác trống",
+    "isEmptyDescription": "Các tệp và thư mục đã xóa sẽ xuất hiện ở đây để bạn có thể khôi phục hoặc xóa vĩnh viễn.",
+    "restoredNItems": "Đã khôi phục 0 mục | Đã khôi phục 1 mục | Đã khôi phục {count} mục | Đã khôi phục {count} mục",
+    "restoreFailed": "Không thể khôi phục một số mục"
+  },
   "globalSearch": {
     "title": "Tìm kiếm toàn hệ thống",
     "driveScanInProgress": "Đang lập chỉ mục ổ đĩa",
@@ -832,6 +847,7 @@
     "switchToDashboardPage": "Chuyển sang bảng điều khiển",
     "switchToSettingsPage": "Chuyển sang trang cài đặt",
     "switchToExtensionsPage": "Chuyển sang trang tiện ích mở rộng",
+    "openRecycleBin": "Mở thùng rác",
     "navigatePageBack": "Đi tới trang trước",
     "navigatePageForward": "Đi tới trang tiếp theo",
     "closeOpenedDialogOverlay": "Đóng hộp thoại / lớp phủ / menu / lựa chọn",

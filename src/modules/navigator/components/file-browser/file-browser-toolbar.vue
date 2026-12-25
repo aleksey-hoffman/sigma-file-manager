@@ -7,8 +7,10 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import FileBrowserToolbarAddressBar from './file-browser-toolbar-address-bar.vue';
 import FileBrowserToolbarNavButtons from './file-browser-toolbar-nav-buttons.vue';
 import FileBrowserToolbarCreateButton from './file-browser-toolbar-create-button.vue';
+import FileBrowserToolbarEmptyBinButton from './file-browser-toolbar-empty-bin-button.vue';
 import FileBrowserToolbarFilter from './file-browser-toolbar-filter.vue';
 import FileBrowserPaneOptionsMenu from './file-browser-pane-options-menu.vue';
+import { isRecycleBinVirtualPath } from '@/utils/virtual-path-constants';
 
 withDefaults(defineProps<{
   pathInput: string;
@@ -61,6 +63,7 @@ function handleAddressBarNavigate(path: string) {
         :can-go-forward="canGoForward"
         :can-go-up="canGoUp"
         :is-loading="isLoading"
+        :can-create-items="!isRecycleBinVirtualPath(pathInput)"
         @go-back="emit('goBack')"
         @go-forward="emit('goForward')"
         @go-up="emit('goUp')"
@@ -79,7 +82,11 @@ function handleAddressBarNavigate(path: string) {
       />
 
       <div class="file-browser-toolbar__actions">
-        <div class="file-browser-toolbar__create-button">
+        <FileBrowserToolbarEmptyBinButton v-if="isRecycleBinVirtualPath(pathInput)" />
+        <div
+          v-else
+          class="file-browser-toolbar__create-button"
+        >
           <FileBrowserToolbarCreateButton
             @create-new-directory="emit('createNewDirectory')"
             @create-new-file="emit('createNewFile')"

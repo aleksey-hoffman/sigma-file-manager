@@ -249,7 +249,6 @@ const showRelativeDates = computed({
 
 .date-time-settings__tabs-list {
   width: 100%;
-  height: 2.25rem;
 }
 
 .date-time-settings__tab-trigger {

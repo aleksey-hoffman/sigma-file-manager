@@ -772,6 +772,21 @@
       "removeAllTagsConfirmDescription": "Bei allen Elementen werden die Tags entfernt. Die Tag-Namen bleiben erhalten."
     }
   },
+  "recycleBin": {
+    "title": "Papierkorb",
+    "restore": "Wiederherstellen",
+    "empty": "Papierkorb leeren",
+    "freesUpSpace": "Dadurch werden {size} Speicherplatz frei.",
+    "originalLocation": "Ursprünglicher Ort",
+    "dateDeleted": "Gelöscht am",
+    "openOriginalLocation": "Ursprünglichen Ort öffnen",
+    "restoreToOpen": "Zum Öffnen muss das Element zuerst wiederhergestellt werden",
+    "unknownLocation": "Unbekannter Ort",
+    "isEmpty": "Der Papierkorb ist leer",
+    "isEmptyDescription": "Gelöschte Dateien und Ordner erscheinen hier. Du kannst sie wiederherstellen oder endgültig löschen.",
+    "restoredNItems": "0 Elemente wiederhergestellt | 1 Element wiederhergestellt | {count} Elemente wiederhergestellt | {count} Elemente wiederhergestellt",
+    "restoreFailed": "Einige Elemente konnten nicht wiederhergestellt werden"
+  },
   "globalSearch": {
     "title": "Globale Suche",
     "driveScanInProgress": "Laufwerk-Indexierung läuft",
@@ -832,6 +847,7 @@
     "switchToDashboardPage": "Zum Dashboard wechseln",
     "switchToSettingsPage": "Zur Einstellungsseite wechseln",
     "switchToExtensionsPage": "Zur Erweiterungsseite wechseln",
+    "openRecycleBin": "Papierkorb öffnen",
     "navigatePageBack": "Zur vorherigen Seite navigieren",
     "navigatePageForward": "Zur nächsten Seite navigieren",
     "closeOpenedDialogOverlay": "Dialog / Overlay / Menü / Auswahl schließen",

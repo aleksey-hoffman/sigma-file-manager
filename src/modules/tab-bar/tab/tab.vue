@@ -16,11 +16,13 @@ import {
   CopyPlusIcon,
   Layers,
   SearchIcon,
+  Trash2Icon,
   UngroupIcon,
   XIcon,
   XLineTopIcon,
 } from '@lucide/vue';
 import { getPathDisplayName, getPathDisplayValue } from '@/utils/normalize-path';
+import { isRecycleBinVirtualPath } from '@/utils/virtual-path-constants';
 import { getDirectoryIconComponent, type UserDirectory } from '@/modules/home/composables/use-user-directories';
 import {
   Tooltip,
@@ -145,6 +147,10 @@ function getTabDisplayName(tab: Tab | undefined): string {
 function getTabIcon(tab: Tab): Component {
   if (tab.type === 'search') {
     return SearchIcon;
+  }
+
+  if (isRecycleBinVirtualPath(tab.path)) {
+    return Trash2Icon;
   }
 
   return getDirectoryIconComponent(tab.path, props.userDirectories);

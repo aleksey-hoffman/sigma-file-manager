@@ -12,7 +12,7 @@ import {
   resolveActionDirectoryPath,
   resolveDuplicateCurrentTabShortcutTarget,
 } from '@/utils/virtual-location-action-target';
-import { LOCATIONS_VIRTUAL_PATH, WSL_HOST_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
+import { LOCATIONS_VIRTUAL_PATH, RECYCLE_BIN_VIRTUAL_PATH, WSL_HOST_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 
 function createEntry(overrides: Partial<DirEntry> & Pick<DirEntry, 'path'>): DirEntry {
   return {
@@ -65,6 +65,28 @@ describe('virtual-location-action-target', () => {
       expect(getActionTargetEntries(selectedEntries, LOCATIONS_VIRTUAL_PATH)).toEqual([
         selectedEntries[0],
       ]);
+    });
+
+    it('never targets the folder where the recycle bin stores a selected item', () => {
+      const trashed = createEntry({
+        path: 'C:/$Recycle.Bin/S-1-5-21/$RABCDEF.txt',
+        is_file: true,
+        is_dir: false,
+        trash_metadata: {
+          id: 'item',
+          original_path: 'C:/Users/file.txt',
+          original_folder: 'C:/Users',
+          deleted_at: 1,
+          size: 10,
+        },
+      });
+
+      expect(getVirtualLocationActionContext([trashed], RECYCLE_BIN_VIRTUAL_PATH)).toEqual({
+        isBrowsingVirtualLocations: true,
+        actionDirectoryPath: null,
+        actionTargetEntries: [],
+        actionTargetPathsText: '',
+      });
     });
 
     it('returns all entries for normal directories', () => {

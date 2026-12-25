@@ -288,7 +288,7 @@ const resolutionSelectOptions = computed(() => {
           <div class="conflict-dialog__bulk-actions">
             <Button
               variant="outline"
-              size="xs"
+              size="sm"
               class="conflict-dialog__bulk-btn"
               @click="applyAllTo('skip')"
             >
@@ -297,7 +297,7 @@ const resolutionSelectOptions = computed(() => {
             </Button>
             <Button
               variant="outline"
-              size="xs"
+              size="sm"
               class="conflict-dialog__bulk-btn"
               @click="applyAllTo('auto-rename')"
             >
@@ -306,7 +306,7 @@ const resolutionSelectOptions = computed(() => {
             </Button>
             <Button
               variant="outline"
-              size="xs"
+              size="sm"
               class="conflict-dialog__bulk-btn conflict-dialog__bulk-btn--replace"
               @click="applyAllTo('replace')"
             >

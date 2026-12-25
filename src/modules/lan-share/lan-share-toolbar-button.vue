@@ -238,7 +238,7 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
             <div class="lan-share-toolbar__footer">
               <Button
                 variant="secondary"
-                size="xs"
+                size="sm"
                 @click="stopShare()"
               >
                 {{ t('lanShare.stopSharing') }}
@@ -261,7 +261,6 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
               <template #footer>
                 <div class="lan-share-toolbar__idle-actions">
                   <Button
-                    size="sm"
                     class="lan-share-toolbar__idle-btn"
                     :disabled="!canShareCurrentDirectory"
                     @click="startShareCurrentDirectory"
@@ -269,7 +268,6 @@ const isHubSession = computed(() => (activeSession.value?.hubPaths?.length ?? 0)
                     {{ t('lanShare.shareCurrentDirectory') }}
                   </Button>
                   <Button
-                    size="sm"
                     variant="secondary"
                     class="lan-share-toolbar__idle-btn"
                     :disabled="!canShareSelectedItems"

@@ -43,7 +43,7 @@ const mountButtonLabel = computed(() => (
           <Button
             class="drives-section__add-button"
             variant="outline"
-            size="xs"
+            size="sm"
             :aria-label="mountButtonLabel"
             @click="showMountDialog = true"
           >
@@ -70,7 +70,6 @@ const mountButtonLabel = computed(() => (
 
       <Button
         variant="outline"
-        size="sm"
         @click="refresh"
       >
         {{ t('common.refresh') }}

@@ -82,6 +82,7 @@ const addressParts = computed(() => buildAddressBarParts(
   props.currentPath,
   platformStore.currentPlatform,
   t('drives.locationsTitle'),
+  t('recycleBin.title'),
 ));
 
 watch(() => props.currentPath, () => {

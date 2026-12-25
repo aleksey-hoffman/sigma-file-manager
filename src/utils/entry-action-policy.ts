@@ -6,9 +6,20 @@ import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
 import { isProtectedSystemPath } from '@/utils/is-protected-system-path';
 import { getParentPath, isUncShareRootPath } from '@/utils/normalize-path';
+import { isTrashedEntry } from '@/utils/trash-entry';
 import { getUncServerName, isVirtualDirectoryPath } from '@/utils/virtual-path-constants';
 
 export type EntryActionPolicy = 'virtual-location' | 'system-mount-root' | 'normal';
+
+const TRASHED_ENTRY_ACTIONS = new Set<ContextMenuAction>([
+  'restore',
+  'open-original-location',
+  'quick-view',
+  'copy',
+  'cut',
+  'delete',
+  'delete-permanently',
+]);
 
 const VIRTUAL_LOCATION_BLOCKED_ACTIONS = new Set<ContextMenuAction>([
   'toggle-pin',
@@ -50,8 +61,9 @@ export function getEntryActionPolicy(path: string, platform: string | null): Ent
   return 'normal';
 }
 
-export function isSelectionVirtualLocation(entries: DirEntry[]): boolean {
-  return entries.some(entry => isVirtualDirectoryPath(entry.path));
+/** Whether the selection has entries that are not regular items of a folder on a drive. */
+export function hasVirtualOrTrashedEntry(entries: DirEntry[]): boolean {
+  return entries.some(entry => isTrashedEntry(entry) || isVirtualDirectoryPath(entry.path));
 }
 
 export function isActionBlockedByEntryPolicy(
@@ -67,6 +79,10 @@ export function isActionBlockedByEntryPolicy(
   }
 
   for (const entry of entries) {
+    if (isTrashedEntry(entry) && !TRASHED_ENTRY_ACTIONS.has(action)) {
+      return true;
+    }
+
     const policy = getEntryActionPolicy(entry.path, platform);
 
     if (policy === 'virtual-location' && VIRTUAL_LOCATION_BLOCKED_ACTIONS.has(action)) {

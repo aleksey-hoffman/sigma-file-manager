@@ -122,7 +122,6 @@ onBeforeUnmount(() => {
 
 .settings-search-input {
   width: 100%;
-  height: 36px;
 }
 
 :global(.settings-search-popover.sigma-ui-popover-content) {
