@@ -17,7 +17,7 @@ import type {
 } from '@/types/extension';
 import { useExtensionsStorageStore } from '@/stores/storage/extensions';
 import {
-  compareVersions,
+  compareBinaryVersions,
   fetchGitHubTagsWithRetry,
   pickDisplayVersionFromGitHubTags,
 } from '@/data/extensions';
@@ -236,15 +236,6 @@ export function useExtensions() {
     });
   }
 
-  function compareBinaryVersionsForUpdate(latestVersion: string, installedVersion: string): number {
-    try {
-      return compareVersions(latestVersion, installedVersion);
-    }
-    catch {
-      return 0;
-    }
-  }
-
   function normalizeFsPath(pathValue: string): string {
     return pathValue
       .replace(/^\\\\\?\\/, '')
@@ -382,7 +373,7 @@ export function useExtensions() {
           const hasUpdate = Boolean(
             binaryInfo.version
             && latestVersion
-            && compareBinaryVersionsForUpdate(latestVersion, binaryInfo.version) > 0,
+            && compareBinaryVersions(latestVersion, binaryInfo.version) > 0,
           );
           const nextBinaryInfo: BinaryInfo = {
             ...binaryInfo,

@@ -331,6 +331,35 @@ export function compareVersions(versionA: string, versionB: string): number {
   return compareSemver(versionA, versionB);
 }
 
+function parseNumericVersion(version: string): number[] | null {
+  return /^\d+(?:\.\d+)*$/.test(version) ? version.split('.').map(Number) : null;
+}
+
+/** Binaries often don't follow semver, for example "2026.03.17" or "8.1". Versions that can't be compared count as equal. */
+export function compareBinaryVersions(versionA: string, versionB: string): number {
+  const partsA = parseNumericVersion(versionA);
+  const partsB = parseNumericVersion(versionB);
+
+  if (partsA && partsB) {
+    for (let partIndex = 0; partIndex < Math.max(partsA.length, partsB.length); partIndex += 1) {
+      const difference = (partsA[partIndex] ?? 0) - (partsB[partIndex] ?? 0);
+
+      if (difference !== 0) {
+        return Math.sign(difference);
+      }
+    }
+
+    return 0;
+  }
+
+  try {
+    return compareVersions(versionA, versionB);
+  }
+  catch {
+    return 0;
+  }
+}
+
 export function sortVersionsDescending(versions: string[]): string[] {
   return [...versions].sort((versionA, versionB) => {
     try {
