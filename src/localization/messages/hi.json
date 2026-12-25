@@ -1297,7 +1297,7 @@
     "selectExtensionFolder": "एक्सटेंशन फ़ोल्डर चुनें",
     "uninstall": "अनइंस्टॉल करें",
     "uninstallConfirmTitle": "{name} को अनइंस्टॉल करें?",
-    "uninstallConfirmDescription": "इसकी सेटिंग्स हटा दी जाएंगी।",
+    "uninstallConfirmDescription": "इसकी सेटिंग्स और सहेजा गया डेटा हटा दिया जाएगा।",
     "reinstall": "फिर से इंस्टॉल करें",
     "reinstalledSuccessfully": "सफलतापूर्वक पुनः स्थापित किया गया",
     "reusedDependencies": "0 मौजूदा निर्भरताओं का पुन: उपयोग किया गया | 1 मौजूदा निर्भरता का पुन: उपयोग किया गया | {count} मौजूदा निर्भरताओं का पुन: उपयोग किया गया | {count} मौजूदा निर्भरताओं का पुन: उपयोग किया गया",

@@ -1297,7 +1297,7 @@
     "selectExtensionFolder": "בחר תיקיית תוסף",
     "uninstall": "הסר התקנה",
     "uninstallConfirmTitle": "להסיר את ההתקנה של {name}?",
-    "uninstallConfirmDescription": "הגדרות התוסף יימחקו.",
+    "uninstallConfirmDescription": "הגדרות התוסף והנתונים השמורים שלו יימחקו.",
     "reinstall": "התקן מחדש",
     "reinstalledSuccessfully": "ההתקנה מחדש הצליחה",
     "reusedDependencies": "נעשה שימוש חוזר ב-0 תלויות קיימות | נעשה שימוש חוזר בתלות קיימת אחת | נעשה שימוש חוזר ב-{count} תלויות קיימות | נעשה שימוש חוזר ב-{count} תלויות קיימות",

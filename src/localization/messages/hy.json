@@ -1297,7 +1297,7 @@
     "selectExtensionFolder": "Ընտրեք ընդլայնման պանակը",
     "uninstall": "Հեռացնել",
     "uninstallConfirmTitle": "Հեռացնե՞լ {name}-ը",
-    "uninstallConfirmDescription": "Դրա կարգավորումները կջնջվեն։",
+    "uninstallConfirmDescription": "Դրա կարգավորումները և պահված տվյալները կջնջվեն։",
     "reinstall": "Վերատեղադրել",
     "reinstalledSuccessfully": "Հաջողությամբ վերատեղադրվեց",
     "reusedDependencies": "Վերաօգտագործվել է 0 առկա կախվածություն | Վերաօգտագործվել է 1 առկա կախվածություն | Վերաօգտագործվել է {count} առկա կախվածություն | Վերաօգտագործվել է {count} առկա կախվածություն",

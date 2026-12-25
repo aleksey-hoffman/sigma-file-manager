@@ -1297,7 +1297,7 @@
     "selectExtensionFolder": "Sélectionner le dossier d'extension",
     "uninstall": "Désinstaller",
     "uninstallConfirmTitle": "Désinstaller {name} ?",
-    "uninstallConfirmDescription": "Ses paramètres seront supprimés.",
+    "uninstallConfirmDescription": "Ses paramètres et ses données enregistrées seront supprimés.",
     "reinstall": "Réinstaller",
     "reinstalledSuccessfully": "Réinstallation réussie",
     "reusedDependencies": "0 dépendance existante réutilisée | 1 dépendance existante réutilisée | {count} dépendances existantes réutilisées | {count} dépendances existantes réutilisées",

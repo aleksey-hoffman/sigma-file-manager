@@ -1297,7 +1297,7 @@
     "selectExtensionFolder": "انتخاب پوشه افزونه",
     "uninstall": "حذف نصب",
     "uninstallConfirmTitle": "{name} حذف نصب شود؟",
-    "uninstallConfirmDescription": "تنظیمات آن حذف خواهد شد.",
+    "uninstallConfirmDescription": "تنظیمات و داده‌های ذخیره‌شدهٔ آن حذف خواهد شد.",
     "reinstall": "نصب مجدد",
     "reinstalledSuccessfully": "با موفقیت نصب مجدد شد",
     "reusedDependencies": "0 وابستگی موجود دوباره استفاده شد | 1 وابستگی موجود دوباره استفاده شد | {count} وابستگی موجود دوباره استفاده شد | {count} وابستگی موجود دوباره استفاده شد",

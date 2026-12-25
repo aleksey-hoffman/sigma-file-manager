@@ -24,6 +24,7 @@ import ExtensionBadge from './extension-badge.vue';
 import ExtensionIcon from './extension-icon.vue';
 import ExtensionInstallProgressItem from './extension-install-progress-item.vue';
 import type { ExtensionWithManifest } from '@/modules/extensions/composables/use-extensions';
+import { isRepeatedClick } from '@/modules/extensions/utils/is-repeated-click';
 import type { PendingFolderInstall } from '@/modules/extensions/utils/extension-active-operations';
 import { getStaggerSlideUpBinding } from '@/utils/stagger-animation';
 import { useExtensionsFolderActions } from '@/modules/extensions/composables/use-extensions-folder-actions';
@@ -135,6 +136,11 @@ function getBinariesPreview(extension: ExtensionWithManifest): string {
   }
 
   return extension.binaries.map(binaryItem => binaryItem.id).join(', ');
+}
+
+function handleCancelClick(extensionId: string, event: MouseEvent) {
+  if (isRepeatedClick(event)) return;
+  handleCancel(extensionId);
 }
 
 function handleCancel(extensionId: string) {
@@ -341,7 +347,7 @@ function getLocalReinstallButtonTitle(extensionId: string): string {
                 size="icon"
                 :title="t('common.cancel')"
                 :disabled="isCancelRequested(extension.id)"
-                @click.stop="handleCancel(extension.id)"
+                @click.stop="handleCancelClick(extension.id, $event)"
               >
                 <XIcon :size="16" />
               </Button>
@@ -369,7 +375,7 @@ function getLocalReinstallButtonTitle(extensionId: string): string {
                 size="icon"
                 :title="t('common.cancel')"
                 :disabled="isCancelRequested(extension.id)"
-                @click.stop="handleCancel(extension.id)"
+                @click.stop="handleCancelClick(extension.id, $event)"
               >
                 <XIcon :size="16" />
               </Button>

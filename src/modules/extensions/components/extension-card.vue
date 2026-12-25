@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import ExtensionBadge from './extension-badge.vue';
 import ExtensionIcon from './extension-icon.vue';
 import type { ExtensionWithManifest } from '@/modules/extensions/composables/use-extensions';
+import { isRepeatedClick } from '@/modules/extensions/utils/is-repeated-click';
 import { formatBytes } from '@/modules/navigator/components/file-browser/utils';
 
 const props = defineProps<{
@@ -101,7 +102,7 @@ function handleUpdateClick(event: MouseEvent) {
 
 function handleCancelClick(event: MouseEvent) {
   event.stopPropagation();
-  if (isCancelRequested.value) return;
+  if (isCancelRequested.value || isRepeatedClick(event)) return;
   isCancelRequested.value = true;
   emit('cancel');
 }

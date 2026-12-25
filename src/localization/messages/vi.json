@@ -1297,7 +1297,7 @@
     "selectExtensionFolder": "Chọn thư mục tiện ích",
     "uninstall": "Gỡ cài đặt",
     "uninstallConfirmTitle": "Gỡ cài đặt {name}?",
-    "uninstallConfirmDescription": "Cài đặt của tiện ích mở rộng sẽ bị xóa.",
+    "uninstallConfirmDescription": "Cài đặt và dữ liệu đã lưu của tiện ích mở rộng sẽ bị xóa.",
     "reinstall": "Cài đặt lại",
     "reinstalledSuccessfully": "Cài đặt lại thành công",
     "reusedDependencies": "Đã tái sử dụng 0 phụ thuộc hiện có | Đã tái sử dụng 1 phụ thuộc hiện có | Đã tái sử dụng {count} phụ thuộc hiện có | Đã tái sử dụng {count} phụ thuộc hiện có",

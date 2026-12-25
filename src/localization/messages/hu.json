@@ -1297,7 +1297,7 @@
     "selectExtensionFolder": "Bővítménymappa kiválasztása",
     "uninstall": "Eltávolítás",
     "uninstallConfirmTitle": "Eltávolítja ezt: {name}?",
-    "uninstallConfirmDescription": "A bővítmény beállításai törlődnek.",
+    "uninstallConfirmDescription": "A bővítmény beállításai és mentett adatai törlődnek.",
     "reinstall": "Újratelepítés",
     "reinstalledSuccessfully": "Újratelepítve",
     "reusedDependencies": "0 meglévő függőség újrahasználva | 1 meglévő függőség újrahasználva | {count} meglévő függőség újrahasználva | {count} meglévő függőség újrahasználva",

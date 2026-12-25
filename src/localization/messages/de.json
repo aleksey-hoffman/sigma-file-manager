@@ -1297,7 +1297,7 @@
     "selectExtensionFolder": "Erweiterungsordner auswählen",
     "uninstall": "Deinstallieren",
     "uninstallConfirmTitle": "{name} deinstallieren?",
-    "uninstallConfirmDescription": "Die Einstellungen der Erweiterung werden gelöscht.",
+    "uninstallConfirmDescription": "Die Einstellungen und gespeicherten Daten der Erweiterung werden gelöscht.",
     "reinstall": "Neu installieren",
     "reinstalledSuccessfully": "Erneut erfolgreich installiert",
     "reusedDependencies": "0 vorhandene Abhängigkeiten wiederverwendet | 1 vorhandene Abhängigkeit wiederverwendet | {count} vorhandene Abhängigkeiten wiederverwendet | {count} vorhandene Abhängigkeiten wiederverwendet",

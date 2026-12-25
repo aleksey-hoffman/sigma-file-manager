@@ -1297,7 +1297,7 @@
     "selectExtensionFolder": "ایکسٹینشن فولڈر چنیں",
     "uninstall": "ان انسٹال کریں",
     "uninstallConfirmTitle": "{name} کو اَن انسٹال کریں؟",
-    "uninstallConfirmDescription": "اس کی ترتیبات حذف کر دی جائیں گی۔",
+    "uninstallConfirmDescription": "اس کی ترتیبات اور محفوظ کردہ ڈیٹا حذف کر دیا جائے گا۔",
     "reinstall": "دوبارہ انسٹال کریں",
     "reinstalledSuccessfully": "دوبارہ انسٹال ہو گیا",
     "reusedDependencies": "0 موجودہ وابستگیاں دوبارہ استعمال ہوئیں | 1 موجودہ وابستگی دوبارہ استعمال ہوئی | {count} موجودہ وابستگیاں دوبارہ استعمال ہوئیں | {count} موجودہ وابستگیاں دوبارہ استعمال ہوئیں",

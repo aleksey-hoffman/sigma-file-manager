@@ -1297,7 +1297,7 @@
     "selectExtensionFolder": "Izberite mapo razširitve",
     "uninstall": "Odstrani",
     "uninstallConfirmTitle": "Odstranim {name}?",
-    "uninstallConfirmDescription": "Nastavitve razširitve bodo izbrisane.",
+    "uninstallConfirmDescription": "Nastavitve in shranjeni podatki razširitve bodo izbrisani.",
     "reinstall": "Ponovno namesti",
     "reinstalledSuccessfully": "Ponovno uspešno nameščeno",
     "reusedDependencies": "Ponovno uporabljenih 0 obstoječih odvisnosti | Ponovno uporabljena {count} obstoječa odvisnost | Ponovno uporabljeni {count} obstoječi odvisnosti | Ponovno uporabljene {count} obstoječe odvisnosti | Ponovno uporabljenih {count} obstoječih odvisnosti",

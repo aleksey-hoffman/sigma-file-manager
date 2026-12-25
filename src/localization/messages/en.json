@@ -1297,7 +1297,7 @@
     "selectExtensionFolder": "Select extension folder",
     "uninstall": "Uninstall",
     "uninstallConfirmTitle": "Uninstall {name}?",
-    "uninstallConfirmDescription": "Its settings will be deleted.",
+    "uninstallConfirmDescription": "Its settings and saved data will be deleted.",
     "reinstall": "Reinstall",
     "reinstalledSuccessfully": "Reinstalled",
     "reusedDependencies": "Reused 0 existing dependencies | Reused 1 existing dependency | Reused {count} existing dependencies | Reused {count} existing dependencies",

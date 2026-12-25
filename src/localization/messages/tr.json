@@ -1297,7 +1297,7 @@
     "selectExtensionFolder": "Uzantı klasörünü seç",
     "uninstall": "Kaldır",
     "uninstallConfirmTitle": "{name} kaldırılsın mı?",
-    "uninstallConfirmDescription": "Uzantının ayarları silinecek.",
+    "uninstallConfirmDescription": "Uzantının ayarları ve kayıtlı verileri silinecek.",
     "reinstall": "Yeniden yükle",
     "reinstalledSuccessfully": "Başarıyla yeniden yüklendi",
     "reusedDependencies": "0 mevcut bağımlılık yeniden kullanıldı | 1 mevcut bağımlılık yeniden kullanıldı | {count} mevcut bağımlılık yeniden kullanıldı | {count} mevcut bağımlılık yeniden kullanıldı",

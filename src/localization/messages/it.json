@@ -1297,7 +1297,7 @@
     "selectExtensionFolder": "Seleziona cartella estensione",
     "uninstall": "Disinstalla",
     "uninstallConfirmTitle": "Disinstallare {name}?",
-    "uninstallConfirmDescription": "Le sue impostazioni verranno eliminate.",
+    "uninstallConfirmDescription": "Le sue impostazioni e i dati salvati verranno eliminati.",
     "reinstall": "Reinstalla",
     "reinstalledSuccessfully": "Reinstallato con successo",
     "reusedDependencies": "0 dipendenze esistenti riutilizzate | 1 dipendenza esistente riutilizzata | {count} dipendenze esistenti riutilizzate | {count} dipendenze esistenti riutilizzate",

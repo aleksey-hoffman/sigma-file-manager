@@ -728,6 +728,77 @@ describe('extensions runtime store', () => {
     });
   });
 
+  it('uninstalls without running the queued update first', async () => {
+    const manifest = createManifest();
+    const blocker = createDeferredPromise();
+    const invokedCommands: string[] = [];
+    installTestExtension(manifest);
+    installTestExtension({
+      ...createManifest(),
+      id: 'test.other',
+    });
+    invokeMock.mockImplementation(async (command: string, payload?: { extensionId?: string }) => {
+      invokedCommands.push(`${command}:${payload?.extensionId ?? ''}`);
+
+      if (command === 'delete_extension' && payload?.extensionId === 'test.other') {
+        await blocker.promise;
+      }
+
+      return undefined;
+    });
+    const extensionsStore = useExtensionsStore();
+
+    const otherUninstall = extensionsStore.uninstallExtension('test.other');
+    const update = extensionsStore.updateExtension(manifest.id, '2.0.0');
+    const updateExpectation = expect(update).rejects.toSatisfy(isUserCancelledError);
+    const uninstall = extensionsStore.uninstallExtension(manifest.id);
+
+    expect(extensionsStore.queuedExtensions.has(manifest.id)).toBe(false);
+    expect(extensionsStore.uninstallingExtensions.has(manifest.id)).toBe(true);
+
+    blocker.resolve();
+    await Promise.all([otherUninstall, updateExpectation, uninstall]);
+
+    expect(invokedCommands).toContain(`delete_extension:${manifest.id}`);
+    expect(invokedCommands).not.toContain(`download_extension:${manifest.id}`);
+    expect(extensionsStore.uninstallingExtensions.size).toBe(0);
+  });
+
+  it('ignores a repeated install while the first one is starting', async () => {
+    const extensionId = 'test.first';
+    const registration = createDeferredPromise();
+    const extensionsStore = useExtensionsStore();
+    extensionsStore.registry = {
+      schemaVersion: '1.0.0',
+      extensions: [createRegistryEntry(extensionId, 'https://github.com/example/first')],
+    };
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'register_extension_install_cancellation') {
+        await registration.promise;
+      }
+
+      if (command === 'fetch_url_text') {
+        return {
+          ok: true,
+          status: 200,
+          body: JSON.stringify(createRemoteManifest(extensionId, 'https://github.com/example/first')),
+        };
+      }
+
+      return undefined;
+    });
+
+    const firstInstall = extensionsStore.installExtension(extensionId, '1.0.0');
+    await vi.waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith('register_extension_install_cancellation', expect.anything());
+    });
+    const repeatedInstall = extensionsStore.installExtension(extensionId, '1.0.0');
+    registration.resolve();
+    await Promise.all([firstInstall, repeatedInstall]);
+
+    expect(invokeMock.mock.calls.filter(([command]) => command === 'download_extension')).toHaveLength(1);
+  });
+
   it('passes install cancellation ids to extension archive updates', async () => {
     const installedManifest = createRemoteManifest(
       'test.video',

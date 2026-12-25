@@ -1297,7 +1297,7 @@
     "selectExtensionFolder": "Selecionar pasta da extensão",
     "uninstall": "Desinstalar",
     "uninstallConfirmTitle": "Desinstalar {name}?",
-    "uninstallConfirmDescription": "As configurações dela serão excluídas.",
+    "uninstallConfirmDescription": "As configurações e os dados salvos dela serão excluídos.",
     "reinstall": "Reinstalar",
     "reinstalledSuccessfully": "Reinstalado com sucesso",
     "reusedDependencies": "0 dependências existentes reutilizadas | 1 dependência existente reutilizada | {count} dependências existentes reutilizadas | {count} dependências existentes reutilizadas",

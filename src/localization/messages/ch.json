@@ -1297,7 +1297,7 @@
     "selectExtensionFolder": "选择扩展文件夹",
     "uninstall": "卸载",
     "uninstallConfirmTitle": "卸载 {name}？",
-    "uninstallConfirmDescription": "其设置将被删除。",
+    "uninstallConfirmDescription": "其设置和保存的数据将被删除。",
     "reinstall": "重新安装",
     "reinstalledSuccessfully": "重新安装成功",
     "reusedDependencies": "重用了 0 个现有依赖项 | 重用了 1 个现有依赖项 | 重用了 {count} 个现有依赖项 | 重用了 {count} 个现有依赖项",

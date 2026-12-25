@@ -6,7 +6,7 @@ import { defineStore } from 'pinia';
 import { toast } from '@/components/ui/toaster';
 import { invoke } from '@tauri-apps/api/core';
 import { getVersion } from '@tauri-apps/api/app';
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, type Ref } from 'vue';
 import type {
   ContextMenuContext,
   ExtensionRegistry,
@@ -540,11 +540,16 @@ export const useExtensionsStore = defineStore('extensions', () => {
   }
 
   /** Runs tasks one at a time. Canceling a waiting one removes its request, so it rejects on its turn. */
-  async function runQueuedExtensionTask(extensionId: string, task: () => Promise<void>): Promise<void> {
+  async function runQueuedExtensionTask(
+    extensionId: string,
+    activeExtensions: Ref<Set<string>>,
+    task: () => Promise<void>,
+  ): Promise<void> {
     if (
       queuedRequests.value.has(extensionId)
       || installingExtensions.value.has(extensionId)
       || updatingExtensions.value.has(extensionId)
+      || uninstallingExtensions.value.has(extensionId)
     ) {
       return;
     }
@@ -558,7 +563,14 @@ export const useExtensionsStore = defineStore('extensions', () => {
       }
 
       queuedRequests.value.delete(extensionId);
-      await task();
+      activeExtensions.value.add(extensionId);
+
+      try {
+        await task();
+      }
+      finally {
+        activeExtensions.value.delete(extensionId);
+      }
     });
   }
 
@@ -868,7 +880,7 @@ export const useExtensionsStore = defineStore('extensions', () => {
     extensionId: string,
     version?: string,
   ): Promise<void> {
-    return runQueuedExtensionTask(extensionId, async () => {
+    return runQueuedExtensionTask(extensionId, installingExtensions, async () => {
       const registryEntry = availableExtensions.value.find(
         extension => extension.id === extensionId,
       );
@@ -878,7 +890,6 @@ export const useExtensionsStore = defineStore('extensions', () => {
       }
 
       const { cancellationId, signal } = await beginExtensionInstall(extensionId);
-      installingExtensions.value.add(extensionId);
       trackActiveOperation(extensionId, { kind: 'registry-install' });
 
       let persistedInstall = false;
@@ -954,7 +965,6 @@ export const useExtensionsStore = defineStore('extensions', () => {
       }
       finally {
         await endExtensionInstall(extensionId);
-        installingExtensions.value.delete(extensionId);
         untrackActiveOperation(extensionId);
       }
     });
@@ -1163,12 +1173,13 @@ export const useExtensionsStore = defineStore('extensions', () => {
     extensionId: string,
     options: { runUninstallHook?: boolean } = {},
   ): Promise<void> {
-    return runInInstallQueue(async () => {
-      if (uninstallingExtensions.value.has(extensionId)) return;
+    if (uninstallingExtensions.value.has(extensionId)) return;
 
-      uninstallingExtensions.value.add(extensionId);
+    queuedRequests.value.delete(extensionId);
+    uninstallingExtensions.value.add(extensionId);
 
-      try {
+    try {
+      await runInInstallQueue(async () => {
         const shouldRunUninstallHook = options.runUninstallHook ?? true;
         const installed = installedExtensions.value.find(
           extension => extension.id === extensionId,
@@ -1201,11 +1212,11 @@ export const useExtensionsStore = defineStore('extensions', () => {
         brokenExtensionIds.value = new Set([...brokenExtensionIds.value].filter(id => id !== extensionId));
 
         filterRecentCommandsToExisting();
-      }
-      finally {
-        uninstallingExtensions.value.delete(extensionId);
-      }
-    });
+      });
+    }
+    finally {
+      uninstallingExtensions.value.delete(extensionId);
+    }
   }
 
   async function uninstallExtension(extensionId: string): Promise<void> {
@@ -1216,7 +1227,7 @@ export const useExtensionsStore = defineStore('extensions', () => {
     extensionId: string,
     version?: string,
   ): Promise<void> {
-    return runQueuedExtensionTask(extensionId, async () => {
+    return runQueuedExtensionTask(extensionId, updatingExtensions, async () => {
       const installed = installedExtensions.value.find(
         extension => extension.id === extensionId,
       );
@@ -1227,7 +1238,6 @@ export const useExtensionsStore = defineStore('extensions', () => {
 
       const rollbackSnapshot = createExtensionStorageSnapshot(extensionId);
       const { cancellationId, signal } = await beginExtensionInstall(extensionId);
-      updatingExtensions.value.add(extensionId);
 
       try {
         await unloadExtension(extensionId);
@@ -1332,7 +1342,6 @@ export const useExtensionsStore = defineStore('extensions', () => {
       }
       finally {
         await endExtensionInstall(extensionId);
-        updatingExtensions.value.delete(extensionId);
       }
     });
   }

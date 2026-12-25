@@ -22,6 +22,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import ExtensionEngineRequirements from './extension-engine-requirements.vue';
 import type { ExtensionWithManifest } from '@/modules/extensions/composables/use-extensions';
+import { isRepeatedClick } from '@/modules/extensions/utils/is-repeated-click';
 import type { PlatformOS } from '@/types/extension';
 import type { EngineCompatibilityResult } from '@/modules/extensions/utils/engine-compatibility';
 import { formatBytes } from '@/modules/navigator/components/file-browser/utils';
@@ -99,7 +100,8 @@ function handleUpdate() {
   emit('update');
 }
 
-function handleCancel() {
+function handleCancel(event: MouseEvent) {
+  if (isRepeatedClick(event)) return;
   emit('cancel');
 }
 </script>

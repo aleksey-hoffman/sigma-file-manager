@@ -1297,7 +1297,7 @@
     "selectExtensionFolder": "Выберите папку расширения",
     "uninstall": "Удалить",
     "uninstallConfirmTitle": "Удалить {name}?",
-    "uninstallConfirmDescription": "Настройки расширения будут удалены.",
+    "uninstallConfirmDescription": "Настройки и сохраненные данные расширения будут удалены.",
     "reinstall": "Переустановить",
     "reinstalledSuccessfully": "Успешно переустановлено",
     "reusedDependencies": "Использовано существующих зависимостей: 0 | Использовано существующих зависимостей: {count} | Использовано существующих зависимостей: {count} | Использовано существующих зависимостей: {count}",
