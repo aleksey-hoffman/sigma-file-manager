@@ -5,6 +5,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue';
+import { useEventListener, useResizeObserver } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import {
   SparklesIcon,
@@ -22,7 +23,15 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import { useChangelog, type Release } from '@/modules/changelog/composables/use-changelog';
+import ChangelogText, { type ChangelogBlock } from '@/modules/changelog/components/changelog-text.vue';
+import { releasesEn, useChangelog } from '@/modules/changelog/composables/use-changelog';
+import { useChangelogMedia } from '@/modules/changelog/composables/use-changelog-media';
+import {
+  getBundledMediaDirectories,
+  getMediaDirectory,
+  parseMediaLine,
+} from '@/modules/changelog/utils/changelog-media';
+import type { Release } from '@/modules/changelog/utils/parse-changelog';
 import { escapeHtml, sanitizeHtml } from '@/utils/safe-html';
 
 const { t } = useI18n();
@@ -32,6 +41,9 @@ const { releases, appVersion, isOpen, markAsSeen } = useChangelog();
 const selectedVersion = ref<string>(releases.value[0]?.version || '');
 const isMobileNavOpen = ref(false);
 const contentElementRef = ref<HTMLElement | null>(null);
+const releaseElementRef = ref<HTMLElement | null>(null);
+const bundledMediaDirectories = getBundledMediaDirectories(releasesEn);
+let pinnedAnchorElement: HTMLElement | null = null;
 
 const selectedRelease = computed<Release | undefined>(() => {
   return releases.value.find(release => release.version === selectedVersion.value);
@@ -58,10 +70,36 @@ watch(releases, () => {
   selectedVersion.value = currentVersionRelease?.version || releases.value[0]?.version || '';
 });
 
+const { hasUnavailableMedia, loadMissingMedia, resolveMedia } = useChangelogMedia({
+  isOpen,
+  release: selectedRelease,
+  appVersion,
+  isBundled: mediaPath => import.meta.env.DEV || bundledMediaDirectories.has(getMediaDirectory(mediaPath)),
+});
+
 function selectVersion(version: string) {
+  if (isSelected(version)) {
+    loadMissingMedia();
+  }
+
   selectedVersion.value = version;
   isMobileNavOpen.value = false;
 }
+
+function pinClickedAnchor(event: MouseEvent) {
+  const link = (event.target as HTMLElement).closest('a[href^="#"]');
+
+  if (link) {
+    pinnedAnchorElement = document.getElementById(link.getAttribute('href')!.slice(1));
+  }
+}
+
+function unpinAnchor() {
+  pinnedAnchorElement = null;
+}
+
+useEventListener(contentElementRef, ['wheel', 'pointerdown', 'keydown'], unpinAnchor, { passive: true });
+useResizeObserver(releaseElementRef, () => pinnedAnchorElement?.scrollIntoView());
 
 async function scrollContentToTop() {
   await nextTick();
@@ -74,6 +112,7 @@ async function scrollContentToTop() {
 }
 
 watch(selectedVersion, () => {
+  unpinAnchor();
   scrollContentToTop();
 });
 
@@ -91,36 +130,6 @@ function toggleMobileNav() {
 
 function closeMobileNav() {
   isMobileNavOpen.value = false;
-}
-
-const VIDEO_MIME_TYPES: Record<string, string> = {
-  '.mp4': 'video/mp4',
-  '.webm': 'video/webm',
-  '.mov': 'video/quicktime',
-  '.ogg': 'video/ogg',
-};
-
-function getVideoMimeType(path: string): string | null {
-  const lowerPath = path.toLowerCase();
-
-  for (const [ext, mimeType] of Object.entries(VIDEO_MIME_TYPES)) {
-    if (lowerPath.endsWith(ext)) {
-      return mimeType;
-    }
-  }
-
-  return null;
-}
-
-function renderMedia(alt: string, src: string): string {
-  const resolvedSrc = src.replace(/^\.\/public/, '');
-  const mimeType = getVideoMimeType(resolvedSrc);
-
-  if (mimeType) {
-    return `<div class="changelog-dialog__feature-media-container"><video class="changelog-dialog__feature-video" controls muted loop playsinline><source src="${resolvedSrc}" type="${mimeType}"></video></div>`;
-  }
-
-  return `<div class="changelog-dialog__feature-media-container"><img src="${resolvedSrc}" alt="${alt}" class="changelog-dialog__feature-image"></div>`;
 }
 
 function renderInlineFormatting(text: string): string {
@@ -147,9 +156,10 @@ function getListIndent(line: string): number {
   return match ? match[1].length : -1;
 }
 
-function renderMarkdown(text: string): string {
+function renderMarkdown(text: string): ChangelogBlock[] {
+  const blocks: ChangelogBlock[] = [];
   const lines = text.split('\n');
-  const result: string[] = [];
+  let result: string[] = [];
   let lastListLevel = -1;
 
   function endList() {
@@ -173,18 +183,28 @@ function renderMarkdown(text: string): string {
     lastListLevel = targetLevel;
   }
 
+  function endHtmlBlock() {
+    endList();
+
+    if (result.length > 0) {
+      blocks.push({
+        type: 'html',
+        html: sanitizeHtml(result.join(''), { ADD_ATTR: ['class', 'href', 'id'] }),
+      });
+      result = [];
+    }
+  }
+
   for (const line of lines) {
     const trimmedLine = line.trim();
-    const mediaMatch = trimmedLine.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
-    const htmlVideoMatch = trimmedLine.match(/<video[^>]*src="([^"]+)"[^>]*>/i);
+    const media = parseMediaLine(line);
 
-    if (mediaMatch) {
-      endList();
-      result.push(renderMedia(mediaMatch[1], mediaMatch[2]));
-    }
-    else if (htmlVideoMatch) {
-      endList();
-      result.push(renderMedia('', htmlVideoMatch[1]));
+    if (media) {
+      endHtmlBlock();
+      blocks.push({
+        type: 'media',
+        media,
+      });
     }
     else if (trimmedLine.startsWith('#### ')) {
       endList();
@@ -223,12 +243,9 @@ function renderMarkdown(text: string): string {
     }
   }
 
-  endList();
+  endHtmlBlock();
 
-  return sanitizeHtml(result.join(''), {
-    ADD_TAGS: ['video', 'source'],
-    ADD_ATTR: ['class', 'controls', 'muted', 'loop', 'playsinline', 'src', 'type', 'alt', 'href', 'id'],
-  });
+  return blocks;
 }
 </script>
 
@@ -351,7 +368,10 @@ function renderMarkdown(text: string): string {
           <ScrollArea class="changelog-dialog__content-scroll">
             <div
               v-if="selectedRelease"
+              ref="releaseElementRef"
+              :key="selectedRelease.version"
               class="changelog-dialog__release"
+              @click="pinClickedAnchor"
             >
               <header class="changelog-dialog__release-header">
                 <span class="changelog-dialog__release-label">{{ t('extensions.tabs.changelog') }}</span>
@@ -371,10 +391,18 @@ function renderMarkdown(text: string): string {
                 v-html="sanitizeHtml(renderInlineFormatting(selectedRelease.summary))"
               />
 
-              <div
+              <p
+                v-if="hasUnavailableMedia"
+                class="changelog-dialog__media-unavailable"
+              >
+                {{ t('changelog.mediaUnavailable') }}
+              </p>
+
+              <ChangelogText
                 v-if="selectedRelease.contents"
                 class="changelog-dialog__release-contents"
-                v-html="renderMarkdown(selectedRelease.contents)"
+                :blocks="renderMarkdown(selectedRelease.contents)"
+                :resolve-media="resolveMedia"
               />
 
               <div class="changelog-dialog__features">
@@ -389,9 +417,10 @@ function renderMarkdown(text: string): string {
                   >
                     {{ feature.title }}
                   </h3>
-                  <div
+                  <ChangelogText
                     class="changelog-dialog__feature-description"
-                    v-html="renderMarkdown(feature.description)"
+                    :blocks="renderMarkdown(feature.description)"
+                    :resolve-media="resolveMedia"
                   />
                 </article>
               </div>
@@ -609,6 +638,12 @@ function renderMarkdown(text: string): string {
   font-weight: 500;
 }
 
+.changelog-dialog__media-unavailable {
+  margin: -1rem 0 1rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.8125rem;
+}
+
 .changelog-dialog__release-contents {
   padding: 1rem 1.25rem;
   border: 1px solid hsl(var(--border));
@@ -658,7 +693,7 @@ function renderMarkdown(text: string): string {
   margin: 0 0 0.5rem;
 }
 
-.changelog-dialog__feature-description p:last-child {
+.changelog-dialog__feature-description > :last-child > p:last-child {
   margin-bottom: 0;
 }
 
@@ -699,24 +734,6 @@ function renderMarkdown(text: string): string {
   background-color: hsl(var(--muted));
   font-family: ui-monospace, monospace;
   font-size: 0.875em;
-}
-
-.changelog-dialog__feature-media-container {
-  overflow: hidden;
-  border: 1px solid hsl(var(--border));
-  border-radius: var(--radius-lg);
-  margin: 24px;
-  box-shadow: 0 2px 24px rgb(0 0 0 / 20%);
-}
-
-.changelog-dialog__feature-image {
-  width: 100%;
-  object-fit: cover;
-}
-
-.changelog-dialog__feature-video {
-  display: block;
-  width: 100%;
 }
 
 @media (width <= 768px) {
@@ -841,14 +858,6 @@ function renderMarkdown(text: string): string {
 
   .changelog-dialog__feature-description {
     font-size: 0.875rem;
-  }
-
-  .changelog-dialog__feature-image {
-    height: 180px;
-  }
-
-  .changelog-dialog__feature-video {
-    max-height: 280px;
   }
 }
 </style>

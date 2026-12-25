@@ -1261,7 +1261,8 @@
     "showOnUpdate": "הצג יומן שינויים בעת עדכון היישום",
     "viewChangelog": "הצג יומן שינויים",
     "current": "נוכחי",
-    "selectVersion": "בחר גרסה"
+    "selectVersion": "בחר גרסה",
+    "mediaUnavailable": "לא ניתן להוריד כרגע חלק מהתמונות או הסרטונים של גרסה זו. בדקו את החיבור לאינטרנט."
   },
   "extensions": {
     "extension": "תוסף",

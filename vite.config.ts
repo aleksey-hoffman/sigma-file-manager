@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { run } from 'vite-plugin-run';
 import { assertNoRestrictedBackgroundSourceImport } from './src/build/background-source-import-guard';
+import { bundleNewestChangelogMedia } from './src/build/bundle-newest-changelog-media';
 import { rejectTestModulesInProductionBuild } from './src/build/reject-test-modules-in-production-build';
 
 const host = process.env.TAURI_DEV_HOST;
@@ -21,6 +22,7 @@ export default defineConfig({
     vue(),
     backgroundSourceImportGuard,
     rejectTestModulesInProductionBuild(),
+    bundleNewestChangelogMedia(),
     run([
       {
         name: 'Sync License Headers',

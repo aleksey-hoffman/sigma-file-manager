@@ -1261,7 +1261,8 @@
     "showOnUpdate": "Mostra registro modifiche all'aggiornamento",
     "viewChangelog": "Visualizza registro modifiche",
     "current": "Attuale",
-    "selectVersion": "Seleziona versione"
+    "selectVersion": "Seleziona versione",
+    "mediaUnavailable": "Alcune immagini o video di questa versione al momento non possono essere scaricati. Controlla la connessione a Internet."
   },
   "extensions": {
     "extension": "Estensione",

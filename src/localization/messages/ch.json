@@ -1261,7 +1261,8 @@
     "showOnUpdate": "应用更新时显示更新日志",
     "viewChangelog": "查看更新日志",
     "current": "当前",
-    "selectVersion": "选择版本"
+    "selectVersion": "选择版本",
+    "mediaUnavailable": "此版本的部分图片或视频目前无法下载。请检查网络连接。"
   },
   "extensions": {
     "extension": "扩展",

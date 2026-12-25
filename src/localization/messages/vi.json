@@ -1261,7 +1261,8 @@
     "showOnUpdate": "Hiển thị nhật ký thay đổi khi cập nhật",
     "viewChangelog": "Xem nhật ký thay đổi",
     "current": "Hiện tại",
-    "selectVersion": "Chọn phiên bản"
+    "selectVersion": "Chọn phiên bản",
+    "mediaUnavailable": "Hiện không thể tải xuống một số hình ảnh hoặc video của phiên bản này. Hãy kiểm tra kết nối internet của bạn."
   },
   "extensions": {
     "extension": "Tiện ích mở rộng",
