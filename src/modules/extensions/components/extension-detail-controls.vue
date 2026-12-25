@@ -7,6 +7,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
+  ClockIcon,
   DownloadIcon,
   TrashIcon,
   RefreshCwIcon,
@@ -21,6 +22,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import ExtensionEngineRequirements from './extension-engine-requirements.vue';
 import type { ExtensionWithManifest } from '@/modules/extensions/composables/use-extensions';
+import { isRepeatedClick } from '@/modules/extensions/utils/is-repeated-click';
 import type { PlatformOS } from '@/types/extension';
 import type { EngineCompatibilityResult } from '@/modules/extensions/utils/engine-compatibility';
 import { formatBytes } from '@/modules/navigator/components/file-browser/utils';
@@ -30,7 +32,7 @@ const props = defineProps<{
   selectedVersion: string;
   availableVersions: string[];
   isInstalling?: boolean;
-  isInstallDisabled?: boolean;
+  isQueued?: boolean;
   isUninstalling?: boolean;
   isUpdating?: boolean;
   isInstallAllowed: boolean;
@@ -82,6 +84,14 @@ const selectedVersionModel = computed({
   },
 });
 
+const installLabel = computed(() => {
+  if (props.isInstalling) {
+    return props.isCancelRequested ? t('extensions.cancellingInstall') : t('extensions.installing');
+  }
+
+  return props.isQueued ? t('extensions.queued') : t('extensions.install');
+});
+
 function handleInstall() {
   emit('install');
 }
@@ -90,7 +100,8 @@ function handleUpdate() {
   emit('update');
 }
 
-function handleCancel() {
+function handleCancel(event: MouseEvent) {
+  if (isRepeatedClick(event)) return;
   emit('cancel');
 }
 </script>
@@ -122,7 +133,7 @@ function handleCancel() {
     <div class="extension-detail-controls__summary">
       <div class="extension-detail-controls__actions">
         <div
-          v-if="showInstallActions && !isInstalling && !isLocal && availableVersions.length > 0"
+          v-if="showInstallActions && !isInstalling && !isQueued && !isLocal && availableVersions.length > 0"
           class="extension-detail-controls__version"
         >
           <Select v-model="selectedVersionModel">
@@ -159,7 +170,7 @@ function handleCancel() {
           </Select>
         </div>
         <span
-          v-else-if="isInstalling && selectedVersionModel"
+          v-else-if="showInstallActions && selectedVersionModel"
           class="extension-detail-controls__version-display"
         >
           {{ t('extensions.versionPrefix') }}{{ selectedVersionModel }}
@@ -175,22 +186,26 @@ function handleCancel() {
           <Button
             class="extension-detail-controls__button"
             size="sm"
-            :disabled="(isInstallDisabled ?? isInstalling) || !isInstallAllowed"
+            :disabled="isInstalling || isQueued || !isInstallAllowed"
             @click="handleInstall"
           >
-            <DownloadIcon
-              v-if="!isInstalling"
-              :size="16"
-            />
             <RefreshCwIcon
-              v-else
+              v-if="isInstalling"
               :size="16"
               class="extension-detail-controls__spinner"
             />
-            {{ isInstalling ? (isCancelRequested ? t('extensions.cancellingInstall') : t('extensions.installing')) : t('extensions.install') }}
+            <ClockIcon
+              v-else-if="isQueued"
+              :size="16"
+            />
+            <DownloadIcon
+              v-else
+              :size="16"
+            />
+            {{ installLabel }}
           </Button>
           <Button
-            v-if="isInstalling && !isCancelRequested"
+            v-if="(isInstalling || isQueued) && !isCancelRequested"
             variant="outline"
             size="sm"
             class="extension-detail-controls__button"
@@ -206,7 +221,7 @@ function handleCancel() {
             v-if="showUpdateButton"
             class="extension-detail-controls__button"
             size="sm"
-            :disabled="isUpdating"
+            :disabled="isUpdating || isQueued"
             @click="handleUpdate"
           >
             <RefreshCwIcon
@@ -214,14 +229,18 @@ function handleCancel() {
               :size="16"
               class="extension-detail-controls__spinner"
             />
+            <ClockIcon
+              v-else-if="isQueued"
+              :size="16"
+            />
             <ArrowBigUpDashIcon
               v-else
               :size="16"
             />
-            {{ t('extensions.update') }}
+            {{ isQueued ? t('extensions.queued') : t('extensions.update') }}
           </Button>
           <Button
-            v-if="showUpdateButton && isUpdating && !isCancelRequested"
+            v-if="showUpdateButton && (isUpdating || isQueued) && !isCancelRequested"
             variant="outline"
             size="sm"
             class="extension-detail-controls__button"

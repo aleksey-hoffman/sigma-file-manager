@@ -19,6 +19,7 @@ defineProps<{
   open: boolean;
   title: string;
   description: string;
+  confirmLabel: string;
 }>();
 
 const emit = defineEmits<{
@@ -43,7 +44,7 @@ function confirmDialog() {
     :open="open"
     @update:open="emit('update:open', $event)"
   >
-    <DialogContent class="dashboard-confirm-dialog">
+    <DialogContent class="sigma-ui-confirm-dialog">
       <DialogHeader>
         <DialogTitle>{{ title }}</DialogTitle>
         <DialogDescription>{{ description }}</DialogDescription>
@@ -59,7 +60,7 @@ function confirmDialog() {
           variant="destructive"
           @click="confirmDialog"
         >
-          {{ t('dashboard.actions.confirmRemove') }}
+          {{ confirmLabel }}
         </Button>
       </DialogFooter>
     </DialogContent>

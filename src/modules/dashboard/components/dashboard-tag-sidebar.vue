@@ -16,7 +16,7 @@ import { haveSameKeyOrder, reorderMatchingItems } from '@/utils/reorder-matching
 import { getStaggerSlideUpBinding } from '@/utils/stagger-animation';
 import { pickRandomTagColor } from '@/utils/tag-colors';
 import { isOrphanedTagId, type TaggedSection } from '@/utils/tagged-sections';
-import DashboardConfirmDialog from '@/modules/dashboard/components/dashboard-confirm-dialog.vue';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import DashboardTagListItem from '@/modules/dashboard/components/dashboard-tag-list-item.vue';
 
 const props = defineProps<{
@@ -182,10 +182,11 @@ async function confirmDeleteTag() {
         />
       </nav>
     </ScrollArea>
-    <DashboardConfirmDialog
+    <ConfirmDialog
       v-model:open="isDeleteTagConfirmOpen"
       :title="t('dashboard.actions.deleteTagConfirmTitle')"
       :description="t('dashboard.actions.deleteTagConfirmDescription')"
+      :confirm-label="t('dashboard.actions.confirmRemove')"
       @confirm="confirmDeleteTag"
     />
   </aside>

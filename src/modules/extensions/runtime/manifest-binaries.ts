@@ -104,7 +104,7 @@ async function installCustomManifestBinary(
   return binaryInfo;
 }
 
-function resolveBinaryExecutableName(binaryDefinition: ManifestBinaryDefinition, binaryAsset: ManifestBinaryAsset, isWindows: boolean): string {
+export function resolveBinaryExecutableName(binaryDefinition: ManifestBinaryDefinition, binaryAsset: ManifestBinaryAsset, isWindows: boolean): string {
   return binaryAsset.executable
     ?? binaryDefinition.executable
     ?? (isWindows ? `${binaryDefinition.name}.exe` : binaryDefinition.name);

@@ -833,6 +833,7 @@ export function useExtensions() {
     pendingFolderInstalls: computed(() => extensionsStore.pendingFolderInstalls),
     uninstallingExtensions: computed(() => extensionsStore.uninstallingExtensions),
     updatingExtensions: computed(() => extensionsStore.updatingExtensions),
+    queuedExtensions: computed(() => extensionsStore.queuedExtensions),
     togglingExtensions: computed(() => extensionsStore.togglingExtensions),
     isAnyInstallInProgress: computed(() => extensionsStore.isAnyInstallInProgress),
 

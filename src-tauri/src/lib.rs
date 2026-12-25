@@ -540,6 +540,7 @@ pub fn run() {
             extensions::get_shared_binaries_base_dir,
             extensions::fetch_github_tags,
             extensions::fetch_url_text,
+            extensions::get_remote_file_size,
             background_sources::list_cached_backgrounds,
             background_sources::resolve_background_source_to_cache,
             background_sources::download_custom_background,

@@ -2,13 +2,14 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { invoke } from '@tauri-apps/api/core';
 import { motion } from '@/utils/motion';
 import { ref, type Ref } from 'vue';
 import type { BinaryPathPreference, ExtensionManifest, ManifestBinaryDefinition } from '@/types/extension';
 import { ensurePlatformInfo } from '@/modules/extensions/api/platform';
 import { filterPlatformBinaryDefinitions, resolveManifestBinaryAsset } from '@/modules/extensions/utils/manifest-binaries';
 import { useExtensionsStorageStore } from '@/stores/storage/extensions';
-import { syncManifestBinariesForExtension } from '@/modules/extensions/runtime/manifest-binaries';
+import { resolveBinaryExecutableName, syncManifestBinariesForExtension } from '@/modules/extensions/runtime/manifest-binaries';
 import { isBinaryEditingBlocked } from '@/modules/extensions/utils/binary-edit-availability';
 
 export type BinarySetupRowState = {
@@ -23,7 +24,17 @@ export type BinarySetupRowState = {
   validationGeneration: number;
   sharedExtensionCount: number;
   versionMismatch: boolean;
+  /** Undefined until it is known. */
+  downloadState?: BinaryDownloadState;
 };
+
+export type BinaryDownloadState
+  = | { kind: 'downloaded' }
+    | {
+      kind: 'needed';
+      sizeBytes: number;
+    }
+    | { kind: 'unknown' };
 
 export type BinarySetupModalMode = 'install' | 'edit';
 
@@ -220,6 +231,53 @@ async function buildBinarySetupRows(
   });
 }
 
+async function getBinaryDownloadState(
+  binaryDefinition: ManifestBinaryDefinition,
+): Promise<BinaryDownloadState> {
+  const platformInfo = await ensurePlatformInfo();
+  const binaryAsset = resolveManifestBinaryAsset(binaryDefinition, platformInfo.os, platformInfo.arch);
+
+  if (!binaryAsset) {
+    return { kind: 'unknown' };
+  }
+
+  try {
+    const downloadedPath = await invoke<string | null>('get_shared_binary_path', {
+      binaryId: binaryDefinition.id,
+      executableName: resolveBinaryExecutableName(binaryDefinition, binaryAsset, platformInfo.isWindows),
+      version: binaryDefinition.version,
+    });
+
+    if (downloadedPath) {
+      return { kind: 'downloaded' };
+    }
+
+    const sizeBytes = await invoke<number | null>('get_remote_file_size', { url: binaryAsset.downloadUrl });
+    return sizeBytes
+      ? {
+          kind: 'needed',
+          sizeBytes,
+        }
+      : { kind: 'unknown' };
+  }
+  catch (error) {
+    console.warn(`Failed to read the download size of ${binaryDefinition.id}:`, error);
+    return { kind: 'unknown' };
+  }
+}
+
+function loadBinaryDownloadStates(manifest: ExtensionManifest, rows: BinarySetupRowState[]): void {
+  for (const row of rows) {
+    const binaryDefinition = manifest.binaries?.find(definition => definition.id === row.binaryId);
+
+    if (binaryDefinition) {
+      void getBinaryDownloadState(binaryDefinition).then((downloadState) => {
+        row.downloadState = downloadState;
+      });
+    }
+  }
+}
+
 async function buildAllSharedBinarySetupRows(): Promise<BinarySetupRowState[]> {
   const storageStore = useExtensionsStorageStore();
   const platformInfo = await ensurePlatformInfo();
@@ -336,6 +394,8 @@ export async function promptBinarySetup(
       resolve,
       onSaved: null,
     };
+
+    loadBinaryDownloadStates(manifest, extensionBinarySetupState.value.rows);
   });
 }
 

@@ -6,6 +6,7 @@ use super::binaries;
 use super::extension_http;
 use super::filesystem;
 use super::github;
+use super::http;
 use super::install;
 use super::misc;
 use super::paths;
@@ -514,4 +515,9 @@ pub async fn fetch_github_tags(repository: String) -> Result<Vec<String>, String
 #[tauri::command]
 pub async fn fetch_url_text(url: String) -> Result<FetchUrlResult, String> {
     github::fetch_url_text(url).await
+}
+
+#[tauri::command]
+pub async fn get_remote_file_size(url: String) -> Result<Option<u64>, String> {
+    http::fetch_remote_file_size(&url).await
 }
