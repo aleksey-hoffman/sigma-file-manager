@@ -1261,7 +1261,8 @@
     "showOnUpdate": "Pokaži dnevnik sprememb ob posodobitvi aplikacije",
     "viewChangelog": "Oglej si dnevnik sprememb",
     "current": "Trenutno",
-    "selectVersion": "Izberite različico"
+    "selectVersion": "Izberite različico",
+    "mediaUnavailable": "Nekaterih slik ali videoposnetkov te različice trenutno ni mogoče prenesti. Preverite internetno povezavo."
   },
   "extensions": {
     "extension": "Razširitev",

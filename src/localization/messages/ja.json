@@ -1261,7 +1261,8 @@
     "showOnUpdate": "アプリ更新時に更新履歴を表示",
     "viewChangelog": "更新履歴を表示",
     "current": "現在",
-    "selectVersion": "バージョンを選択"
+    "selectVersion": "バージョンを選択",
+    "mediaUnavailable": "このバージョンの一部の画像または動画を現在ダウンロードできません。インターネット接続を確認してください。"
   },
   "extensions": {
     "extension": "拡張機能",

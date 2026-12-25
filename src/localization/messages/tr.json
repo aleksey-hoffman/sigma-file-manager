@@ -1261,7 +1261,8 @@
     "showOnUpdate": "Güncelleme sırasında değişiklik günlüğünü göster",
     "viewChangelog": "Değişiklik günlüğünü görüntüle",
     "current": "Mevcut",
-    "selectVersion": "Sürüm seç"
+    "selectVersion": "Sürüm seç",
+    "mediaUnavailable": "Bu sürümün bazı görselleri veya videoları şu anda indirilemiyor. İnternet bağlantınızı kontrol edin."
   },
   "extensions": {
     "extension": "Uzantı",

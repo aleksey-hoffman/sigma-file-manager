@@ -1261,7 +1261,8 @@
     "showOnUpdate": "اپ ڈیٹ پر تبدیلیاں دکھائیں",
     "viewChangelog": "تبدیلیاں دیکھیں",
     "current": "موجودہ",
-    "selectVersion": "ورژن چنیں"
+    "selectVersion": "ورژن چنیں",
+    "mediaUnavailable": "اس ورژن کی کچھ تصاویر یا ویڈیوز ابھی ڈاؤن لوڈ نہیں ہو سکتیں۔ اپنا انٹرنیٹ کنکشن چیک کریں۔"
   },
   "extensions": {
     "extension": "ایکسٹینشن",

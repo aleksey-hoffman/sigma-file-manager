@@ -1261,7 +1261,8 @@
     "showOnUpdate": "Afficher le journal lors des mises à jour",
     "viewChangelog": "Voir le journal des modifications",
     "current": "Actuel",
-    "selectVersion": "Sélectionner la version"
+    "selectVersion": "Sélectionner la version",
+    "mediaUnavailable": "Certaines images ou vidéos de cette version ne peuvent pas être téléchargées pour le moment. Vérifiez votre connexion Internet."
   },
   "extensions": {
     "extension": "Extension",
