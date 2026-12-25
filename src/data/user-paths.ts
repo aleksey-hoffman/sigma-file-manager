@@ -66,6 +66,7 @@ export interface CustomPaths {
   appUserDataExtensionsPath: string;
   appStorageCustomBackgroundsPath: string;
   appUserDataSourceBackgroundsPath: string;
+  appUserDataSourceBackgroundPreviewsPath: string;
 }
 
 export interface UserPathsFunctions {

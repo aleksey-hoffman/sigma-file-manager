@@ -144,7 +144,12 @@
     "dropZoneOrDropFiles": "או גרור ושחרר קבצים לכאן",
     "addMediaUrlPlaceholder": "הדבק כתובת URL של תמונה או סרטון",
     "customBackgrounds": "רקעים מותאמים אישית",
-    "defaultBackgrounds": "רקעי ברירת מחדל"
+    "defaultBackgrounds": "רקעי ברירת מחדל",
+    "addFailed": "לא ניתן היה להוסיף את התמונה או הסרטון",
+    "downloadFailed": "לא ניתן היה להוריד את הרקע",
+    "cannotDisplay": "לא ניתן להציג",
+    "notAvailableNow": "לא זמין כרגע",
+    "defaultsUnavailable": "חלק מרקעי ברירת המחדל מוסתרים כי לא ניתן להוריד אותם כרגע. בדקו את החיבור לאינטרנט."
   },
   "drives": {
     "noDrivesFound": "לא נמצאו כוננים",

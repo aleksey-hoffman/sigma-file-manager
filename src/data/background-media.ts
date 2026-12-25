@@ -14,6 +14,27 @@ export type BackgroundMedia = {
   positionY: number;
 };
 
+// Released versions keep loading from this commit, so it must never point to a branch.
+// After changing files in source-backgrounds or source-backgrounds-previews, set it to the commit that has them.
+const SOURCE_BACKGROUNDS_REVISION = '7a1f7d6565ac620ae0d64d2f3b3658623c8105f9';
+const SOURCE_BACKGROUNDS_BASE_URL = `https://raw.githubusercontent.com/aleksey-hoffman/sigma-file-manager/${SOURCE_BACKGROUNDS_REVISION}/src/assets/media`;
+
+export function isBundledBackground(media: BackgroundMedia): boolean {
+  return media.fileName === DEFAULT_BACKGROUND_FILE_NAME;
+}
+
+export function getBackgroundPreviewFileName(media: BackgroundMedia): string {
+  return media.fileName.replace(/[.][^.]+$/, '.jpg');
+}
+
+export function getBackgroundSourceUrl(media: BackgroundMedia): string {
+  return `${SOURCE_BACKGROUNDS_BASE_URL}/source-backgrounds/${encodeURIComponent(media.fileName)}`;
+}
+
+export function getBackgroundPreviewSourceUrl(media: BackgroundMedia): string {
+  return `${SOURCE_BACKGROUNDS_BASE_URL}/source-backgrounds-previews/${encodeURIComponent(getBackgroundPreviewFileName(media))}`;
+}
+
 export const backgroundMedia: BackgroundMedia[] = [
   {
     name: 'Exile',

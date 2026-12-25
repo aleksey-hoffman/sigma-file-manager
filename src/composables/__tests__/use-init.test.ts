@@ -10,7 +10,7 @@ const {
   appWindowInitMainWindowStateListenersMock,
   applyLaunchAtStartupPreferenceMock,
   archiveJobsEnsureEventListenersMock,
-  backgroundMediaRefreshCustomBackgroundsMock,
+  backgroundMediaRefreshBackgroundsMock,
   checkAndShowChangelogMock,
   copyMoveJobsEnsureEventListenersMock,
   deleteJobsEnsureEventListenersMock,
@@ -50,7 +50,7 @@ const {
   appWindowInitMainWindowStateListenersMock: vi.fn(),
   applyLaunchAtStartupPreferenceMock: vi.fn(),
   archiveJobsEnsureEventListenersMock: vi.fn(),
-  backgroundMediaRefreshCustomBackgroundsMock: vi.fn(),
+  backgroundMediaRefreshBackgroundsMock: vi.fn(),
   checkAndShowChangelogMock: vi.fn(),
   copyMoveJobsEnsureEventListenersMock: vi.fn(),
   deleteJobsEnsureEventListenersMock: vi.fn(),
@@ -253,7 +253,7 @@ vi.mock('@/stores/runtime/terminals', () => ({
 
 vi.mock('@/stores/runtime/background-media', () => ({
   useBackgroundMediaStore: () => ({
-    refreshCustomBackgrounds: backgroundMediaRefreshCustomBackgroundsMock,
+    refreshBackgrounds: backgroundMediaRefreshBackgroundsMock,
   }),
 }));
 
@@ -374,7 +374,7 @@ describe('useInit startup restoration', () => {
     appWindowInitMainWindowStateListenersMock.mockReset();
     applyLaunchAtStartupPreferenceMock.mockReset().mockResolvedValue(undefined);
     archiveJobsEnsureEventListenersMock.mockReset().mockResolvedValue(undefined);
-    backgroundMediaRefreshCustomBackgroundsMock.mockReset().mockResolvedValue(undefined);
+    backgroundMediaRefreshBackgroundsMock.mockReset().mockResolvedValue(undefined);
     checkAndShowChangelogMock.mockReset().mockResolvedValue(undefined);
     copyMoveJobsEnsureEventListenersMock.mockReset().mockResolvedValue(undefined);
     deleteJobsEnsureEventListenersMock.mockReset().mockResolvedValue(undefined);
@@ -567,7 +567,7 @@ describe('useInit startup restoration', () => {
     expect(removeAppSplashMock).toHaveBeenCalledTimes(1);
   });
 
-  it('passes a timeout when refreshing custom backgrounds during startup', async () => {
+  it('passes a timeout when refreshing backgrounds during startup', async () => {
     invokeMock.mockImplementation(async (command: string) => {
       if (command === 'get_launch_context') {
         return createLaunchContext({});
@@ -581,8 +581,8 @@ describe('useInit startup restoration', () => {
 
     await completeInit(init);
 
-    expect(backgroundMediaRefreshCustomBackgroundsMock).toHaveBeenCalledTimes(1);
-    expect(backgroundMediaRefreshCustomBackgroundsMock).toHaveBeenCalledWith(
+    expect(backgroundMediaRefreshBackgroundsMock).toHaveBeenCalledTimes(1);
+    expect(backgroundMediaRefreshBackgroundsMock).toHaveBeenCalledWith(
       expect.objectContaining({ timeoutMs: expect.any(Number) }),
     );
   });

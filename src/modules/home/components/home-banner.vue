@@ -9,6 +9,7 @@ import { useAppStateStore } from '@/stores/runtime/app-state';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
 import { useI18n } from 'vue-i18n';
 import {
+  LoaderCircleIcon,
   RefreshCwIcon,
   SettingsIcon,
   MoveIcon,
@@ -17,6 +18,7 @@ import {
 } from '@lucide/vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useBackgroundMedia } from '@/modules/home/composables/use-background-media';
+import { useDisplayMedia } from '@/modules/home/composables/use-display-media';
 
 const BackgroundManagerDialog = defineAsyncComponent(
   () => import('@/components/ui/background-manager/background-manager-dialog.vue'),
@@ -40,7 +42,8 @@ import {
 } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
-import { DEFAULT_BACKGROUND_FILE_NAME } from '@/data/background-media';
+import { MediaCrossfade } from '@/components/ui/media-crossfade';
+import { toast } from '@/components/ui/toaster';
 import { useDropOverlayStore } from '@/stores/runtime/drop-overlay';
 import { homeBannerStorageKeys } from '../background-storage-keys';
 
@@ -51,14 +54,17 @@ const appStateStore = useAppStateStore();
 const appWindowStore = useAppWindowStore();
 const {
   currentItem,
+  pendingMediaId,
   getPositionKey,
-  getMediaUrl,
-  selectMedia,
-  ensureMediaCached,
-  resolveOffsetMediaSelection,
+  selectAdjacentMedia,
 } = useBackgroundMedia();
+const {
+  displayItem,
+  displayUrl,
+  displayType,
+  markMediaUnusable,
+} = useDisplayMedia(() => currentItem.value);
 
-const videoRef = ref<HTMLVideoElement | null>(null);
 const isDropdownOpen = ref(false);
 const isPositionPopoverOpen = ref(false);
 const isMediaEditorOpen = ref(false);
@@ -67,33 +73,15 @@ watch(isMediaEditorOpen, (open) => {
   dropOverlayStore.setBackgroundManagerOpen(open);
 }, { immediate: true });
 
-const currentMediaUrl = computed(() => {
-  const item = currentItem.value;
-  return item ? getMediaUrl(item) : '';
-});
+const currentPositionX = computed(() => (
+  displayItem.value?.kind === 'builtin' ? displayItem.value.data.positionX : 50
+));
 
-const currentMediaType = computed(() => {
-  const item = currentItem.value;
-  if (!item) return 'image';
-  return item.kind === 'builtin' ? item.data.type : item.type;
-});
+const currentPositionY = computed(() => (
+  displayItem.value?.kind === 'builtin' ? displayItem.value.data.positionY : 50
+));
 
-const currentPositionX = computed(() => {
-  const item = currentItem.value;
-  if (!item) return 50;
-  return item.kind === 'builtin' ? item.data.positionX : 50;
-});
-
-const currentPositionY = computed(() => {
-  const item = currentItem.value;
-  if (!item) return 50;
-  return item.kind === 'builtin' ? item.data.positionY : 50;
-});
-
-const positionKey = computed(() => {
-  const item = currentItem.value;
-  return item ? getPositionKey(item) : null;
-});
+const positionKey = computed(() => (displayItem.value ? getPositionKey(displayItem.value) : null));
 
 const customPosition = computed(() => {
   const key = positionKey.value;
@@ -129,46 +117,14 @@ const setPreviousBackgroundShortcutText = computed(() => {
   return `Alt+${t('common.click')}`;
 });
 
-const isVideo = computed(() => currentMediaType.value === 'video');
-
-const shouldPlayBannerVideo = computed(() => {
-  if (!isVideo.value || !currentMediaUrl.value) {
-    return false;
-  }
-
+const isPlaybackPaused = computed(() => {
   if (isPositionPopoverOpen.value) {
-    return false;
+    return true;
   }
 
-  if (userSettingsStore.userSettings.homeBannerPauseVideoWhenIdle) {
-    if (appStateStore.isUserIdle || appWindowStore.isMainWindowMinimized) {
-      return false;
-    }
-  }
-
-  return true;
+  return userSettingsStore.userSettings.homeBannerPauseVideoWhenIdle
+    && (appStateStore.isUserIdle || appWindowStore.isMainWindowMinimized);
 });
-
-watch([shouldPlayBannerVideo, videoRef], ([shouldPlay]) => {
-  const videoElement = videoRef.value;
-
-  if (!videoElement || !isVideo.value) {
-    return;
-  }
-
-  if (shouldPlay) {
-    void videoElement.play().catch(() => {});
-  }
-  else {
-    videoElement.pause();
-  }
-}, { immediate: true });
-
-watch(currentItem, (item) => {
-  if (item) {
-    ensureMediaCached(item);
-  }
-}, { immediate: true });
 
 async function updateSetting(property: 'positionX' | 'positionY' | 'zoom', value: number) {
   const key = positionKey.value;
@@ -198,50 +154,11 @@ async function resetPosition() {
   await userSettingsStore.set(homeBannerStorageKeys.positions, currentPositions);
 }
 
-async function nextBanner() {
-  const selection = resolveOffsetMediaSelection(
-    {
-      mediaId: userSettingsStore.userSettings.homeBannerMediaId,
-      index: userSettingsStore.userSettings.homeBannerIndex,
-    },
-    1,
-    {
-      defaultMediaId: DEFAULT_BACKGROUND_FILE_NAME,
-    },
-  );
-
-  if (!selection) {
-    return;
-  }
-
-  await selectMedia(selection.index);
-}
-
-async function previousBanner() {
-  const selection = resolveOffsetMediaSelection(
-    {
-      mediaId: userSettingsStore.userSettings.homeBannerMediaId,
-      index: userSettingsStore.userSettings.homeBannerIndex,
-    },
-    -1,
-    {
-      defaultMediaId: DEFAULT_BACKGROUND_FILE_NAME,
-    },
-  );
-
-  if (!selection) {
-    return;
-  }
-
-  await selectMedia(selection.index);
-}
-
 async function handleClick(event: MouseEvent) {
-  if (event.altKey) {
-    await previousBanner();
-  }
-  else {
-    await nextBanner();
+  const result = await selectAdjacentMedia(event.altKey ? -1 : 1);
+
+  if (result === 'failed') {
+    toast.error(t('backgroundManager.downloadFailed'));
   }
 }
 
@@ -269,23 +186,13 @@ function preventPopoverClose(event: Event) {
 <template>
   <div class="home-banner">
     <div class="home-banner__media-container">
-      <img
-        v-if="currentMediaType === 'image' && currentMediaUrl"
-        :src="currentMediaUrl"
-        :style="mediaStyle"
-        class="home-banner__media"
-        alt=""
-      >
-      <video
-        v-else-if="currentMediaType === 'video' && currentMediaUrl"
-        ref="videoRef"
-        :src="currentMediaUrl"
-        :style="mediaStyle"
-        class="home-banner__media"
-        autoplay
-        loop
-        muted
-        playsinline
+      <MediaCrossfade
+        :src="displayUrl"
+        :type="displayType"
+        media-class="home-banner__media"
+        :media-style="mediaStyle"
+        :paused="isPlaybackPaused"
+        @error="markMediaUnusable"
       />
     </div>
 
@@ -305,7 +212,13 @@ function preventPopoverClose(event: Event) {
             class="home-banner__action-button"
             @click="handleClick($event)"
           >
+            <LoaderCircleIcon
+              v-if="pendingMediaId"
+              :size="16"
+              class="home-banner__action-icon animate-sigma-ui-spin"
+            />
             <RefreshCwIcon
+              v-else
               :size="16"
               class="home-banner__action-icon"
             />
@@ -479,7 +392,6 @@ function preventPopoverClose(event: Event) {
   border-radius: var(--radius-sm);
   object-fit: cover;
   pointer-events: none;
-  transition: opacity var(--motion-standard) var(--motion-ease);
 }
 
 .home-banner__overlay {

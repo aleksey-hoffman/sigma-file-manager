@@ -19,13 +19,17 @@ describe('background source import guard', () => {
     expect(isRestrictedBackgroundSourceModuleId(normalizedModuleId)).toBe(true);
   });
 
-  it('throws for source background imports and allows source background preview imports', () => {
+  it('throws for source background and preview imports and allows the bundled default background', () => {
     expect(() => assertNoRestrictedBackgroundSourceImport(
       '/repo/src/assets/media/source-backgrounds/Exile by Aleksey Hoffman.jpg?url',
     )).toThrow(/must stay out of the app bundle/i);
 
     expect(() => assertNoRestrictedBackgroundSourceImport(
-      '/repo/src/assets/media/source-backgrounds-previews/Exile by Aleksey Hoffman.jpg',
+      '/repo/src/assets/media/source-backgrounds-previews/Canyon by Kevin Lanceplaine.jpg',
+    )).toThrow(/must stay out of the app bundle/i);
+
+    expect(() => assertNoRestrictedBackgroundSourceImport(
+      '/repo/src/assets/media/default-background/Exile by Aleksey Hoffman.jpg',
     )).not.toThrow();
   });
 });

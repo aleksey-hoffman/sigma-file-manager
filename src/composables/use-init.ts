@@ -376,8 +376,8 @@ export function useInit() {
 
     if (!isFileDialogWindow) {
       await traceInitStep(
-        'backgroundMediaStore.refreshCustomBackgrounds',
-        () => backgroundMediaStore.refreshCustomBackgrounds({
+        'backgroundMediaStore.refreshBackgrounds',
+        () => backgroundMediaStore.refreshBackgrounds({
           timeoutMs: STARTUP_BACKGROUND_REFRESH_TIMEOUT_MS,
         }),
       );

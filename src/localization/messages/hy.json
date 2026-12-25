@@ -144,7 +144,12 @@
     "dropZoneOrDropFiles": "Կամ քաշեք և թողեք ֆայլերը այստեղ",
     "addMediaUrlPlaceholder": "Տեղադրեք նկարի կամ վիդեոյի հղումը",
     "customBackgrounds": "Սեփական ֆոներ",
-    "defaultBackgrounds": "Լռելյայն ֆոներ"
+    "defaultBackgrounds": "Լռելյայն ֆոներ",
+    "addFailed": "Չհաջողվեց ավելացնել այս պատկերը կամ տեսանյութը",
+    "downloadFailed": "Չհաջողվեց ներբեռնել ֆոնը",
+    "cannotDisplay": "Հնարավոր չէ ցուցադրել",
+    "notAvailableNow": "Այս պահին հասանելի չէ",
+    "defaultsUnavailable": "Որոշ լռելյայն ֆոներ թաքցված են, քանի որ այս պահին հնարավոր չէ ներբեռնել դրանք։ Ստուգեք ինտերնետ կապը։"
   },
   "drives": {
     "noDrivesFound": "Սկավառակ չգտնվեց",
