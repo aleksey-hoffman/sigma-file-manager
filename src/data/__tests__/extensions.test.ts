@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  compareBinaryVersions,
   compareVersions,
   getExtensionAssetUrl,
   parseVersionFromTag,
@@ -56,6 +57,27 @@ describe('compareVersions', () => {
   it('returns 0 when versions are equal', () => {
     expect(compareVersions('2.0.0', '2.0.0')).toBe(0);
     expect(compareVersions('2.0.0-beta.2', '2.0.0-beta.2')).toBe(0);
+  });
+});
+
+describe('compareBinaryVersions', () => {
+  it('compares date versions with leading zeros', () => {
+    expect(compareBinaryVersions('2026.11.23', '2026.03.17')).toBe(1);
+    expect(compareBinaryVersions('2026.03.17', '2026.11.23')).toBe(-1);
+    expect(compareBinaryVersions('2026.03.17', '2026.03.17')).toBe(0);
+  });
+
+  it('compares versions with a different number of parts', () => {
+    expect(compareBinaryVersions('8.1.1', '8.1')).toBe(1);
+    expect(compareBinaryVersions('8.1.0', '8.1')).toBe(0);
+  });
+
+  it('keeps semver order for prereleases', () => {
+    expect(compareBinaryVersions('2.0.0', '2.0.0-beta.2')).toBe(1);
+  });
+
+  it('treats versions that cannot be compared as equal', () => {
+    expect(compareBinaryVersions('autobuild-2026-12-24', '8.1')).toBe(0);
   });
 });
 

@@ -388,6 +388,7 @@ export const useExtensionsStore = defineStore('extensions', () => {
   const extensionEnabledOverrides = ref<Map<string, boolean>>(new Map());
   const installQueueDepth = ref(0);
   let installQueueTail: Promise<void> = Promise.resolve();
+  let initPromise: Promise<void> | null = null;
 
   function throwIfInstallAborted(signal: AbortSignal): void {
     if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
@@ -2041,6 +2042,16 @@ export const useExtensionsStore = defineStore('extensions', () => {
   async function init(): Promise<void> {
     if (isInitialized.value) return;
 
+    if (!initPromise) {
+      initPromise = runInit().finally(() => {
+        initPromise = null;
+      });
+    }
+
+    await initPromise;
+  }
+
+  async function runInit(): Promise<void> {
     await storageStore.init();
     await reconcileInstalledExtensions();
     await reconcileCustomBinaryPreferences();

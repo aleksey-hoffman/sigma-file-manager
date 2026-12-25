@@ -4,6 +4,7 @@
 
 import { nextTick, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
+import { useExtensionsStorageStore } from '@/stores/storage/extensions';
 import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
@@ -98,6 +99,7 @@ export function useInit() {
   const terminalsStore = useTerminalsStore();
   const backgroundMediaStore = useBackgroundMediaStore();
   const extensionsStore = useExtensionsStore();
+  const extensionsStorageStore = useExtensionsStorageStore();
   const archiveJobsStore = useArchiveJobsStore();
   const deleteJobsStore = useDeleteJobsStore();
   const copyMoveJobsStore = useCopyMoveJobsStore();
@@ -510,9 +512,11 @@ export function useInit() {
         'Failed to initialize terminals:',
         AFTER_FIRST_RENDER,
       );
+      // Secondary windows need only the stored data, for extension themes. The full
+      // init would treat an install running in the main window as interrupted and delete it.
       runInBackgroundWithTrace(
         'background:extensions.init',
-        () => extensionsStore.init(),
+        () => isMainWindow ? extensionsStore.init() : extensionsStorageStore.init(),
         'Failed to initialize extensions:',
         AFTER_FIRST_RENDER,
       );

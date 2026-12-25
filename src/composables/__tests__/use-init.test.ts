@@ -17,6 +17,7 @@ const {
   disableWebViewFeaturesMock,
   discardTabMock,
   extensionsInitMock,
+  extensionsStorageInitMock,
   getDirEntryMock,
   getUnusedStartupTabMock,
   globalSearchInitOnLaunchMock,
@@ -46,7 +47,9 @@ const {
   workspacesLoadCurrentTabGroupMock,
   userSettingsMock,
   userSettingsSetMock,
+  currentWindowMock,
 } = vi.hoisted(() => ({
+  currentWindowMock: { label: 'main' },
   appWindowInitMainWindowStateListenersMock: vi.fn(),
   applyLaunchAtStartupPreferenceMock: vi.fn(),
   archiveJobsEnsureEventListenersMock: vi.fn(),
@@ -57,6 +60,7 @@ const {
   disableWebViewFeaturesMock: vi.fn(),
   discardTabMock: vi.fn(),
   extensionsInitMock: vi.fn(),
+  extensionsStorageInitMock: vi.fn(),
   getDirEntryMock: vi.fn(),
   getUnusedStartupTabMock: vi.fn(),
   globalSearchInitOnLaunchMock: vi.fn(),
@@ -140,7 +144,7 @@ vi.mock('@tauri-apps/api/event', () => ({
 
 vi.mock('@tauri-apps/api/webviewWindow', () => ({
   getCurrentWebviewWindow: () => ({
-    label: 'main',
+    label: currentWindowMock.label,
   }),
 }));
 
@@ -150,6 +154,12 @@ vi.mock('@tauri-apps/api/window', () => ({
     show: showWindowMock,
     hide: hideWindowMock,
     setFocus: setFocusMock,
+  }),
+}));
+
+vi.mock('@/stores/storage/extensions', () => ({
+  useExtensionsStorageStore: () => ({
+    init: extensionsStorageInitMock,
   }),
 }));
 
@@ -380,7 +390,9 @@ describe('useInit startup restoration', () => {
     deleteJobsEnsureEventListenersMock.mockReset().mockResolvedValue(undefined);
     disableWebViewFeaturesMock.mockReset();
     discardTabMock.mockReset();
+    currentWindowMock.label = 'main';
     extensionsInitMock.mockReset().mockResolvedValue(undefined);
+    extensionsStorageInitMock.mockReset().mockResolvedValue(undefined);
     getDirEntryMock.mockReset().mockResolvedValue(null);
     getUnusedStartupTabMock.mockReset().mockReturnValue(null);
     globalSearchInitOnLaunchMock.mockReset().mockResolvedValue(undefined);
@@ -706,6 +718,30 @@ describe('useInit startup restoration', () => {
     await backgroundTasksPromise;
 
     expect(callOrder).toContain('globalSearch');
+  });
+
+  it.each([
+    {
+      label: 'main',
+      runsFullInit: true,
+    },
+    {
+      label: 'quick-view',
+      runsFullInit: false,
+    },
+  ])('initializes extensions in the $label window', async ({ label, runsFullInit }) => {
+    currentWindowMock.label = label;
+    invokeMock.mockImplementation(async (command: string) => {
+      return command === 'get_launch_context' ? createLaunchContext({}) : null;
+    });
+
+    const { useInit } = await import('@/composables/use-init');
+    const { init, awaitBackgroundTasks } = useInit();
+
+    await completeInit(init, awaitBackgroundTasks);
+
+    expect(extensionsInitMock).toHaveBeenCalledTimes(runsFullInit ? 1 : 0);
+    expect(extensionsStorageInitMock).toHaveBeenCalledTimes(runsFullInit ? 0 : 1);
   });
 
   it('does not change the route when the startup page is Home', async () => {
