@@ -5,43 +5,14 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import {
-  computed, nextTick, onMounted, onUnmounted, provide, ref,
+  computed, nextTick, onMounted, onUnmounted, reactive, ref, watch,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { AppWindowIcon, XIcon } from '@lucide/vue';
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { useRouter } from 'vue-router';
 import type { UnlistenFn } from '@tauri-apps/api/event';
 import type { DirEntry } from '@/types/dir-entry';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
 import { FileBrowser } from '@/modules/navigator/components/file-browser';
-import { NavigationPanelFrame } from '@/modules/navigator/components/navigation-panel';
-import {
-  navigationPanelLayoutKey,
-  useNavigationPanelLayout,
-} from '@/modules/navigator/components/navigation-panel/composables/use-navigation-panel-layout';
-import { quickAccessOpenerKey } from '@/modules/nav-sidebar/composables/quick-access-opener';
 import { provideNavigatorImageThumbnails } from '@/modules/navigator/composables/use-navigator-image-thumbnails';
 import {
   hasBlockingDismissalLayersForNavigatorShortcuts,
@@ -51,22 +22,32 @@ import {
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { whenAppInitialized } from '@/composables/use-init';
-import { getPathDisplayValue, getPathLeafName, getParentPath } from '@/utils/normalize-path';
+import { isVirtualLocationPath } from '@/utils/virtual-locations';
 import {
   FILE_DIALOG_SESSION_ENDED_EVENT,
   FILE_DIALOG_SESSION_EVENT,
   getFileDialogSession,
   isFileDialogWindowLabel,
+  openInMainWindow,
   showFileDialogWindow,
 } from '../api';
 import { useFileDialog } from '../composables/use-file-dialog';
-import FileDialogControls from '../components/file-dialog-controls.vue';
+import { usePreviewedFile } from '../composables/use-previewed-file';
+import { fileTypeLabel, specIsForImages } from '../utils/file-dialog-names';
+import FileDialogFooter from '../components/file-dialog-footer.vue';
+import FileDialogPreview from '../components/file-dialog-preview.vue';
+import FileDialogSidebar from '../components/file-dialog-sidebar.vue';
+import FileDialogTabs from '../components/file-dialog-tabs.vue';
+import FileDialogTitleBar from '../components/file-dialog-title-bar.vue';
+import FileDialogToolbar from '../components/file-dialog-toolbar.vue';
 
 type FileBrowserInstance = InstanceType<typeof FileBrowser>;
 
 const { t } = useI18n();
 const userSettingsStore = useUserSettingsStore();
+const workspacesStore = useWorkspacesStore();
 const shortcutsStore = useShortcutsStore();
 const currentWindow = getCurrentWebviewWindow();
 const router = useRouter();
@@ -78,58 +59,86 @@ async function leaveFileDialogIfMainWindow() {
 }
 
 const fileBrowserRef = ref<FileBrowserInstance | null>(null);
-const nameInputRef = ref<{ $el: HTMLInputElement } | null>(null);
+const toolbarRef = ref<InstanceType<typeof FileDialogToolbar> | null>(null);
+const footerRef = ref<InstanceType<typeof FileDialogFooter> | null>(null);
 const fileDialog = useFileDialog(() => fileBrowserRef.value);
+const { tabs, activeTabId } = fileDialog.tabs;
 
 provideNavigatorImageThumbnails();
-const navigationPanelLayout = useNavigationPanelLayout({ alwaysOpen: true });
-provide(navigationPanelLayoutKey, navigationPanelLayout);
-provide(quickAccessOpenerKey, {
-  openPath: (path, isFile) => void fileDialog.openNavigablePath(path, isFile),
-  currentPath: () => fileDialog.currentPath.value,
-  opensTags: false,
-});
 
-const layout = computed(() => resolveNavigatorFolderSettings(
+const chosenLayouts = reactive<Record<'images' | 'other', 'list' | 'grid' | null>>({
+  images: 'grid',
+  other: null,
+});
+const layoutKind = ref<'images' | 'other'>('other');
+const layout = computed(() => chosenLayouts[layoutKind.value] ?? resolveNavigatorFolderSettings(
   userSettingsStore.userSettings.navigator,
   fileDialog.currentPath.value,
 ).layout);
 
-const appName = computed(() => fileDialog.request.value?.appExecutable.replace(/\.exe$/i, '') ?? '');
-const hasControls = computed(() => (fileDialog.request.value?.controls ?? []).some(control => control.visible));
-const showFileTypes = computed(() => fileDialog.mode.value !== 'folder' && fileDialog.filters.value.length > 0);
+const appName = computed(() => {
+  const executableName = fileDialog.request.value?.appExecutable.replace(/\.exe$/i, '') ?? '';
+  return executableName.charAt(0).toUpperCase() + executableName.slice(1);
+});
+const canOpenInApp = computed(() => !!fileDialog.currentPath.value && !isVirtualLocationPath(fileDialog.currentPath.value));
+const selectedFiles = computed(() => fileDialog.selectedEntries.value.filter(entry => !entry.is_dir));
+const previewedFile = usePreviewedFile(
+  () => selectedFiles.value.at(-1),
+  () => fileDialog.currentPath.value,
+);
+const otherTypeCount = computed(() => {
+  if (fileDialog.mode.value === 'folder') {
+    return 0;
+  }
 
-const overwriteName = computed(() => getPathLeafName(fileDialog.overwriteTarget.value ?? ''));
-const overwriteFolder = computed(() => getPathDisplayValue(getParentPath(fileDialog.overwriteTarget.value ?? '') ?? ''));
-
-const fileTypeModel = computed({
-  get: () => fileDialog.filterIndex.value,
-  set: (index: number) => {
-    fileDialog.filterIndex.value = index;
-  },
+  return (fileBrowserRef.value?.entriesBeforeEntryFilter ?? []).filter(fileDialog.isOtherType).length;
+});
+const hidesEverything = computed(() => (
+  otherTypeCount.value > 0 && fileBrowserRef.value?.entries.length === 0
+));
+const currentFilterLabel = computed(() => {
+  const filter = fileDialog.filters.value[fileDialog.filterIndex.value - 1];
+  return filter ? fileTypeLabel(filter) : '';
 });
 
-function focusNameInput() {
-  const input = nameInputRef.value?.$el;
+watch(() => !!previewedFile.value, async () => {
+  const selectedPath = fileDialog.selectedEntries.value.at(-1)?.path;
+  await nextTick();
 
-  if (!input) {
+  if (selectedPath) {
+    await fileBrowserRef.value?.scrollToPath(selectedPath);
+  }
+});
+
+function toggleLayout() {
+  chosenLayouts[layoutKind.value] = layout.value === 'grid' ? 'list' : 'grid';
+}
+
+function setSearchQuery(query: string) {
+  const pane = fileBrowserRef.value;
+
+  if (!pane) {
     return;
   }
 
-  input.focus();
+  if (!query) {
+    pane.closeFilter();
+    return;
+  }
 
-  if (fileDialog.mode.value === 'save') {
-    const dotIndex = input.value.lastIndexOf('.');
-    input.setSelectionRange(0, dotIndex > 0 ? dotIndex : input.value.length);
-  }
-  else {
-    input.select();
-  }
+  pane.openFilter();
+  pane.filterQuery = query;
+}
+
+function leaveSearch() {
+  fileBrowserRef.value?.closeFilter();
+  footerRef.value?.focusName();
 }
 
 async function loadSession() {
   const session = await getFileDialogSession();
   fileDialog.start(session);
+  layoutKind.value = specIsForImages(fileDialog.currentFilterSpec.value) ? 'images' : 'other';
 
   if (!session) {
     await leaveFileDialogIfMainWindow();
@@ -137,21 +146,19 @@ async function loadSession() {
   }
 
   await whenAppInitialized();
-  await nextTick();
-  focusNameInput();
-  await showFileDialogWindow();
-}
+  const tabFolders = await workspacesStore.readStoredTabFolders();
 
-function handleNameKeydown(event: KeyboardEvent) {
-  if (event.key === 'Enter') {
-    event.preventDefault();
-    event.stopPropagation();
-    void fileDialog.confirm();
+  if (fileDialog.session.value !== session) {
+    return;
   }
-  else if (event.key === 'Escape') {
-    event.preventDefault();
-    event.stopPropagation();
-    void cancelFileDialog();
+
+  fileDialog.tabs.addAppTabs(tabFolders);
+  await nextTick();
+  footerRef.value?.focusName();
+  await showFileDialogWindow();
+
+  if (fileDialog.session.value === session) {
+    fileDialog.setWindowShown(true);
   }
 }
 
@@ -230,6 +237,10 @@ const SHORTCUT_IDS = [
   'createNewFile',
   'createNewDirectory',
   'toggleFilter',
+  'openNewTab',
+  'closeCurrentTab',
+  'switchToNextTab',
+  'switchToPreviousTab',
   'toggleAddressBar',
   'reloadCurrentDirectory',
   'escape',
@@ -259,7 +270,11 @@ function registerShortcutHandlers() {
   }));
   shortcutsStore.registerHandler('createNewFile', () => callPane(pane => pane.openNewItemDialog('file')));
   shortcutsStore.registerHandler('createNewDirectory', () => callPane(pane => pane.openNewItemDialog('directory')));
-  shortcutsStore.registerHandler('toggleFilter', () => callPane(pane => pane.focusFilter()));
+  shortcutsStore.registerHandler('toggleFilter', () => callPane(() => toolbarRef.value?.focusSearch()));
+  shortcutsStore.registerHandler('openNewTab', () => callPane(() => fileDialog.tabs.openTab()));
+  shortcutsStore.registerHandler('closeCurrentTab', () => callPane(() => fileDialog.tabs.closeTab(activeTabId.value)));
+  shortcutsStore.registerHandler('switchToNextTab', () => callPane(() => fileDialog.tabs.switchTab(1)));
+  shortcutsStore.registerHandler('switchToPreviousTab', () => callPane(() => fileDialog.tabs.switchTab(-1)));
   shortcutsStore.registerHandler('toggleAddressBar', () => callPane(pane => pane.openAddressBarEditor('path')));
   shortcutsStore.registerHandler('reloadCurrentDirectory', () => callPane(pane => pane.refresh()));
   shortcutsStore.registerHandler('escape', handleEscape);
@@ -269,10 +284,6 @@ function unregisterShortcutHandlers() {
   for (const shortcutId of SHORTCUT_IDS) {
     shortcutsStore.unregisterHandler(shortcutId);
   }
-}
-
-function handleNavigationPanelNavigate(path: string) {
-  void fileBrowserRef.value?.navigateToPath(path);
 }
 
 const unlisteners: UnlistenFn[] = [];
@@ -292,7 +303,6 @@ onMounted(async () => {
 
 onUnmounted(() => {
   unregisterShortcutHandlers();
-  navigationPanelLayout.disposeNavigationPanelLayout();
 
   for (const unlisten of unlisteners) {
     unlisten();
@@ -302,150 +312,115 @@ onUnmounted(() => {
 
 <template>
   <div class="file-dialog">
-    <header
-      class="file-dialog__title-bar"
-      data-tauri-drag-region
-    >
-      <span
-        class="file-dialog__title"
-        data-tauri-drag-region
-      >{{ fileDialog.title.value }}</span>
-      <span
-        v-if="appName"
-        class="file-dialog__app"
-        data-tauri-drag-region
-      >{{ appName }}</span>
-      <button
-        type="button"
-        class="file-dialog__close"
-        :aria-label="t('common.cancel')"
-        @click="cancelFileDialog()"
+    <template v-if="fileDialog.session.value">
+      <FileDialogTitleBar
+        :title="fileDialog.title.value"
+        :app-name="appName"
+        :app-path="fileDialog.session.value.appPath"
+        :can-open-in-app="canOpenInApp"
+        @open-in-app="openInMainWindow(fileDialog.currentPath.value)"
+        @use-windows-dialog="fileDialog.useWindowsDialog()"
+        @cancel="cancelFileDialog()"
       >
-        <XIcon :size="16" />
-      </button>
-    </header>
-
-    <div class="file-dialog__body">
-      <NavigationPanelFrame
-        :active-path="fileDialog.currentPath.value"
-        @navigate="handleNavigationPanelNavigate"
-      />
-      <FileBrowser
-        v-if="fileDialog.session.value"
-        ref="fileBrowserRef"
-        :key="fileDialog.session.value.id"
-        class="file-dialog__browser"
-        :tab="fileDialog.tab.value"
-        :layout="layout"
-        :is-active-pane="true"
-        :entry-filter="fileDialog.entryFilter"
-        :intercept-file-open="true"
-        hide-status-bar
-        @update:selected-entries="fileDialog.handleSelectionChange"
-        @update:current-dir-entry="fileDialog.handleCurrentDirChange"
-        @open-entry="fileDialog.handleOpenFile"
-      />
-    </div>
-
-    <footer
-      v-if="fileDialog.session.value"
-      class="file-dialog__footer"
-    >
-      <FileDialogControls
-        v-if="hasControls"
-        :controls="fileDialog.request.value!.controls"
-        :values="fileDialog.controlValues"
-        @change="fileDialog.setControlValue"
-      />
-      <div class="file-dialog__name-row">
-        <label
-          class="file-dialog__name-label"
-          for="file-dialog-name"
-        >{{ fileDialog.nameLabel.value }}</label>
-        <Input
-          id="file-dialog-name"
-          ref="nameInputRef"
-          v-model="fileDialog.nameText.value"
-          class="file-dialog__name-input"
-          spellcheck="false"
-          @keydown="handleNameKeydown"
+        <FileDialogTabs
+          :tabs="tabs"
+          :active-tab-id="activeTabId"
+          @select="activeTabId = $event"
+          @close="fileDialog.tabs.closeTab"
+          @add="fileDialog.tabs.openTab()"
         />
-        <Select
-          v-if="showFileTypes"
-          v-model="fileTypeModel"
-        >
-          <SelectTrigger class="file-dialog__file-type">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem
-              v-for="(filter, filterPosition) in fileDialog.filters.value"
-              :key="filterPosition"
-              :value="filterPosition + 1"
-            >
-              {{ filter.name || filter.spec }}
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      <div class="file-dialog__actions">
-        <Tooltip v-if="appName">
-          <TooltipTrigger as-child>
-            <Button
-              variant="ghost"
-              class="file-dialog__windows-dialog"
-              :disabled="fileDialog.isAnswered.value"
-              @click="fileDialog.useWindowsDialog()"
-            >
-              <AppWindowIcon :size="16" />
-              {{ t('fileDialog.windowsDialog') }}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>
-            {{ t('fileDialog.useWindowsDialogOnce') }}
-          </TooltipContent>
-        </Tooltip>
-        <span class="file-dialog__actions-spacer" />
-        <Button
-          variant="outline"
-          :disabled="fileDialog.isAnswered.value"
-          @click="cancelFileDialog()"
-        >
-          {{ t('common.cancel') }}
-        </Button>
-        <Button
-          :disabled="fileDialog.isAnswered.value"
-          @click="fileDialog.confirm()"
-        >
-          {{ fileDialog.okLabel.value }}
-        </Button>
-      </div>
-    </footer>
+      </FileDialogTitleBar>
 
-    <Dialog
-      :open="fileDialog.overwriteTarget.value !== null"
-      @update:open="(open: boolean) => { if (!open) fileDialog.settleOverwrite(false) }"
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{{ t('fileDialog.replaceTitle', { name: overwriteName }) }}</DialogTitle>
-          <DialogDescription>
-            {{ t('fileDialog.replaceDescription', { folder: overwriteFolder }) }}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button
-            variant="outline"
-            @click="fileDialog.settleOverwrite(false)"
-          >
-            {{ t('common.cancel') }}
-          </Button>
-          <Button @click="fileDialog.settleOverwrite(true)">
-            {{ t('conflictDialog.replace') }}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <div class="file-dialog__body">
+        <FileDialogSidebar
+          :app-name="appName"
+          :recent-folders="fileDialog.session.value.recentFolders"
+          :current-path="fileDialog.currentPath.value"
+          @open="fileDialog.openNavigablePath"
+        />
+        <div class="file-dialog__card">
+          <FileDialogToolbar
+            ref="toolbarRef"
+            :path="fileBrowserRef?.pathInput ?? ''"
+            :search-query="fileBrowserRef?.filterQuery ?? ''"
+            :layout="layout"
+            :can-go-back="fileBrowserRef?.canGoBack ?? false"
+            :can-go-up="!!fileBrowserRef?.parentPath"
+            @go-back="fileBrowserRef?.goBack()"
+            @go-up="fileBrowserRef?.navigateToParent()"
+            @navigate="fileBrowserRef?.navigateToPath($event)"
+            @open-file="fileDialog.openNavigablePath($event, true)"
+            @edit-path="fileBrowserRef?.openAddressBarEditor('path')"
+            @create-folder="fileBrowserRef?.openNewItemDialog('directory')"
+            @toggle-layout="toggleLayout"
+            @update:search-query="setSearchQuery"
+            @leave-search="leaveSearch"
+            @open-match="fileBrowserRef?.openSelected()"
+          />
+          <div class="file-dialog__content">
+            <div class="file-dialog__files">
+              <FileBrowser
+                ref="fileBrowserRef"
+                :key="activeTabId"
+                class="file-dialog__browser"
+                :tab="fileDialog.activeTab.value"
+                :layout="layout"
+                :is-active-pane="true"
+                :entry-filter="fileDialog.entryFilter"
+                :is-entry-dimmed="fileDialog.isEntryDimmed"
+                :intercept-file-open="true"
+                :selects-first-match="fileDialog.mode.value !== 'save'"
+                hide-toolbar
+                hide-status-bar
+                @update:selected-entries="fileDialog.handleSelectionChange"
+                @update:current-dir-entry="fileDialog.handleCurrentDirChange"
+                @open-entry="fileDialog.handleOpenFile"
+              />
+              <div
+                v-if="otherTypeCount > 0"
+                class="file-dialog__other-types"
+                :class="{ 'file-dialog__other-types--centered': hidesEverything }"
+              >
+                <span class="file-dialog__other-types-text">{{ fileDialog.showsOtherTypes.value
+                  ? t('fileDialog.showingOtherTypes')
+                  : t('fileDialog.hiddenByType', { type: currentFilterLabel }, otherTypeCount) }}</span>
+                <button
+                  type="button"
+                  class="file-dialog__other-types-toggle"
+                  @click="fileDialog.showsOtherTypes.value = !fileDialog.showsOtherTypes.value"
+                >
+                  {{ fileDialog.showsOtherTypes.value ? t('fileDialog.hideOtherTypes') : t('fileDialog.showOtherTypes') }}
+                </button>
+              </div>
+            </div>
+            <FileDialogPreview
+              v-if="previewedFile"
+              :entry="previewedFile"
+            />
+          </div>
+        </div>
+      </div>
+
+      <FileDialogFooter
+        ref="footerRef"
+        v-model:name-text="fileDialog.nameText.value"
+        v-model:filter-index="fileDialog.filterIndex.value"
+        :mode="fileDialog.mode.value"
+        :name-label="fileDialog.nameLabel.value"
+        :ok-label="fileDialog.okLabel.value"
+        :filters="fileDialog.filters.value"
+        :controls="fileDialog.request.value?.controls ?? []"
+        :control-values="fileDialog.controlValues"
+        :selected-files="selectedFiles"
+        :conflict="fileDialog.nameConflict.value"
+        :can-confirm="fileDialog.canConfirm.value"
+        :is-answered="fileDialog.isAnswered.value"
+        @confirm="fileDialog.confirm()"
+        @cancel="cancelFileDialog()"
+        @use-free-name="fileDialog.useFreeName()"
+        @change-control="fileDialog.setControlValue"
+      />
+    </template>
   </div>
 </template>
 
@@ -459,104 +434,81 @@ onUnmounted(() => {
   flex-direction: column;
 }
 
-.file-dialog__title-bar {
-  display: flex;
-  height: 2.5rem;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.75rem;
-  padding-inline: 1rem 0.375rem;
-  user-select: none;
-}
-
-.file-dialog__title {
-  overflow: hidden;
-  font-size: 0.875rem;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.file-dialog__app {
-  overflow: hidden;
-  min-width: 0;
-  flex: 1;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.8125rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.file-dialog__close {
-  display: flex;
-  width: 2rem;
-  height: 2rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  color: hsl(var(--muted-foreground));
-  margin-inline-start: auto;
-}
-
-.file-dialog__close:hover {
-  background-color: hsl(var(--destructive) / 85%);
-  color: hsl(var(--destructive-foreground));
-}
-
 .file-dialog__body {
   display: flex;
   min-height: 0;
   flex: 1;
-  padding-inline: 0.5rem;
+}
+
+.file-dialog__card {
+  display: flex;
+  overflow: hidden;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  border: 1px solid hsl(var(--border));
+  border-block-end: 0;
+  border-inline-end: 0;
+  border-start-start-radius: 10px;
+}
+
+.file-dialog__content {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+.file-dialog__files {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
 }
 
 .file-dialog__browser {
-  min-width: 0;
+  min-height: 0;
   flex: 1;
 }
 
-.file-dialog__footer {
+.file-dialog__other-types {
   display: flex;
-  flex-direction: column;
+  max-width: 100%;
   flex-shrink: 0;
-  padding: 0.75rem 1rem;
-  border-top: 1px solid hsl(var(--border));
-  gap: 0.75rem;
-}
-
-.file-dialog__name-row {
-  display: flex;
   align-items: center;
-  gap: 0.75rem;
-}
-
-.file-dialog__name-label {
-  flex-shrink: 0;
+  justify-content: center;
+  padding: 7px 12px;
   color: hsl(var(--muted-foreground));
-  font-size: 0.8125rem;
+  font-size: 12px;
+  gap: 6px;
 }
 
-.file-dialog__name-input {
-  flex: 1;
+.file-dialog__other-types--centered {
+  position: absolute;
+  top: 50%;
+  font-size: 13px;
+  inset-inline: 0;
+  transform: translateY(-50%);
 }
 
-.file-dialog__file-type {
-  width: 16rem;
+.file-dialog__other-types-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-dialog__other-types-toggle {
   flex-shrink: 0;
+  border-radius: 4px;
+  color: color-mix(in oklch, hsl(var(--primary)), hsl(var(--foreground)) 45%);
+  padding-inline: 4px;
 }
 
-.file-dialog__actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.file-dialog__other-types-toggle:hover {
+  text-decoration: underline;
 }
 
-.file-dialog__actions-spacer {
-  flex: 1;
-}
-
-.file-dialog__windows-dialog {
-  color: hsl(var(--muted-foreground));
-  gap: 0.375rem;
+.file-dialog__other-types-toggle:focus-visible {
+  outline: 2px solid hsl(var(--ring) / 50%);
 }
 </style>

@@ -14,8 +14,6 @@ import type { Tab } from '@/types/workspaces';
 import type { Component } from 'vue';
 import {
   CopyPlusIcon,
-  FolderIcon,
-  HardDriveIcon,
   Layers,
   SearchIcon,
   Trash2Icon,
@@ -23,15 +21,9 @@ import {
   XIcon,
   XLineTopIcon,
 } from '@lucide/vue';
-import {
-  canonicalizePath,
-  getPathDisplayName,
-  getPathDisplayValue,
-  isUnixFilesystemRoot,
-  isWindowsDriveRootPath,
-} from '@/utils/normalize-path';
+import { getPathDisplayName, getPathDisplayValue } from '@/utils/normalize-path';
 import { isRecycleBinVirtualPath } from '@/utils/virtual-path-constants';
-import { getIconComponent, type UserDirectory } from '@/modules/home/composables/use-user-directories';
+import { getDirectoryIconComponent, type UserDirectory } from '@/modules/home/composables/use-user-directories';
 import {
   Tooltip,
   TooltipContent,
@@ -161,14 +153,7 @@ function getTabIcon(tab: Tab): Component {
     return Trash2Icon;
   }
 
-  if (isWindowsDriveRootPath(tab.path) || isUnixFilesystemRoot(tab.path)) {
-    return HardDriveIcon;
-  }
-
-  const tabPath = canonicalizePath(tab.path);
-  const userDirectory = props.userDirectories.find(directory => canonicalizePath(directory.path) === tabPath);
-
-  return userDirectory ? getIconComponent(userDirectory.iconName) : FolderIcon;
+  return getDirectoryIconComponent(tab.path, props.userDirectories);
 }
 
 const tabIcons = computed(() => props.tabGroup.map(getTabIcon));

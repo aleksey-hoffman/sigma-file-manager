@@ -2,8 +2,8 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-//! What Windows' own dialog remembers between uses: the folder each app last picked in, and
-//! the size the dialog was left at.
+//! What the dialog remembers between uses: the folders each app last picked in, and the size
+//! the dialog was left at.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -16,13 +16,15 @@ use tauri::WebviewWindow;
 use super::integration::data_directory;
 
 const STATE_FILE_NAME: &str = "state.json";
-pub const DEFAULT_WINDOW_WIDTH: f64 = 960.0;
-pub const DEFAULT_WINDOW_HEIGHT: f64 = 640.0;
+pub const DEFAULT_WINDOW_WIDTH: f64 = 1080.0;
+pub const DEFAULT_WINDOW_HEIGHT: f64 = 690.0;
+const MAX_RECENT_FOLDERS: usize = 5;
 
 #[derive(Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", default)]
 struct RememberedState {
-    last_folder_by_app: HashMap<String, String>,
+    /// The latest folder comes first.
+    recent_folders_by_app: HashMap<String, Vec<String>>,
     window_width: Option<f64>,
     window_height: Option<f64>,
 }
@@ -71,16 +73,24 @@ fn existing_directory(path: Option<&String>) -> Option<String> {
 /// The folder the app asks for wins (as SetFolder does in Windows' dialog), then the one the app
 /// last picked in, then the app's default.
 pub fn start_folder(request: &DialogRequest) -> Option<String> {
-    let remembered_folder = || {
-        let key = app_key(&request.app_executable);
-        if key.is_empty() {
-            return None;
-        }
-        existing_directory(read_state().last_folder_by_app.get(&key))
-    };
+    let remembered_folder = || existing_directory(recent_folders(&request.app_executable).first());
     existing_directory(request.folder.as_ref())
         .or_else(remembered_folder)
         .or_else(|| existing_directory(request.default_folder.as_ref()))
+}
+
+/// Not checked here: a folder on an unreachable network drive would hold the dialog back.
+pub fn recent_folders(app_executable: &str) -> Vec<String> {
+    read_state()
+        .recent_folders_by_app
+        .remove(&app_key(app_executable))
+        .unwrap_or_default()
+}
+
+fn add_recent_folder(folders: &mut Vec<String>, folder: String) {
+    folders.retain(|recent_folder| recent_folder.to_lowercase() != folder.to_lowercase());
+    folders.insert(0, folder);
+    folders.truncate(MAX_RECENT_FOLDERS);
 }
 
 pub fn remember_folder(app_executable: &str, folder: &str) {
@@ -90,7 +100,7 @@ pub fn remember_folder(app_executable: &str, folder: &str) {
     }
     let folder = folder.to_string();
     update_state(move |state| {
-        state.last_folder_by_app.insert(key, folder);
+        add_recent_folder(state.recent_folders_by_app.entry(key).or_default(), folder);
     });
 }
 
@@ -114,4 +124,27 @@ pub fn window_size() -> (f64, f64) {
         state.window_width.unwrap_or(DEFAULT_WINDOW_WIDTH),
         state.window_height.unwrap_or(DEFAULT_WINDOW_HEIGHT),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn picking_in_a_known_folder_moves_it_to_the_front() {
+        let mut folders = vec!["C:/Work".to_string(), "D:/Photos".to_string()];
+        add_recent_folder(&mut folders, "d:/photos".to_string());
+        assert_eq!(folders, ["d:/photos", "C:/Work"]);
+    }
+
+    #[test]
+    fn the_oldest_folder_is_dropped_first() {
+        let mut folders = Vec::new();
+        for index in 0..=MAX_RECENT_FOLDERS {
+            add_recent_folder(&mut folders, format!("C:/{index}"));
+        }
+        assert_eq!(folders.len(), MAX_RECENT_FOLDERS);
+        assert_eq!(folders[0], format!("C:/{MAX_RECENT_FOLDERS}"));
+        assert!(!folders.contains(&"C:/0".to_string()));
+    }
 }

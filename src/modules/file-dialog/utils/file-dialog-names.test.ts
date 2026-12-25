@@ -4,10 +4,12 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  fileTypeLabel,
   firstSpecExtension,
   namesFieldText,
   parseTypedNames,
   resolveTypedPath,
+  specIsForImages,
   specMatchesName,
   withSaveExtension,
 } from './file-dialog-names';
@@ -101,5 +103,41 @@ describe('typed names', () => {
     expect(resolveTypedPath('D:/Work/Drafts', '\\Exports\\report.pdf')).toBe('D:/Exports/report.pdf');
     expect(resolveTypedPath('D:/Work/Drafts', '/report.pdf')).toBe('D:/report.pdf');
     expect(resolveTypedPath('D:/Work/Drafts', '\\\\server\\share\\report.pdf')).toBe('//server/share/report.pdf');
+  });
+});
+
+describe('specIsForImages', () => {
+  it('accepts an image list that also has a few project formats', () => {
+    expect(specIsForImages('*.xcf;*.png;*.JPG;*.webp')).toBe(true);
+  });
+
+  it('rejects all files, documents and lists where images are a minority', () => {
+    expect(specIsForImages('*.*')).toBe(false);
+    expect(specIsForImages('')).toBe(false);
+    expect(specIsForImages('*.docx;*.pdf;*.png')).toBe(false);
+  });
+});
+
+describe('fileTypeLabel', () => {
+  it('drops only the patterns that apps append to the name', () => {
+    expect(fileTypeLabel({
+      name: 'All images (*.png;*.jpg)',
+      spec: '*.png;*.jpg',
+    })).toBe('All images');
+    expect(fileTypeLabel({
+      name: 'Word (97-2003)',
+      spec: '*.doc',
+    })).toBe('Word (97-2003)');
+  });
+
+  it('falls back to the patterns when nothing else is left', () => {
+    expect(fileTypeLabel({
+      name: '(*.txt)',
+      spec: '*.txt',
+    })).toBe('(*.txt)');
+    expect(fileTypeLabel({
+      name: '',
+      spec: '*.txt',
+    })).toBe('*.txt');
   });
 });

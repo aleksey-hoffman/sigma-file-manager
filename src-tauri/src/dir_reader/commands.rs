@@ -166,9 +166,12 @@ pub async fn existing_transfer_targets(
     .map_err(|error| error.to_string())?
 }
 
+/// Off the main thread: an unreachable network path takes many seconds to answer.
 #[tauri::command]
-pub fn path_exists(path: String) -> bool {
-    path_helpers::path_exists(path)
+pub async fn path_exists(path: String) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || path_helpers::path_exists(path))
+        .await
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -182,16 +185,20 @@ pub async fn path_exists_with_timeout(path: String, timeout_ms: Option<u64>) -> 
 }
 
 #[tauri::command]
-pub fn paths_are_directories(paths: Vec<String>) -> Vec<bool> {
-    paths
-        .into_iter()
-        .map(|path| {
-            std::path::Path::new(&path)
-                .symlink_metadata()
-                .map(|meta| meta.is_dir())
-                .unwrap_or(false)
-        })
-        .collect()
+pub async fn paths_are_directories(paths: Vec<String>) -> Result<Vec<bool>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        paths
+            .into_iter()
+            .map(|path| {
+                std::path::Path::new(&path)
+                    .symlink_metadata()
+                    .map(|meta| meta.is_dir())
+                    .unwrap_or(false)
+            })
+            .collect()
+    })
+    .await
+    .map_err(|error| error.to_string())
 }
 
 #[tauri::command]

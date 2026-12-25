@@ -371,6 +371,7 @@ watch(imagePreviewPlaceholderSrc, () => {
       `file-browser-grid-card--${props.variant}`,
       {
         'file-browser-grid-card--hidden': props.entry.is_hidden,
+        'file-browser-grid-card--dimmed': ctx.isEntryDimmed(props.entry),
         'file-browser-grid-card--thumbnail-contain': thumbnailFit === 'contain',
         'file-browser-grid-card--image': props.variant === 'video' && videoThumbnail,
         'file-browser-grid-card--icon-full': props.variant === 'other'
@@ -540,6 +541,10 @@ watch(imagePreviewPlaceholderSrc, () => {
 
 .file-browser-grid-card--hidden {
   opacity: 0.5;
+}
+
+.file-browser-grid-card--dimmed {
+  opacity: 0.4;
 }
 
 .file-browser-grid-card--dir {
