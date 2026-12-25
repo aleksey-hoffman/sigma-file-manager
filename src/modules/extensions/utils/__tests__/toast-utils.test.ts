@@ -74,7 +74,9 @@ vi.mock('@/modules/extensions/api', () => ({
   clearBinaryReuseCount: vi.fn(),
 }));
 
-import { getBinarySetupSavedMessage, getExtensionReadyDescription, showDependenciesInstalledToast, showThemesInstalledToast } from '@/modules/extensions/utils/toast-utils';
+import {
+  getBinarySetupSavedMessage, getExtensionReadyDescription, showDependenciesInstalledToast, showExtensionReadyToast, showThemesInstalledToast,
+} from '@/modules/extensions/utils/toast-utils';
 
 function createThemeManifest(): ThemeOnlyApiExtensionManifest {
   return {
@@ -318,15 +320,13 @@ describe('getExtensionReadyDescription', () => {
     );
   });
 
-  it('returns automatic handling description for fresh managed installs', () => {
+  it('returns no description for fresh managed installs', () => {
     installExtensionWithBinaries('test.media', [{
       id: 'ffmpeg',
       name: 'FFmpeg',
     }]);
 
-    expect(getExtensionReadyDescription('test.media', { reuseCount: 0 })).toBe(
-      'FFmpeg binary is now handled automatically',
-    );
+    expect(getExtensionReadyDescription('test.media', { reuseCount: 0 })).toBe('');
   });
 });
 
@@ -390,5 +390,80 @@ describe('showDependenciesInstalledToast', () => {
         },
       },
     });
+  });
+});
+
+describe('showExtensionReadyToast', () => {
+  const extensionId = 'test.palette';
+
+  beforeEach(() => {
+    toastCustomMock.mockReset();
+    toastDismissMock.mockReset();
+  });
+
+  function installWithContributions(contributes: ExtensionManifest['contributes']) {
+    const manifest = {
+      ...createThemeManifest(),
+      contributes,
+    } as ExtensionManifest;
+    installedExtensions[extensionId] = {
+      version: manifest.version,
+      enabled: true,
+      autoUpdate: true,
+      installedAt: 1,
+      manifest,
+      settings: {
+        scopedDirectories: [],
+        customSettings: {},
+      },
+    };
+  }
+
+  it('offers to run the main command', () => {
+    installWithContributions({});
+    const run = vi.fn(async () => {});
+
+    showExtensionReadyToast(extensionId, {
+      title: 'Download from URL',
+      run,
+    });
+
+    const { data } = toastCustomMock.mock.calls[0]![1].componentProps;
+    expect(data).toMatchObject({
+      subtitle: 'Extension is ready',
+      description: 'extensions.readyCommandHint',
+      actionText: 'Download from URL',
+    });
+
+    data.onAction();
+
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(toastDismissMock).toHaveBeenCalledWith('ext-ready-test.palette');
+  });
+
+  it('points to the context menu when the extension works on files', () => {
+    installWithContributions({
+      contextMenu: [{
+        id: 'convert',
+        title: 'Convert',
+      }],
+    });
+
+    showExtensionReadyToast(extensionId, {
+      title: 'Convert Media',
+      run: async () => {},
+    });
+
+    const { data } = toastCustomMock.mock.calls[0]![1].componentProps;
+    expect(data.description).toBe('extensions.readyContextMenuHint');
+    expect(data.actionText).toBeUndefined();
+  });
+
+  it('stays quiet when there is nothing to run', () => {
+    installWithContributions({});
+
+    showExtensionReadyToast(extensionId);
+
+    expect(toastCustomMock).not.toHaveBeenCalled();
   });
 });

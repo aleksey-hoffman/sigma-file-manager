@@ -176,6 +176,7 @@ vi.mock('@/modules/extensions/builtin-commands', () => ({
 }));
 
 import externalLinks from '@/data/external-links';
+import { isUserCancelledError } from '@/modules/extensions/utils/extension-install-cancellation';
 import { useExtensionsStore } from '@/stores/runtime/extensions';
 import { useExtensionsStorageStore } from '@/stores/storage/extensions';
 
@@ -648,6 +649,82 @@ describe('extensions runtime store', () => {
       subtitle: 'Themes were installed',
       actionText: 'Open settings',
       extensionId: 'test.video',
+    });
+  });
+
+  describe('install queue', () => {
+    function setupQueue() {
+      const extensionIds = ['test.first', 'test.second'];
+      const firstDownload = createDeferredPromise();
+      const downloads: string[] = [];
+      const extensionsStore = useExtensionsStore();
+      extensionsStore.registry = {
+        schemaVersion: '1.0.0',
+        extensions: extensionIds.map(id => createRegistryEntry(id, `https://github.com/example/${id}`)),
+      };
+
+      invokeMock.mockImplementation(async (command: string, payload: Record<string, string>) => {
+        if (command === 'fetch_url_text') {
+          const extensionId = extensionIds.find(id => payload.url.includes(id))!;
+          return {
+            ok: true,
+            status: 200,
+            body: JSON.stringify(createRemoteManifest(extensionId, `https://github.com/example/${extensionId}`)),
+          };
+        }
+
+        if (command === 'download_extension') {
+          downloads.push(`${payload.extensionId}@${payload.version}`);
+
+          if (payload.extensionId === 'test.first') {
+            await firstDownload.promise;
+          }
+        }
+
+        return undefined;
+      });
+
+      return {
+        extensionsStore,
+        firstDownload,
+        downloads,
+      };
+    }
+
+    it('installs a queued extension after the running one', async () => {
+      const { extensionsStore, firstDownload, downloads } = setupQueue();
+
+      const firstInstall = extensionsStore.installExtension('test.first', '1.0.0');
+      const secondInstall = extensionsStore.installExtension('test.second', '1.0.0');
+      await vi.waitFor(() => expect(downloads).toEqual(['test.first@1.0.0']));
+
+      expect([...extensionsStore.queuedExtensions]).toEqual(['test.second']);
+
+      firstDownload.resolve();
+      await Promise.all([firstInstall, secondInstall]);
+
+      expect(downloads).toEqual(['test.first@1.0.0', 'test.second@1.0.0']);
+      expect(extensionsStore.queuedExtensions.size).toBe(0);
+    });
+
+    it('skips a canceled request, also when the extension is queued again', async () => {
+      const { extensionsStore, firstDownload, downloads } = setupQueue();
+
+      const firstInstall = extensionsStore.installExtension('test.first', '1.0.0');
+      const canceledInstall = extensionsStore.installExtension('test.second', '1.0.0');
+      await extensionsStore.cancelInstallExtension('test.second');
+
+      expect(extensionsStore.queuedExtensions.size).toBe(0);
+
+      const repeatedInstall = extensionsStore.installExtension('test.second', '2.0.0');
+      firstDownload.resolve();
+      await Promise.all([
+        firstInstall,
+        expect(canceledInstall).rejects.toSatisfy(isUserCancelledError),
+        repeatedInstall,
+      ]);
+
+      expect(downloads).toEqual(['test.first@1.0.0', 'test.second@2.0.0']);
     });
   });
 

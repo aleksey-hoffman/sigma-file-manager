@@ -209,6 +209,10 @@ describe('Extension main flow', () => {
     await uninstallButton.waitForClickable({ timeout: 30000 });
     await uninstallButton.click();
 
+    const confirmButton = $('.sigma-ui-confirm-dialog button:last-of-type');
+    await confirmButton.waitForClickable({ timeout: 15000 });
+    await confirmButton.click();
+
     await waitForExtensionState(
       { isInstalled: false, isLoaded: false },
       'Expected the extension to be uninstalled and unloaded',

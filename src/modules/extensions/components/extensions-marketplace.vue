@@ -20,7 +20,7 @@ const props = defineProps<{
   error?: string | null;
   installingExtensions: Set<string>;
   updatingExtensions: Set<string>;
-  isAnyInstallInProgress?: boolean;
+  queuedExtensions: Set<string>;
   searchQuery: string;
 }>();
 
@@ -120,7 +120,7 @@ const showMarketplaceUnavailable = computed(() => {
               :extension="extension"
               :is-installing="installingExtensions.has(extension.id)"
               :is-updating="updatingExtensions.has(extension.id)"
-              :is-install-disabled="installingExtensions.has(extension.id) || isAnyInstallInProgress"
+              :is-queued="queuedExtensions.has(extension.id)"
               @click="(event) => emit('select', extension, event)"
               @install="emit('install', extension.id)"
               @update="emit('update', extension.id)"
@@ -145,7 +145,7 @@ const showMarketplaceUnavailable = computed(() => {
               :extension="extension"
               :is-installing="installingExtensions.has(extension.id)"
               :is-updating="updatingExtensions.has(extension.id)"
-              :is-install-disabled="installingExtensions.has(extension.id) || isAnyInstallInProgress"
+              :is-queued="queuedExtensions.has(extension.id)"
               @click="(event) => emit('select', extension, event)"
               @install="emit('install', extension.id)"
               @update="emit('update', extension.id)"

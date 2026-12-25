@@ -55,6 +55,7 @@ import { checkEngineCompatibility } from '@/modules/extensions/utils/engine-comp
 import {
   getActivationEvents,
   getCommandIdParts,
+  getFullCommandId,
   isCommandOwnedByAnotherExtension,
   matchesCommandActivationEvent,
   shouldActivateForEvent,
@@ -68,6 +69,8 @@ import {
 import {
   getExtensionDisplayName,
   showDependenciesInstalledToast,
+  showExtensionReadyToast,
+  type ExtensionReadyCommand,
   showThemesInstalledToast,
   showExtensionNoLongerAvailableToast,
   showExtensionBusyToast,
@@ -384,6 +387,8 @@ export const useExtensionsStore = defineStore('extensions', () => {
   const extensionActiveOperations = ref<Map<string, ExtensionActiveOperation>>(new Map());
   const uninstallingExtensions = ref<Set<string>>(new Set());
   const updatingExtensions = ref<Set<string>>(new Set());
+  const queuedRequests = ref<Map<string, symbol>>(new Map());
+  const queuedExtensions = computed(() => new Set(queuedRequests.value.keys()));
   const togglingExtensions = ref<Set<string>>(new Set());
   const extensionEnabledOverrides = ref<Map<string, boolean>>(new Map());
   const installQueueDepth = ref(0);
@@ -492,8 +497,27 @@ export const useExtensionsStore = defineStore('extensions', () => {
     clearInstalledIconThemeCache();
     await finalizeExtensionActivation(extensionId, manifest, 'onInstall');
     await storageStore.completeExtensionInstall(extensionId);
-    showDependenciesInstalledToast(extensionId);
+    showExtensionReadyToast(extensionId, getPrimaryCommand(extensionId, manifest));
     showThemesInstalledToast(extensionId, manifest);
+  }
+
+  function getPrimaryCommand(extensionId: string, manifest: ExtensionManifest): ExtensionReadyCommand | undefined {
+    const manifestCommand = manifest.contributes?.commands?.[0];
+
+    if (!manifestCommand) {
+      return undefined;
+    }
+
+    const commandId = getFullCommandId(extensionId, manifestCommand.id);
+    const registration = commands.value.find(
+      entry => entry.extensionId === extensionId
+        && getFullCommandId(extensionId, entry.command.id) === commandId,
+    );
+
+    return {
+      title: registration?.command.title ?? manifestCommand.title,
+      run: () => executeCommand(commandId),
+    };
   }
 
   async function runInInstallQueue<T>(task: () => Promise<T>): Promise<T> {
@@ -513,6 +537,29 @@ export const useExtensionsStore = defineStore('extensions', () => {
       installQueueDepth.value -= 1;
       resolveNext();
     }
+  }
+
+  /** Runs tasks one at a time. Canceling a waiting one removes its request, so it rejects on its turn. */
+  async function runQueuedExtensionTask(extensionId: string, task: () => Promise<void>): Promise<void> {
+    if (
+      queuedRequests.value.has(extensionId)
+      || installingExtensions.value.has(extensionId)
+      || updatingExtensions.value.has(extensionId)
+    ) {
+      return;
+    }
+
+    const request = Symbol(extensionId);
+    queuedRequests.value.set(extensionId, request);
+
+    await runInInstallQueue(async () => {
+      if (queuedRequests.value.get(extensionId) !== request) {
+        throw new DOMException('Aborted', 'AbortError');
+      }
+
+      queuedRequests.value.delete(extensionId);
+      await task();
+    });
   }
 
   const isAnyInstallInProgress = computed(() => installQueueDepth.value > 0);
@@ -821,9 +868,7 @@ export const useExtensionsStore = defineStore('extensions', () => {
     extensionId: string,
     version?: string,
   ): Promise<void> {
-    return runInInstallQueue(async () => {
-      if (installingExtensions.value.has(extensionId)) return;
-
+    return runQueuedExtensionTask(extensionId, async () => {
       const registryEntry = availableExtensions.value.find(
         extension => extension.id === extensionId,
       );
@@ -916,6 +961,10 @@ export const useExtensionsStore = defineStore('extensions', () => {
   }
 
   async function cancelInstallExtension(extensionId: string): Promise<void> {
+    if (queuedRequests.value.delete(extensionId)) {
+      return;
+    }
+
     await requestExtensionInstallCancel(extensionId);
   }
 
@@ -1167,9 +1216,7 @@ export const useExtensionsStore = defineStore('extensions', () => {
     extensionId: string,
     version?: string,
   ): Promise<void> {
-    return runInInstallQueue(async () => {
-      if (updatingExtensions.value.has(extensionId)) return;
-
+    return runQueuedExtensionTask(extensionId, async () => {
       const installed = installedExtensions.value.find(
         extension => extension.id === extensionId,
       );
@@ -2144,6 +2191,7 @@ export const useExtensionsStore = defineStore('extensions', () => {
     pendingFolderInstalls,
     uninstallingExtensions,
     updatingExtensions,
+    queuedExtensions,
     togglingExtensions,
     isAnyInstallInProgress,
 

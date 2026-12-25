@@ -26,6 +26,7 @@ const PROGRESS_EMIT_INTERVAL_BYTES: u64 = 256 * 1024;
 const MAX_RETRY_AFTER_SECS: u64 = 60;
 const DNS_RESOLVE_TIMEOUT_SECS: u64 = 10;
 const MAX_REMOTE_REDIRECTS: usize = 10;
+const FILE_SIZE_TIMEOUT: Duration = Duration::from_secs(20);
 
 pub const HTTP_USER_AGENT: &str = concat!(
     "sigma-file-manager/",
@@ -916,6 +917,44 @@ pub async fn download_url_bytes(
     .map_err(HttpRetryError::into_message)
 }
 
+/// Asks for the size of a remote file without downloading it. `None` means the
+/// server did not report one.
+pub async fn fetch_remote_file_size(url: &str) -> Result<Option<u64>, String> {
+    let validated_url = validate_remote_url(url)?;
+    let client = build_remote_http_client()?;
+    fetch_content_length(&client, validated_url).await
+}
+
+async fn fetch_content_length(
+    client: &reqwest::Client,
+    url: reqwest::Url,
+) -> Result<Option<u64>, String> {
+    let label = "Failed to read the file size";
+
+    run_with_retry(label, &RetryConfig::for_metadata(), None, |_attempt| {
+        let request = client.head(url.clone()).timeout(FILE_SIZE_TIMEOUT);
+        async move {
+            let response = request
+                .send()
+                .await
+                .map_err(|error| classify_reqwest_error(label, error))?;
+
+            if let Some(error) = check_response_status(label, &response) {
+                return Err(error);
+            }
+
+            // `Response::content_length` describes the body, which is empty here.
+            Ok(response
+                .headers()
+                .get(reqwest::header::CONTENT_LENGTH)
+                .and_then(|value| value.to_str().ok())
+                .and_then(|value| value.parse().ok()))
+        }
+    })
+    .await
+    .map_err(HttpRetryError::into_message)
+}
+
 #[allow(dead_code)]
 pub fn max_text_fetch_bytes() -> u64 {
     MAX_TEXT_FETCH_BYTES
@@ -1377,6 +1416,27 @@ mod remote_client_tests {
         assert!(ensure_public_socket_addrs(&[public]).is_ok());
         assert!(ensure_public_socket_addrs(&[public, loopback]).is_err());
         assert!(ensure_public_socket_addrs(&[mapped]).is_err());
+    }
+
+    #[tokio::test]
+    async fn content_length_is_read_from_the_redirect_target() {
+        let file_port = spawn_http_server(
+            "HTTP/1.1 200 OK\r\nContent-Length: 49488507\r\nConnection: close\r\n\r\n".to_string(),
+        );
+        let client = build_remote_http_client_with_resolver(TestResolver {
+            public_test_port: file_port,
+        })
+        .unwrap();
+        let redirect_port = spawn_http_server(redirect_response(&format!(
+            "http://public.test:{}/file.zip",
+            file_port
+        )));
+        let url = reqwest::Url::parse(&format!("http://public.test:{}/", redirect_port)).unwrap();
+
+        assert_eq!(
+            fetch_content_length(&client, url).await,
+            Ok(Some(49_488_507))
+        );
     }
 
     #[tokio::test]

@@ -29,11 +29,10 @@ import { useExtensionsStorageStore } from '@/stores/storage/extensions';
 import { isUserCancelledError } from '@/modules/extensions/utils/extension-install-cancellation';
 import { isBinarySetupCancelledError } from '@/modules/extensions/utils/binary-setup-cancelled-error';
 import { handleError } from '@/utils/error-handler';
-import ExtensionBinarySetupModal from '@/modules/extensions/components/extension-binary-setup-modal.vue';
 import { useExtensionBinarySetupRoute } from '@/modules/extensions/composables/use-extension-binary-setup';
 import { openBinarySetupForExtension, openBinarySetupForAllDependencies, getExtensionIdsUsingBinary } from '@/modules/extensions/utils/extension-binary-setup-state';
 import { useBinaryEditAvailability } from '@/modules/extensions/utils/binary-edit-availability';
-import { showBinaryEditBlockedToast } from '@/modules/extensions/utils/toast-utils';
+import { getExtensionDisplayName, showBinaryEditBlockedToast } from '@/modules/extensions/utils/toast-utils';
 import { useExtensionsStore } from '@/stores/runtime/extensions';
 import ExtensionsToolbarActions from '@/modules/extensions/components/extensions-toolbar-actions.vue';
 import ExtensionSearch from '@/modules/extensions/components/extension-search.vue';
@@ -45,6 +44,7 @@ import type { ExtensionWithManifest } from '@/modules/extensions/composables/use
 import { useGitHubConnectivityStatus } from '@/modules/extensions/utils/github-connectivity-status';
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
 import { Alert } from '@/components/ui/alert';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -67,6 +67,7 @@ const {
   pendingFolderInstalls,
   uninstallingExtensions,
   updatingExtensions,
+  queuedExtensions,
   togglingExtensions,
   isAnyInstallInProgress,
   selectExtension,
@@ -163,6 +164,11 @@ const {
 
 const activeTab = useRestoredActiveTab('extensions', 'marketplace');
 const showDetailModal = ref(false);
+const isUninstallConfirmOpen = ref(false);
+const uninstallTarget = ref<{
+  id: string;
+  name: string;
+} | null>(null);
 
 onMounted(() => {
   const tabQuery = route.query.tab;
@@ -321,8 +327,18 @@ async function handleCancelInstall(extensionId: string) {
   await cancelInstallExtension(extensionId);
 }
 
-async function handleUninstall(extensionId: string) {
-  await uninstallExtension(extensionId);
+function handleUninstall(extensionId: string) {
+  uninstallTarget.value = {
+    id: extensionId,
+    name: getExtensionDisplayName(extensionId),
+  };
+  isUninstallConfirmOpen.value = true;
+}
+
+async function handleUninstallConfirmed() {
+  if (uninstallTarget.value) {
+    await uninstallExtension(uninstallTarget.value.id);
+  }
 }
 
 async function handleRefresh(extensionId: string) {
@@ -396,7 +412,7 @@ async function handleInstallLocal(sourcePath: string) {
 }
 
 function handleKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && showDetailModal.value) {
+  if (event.key === 'Escape' && showDetailModal.value && !isUninstallConfirmOpen.value) {
     handleBack();
   }
 }
@@ -407,7 +423,13 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <ExtensionBinarySetupModal />
+  <ConfirmDialog
+    v-model:open="isUninstallConfirmOpen"
+    :title="t('extensions.uninstallConfirmTitle', { name: uninstallTarget?.name ?? '' })"
+    :description="t('extensions.uninstallConfirmDescription')"
+    :confirm-label="t('extensions.uninstall')"
+    @confirm="handleUninstallConfirmed"
+  />
   <Teleport to="body">
     <div
       v-if="showExtensionsTopLoader"
@@ -521,7 +543,7 @@ onUnmounted(() => {
           :error="registryError"
           :installing-extensions="installingExtensions"
           :updating-extensions="updatingExtensions"
-          :is-any-install-in-progress="isAnyInstallInProgress"
+          :queued-extensions="queuedExtensions"
           :search-query="searchQuery"
           @select="handleSelectExtension"
           @install="handleInstall"
@@ -540,6 +562,7 @@ onUnmounted(() => {
           :pending-folder-installs="pendingFolderInstalls"
           :installing-extensions="installingExtensions"
           :updating-extensions="updatingExtensions"
+          :queued-extensions="queuedExtensions"
           :uninstalling-extensions="uninstallingExtensions"
           :toggling-extensions="togglingExtensions"
           :is-installing-local="isAnyInstallInProgress"
@@ -591,7 +614,7 @@ onUnmounted(() => {
               <ExtensionDetail
                 :extension="selectedExtension"
                 :is-installing="installingExtensions.has(selectedExtension.id)"
-                :is-install-disabled="installingExtensions.has(selectedExtension.id) || isAnyInstallInProgress"
+                :is-queued="queuedExtensions.has(selectedExtension.id)"
                 :is-uninstalling="uninstallingExtensions.has(selectedExtension.id)"
                 :is-updating="updatingExtensions.has(selectedExtension.id)"
                 :is-toggling-enabled="togglingExtensions.has(selectedExtension.id)"

@@ -15,6 +15,8 @@ import {
   getBinaryReuseCount, clearBinaryReuseCount,
 } from '@/modules/extensions/api';
 
+const EXTENSION_READY_HINT_DURATION_MS = 10000;
+
 export function getExtensionDisplayName(extensionId: string, fallbackName?: string): string {
   if (fallbackName) {
     return fallbackName;
@@ -110,19 +112,66 @@ export function getExtensionReadyDescription(
     useManagedDownload: storageStore.getBinaryPathPreference(binaryDefinition.id).mode !== 'custom',
   }));
   const hasCustomPath = rows.some(row => !row.useManagedDownload);
-  const handlingMessage = getBinarySetupSavedMessage(rows);
-  const handlingDescription = t(handlingMessage.key, handlingMessage.params);
+  const descriptions: string[] = [];
 
-  if (options.reuseCount > 0 && !hasCustomPath) {
-    return t('extensions.reusedDependencies', { count: options.reuseCount });
+  if (options.reuseCount > 0) {
+    descriptions.push(t('extensions.reusedDependencies', { count: options.reuseCount }));
   }
 
-  if (options.reuseCount > 0 && hasCustomPath) {
-    const reuseDescription = t('extensions.reusedDependencies', { count: options.reuseCount });
-    return `${reuseDescription} ${handlingDescription}`;
+  if (hasCustomPath) {
+    const handlingMessage = getBinarySetupSavedMessage(rows);
+    descriptions.push(t(handlingMessage.key, handlingMessage.params));
   }
 
-  return handlingDescription;
+  return descriptions.join(' ');
+}
+
+export type ExtensionReadyCommand = {
+  title: string;
+  run: () => Promise<unknown>;
+};
+
+/** Shown after a new install, so it has to say how to start using the extension. */
+export function showExtensionReadyToast(extensionId: string, primaryCommand?: ExtensionReadyCommand): void {
+  const storageStore = useExtensionsStorageStore();
+  const manifest = storageStore.extensionsData.installedExtensions[extensionId]?.manifest;
+  const worksOnSelectedFiles = (manifest?.contributes?.contextMenu?.length ?? 0) > 0;
+
+  if (!primaryCommand && !worksOnSelectedFiles) {
+    showDependenciesInstalledToast(extensionId);
+    return;
+  }
+
+  clearBinaryDownloadCount(extensionId);
+  clearBinaryReuseCount(extensionId);
+
+  const { t } = i18n.global;
+  const toastId = `ext-ready-${extensionId}`;
+  const command = worksOnSelectedFiles ? undefined : primaryCommand;
+
+  toast.custom(markRaw(ToastStatic), {
+    id: toastId,
+    duration: EXTENSION_READY_HINT_DURATION_MS,
+    componentProps: {
+      data: {
+        title: getExtensionToastTitle(extensionId),
+        subtitle: t('extensions.api.extensionReady'),
+        description: worksOnSelectedFiles
+          ? t('extensions.readyContextMenuHint')
+          : t('extensions.readyCommandHint'),
+        actionText: command?.title,
+        onAction: () => {
+          toast.dismiss(toastId);
+          command?.run().catch((error) => {
+            console.error(`Failed to run the main command of ${extensionId}:`, error);
+          });
+        },
+        onDismiss: () => toast.dismiss(toastId),
+        extensionId,
+        extensionIconPath: getExtensionToastIconPath(extensionId),
+      },
+    },
+  });
 }
 
 export function showDependenciesInstalledToast(extensionId: string): void {

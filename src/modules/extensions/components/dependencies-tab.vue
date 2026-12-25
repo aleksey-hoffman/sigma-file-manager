@@ -69,10 +69,6 @@ const sharedBinaries = computed((): SharedBinaryInfo[] => {
 
 const totalBinaries = computed(() => sharedBinaries.value.length);
 
-const updatesAvailable = computed(() => {
-  return sharedBinaries.value.filter(binary => binary.hasUpdate).length;
-});
-
 const totalSize = computed(() => {
   let accumulated = 0;
 
@@ -161,7 +157,7 @@ function getExtensionDisplayId(extensionId: string): string {
 
 watch(
   () => sharedBinaries.value.map((binary) => {
-    return `${binary.id}:${getBinaryLookupVersion(binary)}:${binary.path}:${binary.hasUpdate}:${binary.latestVersion}`;
+    return `${binary.id}:${getBinaryLookupVersion(binary)}:${binary.path}`;
   }).join('|'),
   () => {
     refreshBinarySizes();
@@ -194,13 +190,6 @@ watch(
           <div class="dependencies-tab__stat">
             <span class="dependencies-tab__stat-value">{{ totalBinaries }}</span>
             <span class="dependencies-tab__stat-label">{{ t('extensions.stats.total') }}</span>
-          </div>
-          <div
-            v-if="updatesAvailable > 0"
-            class="dependencies-tab__stat dependencies-tab__stat--updates"
-          >
-            <span class="dependencies-tab__stat-value">{{ updatesAvailable }}</span>
-            <span class="dependencies-tab__stat-label">{{ t('extensions.stats.updates') }}</span>
           </div>
           <div
             v-if="hasSizeData"
@@ -264,16 +253,11 @@ watch(
                 :class="isBinaryHandledLocally(binary)
                   ? 'dependencies-tab__handling-badge--local'
                   : 'dependencies-tab__handling-badge--auto'"
+                :title="isBinaryHandledLocally(binary) ? undefined : t('extensions.dependencies.handlingAutoTooltip')"
               >
                 {{ isBinaryHandledLocally(binary)
                   ? t('extensions.dependencies.handlingLocal')
                   : t('extensions.dependencies.handlingAuto') }}
-              </span>
-              <span
-                v-if="binary.hasUpdate"
-                class="dependencies-tab__update-badge"
-              >
-                {{ t('extensions.updateAvailable') }}
               </span>
             </div>
             <div class="dependencies-tab__item-meta">
@@ -417,10 +401,6 @@ watch(
   text-transform: uppercase;
 }
 
-.dependencies-tab__stat--updates .dependencies-tab__stat-value {
-  color: hsl(217deg 91% 60%);
-}
-
 .dependencies-tab__list {
   display: flex;
   flex-direction: column;
@@ -487,15 +467,6 @@ watch(
 .dependencies-tab__handling-badge--local {
   background-color: hsl(var(--warning) / 12%);
   color: hsl(var(--warning));
-}
-
-.dependencies-tab__update-badge {
-  padding: 2px 8px;
-  border-radius: 4px;
-  background-color: hsl(217deg 91% 60% / 15%);
-  color: hsl(217deg 91% 60%);
-  font-size: 0.75rem;
-  font-weight: 500;
 }
 
 .dependencies-tab__item-meta {

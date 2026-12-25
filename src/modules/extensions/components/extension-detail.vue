@@ -55,7 +55,7 @@ import { useQuickViewStore } from '@/stores/runtime/quick-view';
 const props = defineProps<{
   extension: ExtensionWithManifest;
   isInstalling?: boolean;
-  isInstallDisabled?: boolean;
+  isQueued?: boolean;
   isUninstalling?: boolean;
   isUpdating?: boolean;
   isTogglingEnabled?: boolean;
@@ -207,8 +207,6 @@ const dependencyRows = computed(() => {
       id: binary.id,
       label: binary.id,
       versionLabel: getBinaryDisplayVersion(binary) || t('extensions.unknownVersion'),
-      hasUpdate: binary.hasUpdate,
-      latestVersion: binary.latestVersion,
       dateLabel: formatDate(binary.installedAt),
       downloadUrl: binary.downloadUrl,
     }));
@@ -621,7 +619,7 @@ watch(
 );
 
 watch(
-  () => Boolean(props.isInstalling || props.isUpdating),
+  () => Boolean(props.isInstalling || props.isUpdating || props.isQueued),
   (isShowing) => {
     if (!isShowing) {
       isCancelRequested.value = false;
@@ -813,7 +811,7 @@ onMounted(() => {
           v-model:selected-version="selectedVersion"
           :available-versions="availableVersions"
           :is-installing="isInstalling"
-          :is-install-disabled="isInstallDisabled"
+          :is-queued="isQueued"
           :is-uninstalling="isUninstalling"
           :is-updating="isUpdating"
           :is-install-allowed="isInstallAllowed"
@@ -1081,14 +1079,6 @@ onMounted(() => {
             <div class="extension-detail__binary-item-main">
               <span class="extension-detail__binary-id">{{ binary.label || binary.id }}</span>
               <span class="extension-detail__binary-version">{{ binary.versionLabel }}</span>
-              <span
-                v-if="binary.hasUpdate && binary.latestVersion"
-                class="extension-detail__binary-update"
-              >{{ `${t('extensions.update')}: ${binary.latestVersion}` }}</span>
-              <span
-                v-else-if="binary.latestVersion"
-                class="extension-detail__binary-latest"
-              >{{ `${t('extensions.latest')}: ${binary.latestVersion}` }}</span>
               <span class="extension-detail__binary-date">{{ binary.dateLabel }}</span>
             </div>
             <Button
@@ -1279,16 +1269,6 @@ onMounted(() => {
 .extension-detail__binary-date {
   color: hsl(var(--muted-foreground));
   font-family: var(--font-mono, monospace);
-  font-size: 0.75rem;
-}
-
-.extension-detail__binary-update {
-  color: hsl(45deg 93% 47%);
-  font-size: 0.75rem;
-}
-
-.extension-detail__binary-latest {
-  color: hsl(142deg 76% 36%);
   font-size: 0.75rem;
 }
 

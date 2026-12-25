@@ -10,6 +10,7 @@ import {
   TrashIcon,
   RefreshCwIcon,
   ArrowBigUpDashIcon,
+  ClockIcon,
   PackageOpenIcon,
   FolderOpenIcon,
   XIcon,
@@ -33,6 +34,7 @@ const props = withDefaults(defineProps<{
   pendingFolderInstalls: PendingFolderInstall[];
   installingExtensions: Set<string>;
   updatingExtensions: Set<string>;
+  queuedExtensions: Set<string>;
   uninstallingExtensions: Set<string>;
   togglingExtensions: Set<string>;
   isInstallingLocal?: boolean;
@@ -98,7 +100,7 @@ const visibleCancelableExtensionIds = computed(() => {
 
   for (const extension of props.extensions) {
     const isInstalling = props.installingExtensions.has(extension.id);
-    const isUpdating = props.updatingExtensions.has(extension.id);
+    const isUpdating = props.updatingExtensions.has(extension.id) || props.queuedExtensions.has(extension.id);
     const canCancelLocalInstall = extension.isLocal && isInstalling;
     const canCancelUpdate = extension.hasUpdate && !extension.isLocal && !extension.isBroken && isUpdating;
 
@@ -315,7 +317,8 @@ function getLocalReinstallButtonTitle(extensionId: string): string {
                 v-if="extension.hasUpdate && !extension.isLocal && !extension.isBroken"
                 variant="outline"
                 size="icon"
-                :disabled="updatingExtensions.has(extension.id)"
+                :title="queuedExtensions.has(extension.id) ? t('extensions.queued') : t('extensions.update')"
+                :disabled="updatingExtensions.has(extension.id) || queuedExtensions.has(extension.id)"
                 @click.stop="emit('update', extension.id)"
               >
                 <RefreshCwIcon
@@ -323,13 +326,17 @@ function getLocalReinstallButtonTitle(extensionId: string): string {
                   :size="16"
                   class="extensions-installed__spinner"
                 />
+                <ClockIcon
+                  v-else-if="queuedExtensions.has(extension.id)"
+                  :size="16"
+                />
                 <ArrowBigUpDashIcon
                   v-else
                   :size="16"
                 />
               </Button>
               <Button
-                v-if="extension.hasUpdate && !extension.isLocal && !extension.isBroken && updatingExtensions.has(extension.id)"
+                v-if="extension.hasUpdate && !extension.isLocal && !extension.isBroken && (updatingExtensions.has(extension.id) || queuedExtensions.has(extension.id))"
                 variant="outline"
                 size="icon"
                 :title="t('common.cancel')"
@@ -388,6 +395,7 @@ function getLocalReinstallButtonTitle(extensionId: string): string {
               <Button
                 variant="ghost"
                 size="icon"
+                :title="t('extensions.uninstall')"
                 :disabled="uninstallingExtensions.has(extension.id) || installingExtensions.has(extension.id)"
                 @click.stop="emit('uninstall', extension.id)"
               >

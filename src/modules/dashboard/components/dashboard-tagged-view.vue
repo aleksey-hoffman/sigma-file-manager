@@ -37,7 +37,7 @@ import { TAGGED_ITEM_TYPE_FILTERS, filterTaggedItemsByType } from '@/utils/tagge
 import { getDashboardTagSections, resolveSelectedTagId } from '@/utils/tagged-sections';
 import type { TaggedItem } from '@/types/user-stats';
 import DashboardActionBar from '@/modules/dashboard/components/dashboard-action-bar.vue';
-import DashboardConfirmDialog from '@/modules/dashboard/components/dashboard-confirm-dialog.vue';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import DashboardEmptyState from '@/modules/dashboard/components/dashboard-empty-state.vue';
 import DashboardOpenFolderButton from '@/modules/dashboard/components/dashboard-open-folder-button.vue';
 import DashboardTagSidebar from '@/modules/dashboard/components/dashboard-tag-sidebar.vue';
@@ -346,10 +346,11 @@ async function handleCreateTagForItem(item: TaggedItem, name: string) {
       </SortableList>
     </div>
   </div>
-  <DashboardConfirmDialog
+  <ConfirmDialog
     v-model:open="isClearAllConfirmOpen"
     :title="t('dashboard.actions.removeAllTagsConfirmTitle')"
     :description="t('dashboard.actions.removeAllTagsConfirmDescription')"
+    :confirm-label="t('dashboard.actions.confirmRemove')"
     @confirm="userStatsStore.clearAllTagged"
   />
 </template>

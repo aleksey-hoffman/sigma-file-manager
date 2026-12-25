@@ -19,7 +19,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import DashboardConfirmDialog from '@/modules/dashboard/components/dashboard-confirm-dialog.vue';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { getStaggerSlideUpBinding } from '@/utils/stagger-animation';
 
 defineProps<{
@@ -98,10 +98,11 @@ function handleClearAll() {
         </DropdownMenu>
       </Tooltip>
     </div>
-    <DashboardConfirmDialog
+    <ConfirmDialog
       v-model:open="isConfirmOpen"
       :title="t('dashboard.actions.clearAllConfirmTitle')"
       :description="t('dashboard.actions.clearAllConfirmDescription')"
+      :confirm-label="t('dashboard.actions.confirmRemove')"
       @confirm="handleClearAll"
     />
   </div>
