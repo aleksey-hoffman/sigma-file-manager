@@ -15,20 +15,23 @@ const position = computed(() => props.position ?? (isRtl.value ? 'bottom-left' :
 </script>
 
 <template>
-  <Toaster
-    v-bind="props"
-    :position="position"
-    :dir="textDirection"
-    :expand="true"
-    :gap="8"
-    :toast-options="{
-      ...props.toastOptions,
-      unstyled: true,
-      classes: {
-        toast: 'sigma-ui-toast-shell',
-      },
-    }"
-  />
+  <!-- Modal layers listen on the document and would close on a toast click as an outside click. -->
+  <div @pointerdown.stop>
+    <Toaster
+      v-bind="props"
+      :position="position"
+      :dir="textDirection"
+      :expand="true"
+      :gap="8"
+      :toast-options="{
+        ...props.toastOptions,
+        unstyled: true,
+        classes: {
+          toast: 'sigma-ui-toast-shell',
+        },
+      }"
+    />
+  </div>
 </template>
 
 <style>
@@ -46,6 +49,7 @@ const position = computed(() => props.position ?? (isRtl.value ? 'bottom-left' :
   display: flex;
   flex-direction: column;
   gap: var(--gap);
+  pointer-events: auto;
 }
 
 [data-sonner-toaster][data-y-position='bottom'] {
