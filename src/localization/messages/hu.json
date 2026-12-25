@@ -1266,7 +1266,8 @@
     "showOnUpdate": "Változásnapló megjelenítése alkalmazásfrissítéskor",
     "viewChangelog": "Változásnapló megtekintése",
     "current": "Jelenlegi",
-    "selectVersion": "Verzió kiválasztása"
+    "selectVersion": "Verzió kiválasztása",
+    "mediaUnavailable": "A verzió egyes képei vagy videói jelenleg nem tölthetők le. Ellenőrizze az internetkapcsolatot."
   },
   "extensions": {
     "extension": "Bővítmény",

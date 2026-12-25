@@ -1266,7 +1266,8 @@
     "showOnUpdate": "Show changelog on app update",
     "viewChangelog": "View changelog",
     "current": "Current",
-    "selectVersion": "Select version"
+    "selectVersion": "Select version",
+    "mediaUnavailable": "Some images or videos of this version can't be downloaded right now. Check your internet connection."
   },
   "extensions": {
     "extension": "Extension",

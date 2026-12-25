@@ -1266,7 +1266,8 @@
     "showOnUpdate": "Änderungsprotokoll bei App-Update anzeigen",
     "viewChangelog": "Änderungsprotokoll anzeigen",
     "current": "Aktuell",
-    "selectVersion": "Version auswählen"
+    "selectVersion": "Version auswählen",
+    "mediaUnavailable": "Einige Bilder oder Videos dieser Version können derzeit nicht heruntergeladen werden. Überprüfe deine Internetverbindung."
   },
   "extensions": {
     "extension": "Erweiterung",

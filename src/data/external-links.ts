@@ -12,6 +12,7 @@ const githubRawApiUrl = 'https://raw.githubusercontent.com';
 const githubUserLink = `${githubBaseUrl}/${githubUser}`;
 const githubRepoLink = `${githubBaseUrl}/${githubFullRepoName}`;
 const githubRepoApiLink = `${githubBaseApiUrl}/${githubFullRepoName}`;
+const githubRepoRawLink = `${githubRawApiUrl}/${githubFullRepoName}`;
 const githubLicenseLink = `${githubRepoLink}/blob/${githubMainBranch}/LICENSE.md`;
 const githubChangelogLink = `${githubRepoLink}/blob/${githubMainBranch}/CHANGELOG.md`;
 const githubIssuesLink = `${githubRepoLink}/issues/`;
@@ -29,7 +30,7 @@ const extensionsRegistryBaseUrl = `${githubRawApiUrl}/${extensionsRegistryFullRe
 const extensionsRegistryUrl = `${extensionsRegistryBaseUrl}/registry.json`;
 const extensionsSubmissionGuideUrl = `${githubBaseUrl}/${extensionsRegistryFullRepoName}#readme`;
 const extensionsDevelopmentWikiUrl = `${githubBaseUrl}/${extensionsRegistryFullRepoName}/wiki`;
-const extensionsApiBaseUrl = `${githubRawApiUrl}/${githubFullRepoName}/${githubMainBranch}/packages/api`;
+const extensionsApiBaseUrl = `${githubRepoRawLink}/${githubMainBranch}/packages/api`;
 const extensionsTypesUrl = `${extensionsApiBaseUrl}/index.d.ts`;
 const extensionsManifestSchemaUrl = `${extensionsApiBaseUrl}/manifest.schema.json`;
 
@@ -38,6 +39,7 @@ export default {
   githubUserLink,
   githubRepoLink,
   githubRepoApiLink,
+  githubRepoRawLink,
   githubLicenseLink,
   githubChangelogLink,
   githubIssuesLink,
