@@ -762,6 +762,21 @@
       "removeAllTagsConfirmDescription": "همه موارد بدون برچسب می‌شوند. نام برچسب‌ها می‌ماند."
     }
   },
+  "recycleBin": {
+    "title": "سطل زباله",
+    "restore": "بازیابی",
+    "empty": "خالی کردن سطل زباله",
+    "freesUpSpace": "{size} فضا آزاد خواهد شد.",
+    "originalLocation": "مکان اصلی",
+    "dateDeleted": "تاریخ حذف",
+    "openOriginalLocation": "باز کردن مکان اصلی",
+    "restoreToOpen": "برای باز کردن این مورد، ابتدا آن را بازیابی کنید",
+    "unknownLocation": "مکان نامشخص",
+    "isEmpty": "سطل زباله خالی است",
+    "isEmptyDescription": "فایل‌ها و پوشه‌های حذف‌شده اینجا نمایش داده می‌شوند تا بتوانید آن‌ها را بازیابی یا برای همیشه حذف کنید.",
+    "restoredNItems": "0 مورد بازیابی شد | 1 مورد بازیابی شد | {count} مورد بازیابی شد | {count} مورد بازیابی شد",
+    "restoreFailed": "بازیابی برخی موارد انجام نشد"
+  },
   "globalSearch": {
     "title": "جستجوی سراسری",
     "driveScanInProgress": "فهرست‌بندی درایو در حال انجام است",
@@ -822,6 +837,7 @@
     "switchToDashboardPage": "رفتن به داشبورد",
     "switchToSettingsPage": "رفتن به صفحه تنظیمات",
     "switchToExtensionsPage": "رفتن به صفحه برنامه‌های افزودنی",
+    "openRecycleBin": "باز کردن سطل زباله",
     "navigatePageBack": "رفتن به صفحه قبلی",
     "navigatePageForward": "رفتن به صفحه بعدی",
     "closeOpenedDialogOverlay": "بستن گفتگو / همپوشانی / منو / انتخاب",

@@ -7,6 +7,7 @@ import {
 } from 'vitest';
 import type { NavigatorFolderSettings, UserSettingsNavigator } from '@/types/user-settings';
 import { normalizePathForComparison } from '@/utils/file-operation-paths';
+import { RECYCLE_BIN_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
 import {
   createNavigatorFolderSettingsSnapshot,
@@ -79,6 +80,13 @@ function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSe
     listColumnWidths: {},
     listColumnFlexWeights: {},
     listColumnOrder: ['items', 'size', 'modified', 'created', 'tags', 'kind', 'links', 'linkStatus'],
+    recycleBinColumnVisibility: {
+      originalLocation: true,
+      deletedAt: true,
+      size: true,
+      kind: false,
+    },
+    recycleBinColumnOrder: ['originalLocation', 'deletedAt', 'size', 'kind'],
     listSortColumn: null,
     listSortDirection: 'asc',
     gridSortColumn: 'name',
@@ -110,6 +118,20 @@ function createFolderSettings(
 describe('resolve navigator folder settings', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('shows the latest deleted items first in the recycle bin until it gets its own settings', () => {
+    const navigator = createNavigator({
+      listSortColumn: 'size',
+      grouping: 'kind',
+    });
+
+    expect(resolveNavigatorFolderSettings(navigator, RECYCLE_BIN_VIRTUAL_PATH)).toMatchObject({
+      listSortColumn: 'deletedAt',
+      listSortDirection: 'desc',
+      showHiddenFiles: true,
+      grouping: 'none',
+    });
   });
 
   it('returns a global snapshot when the path has no folder settings', () => {

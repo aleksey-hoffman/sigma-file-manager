@@ -20,8 +20,12 @@ import { getPathDisplayValue } from '@/utils/normalize-path';
 const props = defineProps<{
   open: boolean;
   paths: string[];
-  protectedItems: boolean;
-  trashUnavailable: boolean;
+  protectedItems?: boolean;
+  trashUnavailable?: boolean;
+  title?: string;
+  itemCount?: number;
+  note?: string;
+  confirmText?: string;
 }>();
 
 const emit = defineEmits<{
@@ -33,6 +37,14 @@ const { t } = useI18n();
 
 const MAX_VISIBLE_PATHS = 4;
 
+const dialogTitle = computed(() => {
+  if (props.protectedItems) {
+    return t('fileBrowser.deleteDialog.protectedTitle');
+  }
+
+  return props.title ?? t('fileBrowser.deleteDialog.title');
+});
+
 const singlePathDisplay = computed(() => {
   if (props.paths.length !== 1) {
     return '';
@@ -42,12 +54,14 @@ const singlePathDisplay = computed(() => {
 });
 
 const bodyPrimaryMultiple = computed(() => {
-  if (props.paths.length <= 1) {
+  const count = props.itemCount ?? props.paths.length;
+
+  if (count === 0 || props.paths.length === 1) {
     return '';
   }
 
   return t('fileBrowser.deleteDialog.description', {
-    count: props.paths.length,
+    count,
   });
 });
 
@@ -70,7 +84,7 @@ function onConfirm() {
       class="delete-confirm-dialog"
     >
       <DialogHeader>
-        <DialogTitle>{{ protectedItems ? t('fileBrowser.deleteDialog.protectedTitle') : t('fileBrowser.deleteDialog.title') }}</DialogTitle>
+        <DialogTitle>{{ dialogTitle }}</DialogTitle>
         <DialogDescription
           v-if="protectedItems"
           class="delete-confirm-dialog__body"
@@ -107,6 +121,7 @@ function onConfirm() {
             class="delete-confirm-dialog__primary"
           >{{ bodyPrimaryMultiple }}</span>
           <span v-if="trashUnavailable">{{ t('fileBrowser.deleteDialog.trashUnavailable') }}</span>
+          <span v-if="note">{{ note }}</span>
           <span class="delete-confirm-dialog__secondary">{{ t('fileBrowser.deleteDialog.confirm') }}</span>
         </DialogDescription>
       </DialogHeader>
@@ -121,7 +136,7 @@ function onConfirm() {
           variant="destructive"
           @click="onConfirm"
         >
-          {{ t('fileBrowser.actions.delete') }}
+          {{ confirmText ?? t('fileBrowser.actions.delete') }}
         </Button>
       </DialogFooter>
     </DialogContent>

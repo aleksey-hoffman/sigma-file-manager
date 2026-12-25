@@ -170,8 +170,7 @@ async function toggleFullscreen() {
 }
 
 .zoom-btn {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--control-height);
   font-size: 1.25rem;
   font-weight: 600;
 }

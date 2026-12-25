@@ -177,8 +177,6 @@ function selectFilter(value: unknown) {
 
 <style>
 .dashboard-type-filter__list.sigma-ui-tabs-list {
-  height: 2.25rem;
-  padding: 3px;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius);
   gap: 2px;

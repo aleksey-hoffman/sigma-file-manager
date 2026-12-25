@@ -20,8 +20,13 @@ import FileBrowserEntryIcon from './file-browser-entry-icon.vue';
 import { useRelativeDateDisplayClock } from '@/composables/use-relative-date-display';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { useFileBrowserTags } from './composables/use-file-browser-tags';
-import { getDriveEntryVolumeSizeBytes } from '@/utils/drive-icon';
-import { DIR_SIZE_HINT_MESSAGE_KEYS, getSettledDirSizeDisplay, UNKNOWN_DIR_SIZE } from '@/utils/dir-size-display';
+import {
+  DIR_SIZE_HINT_MESSAGE_KEYS,
+  getKnownDirSizeBytes,
+  getSettledDirSizeDisplay,
+  UNKNOWN_DIR_SIZE,
+} from '@/utils/dir-size-display';
+import { getOriginalLocationDisplay } from '@/utils/trash-entry';
 import {
   useFileBrowserVisibleListColumns,
   type FileBrowserVisibleOptionalListColumn,
@@ -38,7 +43,6 @@ import {
   getDirEntryLinksDisplay,
   getDirEntryLinkStatusKey,
 } from '@/utils/dir-entry-link-metadata';
-import { getVisibleListColumnDefinitions } from './utils/file-browser-list-columns';
 import {
   formatAbsoluteDateDisplay,
   formatRelativeDateDisplay,
@@ -90,6 +94,8 @@ interface FileBrowserListDisplayRow extends FileBrowserListVirtualRow {
   isSizeSkeletonVisible: boolean;
   modifiedDate: FileBrowserListDateDisplay;
   createdDate: FileBrowserListDateDisplay;
+  originalLocation: string;
+  deletedDate: FileBrowserListDateDisplay;
   selectedTagIds: string[];
   tagBadges: FileBrowserListTagBadge[];
   tagSummary: string;
@@ -132,14 +138,12 @@ const { clipboardItems, clipboardType, showClipboardUi } = storeToRefs(clipboard
 const { t, locale } = useI18n();
 const activeTagSelectorPath = ref<string | null>(null);
 
-const columnVisibility = computed(() => userSettingsStore.userSettings.navigator.listColumnVisibility);
-const { visibleOptionalListColumns, visibleListColumnOrderKey } = useFileBrowserVisibleListColumns();
-const visibleListColumns = computed(() => {
-  return getVisibleListColumnDefinitions(
-    columnVisibility.value,
-    userSettingsStore.userSettings.navigator.listColumnOrder,
-  );
-});
+const {
+  columnVisibility,
+  visibleListColumns,
+  visibleOptionalListColumns,
+  visibleListColumnOrderKey,
+} = useFileBrowserVisibleListColumns();
 
 function getOptionalColumnId(column: FileBrowserVisibleOptionalListColumn) {
   return column.id;
@@ -147,10 +151,13 @@ function getOptionalColumnId(column: FileBrowserVisibleOptionalListColumn) {
 
 const showModifiedColumn = computed(() => columnVisibility.value.modified);
 const showCreatedColumn = computed(() => columnVisibility.value.created);
+const showDeletedAtColumn = computed(() => columnVisibility.value.deletedAt === true);
 const shouldTrackListRelativeTime = computed(() => {
   return props.trackRelativeTime
-    && (showModifiedColumn.value || showCreatedColumn.value)
-    && ctx.entries.value.some(entry => entry.modified_time > 0 || entry.created_time > 0);
+    && (showModifiedColumn.value || showCreatedColumn.value || showDeletedAtColumn.value)
+    && ctx.entries.value.some(entry => (
+      entry.modified_time > 0 || entry.created_time > 0 || (entry.trash_metadata?.deleted_at ?? 0) > 0
+    ));
 });
 const { clockRef: listModifiedClock } = useRelativeDateDisplayClock(shouldTrackListRelativeTime);
 const visibleColumnMemoKey = computed(() => {
@@ -167,6 +174,8 @@ const visibleColumnMemoKey = computed(() => {
     visible.links && 'links',
     visible.linkStatus && 'linkStatus',
     visible.linkTarget && 'linkTarget',
+    visible.originalLocation && 'originalLocation',
+    visible.deletedAt && 'deletedAt',
   ].filter(Boolean).join('|');
 });
 const {
@@ -203,11 +212,11 @@ function getEntrySizeDisplay(entry: DirEntry): FileBrowserListSizeDisplay {
     };
   }
 
-  const driveVolumeSize = getDriveEntryVolumeSizeBytes(entry);
+  const knownSize = getKnownDirSizeBytes(entry);
 
-  if (driveVolumeSize !== null) {
+  if (knownSize !== null) {
     return {
-      display: formatBytes(driveVolumeSize),
+      display: formatBytes(knownSize),
       isLoadingWithProgress: false,
       isSkeletonVisible: false,
     };
@@ -373,6 +382,8 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
   const itemsDisplay = visible.items ? getItemsDisplay(entry) : '';
   const modifiedDate = visible.modified ? getDateDisplay(entry.modified_time) : emptyDateDisplay;
   const createdDate = visible.created ? getDateDisplay(entry.created_time) : emptyDateDisplay;
+  const originalLocation = visible.originalLocation ? getOriginalLocationDisplay(entry, t) : '';
+  const deletedDate = visible.deletedAt ? getDateDisplay(entry.trash_metadata?.deleted_at ?? 0) : emptyDateDisplay;
   const isLinkSkeletonVisible = isMetadataColumnVisible && linkMetadataStore.isSkeletonVisible(entry.path);
   const linksDisplay = visible.links ? getDirEntryLinksDisplay(entry) : '';
   const linkStatusLabel = visible.linkStatus ? getLinkStatusDisplay(entry) : '';
@@ -401,6 +412,9 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
     modifiedDate.absolute,
     createdDate.primary,
     createdDate.absolute,
+    originalLocation,
+    deletedDate.primary,
+    deletedDate.absolute,
     selectedTagIds.join(','),
     selectedTags.map(tag => `${tag.id}:${tag.name}:${tag.color}`).join(','),
     tagSummary,
@@ -426,6 +440,8 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
     isSizeSkeletonVisible: sizeDisplay.isSkeletonVisible,
     modifiedDate,
     createdDate,
+    originalLocation,
+    deletedDate,
     selectedTagIds,
     tagBadges,
     tagSummary,
@@ -528,7 +544,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
             :data-in-clipboard="row.isInClipboard || undefined"
             :data-clipboard-type="row.clipboardType"
             :data-link-status="row.entry.link_status || undefined"
-            :data-drop-target="row.entry.is_dir || undefined"
+            :data-drop-target="(row.entry.is_dir && !row.entry.trash_metadata) || undefined"
             @mousedown="ctx.onEntryMouseDown(row.entry, $event)"
             @mouseup="ctx.onEntryMouseUp(row.entry, $event)"
             @focus="ctx.handleEntryFocus(row.entry, $event)"
@@ -793,6 +809,8 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 .file-browser-list-view__entry-size,
 .file-browser-list-view__entry-modified,
 .file-browser-list-view__entry-created,
+.file-browser-list-view__entry-originalLocation,
+.file-browser-list-view__entry-deletedAt,
 .file-browser-list-view__entry-tags {
   position: relative;
   z-index: 1;
@@ -921,6 +939,8 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 .file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-size,
 .file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-modified,
 .file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-created,
+.file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-originalLocation,
+.file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-deletedAt,
 .file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-link-status,
 .file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-tags,
 .file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-tags :deep(.item-tags-field__static),
@@ -933,6 +953,8 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-size,
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-modified,
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-created,
+.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-originalLocation,
+.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-deletedAt,
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-tags,
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-tags :deep(.item-tags-field__static),
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-tags :deep(.tag-selector__trigger) {
@@ -944,6 +966,8 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-size,
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-modified,
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-created,
+.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-originalLocation,
+.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-deletedAt,
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-tags,
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-tags :deep(.item-tags-field__static),
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-tags :deep(.tag-selector__trigger) {

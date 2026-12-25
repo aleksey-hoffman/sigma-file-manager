@@ -18,6 +18,9 @@ use super::types::{
     SystemClipboardSavedImage,
 };
 #[cfg(target_os = "windows")]
+use windows::Win32::Foundation::HWND;
+
+#[cfg(target_os = "windows")]
 use super::windows::{
     set_windows_clipboard_bytes, windows_open_clipboard, with_windows_clipboard,
     MAX_CLIPBOARD_PNG_BYTES,
@@ -475,8 +478,8 @@ fn windows_set_clipboard_png_bytes(png_bytes: &[u8]) -> Result<(), String> {
         CloseClipboard, EmptyClipboard, RegisterClipboardFormatW,
     };
 
-    with_windows_clipboard(|| unsafe {
-        windows_open_clipboard()?;
+    with_windows_clipboard(|window| unsafe {
+        windows_open_clipboard(window)?;
         let clipboard_result = (|| {
             EmptyClipboard().map_err(|error| format!("EmptyClipboard failed: {error}"))?;
 
@@ -597,14 +600,16 @@ fn windows_read_clipboard_image_info() -> Result<Option<SystemClipboardImageInfo
 }
 
 #[cfg(target_os = "windows")]
-fn windows_read_clipboard_image_info_inner() -> Result<Option<SystemClipboardImageInfo>, String> {
+fn windows_read_clipboard_image_info_inner(
+    window: HWND,
+) -> Result<Option<SystemClipboardImageInfo>, String> {
     use windows::Win32::System::DataExchange::{CloseClipboard, GetClipboardSequenceNumber};
 
     const CF_DIB: u32 = 8;
     const CF_DIBV5: u32 = 17;
 
     unsafe {
-        windows_open_clipboard()?;
+        windows_open_clipboard(window)?;
         let clipboard_sequence = Some(GetClipboardSequenceNumber());
         let clipboard_result =
             match windows_read_clipboard_dib_image_info(CF_DIBV5, clipboard_sequence) {
@@ -653,18 +658,21 @@ unsafe fn windows_read_clipboard_format_bytes(format: u32) -> Result<Option<Vec<
 fn windows_save_system_clipboard_png(
     destination_file: &Path,
 ) -> Result<Option<SystemClipboardSavedImage>, String> {
-    with_windows_clipboard(|| windows_save_system_clipboard_png_inner(destination_file))
+    with_windows_clipboard(|window| {
+        windows_save_system_clipboard_png_inner(window, destination_file)
+    })
 }
 
 #[cfg(target_os = "windows")]
 fn windows_save_system_clipboard_png_inner(
+    window: HWND,
     destination_file: &Path,
 ) -> Result<Option<SystemClipboardSavedImage>, String> {
     use windows::core::w;
     use windows::Win32::System::DataExchange::{CloseClipboard, RegisterClipboardFormatW};
 
     unsafe {
-        windows_open_clipboard()?;
+        windows_open_clipboard(window)?;
         let clipboard_result = (|| {
             let png_formats = [
                 RegisterClipboardFormatW(w!("PNG")),

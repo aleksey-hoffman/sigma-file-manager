@@ -330,7 +330,7 @@ const sigma = {
       id: options.id,
       label: options.label,
       variant: options.variant,
-      size: options.size || 'xs',
+      size: options.size || 'sm',
       disabled: options.disabled,
     }),
     copyText: text => callHost('ui.copyText', text),

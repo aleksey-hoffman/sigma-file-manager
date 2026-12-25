@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use crate::recycle_bin::{self, RecycleBinWatcher, RECYCLE_BIN_PATH};
 use crate::utils::normalize_path;
 use notify::{event::ModifyKind, Config, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use once_cell::sync::Lazy;
@@ -25,6 +26,8 @@ struct WatcherHandle {
     id: u64,
     ref_count: usize,
     stop_signal: Arc<AtomicBool>,
+    /// The bin consists of several folders, so it has a watcher of its own instead of a loop.
+    recycle_bin_watcher: Option<RecycleBinWatcher>,
 }
 
 fn retain_existing_watcher(watchers: &mut HashMap<String, WatcherHandle>, path: &str) -> bool {
@@ -49,6 +52,7 @@ fn insert_watcher(
             id,
             ref_count: 1,
             stop_signal: Arc::clone(&stop_signal),
+            recycle_bin_watcher: None,
         },
     );
     (id, stop_signal)
@@ -259,9 +263,33 @@ fn run_watcher_loop(
     );
 }
 
+fn watch_recycle_bin(app: AppHandle) -> Result<(), String> {
+    let mut watchers = ACTIVE_WATCHERS.lock().map_err(|error| error.to_string())?;
+
+    if retain_existing_watcher(&mut watchers, RECYCLE_BIN_PATH) {
+        return Ok(());
+    }
+
+    let recycle_bin_watcher = recycle_bin::watch(move || {
+        emit_dir_change(&app, RECYCLE_BIN_PATH, String::new(), "change");
+    })?;
+    insert_watcher(&mut watchers, RECYCLE_BIN_PATH);
+
+    if let Some(handle) = watchers.get_mut(RECYCLE_BIN_PATH) {
+        handle.recycle_bin_watcher = Some(recycle_bin_watcher);
+    }
+
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn watch_directory(app: AppHandle, path: String) -> Result<(), String> {
     let normalized_path = normalize_path(&path);
+
+    if normalized_path == RECYCLE_BIN_PATH {
+        return watch_recycle_bin(app);
+    }
+
     let watch_path = PathBuf::from(&path);
 
     if !watch_path.exists() {

@@ -20,7 +20,7 @@ interface RestoreOutcome {
   error: string | null;
 }
 
-async function refreshDirectories(directoryPaths: string[]) {
+export async function refreshDirectories(directoryPaths: string[]) {
   const uniquePaths = [...new Set(directoryPaths)];
   await useDirSizesStore().invalidate(uniquePaths);
   useWorkspacesStore().handleDirectoryContentsChanged(uniquePaths);

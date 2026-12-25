@@ -78,7 +78,7 @@ async function handleDeleteDirectory(directoryId: string) {
           <Button
             class="user-directories-section__add-button"
             variant="outline"
-            size="xs"
+            size="sm"
             @click="handleAddDirectory"
           >
             <PlusIcon :size="14" />
@@ -103,7 +103,6 @@ async function handleDeleteDirectory(directoryId: string) {
       <span>{{ error }}</span>
       <Button
         variant="outline"
-        size="sm"
         @click="refresh"
       >
         {{ t('common.refresh') }}
@@ -132,7 +131,7 @@ async function handleDeleteDirectory(directoryId: string) {
             <TooltipTrigger as-child>
               <Button
                 variant="ghost"
-                size="xs"
+                size="sm"
                 @click="handleEditDirectory(directory)"
               >
                 <Settings2Icon :size="16" />

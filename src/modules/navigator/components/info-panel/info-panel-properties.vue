@@ -17,13 +17,14 @@ import {
   formatRelativeTime,
 } from '@/modules/navigator/components/file-browser/utils';
 import { useRelativeDateDisplayClock } from '@/composables/use-relative-date-display';
-import { getUncServerName } from '@/utils/virtual-path-constants';
+import { getUncServerName, isVirtualLocationPath } from '@/utils/virtual-path-constants';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { DirEntry } from '@/types/dir-entry';
 import type { RelativeTimeTranslations } from '@/modules/navigator/components/file-browser/utils';
 import { getPathDisplayValue } from '@/utils/normalize-path';
+import { getOriginalLocationDisplay } from '@/utils/trash-entry';
 import { formatRelativeDateDisplay } from '@/utils/relative-date-display';
 import { DIR_SIZE_HINT_MESSAGE_KEYS, getSettledDirSizeDisplay, UNKNOWN_DIR_SIZE } from '@/utils/dir-size-display';
 import {
@@ -73,6 +74,18 @@ function formatPropertyDate(timestamp: number, relativeDisplay = true): string {
     relativeDisplay,
   });
 }
+
+const isVirtualLocation = computed(() => !!props.selectedEntry && isVirtualLocationPath(props.selectedEntry.path));
+
+const canShowSize = computed(() => {
+  const entry = props.selectedEntry;
+  return !!entry && (entry.is_file || (!isVirtualLocation.value && !getUncServerName(entry.path)));
+});
+
+const listedSize = computed(() => {
+  const entry = selectedEntryWithMetadata.value;
+  return (entry?.is_file ? entry.size : entry?.trash_metadata?.size) ?? null;
+});
 
 const dirSizeInfo = computed(() => {
   if (!props.selectedEntry?.is_dir) return null;
@@ -193,10 +206,26 @@ const properties = computed<PropertyItem[]>(() => {
     title: t('fileProperties.type'),
     value: entry.is_dir ? t('common.directory') : entry.mime || t('common.file'),
   });
-  items.push({
-    title: t('fileProperties.path'),
-    value: getPathDisplayValue(entry.path),
-  });
+
+  if (entry.trash_metadata) {
+    items.push({
+      title: t('recycleBin.originalLocation'),
+      value: getOriginalLocationDisplay(entry, t),
+    });
+
+    if (entry.trash_metadata.deleted_at) {
+      items.push({
+        title: t('recycleBin.dateDeleted'),
+        dateTimestamp: entry.trash_metadata.deleted_at,
+      });
+    }
+  }
+  else if (!isVirtualLocation.value) {
+    items.push({
+      title: t('fileProperties.path'),
+      value: getPathDisplayValue(entry.path),
+    });
+  }
 
   if (entry.is_dir && entry.item_count !== null) {
     items.push({
@@ -248,6 +277,10 @@ const properties = computed<PropertyItem[]>(() => {
     });
   }
 
+  if (isVirtualLocation.value) {
+    return items;
+  }
+
   items.push({
     title: t('fileProperties.kind'),
     value: t(getDirEntryKindKey(entry)),
@@ -280,17 +313,15 @@ const compactItems = computed<string[]>(() => {
 
   items.push(kindDisplay);
 
-  if (entry.is_file) {
-    items.push(formatBytes(entry.size));
+  if (listedSize.value !== null) {
+    items.push(formatBytes(listedSize.value));
   }
-  else if (entry.is_dir) {
-    if (dirSizeDisplay.value) {
-      items.push(dirSizeDisplay.value);
-    }
+  else if (dirSizeDisplay.value) {
+    items.push(dirSizeDisplay.value);
+  }
 
-    if (entry.item_count !== null) {
-      items.push(t('common.itemCount', { count: entry.item_count }));
-    }
+  if (entry.is_dir && entry.item_count !== null) {
+    items.push(t('common.itemCount', { count: entry.item_count }));
   }
 
   if (entry.modified_time) {
@@ -303,7 +334,7 @@ const compactItems = computed<string[]>(() => {
 watch(
   () => props.selectedEntry?.path,
   (path) => {
-    if (!path || getUncServerName(path)) {
+    if (!path || isVirtualLocationPath(path) || getUncServerName(path)) {
       return;
     }
 
@@ -353,15 +384,15 @@ watch(
       class="info-panel-properties__list"
     >
       <div
-        v-if="selectedEntryWithMetadata?.is_file || (selectedEntry?.is_dir && !getUncServerName(selectedEntry.path))"
+        v-if="canShowSize"
         class="info-panel-properties__item info-panel-properties__item--size"
       >
         <div class="info-panel-properties__title">
           {{ t('fileProperties.size') }}
         </div>
         <div class="info-panel-properties__value info-panel-properties__value--action">
-          <template v-if="selectedEntryWithMetadata?.is_file">
-            {{ formatBytes(selectedEntryWithMetadata.size) }}
+          <template v-if="listedSize !== null">
+            {{ formatBytes(listedSize) }}
           </template>
           <div
             v-else
@@ -394,7 +425,7 @@ watch(
                 <Tooltip>
                   <TooltipTrigger as-child>
                     <Button
-                      size="xs"
+                      size="sm"
                       variant="ghost"
                       class="info-panel-properties__cancel-btn"
                       @click="handleCancelSize"
@@ -434,7 +465,7 @@ watch(
                 <Tooltip>
                   <TooltipTrigger as-child>
                     <Button
-                      size="xs"
+                      size="sm"
                       variant="ghost"
                       class="info-panel-properties__recalculate-btn"
                       @click="handleGetSize"
@@ -473,7 +504,7 @@ watch(
                 <Tooltip v-if="dirSizeDisplay || dirSizeHint">
                   <TooltipTrigger as-child>
                     <Button
-                      size="xs"
+                      size="sm"
                       variant="ghost"
                       class="info-panel-properties__recalculate-btn info-panel-properties__recalculate-btn--prominent"
                       @click="handleGetSize"
@@ -487,7 +518,7 @@ watch(
                 </Tooltip>
                 <Button
                   v-else
-                  size="xs"
+                  size="sm"
                   variant="secondary"
                   @click="handleGetSize"
                 >

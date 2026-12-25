@@ -7,6 +7,7 @@ import type {
   ListSortColumn,
   ListSortDirection,
 } from '@/types/user-settings';
+import { isRecycleBinVirtualPath } from '@/utils/virtual-path-constants';
 
 export const FILE_BROWSER_SORT_COLUMNS: readonly ListSortColumn[] = [
   'name',
@@ -20,6 +21,14 @@ export const FILE_BROWSER_SORT_COLUMNS: readonly ListSortColumn[] = [
   'linkStatus',
 ];
 
+const RECYCLE_BIN_SORT_COLUMNS: readonly ListSortColumn[] = [
+  'name',
+  'originalLocation',
+  'deletedAt',
+  'size',
+  'kind',
+];
+
 export const FILE_BROWSER_SORT_COLUMN_LABEL_KEYS: Record<ListSortColumn, string> = {
   name: 'fileProperties.name',
   items: 'fileProperties.items',
@@ -30,6 +39,8 @@ export const FILE_BROWSER_SORT_COLUMN_LABEL_KEYS: Record<ListSortColumn, string>
   kind: 'fileProperties.kind',
   links: 'fileProperties.links',
   linkStatus: 'fileProperties.linkStatus',
+  originalLocation: 'recycleBin.originalLocation',
+  deletedAt: 'recycleBin.dateDeleted',
 };
 
 export type FileBrowserListColumnLabelId = ListSortColumn | 'linkTarget';
@@ -60,6 +71,10 @@ export type NavigatorSortSettingsPatch = {
   gridSortColumn?: ListSortColumn | null;
   gridSortDirection?: ListSortDirection;
 };
+
+export function getFileBrowserSortColumns(path: string): readonly ListSortColumn[] {
+  return isRecycleBinVirtualPath(path) ? RECYCLE_BIN_SORT_COLUMNS : FILE_BROWSER_SORT_COLUMNS;
+}
 
 export function isListSortColumn(value: string): value is ListSortColumn {
   return FILE_BROWSER_SORT_COLUMNS.includes(value as ListSortColumn);

@@ -46,7 +46,7 @@ const isDrawerOpen = ref(false);
         orientation="compact"
       />
       <Button
-        size="xs"
+        size="sm"
         variant="ghost"
         class="info-panel__expand-btn"
         @click="isDrawerOpen = true"

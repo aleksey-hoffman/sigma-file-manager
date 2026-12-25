@@ -104,7 +104,7 @@ export function getMovedPathsForToast(movedPaths: MovedPathPair[]): OperationToa
   const [firstMovedPath] = movedPaths;
 
   return {
-    sources: movedPaths.map(movedPath => movedPath.from),
+    sources: movedPaths.map(movedPath => movedPath.displayFrom ?? movedPath.from),
     destination: movedPaths.length === 1
       ? firstMovedPath.to
       : getParentDirectory(firstMovedPath.to),
@@ -289,7 +289,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
         sourceDisplayName: sourceDisplayNameFromPaths(sourcePaths),
       });
 
-      invoke('start_copy_move_job', {
+      invoke<string | null>('start_copy_move_job', {
         request: {
           kind,
           sourcePaths,
@@ -305,6 +305,10 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
             : null,
           jobId,
         },
+      }).then((sourceName) => {
+        if (sourceName && sourcePaths.length === 1) {
+          statusCenterStore.updateOperation(jobId, { sourceDisplayName: sourceName });
+        }
       }).catch((error: unknown) => {
         completionHandlers.delete(jobId);
         statusCenterStore.removeOperation(jobId);

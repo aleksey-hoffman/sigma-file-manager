@@ -195,7 +195,7 @@ function handleCancelClick(event: MouseEvent) {
         <template v-if="!extension.isInstalled || isInstalling">
           <Button
             variant="default"
-            size="xs"
+            size="sm"
             :disabled="isInstalling || isQueued || !isInstallAllowed"
             @click="handleInstallClick"
           >
@@ -218,7 +218,7 @@ function handleCancelClick(event: MouseEvent) {
           <Button
             v-if="(isInstalling || isQueued) && !isCancelRequested"
             variant="outline"
-            size="xs"
+            size="sm"
             @click="handleCancelClick"
           >
             <XIcon :size="16" />
@@ -230,7 +230,6 @@ function handleCancelClick(event: MouseEvent) {
           <template v-if="extension.hasUpdate && !isLocal">
             <Button
               variant="outline"
-              size="sm"
               :disabled="isUpdating || isQueued"
               @click="handleUpdateClick"
             >
@@ -253,7 +252,6 @@ function handleCancelClick(event: MouseEvent) {
             <Button
               v-if="(isUpdating || isQueued) && !isCancelRequested"
               variant="outline"
-              size="sm"
               @click="handleCancelClick"
             >
               <XIcon :size="16" />

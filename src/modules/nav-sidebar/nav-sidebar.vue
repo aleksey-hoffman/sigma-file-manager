@@ -4,18 +4,24 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, provide, ref } from 'vue';
+import { computed, onMounted, provide, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import { BlocksIcon, HardDriveIcon, NetworkIcon, UsbIcon } from '@lucide/vue';
+import {
+  BlocksIcon, HardDriveIcon, NetworkIcon, Trash2Icon, TrashIcon, UsbIcon,
+} from '@lucide/vue';
 import { useAppStore } from '@/stores/runtime/app';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
 import { useExtensionsStore } from '@/stores/runtime/extensions';
+import { useRecycleBinStore } from '@/stores/runtime/recycle-bin';
 import {
   BUILTIN_NAVIGATION_PAGE_SHORTCUTS,
   useShortcutsStore,
 } from '@/stores/runtime/shortcuts';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
-import { openNavigatorPath, openNavigatorPathInNewTab } from '@/utils/open-navigator-directory';
+import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import { openNavigatorPath, openNavigatorPathInNewTab, openRecycleBin } from '@/utils/open-navigator-directory';
+import { isRecycleBinVirtualPath, RECYCLE_BIN_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 import { useDrives } from '@/modules/home/composables';
 import { DriveCard } from '@/modules/home/components';
 import { getLucideIcon } from '@/utils/lucide-icons';
@@ -28,6 +34,8 @@ import { Button } from '@/components/ui/button';
 import { ContextMenuShortcut } from '@/components/ui/context-menu';
 import { CONTEXT_MENU_OPEN_COUNT_KEY } from '@/components/dir-entry-interactive';
 import { formatKeybindingKeys } from '@/modules/extensions/api';
+import { RecycleBinNavMenu } from '@/modules/recycle-bin';
+import NavSidebarButton from './components/nav-sidebar-button.vue';
 import QuickAccessPanel from './components/quick-access-panel.vue';
 import UbuntuWslIcon from '@/components/icons/ubuntu-wsl-icon.vue';
 import { useTextDirection } from '@/composables/use-text-direction';
@@ -36,8 +44,11 @@ const router = useRouter();
 const appStore = useAppStore();
 const appWindowStore = useAppWindowStore();
 const extensionsStore = useExtensionsStore();
+const recycleBinStore = useRecycleBinStore();
 const shortcutsStore = useShortcutsStore();
 const userSettingsStore = useUserSettingsStore();
+const workspacesStore = useWorkspacesStore();
+const { t } = useI18n();
 const { drives } = useDrives();
 const { inlineEndSide } = useTextDirection();
 
@@ -67,6 +78,12 @@ function handleQuickAccessReorderEnd() {
   quickAccessHoverOpen.value = true;
   quickAccessReorderOpen.value = false;
 }
+
+onMounted(recycleBinStore.trackIsEmpty);
+
+const isRecycleBinActive = computed(() =>
+  router.currentRoute.value.name === 'navigator'
+  && isRecycleBinVirtualPath(workspacesStore.currentTab?.path ?? ''));
 
 function isDashboardPage(item: { name?: unknown }) {
   return item.name === 'dashboard';
@@ -100,6 +117,16 @@ function getPageShortcutLabel(routeName: unknown): string {
   return shortcut ? shortcutsStore.getShortcutLabel(shortcut.id) : '';
 }
 
+function getPageButtonProps(page: typeof appStore.pages[number]) {
+  return {
+    icon: page.icon,
+    title: page.title,
+    shortcut: getPageShortcutLabel(page.name),
+    isActive: page.name === router.currentRoute.value.name && !isRecycleBinActive.value,
+    value: page.name,
+  };
+}
+
 function getExtensionPageShortcutLabel(pageId: string): string {
   const keybinding = extensionsStore.getSidebarPageKeybinding(pageId);
   return keybinding?.keys?.key ? formatKeybindingKeys(keybinding.keys) : '';
@@ -109,7 +136,7 @@ function openDrive(path: string) {
   openNavigatorPath(router, path);
 }
 
-function handleDriveMouseDown(event: MouseEvent, path: string) {
+function handlePathMouseDown(event: MouseEvent, path: string) {
   if (event.button !== 1) {
     return;
   }
@@ -196,68 +223,33 @@ function getDriveIcon(drive: {
             />
           </TooltipContent>
         </Tooltip>
-        <Tooltip
+        <NavSidebarButton
           v-else
-        >
-          <TooltipTrigger as-child>
-            <Button
-              class="nav-sidebar-item"
-              size="icon"
-              :value="item.name"
-              :is-active="item.name === router.currentRoute.value.name"
-              @click="router.push({ name: item.name })"
-            >
-              <component
-                :is="item.icon"
-                :size="18"
-                class="nav-sidebar-item-icon"
-              />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent
-            :side="inlineEndSide"
-            :side-offset="12"
-          >
-            <div class="nav-sidebar__tooltip-row">
-              <span>{{ item.title }}</span>
-              <ContextMenuShortcut v-if="getPageShortcutLabel(item.name)">
-                {{ getPageShortcutLabel(item.name) }}
-              </ContextMenuShortcut>
-            </div>
-          </TooltipContent>
-        </Tooltip>
+          v-bind="getPageButtonProps(item)"
+          @click="router.push({ name: item.name })"
+        />
       </template>
 
-      <Tooltip
+      <RecycleBinNavMenu>
+        <NavSidebarButton
+          :icon="recycleBinStore.isEmpty ? TrashIcon : Trash2Icon"
+          :title="t('recycleBin.title')"
+          :shortcut="shortcutsStore.getShortcutLabel('openRecycleBin')"
+          :is-active="isRecycleBinActive"
+          @click="openRecycleBin(router)"
+          @mousedown="handlePathMouseDown($event, RECYCLE_BIN_VIRTUAL_PATH)"
+        />
+      </RecycleBinNavMenu>
+
+      <NavSidebarButton
         v-for="registration in sortedExtensionPages"
         :key="registration.page.id"
-      >
-        <TooltipTrigger as-child>
-          <Button
-            class="nav-sidebar-item"
-            size="icon"
-            :is-active="isExtensionPageActive(registration.page.id)"
-            @click="openExtensionPage(registration.page.id)"
-          >
-            <component
-              :is="getLucideIcon(registration.page.icon) ?? BlocksIcon"
-              :size="18"
-              class="nav-sidebar-item-icon"
-            />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent
-          :side="inlineEndSide"
-          :side-offset="12"
-        >
-          <div class="nav-sidebar__tooltip-row">
-            <span>{{ registration.page.title }}</span>
-            <ContextMenuShortcut v-if="getExtensionPageShortcutLabel(registration.page.id)">
-              {{ getExtensionPageShortcutLabel(registration.page.id) }}
-            </ContextMenuShortcut>
-          </div>
-        </TooltipContent>
-      </Tooltip>
+        :icon="getLucideIcon(registration.page.icon) ?? BlocksIcon"
+        :title="registration.page.title"
+        :shortcut="getExtensionPageShortcutLabel(registration.page.id)"
+        :is-active="isExtensionPageActive(registration.page.id)"
+        @click="openExtensionPage(registration.page.id)"
+      />
     </div>
 
     <div class="nav-sidebar-spacer" />
@@ -272,7 +264,7 @@ function getDriveIcon(drive: {
             class="nav-sidebar-drive"
             size="icon"
             @click="openDrive(drive.path)"
-            @mousedown="handleDriveMouseDown($event, drive.path)"
+            @mousedown="handlePathMouseDown($event, drive.path)"
           >
             <UbuntuWslIcon
               v-if="drive.drive_type === 'WSL'"
@@ -346,33 +338,6 @@ function getDriveIcon(drive: {
   gap: 8px;
 }
 
-.nav-sidebar-item {
-  display: flex;
-  width: 28px;
-  height: 28px;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-sm);
-  background-color: transparent;
-  cursor: pointer;
-}
-
-.nav-sidebar-item:hover {
-  background-color: hsl(var(--foreground) / 3%);
-}
-
-.nav-sidebar-item[is-active="true"] {
-  background-color: hsl(var(--foreground) / 5%);
-}
-
-.nav-sidebar-item-icon {
-  stroke: hsl(var(--icon));
-}
-
-.nav-sidebar-item[is-active="true"] .nav-sidebar-item-icon {
-  stroke: hsl(var(--primary));
-}
-
 .nav-sidebar-drive {
   display: flex;
   width: 24px;
@@ -401,6 +366,33 @@ function getDriveIcon(drive: {
 </style>
 
 <style>
+.nav-sidebar-item {
+  display: flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  cursor: pointer;
+}
+
+.nav-sidebar-item:hover {
+  background-color: hsl(var(--foreground) / 3%);
+}
+
+.nav-sidebar-item[is-active="true"] {
+  background-color: hsl(var(--foreground) / 5%);
+}
+
+.nav-sidebar-item-icon {
+  stroke: hsl(var(--icon));
+}
+
+.nav-sidebar-item[is-active="true"] .nav-sidebar-item-icon {
+  stroke: hsl(var(--primary));
+}
+
 .sigma-ui-tooltip-content.nav-sidebar__quick-access-tooltip {
   overflow: visible;
   padding: 0;

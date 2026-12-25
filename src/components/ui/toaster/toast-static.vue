@@ -61,7 +61,7 @@ const hiddenSourcePathCount = computed(() => (
       <Button
         v-if="props.data.onDismiss"
         variant="ghost"
-        size="xs"
+        size="sm"
         class="sigma-ui-toast-static__close"
         type="button"
         :aria-label="t('notifications.hideNotification')"
@@ -115,7 +115,7 @@ const hiddenSourcePathCount = computed(() => (
       <div class="sigma-ui-toast-static__toolbar-buttons">
         <Button
           v-if="props.data.secondaryActionText"
-          size="xs"
+          size="sm"
           variant="secondary"
           @click="props.data.onSecondaryAction?.()"
         >
@@ -123,7 +123,7 @@ const hiddenSourcePathCount = computed(() => (
         </Button>
         <Button
           v-if="props.data.actionText"
-          size="xs"
+          size="sm"
           @click="props.data.onAction?.()"
         >
           {{ props.data.actionText }}

@@ -68,7 +68,7 @@ async function copyVersionInfo() {
           <TooltipTrigger as-child>
             <Button
               variant="ghost"
-              size="xs"
+              size="sm"
               class="settings-header__version"
               @click="copyVersionInfo"
             >
@@ -90,7 +90,7 @@ async function copyVersionInfo() {
           v-for="projectLink in projectLinks"
           :key="projectLink.url"
           variant="secondary"
-          size="xs"
+          size="sm"
           @click="openUrl(projectLink.url)"
         >
           <ExternalLinkIcon :size="16" />

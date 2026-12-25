@@ -15,7 +15,8 @@ import {
   remapDirEntry,
 } from '@/utils/file-operation-paths';
 import { getPathLeafName } from '@/utils/normalize-path';
-import { isVirtualLocationPath } from '@/utils/virtual-locations';
+import { isTrashedEntry } from '@/utils/trash-entry';
+import { isRecycleBinVirtualPath, isVirtualLocationPath } from '@/utils/virtual-locations';
 import { isTransientClipboardAccessError } from '@/utils/system-clipboard-errors';
 import {
   formatClipboardSourceAppName,
@@ -53,6 +54,8 @@ export type MovedPathPair = {
   version?: string | null;
   from: string;
   to: string;
+  /** The original path of an item that was moved out of the recycle bin. */
+  displayFrom?: string;
 };
 
 export interface FileOperationResult {
@@ -722,6 +725,10 @@ export const useClipboardStore = defineStore('clipboard', () => {
    * Checks if paste operation is allowed for the given destination
    */
   function canPasteTo(destinationPath: string): boolean {
+    if (isRecycleBinVirtualPath(destinationPath)) {
+      return isMoveOperation.value && clipboardItems.value.some(item => !isTrashedEntry(item));
+    }
+
     if (isVirtualLocationPath(destinationPath)) {
       return false;
     }

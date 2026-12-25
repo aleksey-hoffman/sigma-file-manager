@@ -185,7 +185,6 @@ function handleCancel(event: MouseEvent) {
         <template v-if="showInstallActions">
           <Button
             class="extension-detail-controls__button"
-            size="sm"
             :disabled="isInstalling || isQueued || !isInstallAllowed"
             @click="handleInstall"
           >
@@ -207,7 +206,6 @@ function handleCancel(event: MouseEvent) {
           <Button
             v-if="(isInstalling || isQueued) && !isCancelRequested"
             variant="outline"
-            size="sm"
             class="extension-detail-controls__button"
             @click="handleCancel"
           >
@@ -220,7 +218,6 @@ function handleCancel(event: MouseEvent) {
           <Button
             v-if="showUpdateButton"
             class="extension-detail-controls__button"
-            size="sm"
             :disabled="isUpdating || isQueued"
             @click="handleUpdate"
           >
@@ -242,7 +239,6 @@ function handleCancel(event: MouseEvent) {
           <Button
             v-if="showUpdateButton && (isUpdating || isQueued) && !isCancelRequested"
             variant="outline"
-            size="sm"
             class="extension-detail-controls__button"
             @click="handleCancel"
           >
@@ -253,7 +249,6 @@ function handleCancel(event: MouseEvent) {
           <Button
             v-if="isLocal"
             variant="outline"
-            size="sm"
             class="extension-detail-controls__button"
             :disabled="isLocalReinstallInProgress"
             @click="emit('refresh')"
@@ -267,7 +262,6 @@ function handleCancel(event: MouseEvent) {
           <Button
             v-if="isLocalReinstallInProgress && !isCancelRequested"
             variant="outline"
-            size="sm"
             class="extension-detail-controls__button"
             @click="handleCancel"
           >
@@ -277,7 +271,6 @@ function handleCancel(event: MouseEvent) {
 
           <Button
             variant="outline"
-            size="sm"
             class="extension-detail-controls__button"
             :disabled="isUninstalling"
             @click="emit('uninstall')"
@@ -402,7 +395,7 @@ function handleCancel(event: MouseEvent) {
 
 .extension-detail-controls__auto-update {
   display: flex;
-  height: 36px;
+  height: var(--control-height);
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;

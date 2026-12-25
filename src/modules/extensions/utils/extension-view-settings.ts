@@ -98,7 +98,7 @@ export function readExtensionViewSorting(
   const sortSettings = getNavigatorSortSettingsForLayout(navigator, sortLayout);
 
   return {
-    by: getResolvedNavigatorSortColumn(navigator, sortLayout),
+    by: normalizeExtensionViewSortColumn(getResolvedNavigatorSortColumn(navigator, sortLayout)),
     order: sortSettings.direction,
   };
 }

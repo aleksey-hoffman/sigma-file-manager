@@ -762,6 +762,21 @@
       "removeAllTagsConfirmDescription": "Tüm öğelerin etiketleri kaldırılır. Etiket adları kalır."
     }
   },
+  "recycleBin": {
+    "title": "Çöp kutusu",
+    "restore": "Geri yükle",
+    "empty": "Çöp kutusunu boşalt",
+    "freesUpSpace": "{size} alan boşalacak.",
+    "originalLocation": "Özgün konum",
+    "dateDeleted": "Silinme tarihi",
+    "openOriginalLocation": "Özgün konumu aç",
+    "restoreToOpen": "Açmak için önce öğeyi geri yükleyin",
+    "unknownLocation": "Bilinmeyen konum",
+    "isEmpty": "Çöp kutusu boş",
+    "isEmptyDescription": "Silinen dosya ve klasörler burada görünür; onları geri yükleyebilir veya kalıcı olarak silebilirsiniz.",
+    "restoredNItems": "0 öğe geri yüklendi | 1 öğe geri yüklendi | {count} öğe geri yüklendi | {count} öğe geri yüklendi",
+    "restoreFailed": "Bazı öğeler geri yüklenemedi"
+  },
   "globalSearch": {
     "title": "Genel arama",
     "driveScanInProgress": "Sürücü indeksleme devam ediyor",
@@ -822,6 +837,7 @@
     "switchToDashboardPage": "Gösterge tablosuna geç",
     "switchToSettingsPage": "Ayarlar sayfasına geç",
     "switchToExtensionsPage": "Uzantılar sayfasına geç",
+    "openRecycleBin": "Çöp kutusunu aç",
     "navigatePageBack": "Önceki sayfaya git",
     "navigatePageForward": "Sonraki sayfaya git",
     "closeOpenedDialogOverlay": "İletişim kutusu / yer paylaşımı / menü / seçimi kapat",

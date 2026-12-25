@@ -100,7 +100,7 @@ function handleResizePointerDown(event: PointerEvent) {
   position: relative;
   display: flex;
   overflow: visible;
-  min-width: min-content;
+  min-width: 0;
   align-items: center;
 }
 

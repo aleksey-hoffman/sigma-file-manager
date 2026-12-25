@@ -31,7 +31,7 @@ function handleClick(): void {
     <TooltipTrigger as-child>
       <Button
         variant="link"
-        size="xs"
+        size="sm"
         class="binary-download-link-button"
         @click="handleClick"
       >

@@ -41,6 +41,20 @@ pub struct DirEntry {
     pub link_target: Option<String>,
     pub link_status: Option<DirEntryLinkStatus>,
     pub hard_link_count: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trash_metadata: Option<TrashMetadata>,
+}
+
+/// Set for an item in the recycle bin. Its entry has the original name and the path where the bin
+/// keeps the item.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct TrashMetadata {
+    pub id: String,
+    pub original_path: Option<String>,
+    pub original_folder: Option<String>,
+    pub deleted_at: u64,
+    /// Unknown for folders on systems that don't store it.
+    pub size: Option<u64>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -56,6 +70,15 @@ pub struct DirEntryLinkMetadata {
 pub struct DirEntryItemCount {
     pub path: String,
     pub item_count: u32,
+}
+
+/// An item that already has the name that a copied or moved item would get.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExistingTransferTarget {
+    pub source_path: String,
+    pub destination_path: String,
+    pub name: String,
 }
 
 #[derive(Debug, Serialize, Deserialize)]

@@ -187,7 +187,7 @@ function clearSearch() {
       <Button
         v-else-if="triggerVariant === 'compact'"
         variant="outline"
-        size="xs"
+        size="sm"
         class="tag-selector__trigger tag-selector__trigger--compact"
       >
         <TagIcon :size="14" />
@@ -201,7 +201,7 @@ function clearSearch() {
       <Button
         v-else
         variant="outline"
-        size="xs"
+        size="sm"
         class="tag-selector__trigger"
         :class="{ 'tag-selector__trigger--full-width': fullWidth }"
       >
@@ -240,7 +240,6 @@ function clearSearch() {
           >
             <Button
               variant="outline"
-              size="sm"
               class="tag-selector__create-button"
               @click="createTag"
             >

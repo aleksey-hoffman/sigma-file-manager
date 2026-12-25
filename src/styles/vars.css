@@ -19,6 +19,7 @@
   --drive-progress-glow-red: 0 0 20px 6px hsl(4deg 82% 58% / 15%);
 
   /* Sizes */
+  --control-height: 32px;
   --nav-sidebar-width: 42px;
   --quick-access-panel-width: 260px;
   --window-toolbar-height: 48px;

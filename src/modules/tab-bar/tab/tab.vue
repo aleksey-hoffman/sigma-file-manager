@@ -18,6 +18,7 @@ import {
   HardDriveIcon,
   Layers,
   SearchIcon,
+  Trash2Icon,
   UngroupIcon,
   XIcon,
   XLineTopIcon,
@@ -29,6 +30,7 @@ import {
   isUnixFilesystemRoot,
   isWindowsDriveRootPath,
 } from '@/utils/normalize-path';
+import { isRecycleBinVirtualPath } from '@/utils/virtual-path-constants';
 import { getIconComponent, type UserDirectory } from '@/modules/home/composables/use-user-directories';
 import {
   Tooltip,
@@ -153,6 +155,10 @@ function getTabDisplayName(tab: Tab | undefined): string {
 function getTabIcon(tab: Tab): Component {
   if (tab.type === 'search') {
     return SearchIcon;
+  }
+
+  if (isRecycleBinVirtualPath(tab.path)) {
+    return Trash2Icon;
   }
 
   if (isWindowsDriveRootPath(tab.path) || isUnixFilesystemRoot(tab.path)) {

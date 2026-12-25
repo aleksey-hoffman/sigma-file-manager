@@ -268,6 +268,23 @@ describe('workspaces storage duplicate tabs', () => {
     expect(currentTab.dirEntries.map(entry => entry.path)).toEqual(['D:/Documents/current.txt']);
   });
 
+  it('keeps a current tab when a split tab is left while its right pane is active', async () => {
+    mockDirectoryReadResponses();
+
+    const workspacesStore = useWorkspacesStore();
+    workspacesStore.workspaces = [
+      createWorkspace([
+        [createTab('left', 'D:/Left'), createTab('right', 'D:/Right')],
+        [createTab('single', 'D:/Single')],
+      ]),
+    ];
+    workspacesStore.setCurrentTabIndex(1);
+
+    await workspacesStore.openTabGroup(workspacesStore.currentWorkspace!.tabGroups[1]);
+
+    expect(workspacesStore.currentTab?.id).toBe('single');
+  });
+
   it('does not request history when reopening the current tab path', async () => {
     mockDirectoryReadResponses();
 

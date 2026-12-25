@@ -393,7 +393,6 @@ onUnmounted(() => {
           <TooltipTrigger as-child>
             <Button
               variant="ghost"
-              size="sm"
               class="file-dialog__windows-dialog"
               :disabled="fileDialog.isAnswered.value"
               @click="fileDialog.useWindowsDialog()"
@@ -538,13 +537,11 @@ onUnmounted(() => {
 }
 
 .file-dialog__name-input {
-  height: 2.25rem;
   flex: 1;
 }
 
 .file-dialog__file-type {
   width: 16rem;
-  height: 2.25rem;
   flex-shrink: 0;
 }
 

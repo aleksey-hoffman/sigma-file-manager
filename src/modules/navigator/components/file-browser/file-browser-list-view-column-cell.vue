@@ -34,6 +34,8 @@ interface FileBrowserListViewColumnRow {
   isSizeSkeletonVisible: boolean;
   modifiedDate: FileBrowserListDateDisplay;
   createdDate: FileBrowserListDateDisplay;
+  originalLocation: string;
+  deletedDate: FileBrowserListDateDisplay;
   selectedTagIds: string[];
   tagBadges: FileBrowserListTagBadge[];
   tagSummary: string;
@@ -59,6 +61,17 @@ const emit = defineEmits<{
   tagsOpenChange: [entryPath: string, open: boolean];
   openTagSelector: [entryPath: string];
 }>();
+
+// The folder an item came from says the most, so a long location loses its middle, not its end.
+const locationParts = computed(() => {
+  const location = props.row.originalLocation;
+  const folderStart = Math.max(location.lastIndexOf('/'), 0);
+
+  return {
+    start: location.slice(0, folderStart),
+    folder: location.slice(folderStart),
+  };
+});
 
 const columnClass = computed(() => `file-browser-list-view__entry-${props.columnId}`);
 
@@ -125,6 +138,32 @@ const tagsColumnInteractionAttrs = computed(() => {
         class="file-browser-list-view__date-hover"
       >{{ props.row.createdDate.primary }}</span>
     </template>
+    <template v-else-if="props.columnId === 'originalLocation'">
+      <span
+        class="file-browser-list-view__location"
+        dir="ltr"
+        :title="props.row.originalLocation"
+      >
+        <span
+          v-if="locationParts.start"
+          class="file-browser-list-view__location-start"
+        >{{ locationParts.start }}</span>
+        <span class="file-browser-list-view__location-folder">{{ locationParts.folder }}</span>
+      </span>
+    </template>
+    <template v-else-if="props.columnId === 'deletedAt'">
+      <span
+        v-if="props.row.deletedDate.showHoverSwap"
+        class="file-browser-list-view__date-hover file-browser-list-view__date-hover--relative"
+      >
+        <span class="file-browser-list-view__date-hover-primary">{{ props.row.deletedDate.primary }}</span>
+        <span class="file-browser-list-view__date-hover-absolute">{{ props.row.deletedDate.absolute }}</span>
+      </span>
+      <span
+        v-else
+        class="file-browser-list-view__date-hover"
+      >{{ props.row.deletedDate.primary }}</span>
+    </template>
     <template v-else-if="props.columnId === 'tags'">
       <ItemTagsField
         :tags="props.availableTags"
@@ -165,3 +204,27 @@ const tagsColumnInteractionAttrs = computed(() => {
     </template>
   </span>
 </template>
+
+<style scoped>
+.file-browser-list-view__location {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: bottom;
+}
+
+.file-browser-list-view__location-start,
+.file-browser-list-view__location-folder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-browser-list-view__location-start {
+  min-width: 0;
+}
+
+.file-browser-list-view__location-folder {
+  max-width: calc(100% - 24px);
+  flex-shrink: 0;
+}
+</style>

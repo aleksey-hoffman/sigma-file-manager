@@ -5,12 +5,13 @@
 mod transfer;
 pub(crate) use transfer::is_active_stage;
 
+use crate::recycle_bin::{bin_sources, release_moved_items, transfer_name, BinSources};
 use crate::utils::{
     normalize_path, path_entry_exists, source_and_destination_same_directory,
     unique_path_with_index,
 };
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -24,6 +25,9 @@ pub struct MovedPathPair {
     pub from: String,
     pub to: String,
     pub version: Option<String>,
+    /// The original path of an item that was moved out of the recycle bin.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_from: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -693,6 +697,36 @@ fn get_unique_destination_path(destination: &Path, name: &str) -> std::path::Pat
     unique_path_with_index(&destination.join(name), 1, name, None, None)
 }
 
+/// Bin items can share an original name, and the user is asked only about names that were taken
+/// before the transfer. So a bin item gets a free name if this transfer already used its own.
+struct TransferNames {
+    bin_sources: BinSources,
+    used_names: HashSet<String>,
+}
+
+impl TransferNames {
+    fn new(source_paths: &[String]) -> Self {
+        Self {
+            bin_sources: bin_sources(source_paths),
+            used_names: HashSet::new(),
+        }
+    }
+
+    fn destination_path(&self, source: &Path, destination: &Path, name: &str) -> PathBuf {
+        if self.used_names.contains(&name.to_lowercase()) && self.bin_sources.contains_key(source) {
+            get_unique_destination_path(destination, name)
+        } else {
+            destination.join(name)
+        }
+    }
+
+    fn mark_used(&mut self, name: &str) {
+        if !self.bin_sources.is_empty() {
+            self.used_names.insert(name.to_lowercase());
+        }
+    }
+}
+
 fn path_resolution_key(path: &Path) -> String {
     normalize_path(&path.to_string_lossy())
 }
@@ -756,7 +790,7 @@ fn push_file_conflict(
         .and_then(system_time_to_unix_ms);
     out.push(ConflictItem {
         source_path: source_path.to_string_lossy().to_string(),
-        source_name: source_path
+        source_name: dest_path
             .file_name()
             .map(|name| name.to_string_lossy().to_string())
             .unwrap_or_default(),
@@ -832,7 +866,7 @@ fn push_type_mismatch_conflict(
     };
     out.push(ConflictItem {
         source_path: source_path.to_string_lossy().to_string(),
-        source_name: source_path
+        source_name: dest_path
             .file_name()
             .map(|name| name.to_string_lossy().to_string())
             .unwrap_or_default(),
@@ -896,14 +930,13 @@ fn check_conflicts_sync(source_paths: Vec<String>, destination_path: String) -> 
 
     for source_path_str in &source_paths {
         let source = Path::new(source_path_str);
-        let Some(file_name) = source.file_name() else {
+        let Some(file_name) = transfer_name(source) else {
             continue;
         };
-        let relative_top = file_name.to_string_lossy().replace('\\', "/");
         push_conflict_for_kinds(
             source,
-            &destination.join(file_name),
-            &relative_top,
+            &destination.join(&file_name),
+            &file_name.replace('\\', "/"),
             &mut conflicts,
         );
     }
@@ -1036,6 +1069,7 @@ fn moved_path_pair(from: &Path, to: &Path) -> MovedPathPair {
         from: normalize_path(&from.to_string_lossy()),
         to: normalize_path(&to.to_string_lossy()),
         version: None,
+        display_from: None,
     }
 }
 
@@ -1111,6 +1145,12 @@ fn copy_merge_children(
         )?;
     }
     Ok(())
+}
+
+/// Moves an item, also to another volume, and fails if the destination exists.
+pub(crate) fn move_without_replacing(source: &Path, dest: &Path) -> Result<(), String> {
+    let mut moved = transfer::MoveLog::default();
+    transfer::move_entry(None, source, dest, None, &mut moved, &mut |_, _| Ok(()))
 }
 
 pub(crate) fn unique_sibling_path(dest: &Path) -> Result<PathBuf, String> {
@@ -1323,6 +1363,8 @@ pub(crate) fn copy_items_impl(
     let mut cancelled = false;
     let total = source_paths.len().max(1) as u32;
 
+    let mut transfer_names = TransferNames::new(&source_paths);
+
     for (index, source_path_str) in source_paths.iter().enumerate() {
         if let Some(cancel_flag) = cancel {
             if cancel_flag.load(Ordering::Relaxed) {
@@ -1332,39 +1374,40 @@ pub(crate) fn copy_items_impl(
         }
 
         let source = Path::new(source_path_str);
-        let detail = source
-            .file_name()
-            .map(|name| name.to_string_lossy().to_string())
-            .unwrap_or_else(|| source_path_str.clone());
+        let source_name = transfer_name(source);
+        let detail = source_name.as_deref().unwrap_or(source_path_str);
         if merge_map.is_some() || progress.is_none() {
-            report_progress_for_item(progress, index, total, &detail, true);
+            report_progress_for_item(progress, index, total, detail, true);
         }
 
         if !path_entry_exists(source) {
             failed_count += 1;
             last_error = Some(format!("Source path does not exist: {}", source_path_str));
-            report_progress_for_item(progress, index, total, &detail, false);
+            report_progress_for_item(progress, index, total, detail, false);
             continue;
         }
 
         let is_same_directory = source_and_destination_same_directory(source, destination);
 
-        let file_name = match source.file_name() {
-            Some(name) => name.to_string_lossy().to_string(),
+        let file_name = match source_name.as_deref() {
+            Some(name) => name,
             None => {
                 failed_count += 1;
                 last_error = Some(format!("Invalid source path: {}", source_path_str));
-                report_progress_for_item(progress, index, total, &detail, false);
+                report_progress_for_item(progress, index, total, detail, false);
                 continue;
             }
         };
 
         if let Some(ref map) = merge_map {
-            let dest_path = destination.join(&file_name);
+            let dest_path = transfer_names.destination_path(source, destination, file_name);
             let mut outcome = CopyMergeResult::default();
             let result = copy_merge(cancel, source, &dest_path, map, &mut outcome);
             skipped_count += outcome.skipped;
             copied_count += u32::from(outcome.changed);
+            if outcome.changed {
+                transfer_names.mark_used(file_name);
+            }
             match result {
                 Ok(()) => {}
                 Err(error) if error == CANCELLED_MESSAGE => {
@@ -1375,20 +1418,20 @@ pub(crate) fn copy_items_impl(
                     last_error = Some(error);
                 }
             }
-            report_progress_for_item(progress, index, total, &detail, false);
+            report_progress_for_item(progress, index, total, detail, false);
             continue;
         }
 
         let dest_path = if is_same_directory {
-            get_unique_destination_path(destination, &file_name)
+            get_unique_destination_path(destination, file_name)
         } else {
-            let initial_dest = destination.join(&file_name);
+            let initial_dest = transfer_names.destination_path(source, destination, file_name);
             if path_entry_exists(&initial_dest) {
                 let resolution = legacy_resolution.unwrap_or(ConflictResolution::AutoRename);
                 match resolution {
                     ConflictResolution::Skip => {
                         skipped_count += 1;
-                        report_progress_for_item(progress, index, total, &detail, false);
+                        report_progress_for_item(progress, index, total, detail, false);
                         continue;
                     }
                     ConflictResolution::Replace => {
@@ -1400,6 +1443,7 @@ pub(crate) fn copy_items_impl(
                                 &transfer::review_with_cancel(cancel, &initial_dest)?,
                             )?;
                             copied_count += 1;
+                            transfer_names.mark_used(file_name);
                             installed.cleanup
                         }) {
                             Ok(()) => {}
@@ -1409,11 +1453,11 @@ pub(crate) fn copy_items_impl(
                                 last_error = Some(error);
                             }
                         }
-                        report_progress_for_item(progress, index, total, &detail, false);
+                        report_progress_for_item(progress, index, total, detail, false);
                         continue;
                     }
                     ConflictResolution::AutoRename => {
-                        get_unique_destination_path(destination, &file_name)
+                        get_unique_destination_path(destination, file_name)
                     }
                 }
             } else {
@@ -1424,7 +1468,7 @@ pub(crate) fn copy_items_impl(
         if let Err(error) = check_copy_destination(source, &dest_path) {
             failed_count += 1;
             last_error = Some(error);
-            report_progress_for_item(progress, index, total, &detail, false);
+            report_progress_for_item(progress, index, total, detail, false);
             continue;
         }
         let use_weighted_progress = progress.is_some();
@@ -1440,7 +1484,7 @@ pub(crate) fn copy_items_impl(
                 source,
                 cancel,
                 progress,
-                &detail,
+                detail,
                 &mut scanned,
                 &mut last_emit_at,
             ) {
@@ -1452,7 +1496,7 @@ pub(crate) fn copy_items_impl(
                         failed_count += 1;
                         last_error = Some(error);
                     }
-                    report_progress_for_item(progress, index, total, &detail, false);
+                    report_progress_for_item(progress, index, total, detail, false);
                     continue;
                 }
             }
@@ -1471,7 +1515,7 @@ pub(crate) fn copy_items_impl(
                 total,
                 0,
                 local_total,
-                &detail,
+                detail,
                 "",
                 &mut last_emitted_pct,
                 true,
@@ -1486,7 +1530,7 @@ pub(crate) fn copy_items_impl(
                     total,
                     &mut local_done,
                     local_total,
-                    &detail,
+                    detail,
                     &mut last_emitted_pct,
                     "",
                     &mut inner_failed,
@@ -1506,7 +1550,7 @@ pub(crate) fn copy_items_impl(
                             total,
                             local_done,
                             local_total,
-                            &detail,
+                            detail,
                             &file_label,
                             &mut last_emitted_pct,
                             true,
@@ -1523,7 +1567,7 @@ pub(crate) fn copy_items_impl(
                     total,
                     local_total,
                     local_total,
-                    &detail,
+                    detail,
                     "",
                     &mut last_emitted_pct,
                     true,
@@ -1544,7 +1588,7 @@ pub(crate) fn copy_items_impl(
                 1,
                 &mut local_done,
                 1,
-                &detail,
+                detail,
                 &mut last_emitted_pct,
                 "",
                 &mut inner_failed,
@@ -1559,6 +1603,7 @@ pub(crate) fn copy_items_impl(
         match copy_result {
             Ok(()) => {
                 copied_count += 1;
+                transfer_names.mark_used(file_name);
                 failed_count += inner_failed;
                 if inner_last_error.is_some() {
                     last_error = inner_last_error;
@@ -1574,7 +1619,7 @@ pub(crate) fn copy_items_impl(
             }
         }
         if merge_map.is_some() || progress.is_none() || copy_failed {
-            report_progress_for_item(progress, index, total, &detail, false);
+            report_progress_for_item(progress, index, total, detail, false);
         }
     }
 
@@ -1600,14 +1645,22 @@ pub(crate) fn copy_items_impl(
 /// The folders a copy or move changes, kept before the operation takes its arguments.
 pub(crate) struct TransferredPaths {
     destination_path: String,
+    transferred_paths: Vec<PathBuf>,
     source_paths: Vec<String>,
     is_move: bool,
 }
 
 impl TransferredPaths {
     pub(crate) fn new(source_paths: &[String], destination_path: &str, is_move: bool) -> Self {
+        let destination = Path::new(destination_path);
+
         Self {
             destination_path: destination_path.to_string(),
+            transferred_paths: source_paths
+                .iter()
+                .filter_map(|source_path| transfer_name(Path::new(source_path)))
+                .map(|name| destination.join(name))
+                .collect(),
             source_paths: source_paths.to_vec(),
             is_move,
         }
@@ -1616,15 +1669,8 @@ impl TransferredPaths {
     /// An item copied onto an existing folder merges into it at any depth, so its whole
     /// destination tree is resynced.
     pub(crate) fn queue_search_index_update(&self) {
-        let destination = Path::new(&self.destination_path);
-        crate::global_search::queue_folder_sync([destination]);
-        crate::global_search::queue_subtree_sync(self.source_paths.iter().filter_map(
-            |source_path| {
-                Path::new(source_path)
-                    .file_name()
-                    .map(|name| destination.join(name))
-            },
-        ));
+        crate::global_search::queue_folder_sync([&self.destination_path]);
+        crate::global_search::queue_subtree_sync(&self.transferred_paths);
 
         if self.is_move {
             crate::global_search::queue_parent_folder_sync(&self.source_paths);
@@ -1713,6 +1759,8 @@ pub(crate) fn move_items_impl(
     let mut cancelled = false;
     let total = source_paths.len().max(1) as u32;
 
+    let mut transfer_names = TransferNames::new(&source_paths);
+
     for (index, source_path_str) in source_paths.iter().enumerate() {
         if let Some(cancel_flag) = cancel {
             if cancel_flag.load(Ordering::Relaxed) {
@@ -1722,18 +1770,16 @@ pub(crate) fn move_items_impl(
         }
 
         let source = Path::new(source_path_str);
-        let detail = source
-            .file_name()
-            .map(|name| name.to_string_lossy().to_string())
-            .unwrap_or_else(|| source_path_str.clone());
+        let source_name = transfer_name(source);
+        let detail = source_name.as_deref().unwrap_or(source_path_str);
         if merge_map.is_some() || progress.is_none() {
-            report_progress_for_item(progress, index, total, &detail, true);
+            report_progress_for_item(progress, index, total, detail, true);
         }
 
         if !path_entry_exists(source) {
             failed_count += 1;
             last_error = Some(format!("Source path does not exist: {}", source_path_str));
-            report_progress_for_item(progress, index, total, &detail, false);
+            report_progress_for_item(progress, index, total, detail, false);
             continue;
         }
 
@@ -1751,22 +1797,22 @@ pub(crate) fn move_items_impl(
         let is_same_directory = source_and_destination_same_directory(source, destination);
 
         if is_same_directory {
-            report_progress_for_item(progress, index, total, &detail, false);
+            report_progress_for_item(progress, index, total, detail, false);
             continue;
         }
 
-        let file_name = match source.file_name() {
-            Some(name) => name.to_string_lossy().to_string(),
+        let file_name = match source_name.as_deref() {
+            Some(name) => name,
             None => {
                 failed_count += 1;
                 last_error = Some(format!("Invalid source path: {}", source_path_str));
-                report_progress_for_item(progress, index, total, &detail, false);
+                report_progress_for_item(progress, index, total, detail, false);
                 continue;
             }
         };
 
         if let Some(ref map) = merge_map {
-            let dest_path = destination.join(&file_name);
+            let dest_path = transfer_names.destination_path(source, destination, file_name);
             let start = moved.paths.len();
             match move_merge(
                 cancel,
@@ -1777,7 +1823,10 @@ pub(crate) fn move_items_impl(
                 &mut moved,
             ) {
                 Ok(()) => {
-                    moved_count += u32::from(moved.paths.len() > start);
+                    if moved.paths.len() > start {
+                        moved_count += 1;
+                        transfer_names.mark_used(file_name);
+                    }
                 }
                 Err(error) if error == CANCELLED_MESSAGE => {
                     cancelled = true;
@@ -1787,22 +1836,22 @@ pub(crate) fn move_items_impl(
                     last_error = Some(error);
                 }
             }
-            report_progress_for_item(progress, index, total, &detail, false);
+            report_progress_for_item(progress, index, total, detail, false);
             continue;
         }
 
-        let dest_path = destination.join(&file_name);
+        let dest_path = transfer_names.destination_path(source, destination, file_name);
 
         let (final_dest_path, replace) = if path_entry_exists(&dest_path) {
             match legacy_resolution.unwrap_or(ConflictResolution::Skip) {
                 ConflictResolution::Skip => {
                     skipped_count += 1;
-                    report_progress_for_item(progress, index, total, &detail, false);
+                    report_progress_for_item(progress, index, total, detail, false);
                     continue;
                 }
                 ConflictResolution::Replace => (dest_path, true),
                 ConflictResolution::AutoRename => {
-                    (get_unique_destination_path(destination, &file_name), false)
+                    (get_unique_destination_path(destination, file_name), false)
                 }
             }
         } else {
@@ -1828,7 +1877,7 @@ pub(crate) fn move_items_impl(
                     }
                     if done == 0 && entry_kind(source) == EntryKind::Dir {
                         units = count_copy_units_with_progress(
-                            source, cancel, progress, &detail, &mut 0, &mut 0,
+                            source, cancel, progress, detail, &mut 0, &mut 0,
                         )?;
                     }
                     done += 1;
@@ -1862,6 +1911,7 @@ pub(crate) fn move_items_impl(
         match result {
             Ok(()) => {
                 moved_count += 1;
+                transfer_names.mark_used(file_name);
             }
             Err(error) if error == CANCELLED_MESSAGE => cancelled = true,
             Err(error) => {
@@ -1869,13 +1919,14 @@ pub(crate) fn move_items_impl(
                 last_error = Some(error);
             }
         }
-        report_progress_for_item(progress, index, total, &detail, false);
+        report_progress_for_item(progress, index, total, detail, false);
     }
 
     *retained_copies = moved.retained_copies;
     if cancelled || failed_count > 0 {
         moved_count = moved.paths.len() as u32;
     }
+    release_moved_items(&mut moved.paths, &transfer_names.bin_sources);
     let error = if cancelled {
         None
     } else {
@@ -2534,6 +2585,7 @@ fn finish_case_only_rename(
                     from: restore_path.display().to_string(),
                     to: stranded.display().to_string(),
                     version: None,
+                    display_from: None,
                 });
             }
 

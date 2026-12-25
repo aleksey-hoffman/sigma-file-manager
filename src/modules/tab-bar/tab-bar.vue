@@ -202,7 +202,7 @@ onBeforeUnmount(() => {
           <Button
             class="tab-bar__add-tab-button"
             variant="ghost"
-            size="xs"
+            size="sm"
             @click="openNewTabGroup()"
           >
             <PlusIcon :size="14" />

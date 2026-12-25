@@ -750,6 +750,10 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
         throw Error('Tab doesn\'t exist');
       }
 
+      if (tabGroupIndex !== currentWorkspace.value?.currentTabGroupIndex) {
+        setCurrentTabIndex(0);
+      }
+
       setCurrentTabGroupIndex(tabGroupIndex);
 
       // A newly mounted navigator pane owns the live listing and paints cached rows first.

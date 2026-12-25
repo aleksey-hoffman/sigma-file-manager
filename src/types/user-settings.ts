@@ -116,6 +116,7 @@ export type ShortcutId
     | 'switchToDashboardPage'
     | 'switchToSettingsPage'
     | 'switchToExtensionsPage'
+    | 'openRecycleBin'
     | 'navigatePageBack'
     | 'navigatePageForward'
     | 'toggleFilter'
@@ -311,6 +312,8 @@ export type ListColumnVisibility = {
   modified: boolean;
   created: boolean;
   tags: boolean;
+  originalLocation?: boolean;
+  deletedAt?: boolean;
 };
 
 export type ListColumnWidths = {
@@ -323,6 +326,8 @@ export type ListColumnWidths = {
   kind?: number;
   links?: number;
   linkStatus?: number;
+  originalLocation?: number;
+  deletedAt?: number;
 };
 
 export type ListColumnFlexWeights = {
@@ -335,7 +340,15 @@ export type ListColumnFlexWeights = {
   kind?: number;
   links?: number;
   linkStatus?: number;
+  originalLocation?: number;
+  deletedAt?: number;
 };
+
+/** Columns that exist only in the recycle bin. */
+export type RecycleBinColumnId = 'originalLocation' | 'deletedAt';
+
+/** Every column the recycle bin can show next to the name. */
+export type RecycleBinListColumnId = RecycleBinColumnId | 'size' | 'kind';
 
 export type ListReorderableColumnId
   = | 'items'
@@ -345,11 +358,12 @@ export type ListReorderableColumnId
     | 'tags'
     | 'kind'
     | 'links'
-    | 'linkStatus';
+    | 'linkStatus'
+    | RecycleBinColumnId;
 
 export type ListColumnOrder = ListReorderableColumnId[];
 
-export type ListSortColumn = 'name' | 'kind' | 'links' | 'items' | 'size' | 'modified' | 'created' | 'linkStatus' | 'tags';
+export type ListSortColumn = 'name' | 'kind' | 'links' | 'items' | 'size' | 'modified' | 'created' | 'linkStatus' | 'tags' | RecycleBinColumnId;
 
 export type ListSortDirection = 'asc' | 'desc';
 
@@ -420,6 +434,8 @@ export type UserSettingsNavigator = {
   listColumnWidths: ListColumnWidths;
   listColumnFlexWeights: ListColumnFlexWeights;
   listColumnOrder: ListColumnOrder;
+  recycleBinColumnVisibility: Record<RecycleBinListColumnId, boolean>;
+  recycleBinColumnOrder: RecycleBinListColumnId[];
   listSortColumn: ListSortColumn | null;
   listSortDirection: ListSortDirection;
   gridSortColumn: ListSortColumn | null;

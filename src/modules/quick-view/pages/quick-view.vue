@@ -1175,7 +1175,7 @@ onUnmounted(() => {
         >
           <div class="quick-view__text-toolbar">
             <Button
-              size="xs"
+              size="sm"
               variant="outline"
               :disabled="!canSaveText"
               @click="void revertTextChanges()"
@@ -1188,7 +1188,7 @@ onUnmounted(() => {
               {{ t('quickView.revert') }}
             </Button>
             <Button
-              size="xs"
+              size="sm"
               :disabled="!canSaveText"
               :is-loading="textSaveInProgress"
               @click="void saveTextFile()"

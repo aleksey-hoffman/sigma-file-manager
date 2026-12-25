@@ -138,7 +138,6 @@ async function confirmDeleteTag() {
       <Button
         type="button"
         variant="outline"
-        size="sm"
         class="dashboard-tag-sidebar__create-button"
         :disabled="isCreatingTag"
         @click="createTagFromSearch"

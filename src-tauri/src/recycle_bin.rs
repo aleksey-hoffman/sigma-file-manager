@@ -2,433 +2,757 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-use crate::utils::{is_unc_recycle_path, path_is_gone};
+//! The system recycle bin: listing, restoring, deleting and watching it.
+//! Only `commands` knows about Tauri. The rest must stay usable from any other UI.
+
+pub mod commands;
+mod send;
+mod watcher;
+
+#[cfg(target_os = "linux")]
+#[path = "recycle_bin/linux.rs"]
+mod platform;
+#[cfg(target_os = "macos")]
+#[path = "recycle_bin/macos.rs"]
+mod platform;
+#[cfg(windows)]
+#[path = "recycle_bin/windows.rs"]
+mod platform;
+
+pub use send::{move_to_trash, unavailable_paths, BinLookup};
+pub use watcher::RecycleBinWatcher;
+
+use crate::dir_reader::{
+    get_mime_type, read_listed_entry, DirContents, DirEntry, OpenedDirectoryTimes, TrashMetadata,
+};
+use crate::file_operations::{move_without_replacing, unique_sibling_path, MovedPathPair};
+use crate::permanent_delete::delete_permanently;
+use crate::utils::{normalize_path, path_entry_exists, path_extension_lowercase};
 use rayon::prelude::*;
-use std::collections::HashMap;
+use serde::Serialize;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
+use std::sync::atomic::AtomicBool;
 
-const SIZE_CHECK_TIME_LIMIT: Duration = Duration::from_secs(2);
+/// The bin has no folder of its own, so lists and watchers use this path for it.
+pub const RECYCLE_BIN_PATH: &str = "sfm://recycle-bin";
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct BinLimits {
-    available: bool,
-    max_item_bytes: Option<u64>,
+#[derive(Clone, Debug)]
+pub struct TrashedItem {
+    /// Where the item is kept while it is in the bin.
+    stored_path: PathBuf,
+    /// The file that describes the item, on systems that keep one next to it.
+    info_path: Option<PathBuf>,
+    /// Unknown on macOS for items that another app moved to the trash.
+    original_path: Option<PathBuf>,
+    /// Unknown for folders on systems that don't store it.
+    size: Option<u64>,
+    deleted_at_ms: u64,
 }
 
-const UNLIMITED: BinLimits = BinLimits {
-    available: true,
-    max_item_bytes: None,
-};
-const UNAVAILABLE: BinLimits = BinLimits {
-    available: false,
-    max_item_bytes: None,
-};
+impl TrashedItem {
+    /// The system can reuse the name of an item that left the bin, so the path alone could point
+    /// an outdated list at another item.
+    fn id(&self) -> String {
+        let stored_path = self
+            .stored_path
+            .to_str()
+            .map(str::to_string)
+            .unwrap_or_else(|| format!("{:?}", self.stored_path));
 
-/// Remembers the limits per parent folder, so a big selection asks Windows only once.
-#[derive(Default)]
-pub struct BinLookup {
-    limits_by_folder: HashMap<PathBuf, BinLimits>,
-}
-
-impl BinLookup {
-    fn limits(&mut self, path: &str) -> BinLimits {
-        if is_unc_recycle_path(path) {
-            return UNAVAILABLE;
-        }
-
-        let folder = Path::new(path).parent().unwrap_or(Path::new(path));
-
-        if let Some(limits) = self.limits_by_folder.get(folder) {
-            return *limits;
-        }
-
-        let limits = folder_bin_limits(folder);
-        self.limits_by_folder.insert(folder.to_path_buf(), limits);
-        limits
+        format!("{}:{}", self.deleted_at_ms, stored_path)
     }
 
-    pub fn is_available(&mut self, path: &str) -> bool {
-        self.limits(path).available
-    }
-}
-
-#[cfg(not(windows))]
-fn folder_bin_limits(_folder: &Path) -> BinLimits {
-    UNLIMITED
-}
-
-#[cfg(windows)]
-fn folder_bin_limits(folder: &Path) -> BinLimits {
-    use windows::core::PCWSTR;
-    use windows::Win32::Storage::FileSystem::{
-        GetDriveTypeW, GetVolumeNameForVolumeMountPointW, GetVolumePathNameW,
-    };
-
-    const DRIVE_REMOVABLE: u32 = 2;
-    const DRIVE_REMOTE: u32 = 4;
-
-    if !folder.is_absolute() {
-        return UNLIMITED;
+    fn visible_path(&self) -> &Path {
+        self.original_path.as_deref().unwrap_or(&self.stored_path)
     }
 
-    let folder_text = folder.to_string_lossy().replace('/', "\\");
-    let folder_wide = crate::utils::windows_api_path(Path::new(&folder_text));
-    let mut volume_root = vec![0u16; folder_wide.len().max(260) + 1];
+    fn name(&self) -> String {
+        let path = self.visible_path();
 
-    if unsafe { GetVolumePathNameW(PCWSTR(folder_wide.as_ptr()), &mut volume_root) }.is_err() {
-        return UNLIMITED;
+        path.file_name()
+            .unwrap_or(path.as_os_str())
+            .to_string_lossy()
+            .into_owned()
     }
 
-    let drive_type = unsafe { GetDriveTypeW(PCWSTR(volume_root.as_ptr())) };
-
-    if matches!(drive_type, DRIVE_REMOVABLE | DRIVE_REMOTE) || recycling_disabled_by_policy() {
-        return UNAVAILABLE;
-    }
-
-    let mut volume_name = [0u16; 64];
-
-    if unsafe { GetVolumeNameForVolumeMountPointW(PCWSTR(volume_root.as_ptr()), &mut volume_name) }
-        .is_err()
-    {
-        return UNLIMITED;
-    }
-
-    let volume_name = String::from_utf16_lossy(&volume_name);
-
-    match (volume_name.find('{'), volume_name.find('}')) {
-        (Some(start), Some(end)) if start < end => volume_bin_limits(&volume_name[start..=end]),
-        _ => UNLIMITED,
+    fn describe(&self, entry: &mut DirEntry) {
+        let original_path = self.original_path.as_deref();
+        entry.name = self.name();
+        entry.ext = path_extension_lowercase(self.visible_path());
+        entry.mime = entry.is_file.then(|| get_mime_type(&entry.ext)).flatten();
+        entry.trash_metadata = Some(TrashMetadata {
+            id: self.id(),
+            original_path: original_path.map(|path| normalize_path(&path.to_string_lossy())),
+            original_folder: original_path
+                .and_then(Path::parent)
+                .map(|folder| normalize_path(&folder.to_string_lossy())),
+            deleted_at: self.deleted_at_ms,
+            size: self.size,
+        });
     }
 }
 
-#[cfg(windows)]
-fn recycling_disabled_by_policy() -> bool {
-    use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
-    use winreg::RegKey;
-
-    [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE]
-        .into_iter()
-        .any(|hive| {
-            RegKey::predef(hive)
-                .open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Policies\Explorer")
-                .and_then(|key| key.get_value::<u32, _>("NoRecycleFiles"))
-                .is_ok_and(|value| value != 0)
-        })
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum OccupiedPath {
+    Refuse,
+    UseFreeName,
 }
 
-#[cfg(windows)]
-fn volume_bin_limits(volume_guid: &str) -> BinLimits {
-    use winreg::enums::HKEY_CURRENT_USER;
-    use winreg::RegKey;
-
-    let Ok(key) = RegKey::predef(HKEY_CURRENT_USER).open_subkey(format!(
-        r"Software\Microsoft\Windows\CurrentVersion\Explorer\BitBucket\Volume\{volume_guid}"
-    )) else {
-        return UNLIMITED;
-    };
-
-    if key
-        .get_value::<u32, _>("NukeOnDelete")
-        .is_ok_and(|value| value != 0)
-    {
-        return UNAVAILABLE;
-    }
-
-    BinLimits {
-        available: true,
-        max_item_bytes: key
-            .get_value::<u32, _>("MaxCapacity")
-            .ok()
-            .map(|megabytes| u64::from(megabytes) * 1024 * 1024),
-    }
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoredItem {
+    pub original_path: String,
+    pub restored_path: String,
 }
 
-/// Stops at the limit or the deadline. An unfinished check counts as "fits", because Windows
-/// asks by itself before it deletes an item that turns out to be too large.
-fn is_larger_than(path: &Path, limit: u64, deadline: Instant) -> bool {
-    let mut total: u64 = 0;
-
-    for entry in walkdir::WalkDir::new(path)
-        .follow_root_links(false)
-        .into_iter()
-        .flatten()
-    {
-        if entry.file_type().is_file() {
-            total += entry.metadata().map_or(0, |metadata| metadata.len());
-        }
-
-        if total > limit {
-            return true;
-        }
-
-        if Instant::now() > deadline {
-            return false;
-        }
-    }
-
-    false
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreFailure {
+    pub name: String,
+    pub error: String,
 }
 
-fn cannot_be_recycled(path: &str, limits: BinLimits, deadline: Instant) -> bool {
-    !limits.available
-        || limits
-            .max_item_bytes
-            .is_some_and(|limit| is_larger_than(Path::new(path), limit, deadline))
+#[derive(Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreReport {
+    pub restored: Vec<RestoredItem>,
+    pub failed: Vec<RestoreFailure>,
 }
 
-pub fn unavailable_paths(paths: Vec<String>) -> Vec<String> {
-    let mut lookup = BinLookup::default();
-    let paths_with_limits: Vec<(String, BinLimits)> = paths
-        .into_iter()
-        .map(|path| {
-            let limits = lookup.limits(&path);
-            (path, limits)
+/// Undo can bring back only some of the items, and the app still has to know which ones.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreOutcome {
+    pub restored_paths: Vec<String>,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Default)]
+pub struct DeleteReport {
+    pub deleted_paths: Vec<String>,
+    pub failed_count: u32,
+    pub last_error: Option<String>,
+    pub cancelled: bool,
+}
+
+/// Lists the bin the way a folder is listed.
+pub fn contents() -> Result<DirContents, String> {
+    let entries: Vec<DirEntry> = platform::list()?
+        .par_iter()
+        .filter_map(|item| {
+            let mut entry = read_listed_entry(&item.stored_path)?;
+            item.describe(&mut entry);
+            Some(entry)
         })
         .collect();
-    let deadline = Instant::now() + SIZE_CHECK_TIME_LIMIT;
+    let dir_count = entries.iter().filter(|entry| entry.is_dir).count();
 
-    paths_with_limits
-        .into_par_iter()
-        .filter(|(path, limits)| cannot_be_recycled(path, *limits, deadline))
-        .map(|(path, _)| path)
-        .collect()
-}
-
-/// Windows needs about as long to start a recycle operation as to recycle several files, so
-/// items are sent together. A batch reports only its first failure and may stop early, so the
-/// items it left behind are sent again one by one to get a result for each of them. Items that
-/// are left after a cancel are not errors: their result is `Ok(false)`.
-#[cfg_attr(target_os = "macos", allow(dead_code))]
-fn send_batch(
-    paths: &[&Path],
-    cancel: &AtomicBool,
-    send: impl Fn(&[&Path]) -> Result<(), String>,
-) -> Vec<Result<bool, String>> {
-    let batch_result = send(paths);
-    // An item Windows already gave a reason for would only fail, or ask the user, once more.
-    let is_batch_failure = |path: &Path| {
-        batch_result.as_ref().is_err_and(|error| {
-            let same_slashes = |text: &str| text.replace('\\', "/");
-            same_slashes(error).contains(&format!("{}: ", same_slashes(&path.to_string_lossy())))
-        })
-    };
-
-    paths
-        .iter()
-        .map(|path| {
-            if path_is_gone(path) {
-                return Ok(true);
-            }
-
-            let result = if paths.len() == 1 || is_batch_failure(path) {
-                batch_result.clone()
-            } else if cancel.load(Ordering::Relaxed) {
-                return Ok(false);
-            } else {
-                send(&[path])
-            };
-
-            if path_is_gone(path) {
-                Ok(true)
-            } else {
-                Err(result
-                    .err()
-                    .unwrap_or_else(|| format!("Could not move to the trash: {}", path.display())))
-            }
-        })
-        .collect()
-}
-
-#[cfg(not(target_os = "macos"))]
-pub fn move_to_trash(paths: &[&Path], cancel: &AtomicBool) -> Vec<Result<bool, String>> {
-    send_batch(paths, cancel, |batch| {
-        trash::delete_all(batch).map_err(crate::utils::format_trash_error)
+    Ok(DirContents {
+        path: RECYCLE_BIN_PATH.to_string(),
+        total_count: entries.len(),
+        file_count: entries.len() - dir_count,
+        dir_count,
+        entries,
+        opened_directory_times: OpenedDirectoryTimes {
+            modified_time: 0,
+            accessed_time: 0,
+            created_time: 0,
+        },
     })
 }
 
-#[cfg(target_os = "macos")]
-pub fn move_to_trash(paths: &[&Path], cancel: &AtomicBool) -> Vec<Result<bool, String>> {
+pub fn is_empty() -> Result<bool, String> {
+    #[cfg(windows)]
+    return Ok(platform::is_empty());
+
+    #[cfg(not(windows))]
+    platform::list().map(|items| items.is_empty())
+}
+
+/// Fills in what the bin knows about an entry, if the bin keeps it.
+pub(crate) fn describe_trashed_entry(path: &Path, entry: &mut DirEntry) {
+    if let Some(item) = item_at(path) {
+        item.describe(entry);
+    }
+}
+
+fn item_at(path: &Path) -> Option<TrashedItem> {
+    platform::is_stored_path(path)
+        .then(|| platform::read_item(path.to_path_buf()))
+        .flatten()
+}
+
+/// The name an item gets when it is copied or moved. The bin stores items under other names, so
+/// they get their original one.
+pub(crate) fn transfer_name(path: &Path) -> Option<String> {
+    item_at(path).map(|item| item.name()).or_else(|| {
+        path.file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+    })
+}
+
+/// The bin items among the given paths, with their original paths. It has to be read before a move,
+/// because the bin can't tell where an item came from once the item is gone.
+pub(crate) type BinSources = HashMap<PathBuf, Option<PathBuf>>;
+
+pub(crate) fn bin_sources(paths: &[String]) -> BinSources {
     paths
         .iter()
-        .map(|path| {
-            if cancel.load(Ordering::Relaxed) {
-                return Ok(false);
-            }
-
-            let trashed_path = crate::utils::trash_macos_item(path)?;
-            crate::delete_job::record_macos_trashed_item(&path.to_string_lossy(), trashed_path);
-            Ok(true)
-        })
+        .filter_map(|path| item_at(Path::new(path)))
+        .map(|item| (item.stored_path, item.original_path))
         .collect()
 }
 
-/// `$Rxxxxxx.ext` holds the item and `$Ixxxxxx.ext` says where it came from.
-#[cfg(windows)]
-fn bin_record_path(item_path: &Path) -> Option<PathBuf> {
-    let name = item_path.file_name()?.to_str()?;
-    Some(item_path.with_file_name(format!("$I{}", name.strip_prefix("$R")?)))
+/// Clears what the bin still stores about items that were moved out of it by their stored path.
+pub(crate) fn release_moved_items(moved_paths: &mut [MovedPathPair], bin_sources: &BinSources) {
+    let mut has_released_items = false;
+
+    for pair in moved_paths {
+        let stored_path = Path::new(&pair.from);
+        let Some(original_path) = bin_sources.get(stored_path) else {
+            continue;
+        };
+
+        if path_entry_exists(stored_path) {
+            continue;
+        }
+
+        pair.display_from = original_path
+            .as_deref()
+            .map(|path| normalize_path(&path.to_string_lossy()));
+
+        if let Some(info_path) = platform::info_path_of(stored_path) {
+            remove_info_file(&info_path);
+        }
+
+        #[cfg(target_os = "macos")]
+        platform::forget_trashed_item(stored_path, Path::new(&pair.to));
+        // Undoing the move can't put the item back: the bin no longer knows about it.
+        pair.version = None;
+        has_released_items = true;
+    }
+
+    if has_released_items {
+        platform::notify_changed();
+    }
 }
 
-/// Moving an item out of the bin leaves its record behind.
-#[cfg(windows)]
-pub fn remove_stale_bin_records(item_paths: &[PathBuf]) {
-    for item_path in item_paths {
-        if let Some(record_path) = bin_record_path(item_path) {
-            if path_is_gone(item_path) {
-                let _ = std::fs::remove_file(record_path);
+pub fn restore(ids: &[String]) -> Result<RestoreReport, String> {
+    let items = platform::list()?;
+    let selected = select_by_id(items, ids);
+    let missing_count = ids.len().saturating_sub(selected.len());
+    let mut report = restore_items(selected, OccupiedPath::UseFreeName);
+
+    report
+        .failed
+        .extend((0..missing_count).map(|_| RestoreFailure {
+            name: String::new(),
+            error: "The item is no longer in the trash".to_string(),
+        }));
+    platform::notify_changed();
+    Ok(report)
+}
+
+/// Puts back the newest trashed item of each path. Nothing is restored if a path is taken.
+pub fn restore_original_paths(paths: &[String]) -> Result<RestoreOutcome, String> {
+    if let Some(existing_path) = paths.iter().find(|path| path_entry_exists(Path::new(path))) {
+        return Err(format!("Path already exists: {existing_path}"));
+    }
+
+    let (items, missing_path) = select_newest_by_original_path(platform::list_for_undo()?, paths);
+    let report = restore_items(items, OccupiedPath::Refuse);
+    platform::notify_changed();
+
+    Ok(RestoreOutcome {
+        restored_paths: paths
+            .iter()
+            .filter(|path| path_entry_exists(Path::new(path)))
+            .cloned()
+            .collect(),
+        error: report
+            .failed
+            .into_iter()
+            .next()
+            .map(|failure| failure.error)
+            .or_else(|| missing_path.map(|path| format!("Not found in the trash: {path}"))),
+    })
+}
+
+/// Deletes the given items for good, or everything in the bin when `ids` is `None`.
+pub fn delete(
+    ids: Option<&[String]>,
+    cancel: &AtomicBool,
+    on_progress: &(dyn Fn(u64, u64, &Path) + Sync),
+) -> Result<DeleteReport, String> {
+    let items = platform::list()?;
+    let selected = match ids {
+        Some(ids) => select_by_id(items, ids),
+        None => items,
+    };
+    let report = delete_items(selected, cancel, on_progress);
+    platform::notify_changed();
+    Ok(report)
+}
+
+pub fn watch(on_change: impl Fn() + Send + 'static) -> Result<RecycleBinWatcher, String> {
+    RecycleBinWatcher::start(on_change)
+}
+
+fn select_by_id(items: Vec<TrashedItem>, ids: &[String]) -> Vec<TrashedItem> {
+    let wanted_ids: HashSet<&str> = ids.iter().map(String::as_str).collect();
+
+    items
+        .into_iter()
+        .filter(|item| wanted_ids.contains(item.id().as_str()))
+        .collect()
+}
+
+fn original_path_key(path: &Path) -> String {
+    let normalized = normalize_path(&path.to_string_lossy());
+
+    if cfg!(windows) {
+        normalized.to_lowercase()
+    } else {
+        normalized
+    }
+}
+
+/// Also returns the first path that has no item in the bin.
+fn select_newest_by_original_path(
+    items: Vec<TrashedItem>,
+    paths: &[String],
+) -> (Vec<TrashedItem>, Option<String>) {
+    let wanted_keys: HashSet<String> = paths
+        .iter()
+        .map(|path| original_path_key(Path::new(path)))
+        .collect();
+    let mut newest_items: HashMap<String, TrashedItem> = HashMap::new();
+
+    for item in items {
+        let Some(key) = item.original_path.as_deref().map(original_path_key) else {
+            continue;
+        };
+
+        if !wanted_keys.contains(&key) {
+            continue;
+        }
+
+        let is_newest = newest_items
+            .get(&key)
+            .is_none_or(|current| item.deleted_at_ms > current.deleted_at_ms);
+
+        if is_newest {
+            newest_items.insert(key, item);
+        }
+    }
+
+    let missing_path = paths
+        .iter()
+        .find(|path| !newest_items.contains_key(&original_path_key(Path::new(path))))
+        .cloned();
+
+    (newest_items.into_values().collect(), missing_path)
+}
+
+fn restore_items(mut items: Vec<TrashedItem>, occupied_path: OccupiedPath) -> RestoreReport {
+    // A folder goes back before the items that were deleted from inside it. Otherwise restoring
+    // such an item creates the folder, and the real one then finds its place taken.
+    items.sort_by_key(|item| item.visible_path().components().count());
+    let mut report = RestoreReport::default();
+
+    for item in items {
+        match restore_item(&item, occupied_path) {
+            Ok(restored_path) => report.restored.push(RestoredItem {
+                original_path: normalize_path(&item.visible_path().to_string_lossy()),
+                restored_path: normalize_path(&restored_path.to_string_lossy()),
+            }),
+            Err(error) => report.failed.push(RestoreFailure {
+                name: item.name(),
+                error,
+            }),
+        }
+    }
+
+    report
+}
+
+fn restore_item(item: &TrashedItem, occupied_path: OccupiedPath) -> Result<PathBuf, String> {
+    let original_path = item
+        .original_path
+        .as_deref()
+        .ok_or_else(|| format!("The original location of {} is unknown", item.name()))?;
+
+    if let Some(parent) = original_path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|error| format!("Could not recreate {}: {error}", parent.display()))?;
+    }
+
+    let destination = if !path_entry_exists(original_path) {
+        original_path.to_path_buf()
+    } else if occupied_path == OccupiedPath::UseFreeName {
+        unique_sibling_path(original_path)?
+    } else {
+        return Err(format!("Path already exists: {}", original_path.display()));
+    };
+
+    move_without_replacing(&item.stored_path, &destination)
+        .map_err(|error| format!("Could not restore {}: {error}", original_path.display()))?;
+    remove_item_info(item);
+    #[cfg(target_os = "macos")]
+    platform::forget_trashed_item(&item.stored_path, &destination);
+    Ok(destination)
+}
+
+fn delete_items(
+    items: Vec<TrashedItem>,
+    cancel: &AtomicBool,
+    on_progress: &(dyn Fn(u64, u64, &Path) + Sync),
+) -> DeleteReport {
+    let stored_paths: Vec<&Path> = items
+        .iter()
+        .map(|item| item.stored_path.as_path())
+        .collect();
+    let visible_paths: HashMap<&Path, &Path> = items
+        .iter()
+        .map(|item| (item.stored_path.as_path(), item.visible_path()))
+        .collect();
+    let results = delete_permanently(&stored_paths, cancel, &|processed, total, path| {
+        let visible_path = visible_paths.get(path).copied().unwrap_or(path);
+        on_progress(processed, total, visible_path);
+    });
+    let mut report = DeleteReport::default();
+
+    for (item, result) in items.iter().zip(results) {
+        match result {
+            Ok(true) => {
+                remove_item_info(item);
+                report
+                    .deleted_paths
+                    .push(normalize_path(&item.visible_path().to_string_lossy()));
+            }
+            Ok(false) => report.cancelled = true,
+            Err(error) => {
+                report.failed_count += 1;
+                report.last_error = Some(format!("{}: {error}", item.name()));
             }
         }
+    }
+
+    report
+}
+
+fn remove_item_info(item: &TrashedItem) {
+    if let Some(info_path) = &item.info_path {
+        remove_info_file(info_path);
+    }
+}
+
+fn remove_info_file(info_path: &Path) {
+    if let Err(error) = std::fs::remove_file(info_path) {
+        log::warn!(
+            "Failed to remove the trash record {}: {error}",
+            info_path.display()
+        );
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::cell::RefCell;
     use std::fs;
 
-    #[test]
-    fn only_items_over_the_limit_cannot_be_recycled() {
-        let temp = tempfile::tempdir().unwrap();
-        let folder = temp.path().join("photos");
-        fs::create_dir_all(folder.join("nested")).unwrap();
-        fs::write(folder.join("first.jpg"), [0; 600]).unwrap();
-        fs::write(folder.join("nested/second.jpg"), [0; 600]).unwrap();
-        let folder_text = folder.to_string_lossy();
-        let deadline = Instant::now() + Duration::from_secs(60);
-        let limited = |bytes| BinLimits {
-            available: true,
-            max_item_bytes: Some(bytes),
-        };
+    fn trashed_item(
+        bin: &Path,
+        stored_name: &str,
+        original_path: Option<PathBuf>,
+        deleted_at_ms: u64,
+    ) -> TrashedItem {
+        let stored_path = bin.join(stored_name);
+        let info_path = bin.join(format!("{stored_name}.info"));
+        fs::write(&stored_path, stored_name).unwrap();
+        fs::write(&info_path, b"info").unwrap();
 
-        assert!(cannot_be_recycled(&folder_text, limited(1199), deadline));
-        assert!(!cannot_be_recycled(&folder_text, limited(1200), deadline));
-        assert!(!cannot_be_recycled(&folder_text, UNLIMITED, deadline));
-        assert!(cannot_be_recycled(&folder_text, UNAVAILABLE, deadline));
+        TrashedItem {
+            stored_path,
+            info_path: Some(info_path),
+            original_path,
+            size: Some(1),
+            deleted_at_ms,
+        }
     }
 
     #[test]
-    fn a_link_is_not_measured_by_what_it_points_to() {
-        let temp = tempfile::tempdir().unwrap();
-        let folder = temp.path().join("photos");
-        let link = temp.path().join("link");
-        fs::create_dir(&folder).unwrap();
-        fs::write(folder.join("photo.jpg"), [0; 600]).unwrap();
-        crate::permanent_delete::tests::link_folder(&folder, &link);
-        let deadline = Instant::now() + Duration::from_secs(60);
+    fn undo_selects_the_newest_item_of_a_path() {
+        let bin = tempfile::tempdir().unwrap();
+        let original = bin.path().join("docs").join("a.txt");
+        let items = vec![
+            trashed_item(bin.path(), "old", Some(original.clone()), 100),
+            trashed_item(bin.path(), "new", Some(original.clone()), 200),
+            trashed_item(
+                bin.path(),
+                "other",
+                Some(original.with_file_name("b.txt")),
+                300,
+            ),
+            trashed_item(bin.path(), "unknown", None, 400),
+        ];
+        let wanted = normalize_path(&original.to_string_lossy());
 
-        assert!(is_larger_than(&folder, 500, deadline));
-        assert!(!is_larger_than(&link, 500, deadline));
-    }
-
-    #[test]
-    fn cancel_stops_the_one_by_one_retry() {
-        let temp = tempfile::tempdir().unwrap();
-        let first = temp.path().join("first.txt");
-        let second = temp.path().join("second.txt");
-        fs::write(&first, b"first").unwrap();
-        fs::write(&second, b"second").unwrap();
-        let cancel = AtomicBool::new(false);
-
-        let results = send_batch(&[&first, &second], &cancel, |batch| {
-            if batch.len() > 1 {
-                return Err("batch failed".to_string());
-            }
-            cancel.store(true, Ordering::Relaxed);
-            fs::remove_file(batch[0]).map_err(|error| error.to_string())
-        });
-
-        assert_eq!(results, vec![Ok(true), Ok(false)]);
-        assert!(second.exists());
-    }
-
-    #[test]
-    fn network_paths_cannot_be_recycled() {
-        let share_path = r"\\server\share\file.txt".to_string();
-        let local_path = std::env::temp_dir()
-            .join("notes.txt")
+        let missing = original
+            .with_file_name("c.txt")
             .to_string_lossy()
             .into_owned();
 
+        let (selected, missing_path) =
+            select_newest_by_original_path(items, &[missing.clone(), wanted]);
+        assert_eq!(selected.len(), 1);
+        assert_eq!(selected[0].deleted_at_ms, 200);
+        assert_eq!(missing_path, Some(missing));
+    }
+
+    #[test]
+    fn an_outdated_id_does_not_match_a_later_item_with_the_same_name() {
+        let bin = tempfile::tempdir().unwrap();
+        let outdated_id = trashed_item(bin.path(), "a.txt", None, 100).id();
+        let later_item = trashed_item(bin.path(), "a.txt", None, 200);
+
+        assert!(select_by_id(vec![later_item], &[outdated_id]).is_empty());
+    }
+
+    #[test]
+    fn restore_recreates_the_folder_and_keeps_a_file_that_took_the_place() {
+        let bin = tempfile::tempdir().unwrap();
+        let folder = bin.path().join("gone").join("deeper");
+        let original = folder.join("a.txt");
+        let first = trashed_item(bin.path(), "first", Some(original.clone()), 100);
+        let second = trashed_item(bin.path(), "second", Some(original.clone()), 200);
+        let third = trashed_item(bin.path(), "third", Some(original.clone()), 300);
+        let info_path = first.info_path.clone().unwrap();
+
+        let report = restore_items(vec![first, second], OccupiedPath::UseFreeName);
+
+        assert!(report.failed.is_empty(), "{:?}", report.failed);
+        assert_eq!(fs::read_to_string(&original).unwrap(), "first");
         assert_eq!(
-            unavailable_paths(vec![local_path, share_path.clone()]),
-            vec![share_path]
+            fs::read_to_string(folder.join("a (1).txt")).unwrap(),
+            "second"
         );
+        assert!(!info_path.exists());
+
+        let stored_path = third.stored_path.clone();
+        let report = restore_items(vec![third], OccupiedPath::Refuse);
+        assert_eq!(report.failed.len(), 1);
+        assert_eq!(fs::read_to_string(&original).unwrap(), "first");
+        assert!(stored_path.exists());
     }
 
     #[test]
-    fn a_failed_batch_still_trashes_the_items_that_can_be_trashed() {
-        let temp = tempfile::tempdir().unwrap();
-        let free = temp.path().join("free.txt");
-        let locked = temp.path().join("locked.txt");
-        fs::write(&free, b"free").unwrap();
-        fs::write(&locked, b"locked").unwrap();
-        let batch_sizes = RefCell::new(Vec::new());
+    fn restore_puts_a_folder_back_before_the_items_deleted_from_it() {
+        let bin = tempfile::tempdir().unwrap();
+        let folder = bin.path().join("project");
+        let child = trashed_item(bin.path(), "child", Some(folder.join("child.txt")), 100);
+        let stored_folder = bin.path().join("stored-folder");
+        fs::create_dir(&stored_folder).unwrap();
+        fs::write(stored_folder.join("rest.txt"), b"rest").unwrap();
+        let folder_item = TrashedItem {
+            stored_path: stored_folder,
+            info_path: None,
+            original_path: Some(folder.clone()),
+            size: None,
+            deleted_at_ms: 200,
+        };
 
-        let results = send_batch(&[&locked, &free], &AtomicBool::new(false), |batch| {
-            batch_sizes.borrow_mut().push(batch.len());
+        let report = restore_items(vec![child, folder_item], OccupiedPath::UseFreeName);
 
-            for path in batch {
-                if *path == locked {
-                    return Err("in use".to_string());
-                }
-                fs::remove_file(path).unwrap();
-            }
-            Ok(())
-        });
-
-        assert_eq!(results, vec![Err("in use".to_string()), Ok(true)]);
-        assert_eq!(*batch_sizes.borrow(), vec![2, 1, 1]);
-        assert!(locked.exists());
+        assert!(report.failed.is_empty(), "{:?}", report.failed);
+        assert!(folder.join("rest.txt").exists());
+        assert!(folder.join("child.txt").exists());
     }
 
     #[test]
-    fn an_item_that_windows_refused_by_name_is_not_sent_again() {
-        let temp = tempfile::tempdir().unwrap();
-        let refused = temp.path().join("refused.bin");
-        let other = temp.path().join("other.txt");
-        fs::write(&refused, b"refused").unwrap();
-        fs::write(&other, b"other").unwrap();
-        let sent = RefCell::new(Vec::new());
+    fn restore_reports_an_item_without_a_known_location_and_keeps_it() {
+        let bin = tempfile::tempdir().unwrap();
+        let item = trashed_item(bin.path(), "unknown", None, 100);
+        let stored_path = item.stored_path.clone();
 
-        let results = send_batch(&[&refused, &other], &AtomicBool::new(false), |batch| {
-            sent.borrow_mut().push(batch.len());
+        let report = restore_items(vec![item], OccupiedPath::UseFreeName);
 
-            if batch.contains(&refused.as_path()) {
-                return Err(format!("windows error: {}: cancelled", refused.display()));
-            }
-            fs::remove_file(batch[0]).map_err(|error| error.to_string())
-        });
-
-        assert!(results[0].is_err());
-        assert_eq!(results[1], Ok(true));
-        assert_eq!(*sent.borrow(), vec![2, 1]);
+        assert!(report.restored.is_empty());
+        assert_eq!(report.failed.len(), 1);
+        assert!(stored_path.exists());
     }
 
     #[test]
-    fn an_item_that_was_left_in_place_is_not_reported_as_trashed() {
-        let temp = tempfile::tempdir().unwrap();
-        let kept = temp.path().join("kept.txt");
-        fs::write(&kept, b"kept").unwrap();
+    fn delete_removes_the_record_only_together_with_the_item() {
+        let bin = tempfile::tempdir().unwrap();
+        let item = trashed_item(bin.path(), "item", None, 100);
+        let paths = [item.stored_path.clone(), item.info_path.clone().unwrap()];
 
-        assert!(send_batch(&[&kept], &AtomicBool::new(false), |_| Ok(()))[0].is_err());
+        let report = delete_items(vec![item.clone()], &AtomicBool::new(true), &|_, _, _| {});
+        assert!(report.cancelled);
+        assert!(report.deleted_paths.is_empty());
+        assert!(paths.iter().all(|path| path.exists()));
+
+        let report = delete_items(vec![item], &AtomicBool::new(false), &|_, _, _| {});
+        assert!(!report.cancelled);
+        assert_eq!(report.deleted_paths.len(), 1);
+        assert!(paths.iter().all(|path| !path.exists()));
     }
 
-    #[cfg(windows)]
+    fn trash(path: &Path) {
+        assert_eq!(
+            move_to_trash(&[path], &AtomicBool::new(false)),
+            vec![Ok(true)]
+        );
+        assert!(!path.exists());
+    }
+
+    fn find_trashed(original_path: &Path) -> Option<TrashedItem> {
+        let key = original_path_key(original_path);
+        platform::list_for_undo()
+            .unwrap()
+            .into_iter()
+            .find(|item| item.original_path.as_deref().map(original_path_key) == Some(key.clone()))
+    }
+
     #[test]
-    fn only_records_of_restored_items_are_removed() {
-        let temp = tempfile::tempdir().unwrap();
-        let restored = temp.path().join("$RABC123.txt");
-        let still_in_bin = temp.path().join("$RXYZ789");
-        fs::write(temp.path().join("$IABC123.txt"), b"record").unwrap();
-        fs::write(temp.path().join("$IXYZ789"), b"record").unwrap();
-        fs::write(&still_in_bin, b"data").unwrap();
+    fn a_trashed_file_leaves_the_bin_under_its_original_name() {
+        let folder = tempfile::tempdir().unwrap();
+        let file_path = folder.path().join("sfm moved from the bin.TXT");
+        let target_folder = folder.path().join("target");
+        fs::create_dir(&target_folder).unwrap();
+        fs::write(&file_path, b"content").unwrap();
+        trash(&file_path);
+        let item = find_trashed(&file_path).unwrap();
+        let sources = vec![item.stored_path.to_string_lossy().into_owned()];
+        let destination = target_folder.to_string_lossy().into_owned();
+        let target = target_folder.join("sfm moved from the bin.TXT");
 
-        remove_stale_bin_records(&[restored, still_in_bin]);
+        let mut entry = read_listed_entry(&item.stored_path).unwrap();
+        describe_trashed_entry(&item.stored_path, &mut entry);
+        assert_eq!(entry.name, "sfm moved from the bin.TXT");
+        assert_eq!(entry.ext.as_deref(), Some("txt"));
+        assert_eq!(entry.trash_metadata.unwrap().id, item.id());
 
-        assert!(!temp.path().join("$IABC123.txt").exists());
-        assert!(temp.path().join("$IXYZ789").exists());
+        let (copied, _) = crate::file_operations::copy_items_impl(
+            sources.clone(),
+            destination.clone(),
+            None,
+            None,
+            None,
+            &mut None,
+        );
+        assert!(copied.success, "{:?}", copied.error);
+        assert_eq!(fs::read(&target).unwrap(), b"content");
+        assert!(find_trashed(&file_path).is_some());
+        fs::remove_file(&target).unwrap();
+
+        let (moved, _) = crate::file_operations::move_items_impl(
+            sources,
+            destination,
+            None,
+            None,
+            None,
+            &mut 0,
+            None,
+            &mut None,
+        );
+        assert!(moved.success, "{:?}", moved.error);
+        assert!(moved.moved_paths[0].version.is_none());
+        assert_eq!(
+            moved.moved_paths[0]
+                .display_from
+                .as_deref()
+                .map(|path| original_path_key(Path::new(path))),
+            Some(original_path_key(&file_path))
+        );
+        assert_eq!(fs::read(&target).unwrap(), b"content");
+        assert!(find_trashed(&file_path).is_none());
+        assert!(item.info_path.is_none_or(|info_path| !info_path.exists()));
+    }
+
+    #[test]
+    fn items_with_the_same_original_name_all_arrive() {
+        let folder = tempfile::tempdir().unwrap();
+        let target_folder = folder.path().join("target");
+        fs::create_dir(&target_folder).unwrap();
+        fs::write(target_folder.join("sfm same name.txt"), b"existing").unwrap();
+        let sources: Vec<String> = ["one", "two"]
+            .into_iter()
+            .map(|name| {
+                let file_path = folder.path().join(name).join("sfm same name.txt");
+                fs::create_dir(file_path.parent().unwrap()).unwrap();
+                fs::write(&file_path, name).unwrap();
+                trash(&file_path);
+                let item = find_trashed(&file_path).unwrap();
+                item.stored_path.to_string_lossy().into_owned()
+            })
+            .collect();
+        let destination = target_folder.to_string_lossy().into_owned();
+        let arrived = || {
+            ["sfm same name.txt", "sfm same name (1).txt"]
+                .map(|name| fs::read_to_string(target_folder.join(name)).unwrap())
+        };
+        let replace = Some("replace".to_string());
+
+        let (copied, _) = crate::file_operations::copy_items_impl(
+            sources.clone(),
+            destination.clone(),
+            replace.clone(),
+            None,
+            None,
+            &mut None,
+        );
+        assert!(copied.success, "{:?}", copied.error);
+        assert_eq!(arrived(), ["one", "two"]);
+
+        for name in ["sfm same name.txt", "sfm same name (1).txt"] {
+            fs::remove_file(target_folder.join(name)).unwrap();
+        }
+
+        let (moved, _) = crate::file_operations::move_items_impl(
+            sources,
+            destination,
+            None,
+            None,
+            None,
+            &mut 0,
+            None,
+            &mut None,
+        );
+        assert!(moved.success, "{:?}", moved.error);
+        assert_eq!(moved.skipped_count, Some(0));
+        assert_eq!(arrived(), ["one", "two"]);
+    }
+
+    #[test]
+    fn a_really_trashed_file_can_be_listed_restored_and_deleted() {
+        let folder = tempfile::tempdir().unwrap();
+        let file_path = folder.path().join("sfm recycle bin тест.txt");
+        let path_text = file_path.to_string_lossy().into_owned();
+        let find = || find_trashed(&file_path);
+
+        fs::write(&file_path, b"content").unwrap();
+        trash(&file_path);
+        let item = find().expect("the trashed file is listed");
+        assert_eq!(item.size, Some(7));
+        let age_ms = crate::utils::system_time_unix_ms(Ok(std::time::SystemTime::now()))
+            .abs_diff(item.deleted_at_ms);
+        assert!(age_ms < 60_000, "deleted {age_ms} ms ago");
+
+        let outcome = restore_original_paths(std::slice::from_ref(&path_text)).unwrap();
+        assert_eq!(outcome.restored_paths, vec![path_text]);
+        assert_eq!(outcome.error, None);
+        assert_eq!(fs::read(&file_path).unwrap(), b"content");
+        assert!(find().is_none());
+
+        trash(&file_path);
+        let item = find().expect("the file is listed again");
+        let stored_path = item.stored_path.clone();
+        let report = delete_items(vec![item], &AtomicBool::new(false), &|_, _, _| {});
+        assert_eq!(report.failed_count, 0, "{:?}", report.last_error);
+        assert!(!stored_path.exists());
+        assert!(find().is_none());
     }
 }

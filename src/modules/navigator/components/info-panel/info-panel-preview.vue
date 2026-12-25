@@ -190,7 +190,7 @@ watch(
         {{ blockedPreviewMessage }}
       </p>
       <Button
-        size="xs"
+        size="sm"
         variant="secondary"
         @click="loadPreview"
       >
@@ -304,7 +304,7 @@ watch(
     <Tooltip v-if="showMediaFitToggle">
       <TooltipTrigger as-child>
         <Button
-          size="xs"
+          size="sm"
           variant="secondary"
           class="info-panel-preview__media-fit-toggle"
           :aria-label="mediaFitToggleLabel"

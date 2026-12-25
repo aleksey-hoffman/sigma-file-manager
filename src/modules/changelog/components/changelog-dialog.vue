@@ -265,7 +265,6 @@ function renderMarkdown(text: string): ChangelogBlock[] {
       <div class="changelog-dialog__mobile-bar">
         <Button
           variant="outline"
-          size="sm"
           class="changelog-dialog__mobile-version-btn"
           @click="toggleMobileNav"
         >

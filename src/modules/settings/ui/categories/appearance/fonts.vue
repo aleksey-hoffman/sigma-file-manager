@@ -229,7 +229,7 @@ onMounted(() => {
 }
 
 .fonts-select-trigger {
-  min-height: 2.5rem;
+  min-height: var(--control-height);
 }
 
 .fonts-select-content {

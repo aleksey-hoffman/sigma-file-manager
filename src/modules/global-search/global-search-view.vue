@@ -511,7 +511,6 @@ onMounted(() => {
             </span>
             <Button
               variant="outline"
-              size="sm"
               class="global-search-view__settings-button"
               @click="openSearchSettings"
             >
@@ -529,7 +528,6 @@ onMounted(() => {
             <template #footer>
               <Button
                 variant="outline"
-                size="sm"
                 class="global-search-view__settings-button"
                 @click="openSearchSettings"
               >

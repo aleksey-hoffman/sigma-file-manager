@@ -246,7 +246,6 @@ async function handleCreateTagForItem(item: TaggedItem, name: string) {
     <template #footer>
       <Button
         variant="secondary"
-        size="sm"
         @click="openNavigatorToTagItems"
       >
         {{ t('dashboard.tagItems') }}
@@ -274,7 +273,6 @@ async function handleCreateTagForItem(item: TaggedItem, name: string) {
         <template #footer>
           <Button
             variant="secondary"
-            size="sm"
             @click="openNavigatorToTagItems"
           >
             {{ t('dashboard.tagItems') }}
@@ -289,7 +287,6 @@ async function handleCreateTagForItem(item: TaggedItem, name: string) {
         <template #footer>
           <Button
             variant="secondary"
-            size="sm"
             @click="typeFilter = 'all'"
           >
             {{ t('dashboard.typeFilter.showAll') }}
@@ -366,7 +363,6 @@ async function handleCreateTagForItem(item: TaggedItem, name: string) {
 .dashboard-tagged-view__sort.sigma-ui-select-trigger {
   width: auto;
   min-width: 8rem;
-  height: 2.25rem;
   justify-content: flex-start;
   padding: 0 0.75rem;
   font-size: 0.8125rem;
@@ -386,15 +382,13 @@ async function handleCreateTagForItem(item: TaggedItem, name: string) {
 }
 
 .dashboard-tagged-view__layout-list.sigma-ui-tabs-list {
-  height: 2.25rem;
-  padding: 3px;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius);
   gap: 2px;
 }
 
 .dashboard-tagged-view__layout-trigger.sigma-ui-tabs-trigger {
-  width: 2.25rem;
+  width: var(--control-height);
   flex: 0 0 auto;
   padding: 0;
 }

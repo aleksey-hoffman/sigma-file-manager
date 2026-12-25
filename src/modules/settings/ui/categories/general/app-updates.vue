@@ -106,7 +106,7 @@ const status = computed(() => {
       <div class="app-updates__actions">
         <Button
           variant="secondary"
-          size="xs"
+          size="sm"
           :disabled="isBusy"
           @click="checkForUpdates()"
         >
@@ -125,7 +125,7 @@ const status = computed(() => {
         <Button
           v-if="updateInfo && downloadProgress === null"
           variant="secondary"
-          size="xs"
+          size="sm"
           :disabled="isBusy"
           @click="acquireUpdate(updateInfo)"
         >
@@ -142,7 +142,7 @@ const status = computed(() => {
 
         <Button
           variant="ghost"
-          size="xs"
+          size="sm"
           @click="openUrl(externalLinks.githubAllReleases)"
         >
           <ExternalLinkIcon :size="16" />

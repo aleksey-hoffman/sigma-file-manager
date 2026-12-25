@@ -23,11 +23,13 @@ import { toast, ToastProgress, ToastStatic } from '@/components/ui/toaster';
 import { renameEntry } from '@/composables/rename-entry';
 import { showOperationErrorToast } from '@/utils/operation-toast';
 import { useFileUnlockStore } from '@/stores/runtime/file-unlock';
+import { useRecycleBinStore } from '@/stores/runtime/recycle-bin';
 import { useLanShare } from '@/composables/use-lan-share';
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
 import { copyTextWithToast } from '@/utils/copy-text-with-toast';
 import normalizePath, { getParentDirectory, joinPath } from '@/utils/normalize-path';
-import { isVirtualLocationPath } from '@/utils/virtual-locations';
+import { isRecycleBinVirtualPath, isVirtualLocationPath } from '@/utils/virtual-locations';
+import { isTrashedEntry } from '@/utils/trash-entry';
 import {
   arePathsEquivalent,
   isDestinationInsideAnySourceDirectory,
@@ -72,6 +74,7 @@ export function useFileBrowserSelection(
   const clipboardStore = useClipboardStore();
   const dirSizesStore = useDirSizesStore();
   const linkMetadataStore = useLinkMetadataStore();
+  const recycleBinStore = useRecycleBinStore();
   const { startShare } = useLanShare();
   const { deleteConfirm, deleteItems: confirmAndDeleteItems } = useDeleteItems();
   const {
@@ -388,6 +391,10 @@ export function useFileBrowserSelection(
   }
 
   async function openEntriesInNewTabs(entries: DirEntry[]) {
+    if (entries.some(isTrashedEntry)) {
+      return;
+    }
+
     for (const entry of entries) {
       const navigableItemTarget = await resolveNavigableItemTarget(entry.path, entry.is_file);
 
@@ -564,7 +571,7 @@ export function useFileBrowserSelection(
       return false;
     }
 
-    if (isVirtualLocationPath(targetPath)) {
+    if (isVirtualLocationPath(targetPath) && !isRecycleBinVirtualPath(targetPath)) {
       return false;
     }
 
@@ -609,6 +616,10 @@ export function useFileBrowserSelection(
   }
 
   async function pasteSystemClipboardImage(targetPath: string): Promise<boolean> {
+    if (isVirtualLocationPath(targetPath)) {
+      return false;
+    }
+
     const shouldFocusPaste = targetPath === currentPathRef.value;
     const previousPaths = shouldFocusPaste
       ? new Set(entriesRef.value.map(entry => entry.path))
@@ -650,7 +661,18 @@ export function useFileBrowserSelection(
     return true;
   }
 
+  async function moveToRecycleBin(sourcePaths: string[]): Promise<boolean> {
+    const sourceEntries = await Promise.all(sourcePaths.map(path => workspacesStore.getDirEntry({ path })));
+    const entries = sourceEntries.filter((entry): entry is DirEntry => entry !== null && !isTrashedEntry(entry));
+
+    return await deleteItems(entries, true);
+  }
+
   async function handleExternalDrop(sourcePaths: string[], targetPath: string, operation: 'copy' | 'move' = 'copy'): Promise<boolean> {
+    if (isRecycleBinVirtualPath(targetPath)) {
+      return operation === 'move' && await moveToRecycleBin(sourcePaths);
+    }
+
     if (isVirtualLocationPath(targetPath)) {
       return false;
     }
@@ -697,7 +719,7 @@ export function useFileBrowserSelection(
   }
 
   async function handleExternalUrlDrop(urls: string[], targetPath: string): Promise<boolean> {
-    if (urls.length === 0) {
+    if (urls.length === 0 || isVirtualLocationPath(targetPath)) {
       return false;
     }
 
@@ -1050,6 +1072,23 @@ export function useFileBrowserSelection(
         }
 
         break;
+      case 'restore':
+        void recycleBinStore.restore(entries.filter(isTrashedEntry));
+        break;
+
+      case 'open-original-location': {
+        const originalFolder = entries[0]?.trash_metadata?.original_folder;
+
+        if (originalFolder && canPerformAction('open-original-location', entries)) {
+          void workspacesStore.openNewTabGroup(originalFolder);
+        }
+
+        break;
+      }
+
+      case 'empty-recycle-bin':
+        void recycleBinStore.requestEmpty();
+        break;
       case 'disconnect':
         if (entries.length === 1 && canPerformAction('disconnect', entries)) {
           void disconnectDriveEntry(entries[0]);
@@ -1102,6 +1141,13 @@ export function useFileBrowserSelection(
     const deleteAction: ContextMenuAction = useTrash ? 'delete' : 'delete-permanently';
 
     if (!canPerformAction(deleteAction, entries)) {
+      return false;
+    }
+
+    const trashedEntries = entries.filter(isTrashedEntry);
+
+    if (trashedEntries.length > 0) {
+      recycleBinStore.requestDelete(trashedEntries);
       return false;
     }
 

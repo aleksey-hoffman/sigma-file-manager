@@ -416,7 +416,6 @@ function handleOpenChange(isOpen: boolean) {
           <Button
             class="mount-dialog__rescan"
             variant="outline"
-            size="sm"
             :disabled="isScanning"
             @click="scanDevices"
           >

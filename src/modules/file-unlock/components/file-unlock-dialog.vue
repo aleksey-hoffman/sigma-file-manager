@@ -136,7 +136,7 @@ watch(isWindowFocused, (isFocused) => {
         <span class="file-unlock-dialog__status">{{ statusText }}</span>
         <Button
           variant="ghost"
-          size="xs"
+          size="sm"
           :disabled="isScanning || isBusy"
           data-testid="file-unlock-refresh"
           @click="scan"

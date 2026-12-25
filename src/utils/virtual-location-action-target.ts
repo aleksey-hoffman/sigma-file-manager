@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import type { DirEntry } from '@/types/dir-entry';
+import { isTrashedEntry } from '@/utils/trash-entry';
 import { isVirtualDirectoryPath } from '@/utils/virtual-path-constants';
 
 export type VirtualLocationActionContext = {
@@ -45,7 +46,7 @@ export function getActionTargetEntries(
     return entries;
   }
 
-  return entries.filter(entry => !isVirtualDirectoryPath(entry.path));
+  return entries.filter(entry => !isVirtualDirectoryPath(entry.path) && !isTrashedEntry(entry));
 }
 
 export function resolveActionDirectoryPath(

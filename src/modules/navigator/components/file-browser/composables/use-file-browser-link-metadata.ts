@@ -15,6 +15,7 @@ import {
   getNavigatorSortSettingsForLayout,
   isLinkMetadataSortColumn,
 } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
+import { getFileBrowserListColumnSettings } from '../utils/file-browser-list-column-settings';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 
 interface UseFileBrowserLinkMetadataOptions {
@@ -41,7 +42,10 @@ export function useFileBrowserLinkMetadata(options: UseFileBrowserLinkMetadataOp
     options.currentPath.value,
   ));
   const metadataOptions = computed<ReadDirOptions>(() => {
-    const columnVisibility = userSettingsStore.userSettings.navigator.listColumnVisibility;
+    const columnVisibility = getFileBrowserListColumnSettings(
+      userSettingsStore.userSettings.navigator,
+      options.currentPath.value,
+    ).visibility;
     const activeSortColumn = getNavigatorSortSettingsForLayout(
       appliedFolderSettings.value,
       options.layout(),
@@ -65,7 +69,10 @@ export function useFileBrowserLinkMetadata(options: UseFileBrowserLinkMetadataOp
       return false;
     }
 
-    const columnVisibility = userSettingsStore.userSettings.navigator.listColumnVisibility;
+    const columnVisibility = getFileBrowserListColumnSettings(
+      userSettingsStore.userSettings.navigator,
+      options.currentPath.value,
+    ).visibility;
 
     return (
       columnVisibility.kind

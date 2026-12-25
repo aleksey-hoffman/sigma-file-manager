@@ -533,7 +533,6 @@ async function resetVisualEffectsSection(): Promise<void> {
               <div class="visual-effects-settings__background-controls">
                 <Button
                   variant="outline"
-                  size="sm"
                   class="visual-effects-settings__background-manager-button"
                   @click="isBackgroundManagerOpen = true"
                 >
@@ -544,7 +543,6 @@ async function resetVisualEffectsSection(): Promise<void> {
                   <TooltipTrigger as-child>
                     <Button
                       variant="outline"
-                      size="sm"
                       @click="selectNextBackground"
                     >
                       <LoaderCircleIcon

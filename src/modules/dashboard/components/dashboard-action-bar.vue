@@ -71,7 +71,6 @@ function handleClearAll() {
               <Button
                 variant="ghost"
                 size="icon"
-                class="dashboard-action-bar__menu-button"
               >
                 <EllipsisVerticalIcon :size="16" />
               </Button>
@@ -111,7 +110,7 @@ function handleClearAll() {
 <style>
 .dashboard-action-bar {
   display: flex;
-  min-height: 36px;
+  min-height: var(--control-height);
   align-items: center;
   justify-content: space-between;
   margin-top: 8px;
@@ -158,11 +157,6 @@ function handleClearAll() {
     flex-basis: 100%;
     order: 1;
   }
-}
-
-.dashboard-action-bar__menu-button {
-  width: 2.25rem;
-  height: 2.25rem;
 }
 
 .dashboard-action-bar__menu-item {

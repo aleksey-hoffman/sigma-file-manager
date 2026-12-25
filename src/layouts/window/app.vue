@@ -10,6 +10,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { InfusionWrapper } from '@/components/ui/infusion';
 import { ChangelogDialog } from '@/modules/changelog';
 import { FileUnlockDialog } from '@/modules/file-unlock';
+import { RecycleBinDeleteDialog } from '@/modules/recycle-bin';
 import { PageIframeLayout } from '@/layouts';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useEmbedPages } from '@/modules/extensions/composables/use-embed-pages';
@@ -72,6 +73,7 @@ const { activeEmbedPageId, visitedEmbedPages } = useEmbedPages();
         </div>
       </div>
       <FileUnlockDialog />
+      <RecycleBinDeleteDialog />
     </TooltipProvider>
   </div>
 </template>

@@ -11,6 +11,7 @@ import {
 } from '@/utils/launch-directories';
 import normalizePath, { getParentDirectory, getParentPath } from '@/utils/normalize-path';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
+import { isRecycleBinVirtualPath, RECYCLE_BIN_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 
 export function preloadNavigatorRoute(): void {
   void loadNavigatorRoute();
@@ -121,6 +122,31 @@ export function openNavigatorPath(
   runNavigatorOpenTask(async () => {
     const openedNewTabGroup = { value: false };
     await applyLaunchTarget(router, createOptimisticLaunchTarget(path), openedNewTabGroup);
+  });
+}
+
+/** Shows the recycle bin in the tab that already has it, or in a new one. */
+export function openRecycleBin(router: Router): void {
+  ensureNavigatorRoute(router);
+
+  runNavigatorOpenTask(async () => {
+    const workspacesStore = useWorkspacesStore();
+    const openedTabGroup = workspacesStore.currentWorkspace?.tabGroups
+      .find(tabGroup => tabGroup.some(tab => isRecycleBinVirtualPath(tab.path)));
+
+    if (openedTabGroup) {
+      const isBinActive = isRecycleBinVirtualPath(workspacesStore.currentTab?.path ?? '');
+      const opening = workspacesStore.openTabGroup(openedTabGroup);
+
+      if (!isBinActive) {
+        workspacesStore.setCurrentTabIndex(openedTabGroup.findIndex(tab => isRecycleBinVirtualPath(tab.path)));
+      }
+
+      await opening;
+    }
+    else {
+      await workspacesStore.openNewTabGroup(RECYCLE_BIN_VIRTUAL_PATH);
+    }
   });
 }
 

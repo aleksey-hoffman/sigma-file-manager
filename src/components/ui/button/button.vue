@@ -131,31 +131,31 @@ withDefaults(defineProps<Props>(), {
 }
 
 .sigma-ui-button--size-default {
-  height: 2.5rem;
-  padding: 0.5rem 1rem;
+  height: var(--control-height);
+  padding: 0 0.75rem;
 }
 
 .sigma-ui-button--size-xs {
-  height: 1.75rem;
+  height: 1.5rem;
   padding: 0 0.5rem;
   border-radius: 0.25rem;
 }
 
 .sigma-ui-button--size-sm {
-  height: 2.25rem;
-  padding: 0 0.75rem;
-  border-radius: var(--radius);
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  border-radius: 0.25rem;
 }
 
 .sigma-ui-button--size-lg {
-  height: 2.75rem;
-  padding: 0 2rem;
+  height: 2.25rem;
+  padding: 0 1rem;
   border-radius: var(--radius);
 }
 
 .sigma-ui-button--size-icon {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--control-height);
+  height: var(--control-height);
 }
 
 .sigma-ui-button__loader {

@@ -364,7 +364,6 @@ onUnmounted(() => {
               <Button
                 v-if="globalSearchStore.scanPhase === 'scanning' || globalSearchStore.scanPhase === 'canceling'"
                 variant="outline"
-                size="sm"
                 class="global-search-settings__cancel-button"
                 :disabled="globalSearchStore.scanPhase === 'canceling'"
                 @click="cancelScan"
@@ -375,7 +374,6 @@ onUnmounted(() => {
               <Button
                 v-else-if="globalSearchStore.scanPhase === 'committing'"
                 variant="outline"
-                size="sm"
                 class="global-search-settings__cancel-button"
                 disabled
               >
@@ -387,7 +385,6 @@ onUnmounted(() => {
               </Button>
               <Button
                 variant="outline"
-                size="sm"
                 class="global-search-settings__rescan-button"
                 :disabled="globalSearchStore.isScanInProgress || globalSearchStore.isCommitting"
                 @click="rescan"

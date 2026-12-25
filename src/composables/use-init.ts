@@ -55,7 +55,7 @@ import { waitForIdle, type WaitForIdleOptions } from '@/utils/wait-for-idle';
 import { logInitTrace, traceInitStep } from '@/utils/init-trace';
 import normalizePath from '@/utils/normalize-path';
 import { warmPathComparisonVolumeCache } from '@/utils/path-comparison-volume-cache';
-import { preloadNavigatorRoute } from '@/utils/open-navigator-directory';
+import { openRecycleBin, preloadNavigatorRoute } from '@/utils/open-navigator-directory';
 import {
   persistLastRoute,
   resolveStartupRouteLocation,
@@ -138,6 +138,9 @@ export function useInit() {
       });
     }
 
+    shortcutsStore.registerHandler('openRecycleBin', () => {
+      openRecycleBin(router);
+    });
     shortcutsStore.registerHandler('navigatePageBack', () => {
       router.go(-1);
     });
@@ -162,6 +165,7 @@ export function useInit() {
       shortcutsStore.unregisterHandler(shortcut.id);
     }
 
+    shortcutsStore.unregisterHandler('openRecycleBin');
     shortcutsStore.unregisterHandler('navigatePageBack');
     shortcutsStore.unregisterHandler('navigatePageForward');
     shortcutsStore.unregisterHandler('uiZoomIncrease');

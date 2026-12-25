@@ -8,6 +8,7 @@ import type {
   ListColumnVisibility,
   ListColumnWidths,
   ListReorderableColumnId,
+  RecycleBinColumnId,
 } from '@/types/user-settings';
 
 export type FileBrowserListColumnId
@@ -32,6 +33,8 @@ export const FILE_BROWSER_LIST_REORDERABLE_COLUMN_IDS: readonly ListReorderableC
   'links',
   'linkStatus',
 ];
+
+const RECYCLE_BIN_COLUMN_IDS: readonly RecycleBinColumnId[] = ['originalLocation', 'deletedAt'];
 
 export const FILE_BROWSER_LIST_COLUMN_DEFINITIONS: readonly FileBrowserListColumnDefinition[] = [
   {
@@ -89,6 +92,18 @@ export const FILE_BROWSER_LIST_COLUMN_DEFINITIONS: readonly FileBrowserListColum
     defaultMin: 90,
     defaultMax: 120,
   },
+  {
+    id: 'originalLocation',
+    visibilityKey: 'originalLocation',
+    defaultMin: 90,
+    defaultMax: 360,
+  },
+  {
+    id: 'deletedAt',
+    visibilityKey: 'deletedAt',
+    defaultMin: 120,
+    defaultMax: 160,
+  },
 ];
 
 const DEFAULT_LIST_COLUMN_FLEX_WEIGHTS: Record<FileBrowserListColumnId, number> = {
@@ -101,9 +116,14 @@ const DEFAULT_LIST_COLUMN_FLEX_WEIGHTS: Record<FileBrowserListColumnId, number> 
   kind: 1,
   links: 1,
   linkStatus: 1,
+  originalLocation: 3,
+  deletedAt: 1,
 };
 
-const REORDERABLE_COLUMN_ID_SET = new Set<string>(FILE_BROWSER_LIST_REORDERABLE_COLUMN_IDS);
+const REORDERABLE_COLUMN_ID_SET = new Set<string>([
+  ...FILE_BROWSER_LIST_REORDERABLE_COLUMN_IDS,
+  ...RECYCLE_BIN_COLUMN_IDS,
+]);
 
 export interface ListColumnsGridTemplateOptions {
   fillWidth: boolean;
@@ -118,7 +138,10 @@ export function isListReorderableColumnId(value: string): value is ListReorderab
   return REORDERABLE_COLUMN_ID_SET.has(value);
 }
 
-export function normalizeListColumnOrder(columnOrder: readonly string[] | undefined): ListColumnOrder {
+export function normalizeListColumnOrder(
+  columnOrder: readonly string[] | undefined,
+  columnIds: readonly ListReorderableColumnId[] = FILE_BROWSER_LIST_REORDERABLE_COLUMN_IDS,
+): ListColumnOrder {
   const normalizedOrder: ListReorderableColumnId[] = [];
   const seenColumnIds = new Set<ListReorderableColumnId>();
 
@@ -133,7 +156,7 @@ export function normalizeListColumnOrder(columnOrder: readonly string[] | undefi
     }
   }
 
-  for (const columnId of FILE_BROWSER_LIST_REORDERABLE_COLUMN_IDS) {
+  for (const columnId of columnIds) {
     if (!seenColumnIds.has(columnId)) {
       normalizedOrder.push(columnId);
     }
@@ -367,7 +390,7 @@ export function getVisibleListColumnDefinitions(
         return false;
       }
 
-      return columnVisibility[definition.visibilityKey];
+      return columnVisibility[definition.visibilityKey] === true;
     });
 
   return [nameColumn, ...orderedOptionalColumns];

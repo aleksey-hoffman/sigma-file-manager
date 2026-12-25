@@ -762,6 +762,21 @@
       "removeAllTagsConfirmDescription": "تمام آئٹمز بغیر ٹیگ کے ہو جائیں گے۔ ٹیگ کے نام رہیں گے۔"
     }
   },
+  "recycleBin": {
+    "title": "ری سائیکل بن",
+    "restore": "بحال کریں",
+    "empty": "ری سائیکل بن خالی کریں",
+    "freesUpSpace": "اس سے {size} جگہ خالی ہو جائے گی۔",
+    "originalLocation": "اصل مقام",
+    "dateDeleted": "حذف کی تاریخ",
+    "openOriginalLocation": "اصل مقام کھولیں",
+    "restoreToOpen": "کھولنے کے لیے پہلے آئٹم بحال کریں",
+    "unknownLocation": "نامعلوم مقام",
+    "isEmpty": "ری سائیکل بن خالی ہے",
+    "isEmptyDescription": "حذف شدہ فائلیں اور فولڈرز یہاں نظر آئیں گے تاکہ آپ انہیں بحال یا مستقل طور پر حذف کر سکیں۔",
+    "restoredNItems": "0 اشیاء بحال ہوئیں | 1 شے بحال ہوئی | {count} اشیاء بحال ہوئیں | {count} اشیاء بحال ہوئیں",
+    "restoreFailed": "کچھ اشیاء بحال نہیں ہو سکیں"
+  },
   "globalSearch": {
     "title": "مکمل تلاش",
     "driveScanInProgress": "ڈرائیو انڈیکسنگ جاری ہے",
@@ -822,6 +837,7 @@
     "switchToDashboardPage": "ڈیش بورڈ پر جائیں",
     "switchToSettingsPage": "ترتیبات صفحے پر جائیں",
     "switchToExtensionsPage": "ایکسٹینشنز صفحے پر جائیں",
+    "openRecycleBin": "ری سائیکل بن کھولیں",
     "navigatePageBack": "پچھلے صفحے پر جائیں",
     "navigatePageForward": "اگلے صفحے پر جائیں",
     "closeOpenedDialogOverlay": "ڈائیلاگ / اوورلے / مینو / انتخاب برخاست کریں",

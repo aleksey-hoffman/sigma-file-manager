@@ -762,6 +762,21 @@
       "removeAllTagsConfirmDescription": "Every item will be untagged. Tag names will stay."
     }
   },
+  "recycleBin": {
+    "title": "Recycle bin",
+    "restore": "Restore",
+    "empty": "Empty recycle bin",
+    "freesUpSpace": "This will free up {size}.",
+    "originalLocation": "Original location",
+    "dateDeleted": "Date deleted",
+    "openOriginalLocation": "Open original location",
+    "restoreToOpen": "Restore the item to open it",
+    "unknownLocation": "Unknown location",
+    "isEmpty": "Recycle bin is empty",
+    "isEmptyDescription": "Deleted files and folders will appear here, so you can restore them or delete them permanently.",
+    "restoredNItems": "Restored 0 items | Restored 1 item | Restored {count} items | Restored {count} items",
+    "restoreFailed": "Could not restore some items"
+  },
   "globalSearch": {
     "title": "Global search",
     "driveScanInProgress": "Drive indexing in progress",
@@ -822,6 +837,7 @@
     "switchToDashboardPage": "Switch to dashboard page",
     "switchToSettingsPage": "Switch to settings page",
     "switchToExtensionsPage": "Switch to extensions page",
+    "openRecycleBin": "Open recycle bin",
     "navigatePageBack": "Navigate to previous page",
     "navigatePageForward": "Navigate to next page",
     "closeOpenedDialogOverlay": "Dismiss dialog / overlay / menu / selection",

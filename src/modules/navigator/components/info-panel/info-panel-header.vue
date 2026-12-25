@@ -85,7 +85,7 @@ const rootProps = computed<Record<string, unknown>>(() => {
       <Tooltip>
         <TooltipTrigger as-child>
           <Button
-            size="xs"
+            size="sm"
             variant="ghost"
             class="info-panel-header__reset-btn"
             @click="emit('reset-layout')"

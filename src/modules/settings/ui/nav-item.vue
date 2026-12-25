@@ -27,7 +27,6 @@ function handleClick() {
 <template>
   <Button
     :variant="variant"
-    size="sm"
     class="settings-nav-item"
     :class="{ 'settings-nav-item--active': isActive }"
     @click="handleClick"

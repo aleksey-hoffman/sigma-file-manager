@@ -227,7 +227,7 @@ function handleClearCompleted() {
               </h3>
               <Button
                 variant="secondary"
-                size="xs"
+                size="sm"
                 class="status-center__clear-btn"
                 :class="{ 'status-center__clear-btn--hidden': !hasCompletedOperations }"
                 :disabled="!hasCompletedOperations"
@@ -263,7 +263,7 @@ function handleClearCompleted() {
                     <Button
                       v-if="hasCancellableActiveOperations"
                       variant="ghost"
-                      size="xs"
+                      size="sm"
                       class="status-center__section-cancel"
                       @click="handleCancelAllActive"
                     >

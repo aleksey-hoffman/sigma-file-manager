@@ -762,6 +762,21 @@
       "removeAllTagsConfirmDescription": "Minden elemről lekerül a címke. A címkenevek megmaradnak."
     }
   },
+  "recycleBin": {
+    "title": "Lomtár",
+    "restore": "Visszaállítás",
+    "empty": "Lomtár ürítése",
+    "freesUpSpace": "Ezzel {size} tárhely szabadul fel.",
+    "originalLocation": "Eredeti hely",
+    "dateDeleted": "Törlés dátuma",
+    "openOriginalLocation": "Eredeti hely megnyitása",
+    "restoreToOpen": "Az elem megnyitásához előbb állítsd vissza",
+    "unknownLocation": "Ismeretlen hely",
+    "isEmpty": "A lomtár üres",
+    "isEmptyDescription": "A törölt fájlok és mappák itt jelennek meg, így visszaállíthatod vagy véglegesen törölheted őket.",
+    "restoredNItems": "0 elem visszaállítva | 1 elem visszaállítva | {count} elem visszaállítva | {count} elem visszaállítva",
+    "restoreFailed": "Néhány elemet nem sikerült visszaállítani"
+  },
   "globalSearch": {
     "title": "Globális keresés",
     "driveScanInProgress": "Meghajtó indexelése folyamatban",
@@ -822,6 +837,7 @@
     "switchToDashboardPage": "Váltás az irányítópult oldalára",
     "switchToSettingsPage": "Váltás a beállítások oldalára",
     "switchToExtensionsPage": "Váltás a bővítmények oldalára",
+    "openRecycleBin": "Lomtár megnyitása",
     "navigatePageBack": "Navigálás az előző oldalra",
     "navigatePageForward": "Navigálás a következő oldalra",
     "closeOpenedDialogOverlay": "Párbeszédablak / átfedés / menü / kijelölés elvetése",

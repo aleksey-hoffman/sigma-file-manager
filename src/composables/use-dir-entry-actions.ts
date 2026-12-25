@@ -20,6 +20,7 @@ import { toast, ToastStatic } from '@/components/ui/toaster';
 import { renameEntry } from '@/composables/rename-entry';
 import { showOperationErrorToast } from '@/utils/operation-toast';
 import { useFileUnlockStore } from '@/stores/runtime/file-unlock';
+import { useRecycleBinStore } from '@/stores/runtime/recycle-bin';
 import { useLanShare } from '@/composables/use-lan-share';
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
 import { copyTextWithToast } from '@/utils/copy-text-with-toast';
@@ -419,6 +420,11 @@ export function useDirEntryActions() {
         }
 
         break;
+      case 'empty-recycle-bin':
+        void useRecycleBinStore().requestEmpty();
+        break;
+      case 'restore':
+      case 'open-original-location':
       case 'rename':
       case 'open-with':
       case 'edit-tags':

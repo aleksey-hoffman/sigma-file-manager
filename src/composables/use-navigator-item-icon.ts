@@ -4,7 +4,7 @@
 
 import { computed, ref, watch, type Ref } from 'vue';
 import type { Component } from 'vue';
-import { HardDriveIcon } from '@lucide/vue';
+import { HardDriveIcon, Trash2Icon } from '@lucide/vue';
 import NavigatorItemIconPlaceholder from '@/components/icons/navigator-item-icon-placeholder.vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useNavigatorIconsStore } from '@/stores/runtime/navigator-icons';
@@ -16,7 +16,7 @@ import {
   parseNavigatorIconThemeId,
 } from '@/types/icon-theme';
 import { resolveLoadedIconThemeIcon } from '@/modules/icon-theme/resolver';
-import { isVirtualLocationPath } from '@/utils/virtual-locations';
+import { isRecycleBinVirtualPath, isVirtualLocationPath } from '@/utils/virtual-locations';
 import type { DriveEntryMetadata } from '@/types/drive-info';
 import { getDriveIconComponent } from '@/utils/drive-icon';
 
@@ -171,7 +171,7 @@ export function useNavigatorItemIcon(params: NavigatorItemIconParams) {
     }
 
     if (isVirtualLocationPath(path.value)) {
-      return HardDriveIcon;
+      return isRecycleBinVirtualPath(path.value) ? Trash2Icon : HardDriveIcon;
     }
 
     if (isIconPending.value) {

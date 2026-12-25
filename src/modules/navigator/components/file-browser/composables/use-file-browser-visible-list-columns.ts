@@ -10,6 +10,8 @@ import {
   normalizeListColumnOrder,
   type FileBrowserListColumnDefinition,
 } from '../utils/file-browser-list-columns';
+import { getFileBrowserListColumnSettings } from '../utils/file-browser-list-column-settings';
+import { useFileBrowserContext } from './use-file-browser-context';
 
 export type FileBrowserVisibleOptionalListColumn = FileBrowserListColumnDefinition & {
   id: ListReorderableColumnId;
@@ -17,12 +19,16 @@ export type FileBrowserVisibleOptionalListColumn = FileBrowserListColumnDefiniti
 
 export function useFileBrowserVisibleListColumns() {
   const userSettingsStore = useUserSettingsStore();
+  const ctx = useFileBrowserContext();
+  const columnSettings = computed(() => getFileBrowserListColumnSettings(
+    userSettingsStore.userSettings.navigator,
+    ctx.currentPath.value,
+  ));
+  const columnVisibility = computed(() => columnSettings.value.visibility);
 
   const visibleOptionalListColumns = computed<FileBrowserVisibleOptionalListColumn[]>(() => {
-    const columnVisibility = userSettingsStore.userSettings.navigator.listColumnVisibility;
-
-    return normalizeListColumnOrder(userSettingsStore.userSettings.navigator.listColumnOrder)
-      .filter(columnId => columnVisibility[columnId])
+    return normalizeListColumnOrder(columnSettings.value.order)
+      .filter(columnId => columnVisibility.value[columnId])
       .map(columnId => getListColumnDefinition(columnId) as FileBrowserVisibleOptionalListColumn);
   });
 
@@ -34,10 +40,11 @@ export function useFileBrowserVisibleListColumns() {
   });
 
   const visibleListColumnOrderKey = computed(() => {
-    return userSettingsStore.userSettings.navigator.listColumnOrder.join('|');
+    return columnSettings.value.order.join('|');
   });
 
   return {
+    columnVisibility,
     visibleListColumns,
     visibleOptionalListColumns,
     visibleListColumnOrderKey,

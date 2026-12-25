@@ -59,7 +59,7 @@ fn parse_udisks_mount_point(stdout: &str) -> Option<String> {
 }
 
 #[cfg(target_os = "linux")]
-fn unescape_mount_field(field: &str) -> String {
+pub(crate) fn unescape_mount_field(field: &str) -> String {
     let bytes = field.as_bytes();
     let mut decoded = Vec::with_capacity(bytes.len());
     let mut index = 0;

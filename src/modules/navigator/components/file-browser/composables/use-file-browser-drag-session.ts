@@ -12,7 +12,8 @@ import {
   getDropTargetRegistry,
   getCrossPaneDropTargetPaneId,
 } from '@/composables/use-drop-target-registry';
-import { isVirtualLocationPath } from '@/utils/virtual-locations';
+import { isTrashedEntry } from '@/utils/trash-entry';
+import { isLocationsVirtualPath } from '@/utils/virtual-path-constants';
 
 export type DragOperationType = 'move' | 'copy';
 
@@ -207,6 +208,9 @@ async function getDragIconPath(): Promise<string> {
 
 async function initiateOutboundDrag() {
   if (isOutboundDragActive || dragState.value.items.length === 0) return;
+
+  // Other apps would receive the names under which the recycle bin stores the files.
+  if (dragState.value.items.some(isTrashedEntry)) return;
 
   isOutboundDragActive = true;
   const filePaths = dragState.value.items.map(item => item.path);
@@ -424,7 +428,7 @@ function markSourceDetached(sourcePaneId: number) {
 }
 
 function dropOn(destinationPath: string, operationType?: DragOperationType): boolean {
-  if (!activeSession || !destinationPath || dragState.value.items.length === 0 || isVirtualLocationPath(destinationPath)) {
+  if (!activeSession || !destinationPath || dragState.value.items.length === 0 || isLocationsVirtualPath(destinationPath)) {
     return false;
   }
 

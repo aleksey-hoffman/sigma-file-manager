@@ -161,7 +161,6 @@ watch(() => clipboardStore.itemCount, (count) => {
               <PopoverTrigger as-child>
                 <Button
                   variant="ghost"
-                  size="sm"
                   class="clipboard-toolbar__button"
                   :aria-expanded="clipboardItemsPopoverOpen"
                 >
@@ -175,7 +174,6 @@ watch(() => clipboardStore.itemCount, (count) => {
                   <TooltipTrigger as-child>
                     <Button
                       variant="ghost"
-                      size="sm"
                       class="clipboard-toolbar__button"
                       :class="{ 'clipboard-toolbar__button--disabled': !canPasteToPane1 }"
                       :disabled="!canPasteToPane1"
@@ -197,7 +195,6 @@ watch(() => clipboardStore.itemCount, (count) => {
                   <TooltipTrigger as-child>
                     <Button
                       variant="ghost"
-                      size="sm"
                       class="clipboard-toolbar__button"
                       :class="{ 'clipboard-toolbar__button--disabled': !canPasteToPane2 }"
                       :disabled="!canPasteToPane2"
@@ -222,7 +219,6 @@ watch(() => clipboardStore.itemCount, (count) => {
                 <TooltipTrigger as-child>
                   <Button
                     variant="ghost"
-                    size="sm"
                     class="clipboard-toolbar__button"
                     :class="{ 'clipboard-toolbar__button--disabled': !canPaste }"
                     :disabled="!canPaste"
@@ -242,7 +238,6 @@ watch(() => clipboardStore.itemCount, (count) => {
 
               <Button
                 variant="ghost"
-                size="sm"
                 class="clipboard-toolbar__button clipboard-toolbar__button--discard"
                 @click="clipboardStore.discardClipboard()"
               >
@@ -256,7 +251,6 @@ watch(() => clipboardStore.itemCount, (count) => {
                 <DropdownMenuTrigger as-child>
                   <Button
                     variant="ghost"
-                    size="sm"
                     class="clipboard-toolbar__button"
                   >
                     <EllipsisVerticalIcon :size="16" />

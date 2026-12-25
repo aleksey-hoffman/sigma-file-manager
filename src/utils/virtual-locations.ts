@@ -19,20 +19,26 @@ import {
 } from '@/utils/system-mount-roots';
 import {
   getUncServerName,
+  isLocationsVirtualPath,
+  isRecycleBinVirtualPath,
   isVirtualDirectoryPath,
   isVirtualLocationPath,
   isWslHostVirtualPath,
   LOCATIONS_VIRTUAL_PATH,
+  RECYCLE_BIN_VIRTUAL_PATH,
   WSL_HOST_VIRTUAL_PATH,
 } from '@/utils/virtual-path-constants';
 import { createDriveEntryMetadata } from '@/utils/drive-icon';
 
 export {
   getUncServerName,
+  isLocationsVirtualPath,
+  isRecycleBinVirtualPath,
   isVirtualDirectoryPath,
   isVirtualLocationPath,
   isWslHostVirtualPath,
   LOCATIONS_VIRTUAL_PATH,
+  RECYCLE_BIN_VIRTUAL_PATH,
   WSL_HOST_VIRTUAL_PATH,
 } from '@/utils/virtual-path-constants';
 
@@ -42,7 +48,7 @@ export function virtualLocationPathExists(path: string): boolean {
 
 export function getVirtualLocationDisplayName(path: string, translate: (key: string) => string): string | null {
   if (isVirtualLocationPath(path)) {
-    return translate('drives.locationsTitle');
+    return getPathDisplayName(path, translate);
   }
 
   if (isWslHostVirtualPath(path)) {
@@ -174,7 +180,7 @@ export async function readWslHostDirectory(): Promise<DirContents> {
 }
 
 export function buildVirtualDirectoryFromDrives(path: string, drives: DriveInfo[]): DirContents | null {
-  if (isVirtualLocationPath(path)) {
+  if (isLocationsVirtualPath(path)) {
     return buildLocationsDirectoryFromDrives(drives);
   }
 
@@ -189,8 +195,12 @@ export async function resolveDirectoryContents(
   path: string,
   options?: ReadDirOptions,
 ): Promise<DirContents> {
-  if (isVirtualLocationPath(path)) {
+  if (isLocationsVirtualPath(path)) {
     return readLocationsDirectory();
+  }
+
+  if (isRecycleBinVirtualPath(path)) {
+    return invoke<DirContents>('read_recycle_bin');
   }
 
   if (isWslHostVirtualPath(path)) {
@@ -215,8 +225,12 @@ export async function resolveDirEntry(
   path: string,
   timeoutMs?: number,
 ): Promise<DirEntry | null> {
-  if (isVirtualLocationPath(path)) {
+  if (isLocationsVirtualPath(path)) {
     return createLocationsDirEntry();
+  }
+
+  if (isRecycleBinVirtualPath(path)) {
+    return createDirectoryEntry(RECYCLE_BIN_VIRTUAL_PATH, '');
   }
 
   if (isWslHostVirtualPath(path)) {
@@ -274,7 +288,7 @@ export function getNavigableParentPath(path: string, platform: string | null): s
 export function shouldPrependLocationsCrumb(path: string, platform: string | null): boolean {
   const normalizedPath = normalizePath(path);
 
-  if (isVirtualLocationPath(normalizedPath)) {
+  if (isLocationsVirtualPath(normalizedPath)) {
     return true;
   }
 

@@ -26,41 +26,9 @@ describe('getTopLevelNameConflicts', () => {
     invokeMock.mockReset();
   });
 
-  it('returns conflicts for existing destination child paths only', async () => {
-    invokeMock.mockResolvedValue(['C:/Target/images']);
-
-    await expect(getTopLevelNameConflicts([
-      'C:/Source/images',
-      'C:/Source/readme.txt',
-    ], 'C:/Target')).resolves.toEqual([
-      {
-        sourcePath: 'C:/Source/images',
-        destinationPath: 'C:/Target/images',
-        name: 'images',
-      },
-    ]);
-
-    expect(invokeMock).toHaveBeenCalledExactlyOnceWith('existing_transfer_targets', {
-      sources: ['C:/Source/images', 'C:/Source/readme.txt'],
-      paths: ['C:/Target/images', 'C:/Target/readme.txt'],
-    });
-  });
-
   it('does not silently treat an inaccessible destination as empty', async () => {
     invokeMock.mockRejectedValue(new Error('access denied'));
     await expect(getTopLevelNameConflicts(['/from/report'], '/protected')).rejects.toThrow('access denied');
-  });
-
-  it('handles root destinations without adding a duplicate separator', async () => {
-    invokeMock.mockResolvedValue(['/file.txt']);
-
-    await expect(getTopLevelNameConflicts(['/tmp/file.txt'], '/')).resolves.toEqual([
-      {
-        sourcePath: '/tmp/file.txt',
-        destinationPath: '/file.txt',
-        name: 'file.txt',
-      },
-    ]);
   });
 });
 

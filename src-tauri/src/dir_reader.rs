@@ -19,10 +19,16 @@ mod types;
 #[allow(unused_imports)]
 pub use types::{
     DirContents, DirEntry, DriveInfo, MountableDevice, NetworkShareParams, OpenedDirectoryTimes,
+    TrashMetadata,
 };
 
 pub use commands::*;
+#[cfg(target_os = "linux")]
+pub(crate) use mount::unescape_mount_field;
 pub(crate) use path_volume::path_is_on_network_volume;
+#[cfg(windows)]
+pub(crate) use read::windows_system_drive_root;
+pub(crate) use read::{get_mime_type, read_listed_entry};
 
 #[cfg(all(test, windows))]
 mod tests {

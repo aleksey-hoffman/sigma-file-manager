@@ -111,8 +111,8 @@ fn windows_read_clipboard_text() -> Result<String, String> {
 
     const CF_UNICODETEXT: u32 = 13;
 
-    with_windows_clipboard(|| unsafe {
-        windows_open_clipboard()?;
+    with_windows_clipboard(|window| unsafe {
+        windows_open_clipboard(window)?;
         let clipboard_result = (|| {
             if IsClipboardFormatAvailable(CF_UNICODETEXT).is_err() {
                 return Ok(String::new());

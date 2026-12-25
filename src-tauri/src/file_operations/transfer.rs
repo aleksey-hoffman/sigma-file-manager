@@ -470,6 +470,7 @@ fn remove_sources(
             from: crate::utils::normalize_path(&path.to_string_lossy()),
             to: crate::utils::normalize_path(&target.to_string_lossy()),
             version: Some(entry.output.token()),
+            display_from: None,
         });
         if entry.unit {
             report(path, true)?;

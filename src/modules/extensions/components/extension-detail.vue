@@ -1084,7 +1084,7 @@ onMounted(() => {
             <Button
               v-if="binary.downloadUrl && isHttpUrl(binary.downloadUrl)"
               variant="link"
-              size="xs"
+              size="sm"
               class="extension-detail__binary-download"
               :title="binary.downloadUrl"
               @click="openBinaryDownloadUrl(binary.downloadUrl)"

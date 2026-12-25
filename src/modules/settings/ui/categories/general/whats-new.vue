@@ -41,7 +41,7 @@ function openChangelog() {
 
       <Button
         variant="secondary"
-        size="xs"
+        size="sm"
         class="whats-new-settings__button"
         @click="openChangelog"
       >

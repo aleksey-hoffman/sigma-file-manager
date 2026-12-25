@@ -9,6 +9,47 @@ static WINDOWS_CLIPBOARD_MUTEX: std::sync::Mutex<()> = std::sync::Mutex::new(())
 static WINDOWS_OLE_INITIALIZED: std::sync::Once = std::sync::Once::new();
 
 #[cfg(target_os = "windows")]
+struct ClipboardWindow(windows::Win32::Foundation::HWND);
+
+#[cfg(target_os = "windows")]
+impl ClipboardWindow {
+    fn new() -> Self {
+        use windows::core::w;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            CreateWindowExW, HWND_MESSAGE, WINDOW_EX_STYLE, WINDOW_STYLE,
+        };
+
+        let window = unsafe {
+            CreateWindowExW(
+                WINDOW_EX_STYLE::default(),
+                w!("Static"),
+                None,
+                WINDOW_STYLE::default(),
+                0,
+                0,
+                0,
+                0,
+                HWND_MESSAGE,
+                None,
+                None,
+                None,
+            )
+        };
+
+        Self(window.unwrap_or_default())
+    }
+}
+
+#[cfg(target_os = "windows")]
+impl Drop for ClipboardWindow {
+    fn drop(&mut self) {
+        if !self.0.is_invalid() {
+            let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::DestroyWindow(self.0) };
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
 pub(crate) const MAX_CLIPBOARD_PNG_BYTES: usize = 100 * 1024 * 1024;
 
 #[cfg(target_os = "windows")]
@@ -20,10 +61,12 @@ pub(crate) fn ensure_windows_ole_initialized() {
     });
 }
 
+/// Gives the operation a window to open the clipboard with. Without one, Windows lets another
+/// program open the clipboard at the same time, and closing it there closes it here too.
 #[cfg(target_os = "windows")]
 pub(crate) fn with_windows_clipboard<F, T>(operation: F) -> Result<T, String>
 where
-    F: FnOnce() -> Result<T, String>,
+    F: FnOnce(windows::Win32::Foundation::HWND) -> Result<T, String>,
 {
     let _guard = WINDOWS_CLIPBOARD_MUTEX
         .lock()
@@ -31,11 +74,14 @@ where
 
     ensure_windows_ole_initialized();
 
-    operation()
+    let clipboard_window = ClipboardWindow::new();
+    operation(clipboard_window.0)
 }
 
 #[cfg(target_os = "windows")]
-pub(crate) unsafe fn windows_open_clipboard() -> Result<(), String> {
+pub(crate) unsafe fn windows_open_clipboard(
+    window: windows::Win32::Foundation::HWND,
+) -> Result<(), String> {
     use std::thread::sleep;
     use std::time::Duration;
     use windows::Win32::System::DataExchange::OpenClipboard;
@@ -43,7 +89,7 @@ pub(crate) unsafe fn windows_open_clipboard() -> Result<(), String> {
     let mut last_error = None;
 
     for attempt_index in 0..8 {
-        match OpenClipboard(None) {
+        match OpenClipboard(window) {
             Ok(_) => return Ok(()),
             Err(error) => {
                 last_error = Some(error.to_string());
@@ -81,4 +127,29 @@ pub(crate) unsafe fn set_windows_clipboard_bytes(format: u32, bytes: &[u8]) -> R
         .map_err(|error| format!("SetClipboardData format {format} failed: {error}"))?;
 
     Ok(())
+}
+
+#[cfg(all(test, target_os = "windows"))]
+mod tests {
+    use super::*;
+    use windows::Win32::System::DataExchange::{CloseClipboard, OpenClipboard};
+
+    #[test]
+    fn keeps_others_out_of_the_clipboard_while_it_is_open() {
+        let was_opened_by_other = with_windows_clipboard(|window| unsafe {
+            windows_open_clipboard(window)?;
+            let was_opened_by_other = std::thread::spawn(|| {
+                let is_open = OpenClipboard(None).is_ok();
+                if is_open {
+                    let _ = CloseClipboard();
+                }
+                is_open
+            })
+            .join();
+            let _ = CloseClipboard();
+            was_opened_by_other.map_err(|_| "The other thread panicked".to_string())
+        });
+
+        assert_eq!(was_opened_by_other, Ok(false));
+    }
 }
