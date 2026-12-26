@@ -8,8 +8,8 @@ import { useI18n } from 'vue-i18n';
 import { FileIcon, ImageIcon } from '@lucide/vue';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
-import { useNavigatorImageThumbnails } from '@/modules/navigator/composables/use-navigator-image-thumbnails';
-import { getFileIcon, getImageSrc, isImageFile } from '@/modules/navigator/components/file-browser/utils';
+import { useEntryImagePreview } from '@/modules/navigator/composables/use-entry-image-preview';
+import { getFileIcon } from '@/modules/navigator/components/file-browser/utils';
 import {
   CLIPBOARD_ITEM_PREVIEW_SIZE,
   createFileClipboardItem,
@@ -24,7 +24,11 @@ export function useClipboardItems(isOpen: () => boolean) {
   const { t } = useI18n();
   const clipboardStore = useClipboardStore();
   const dirSizesStore = useDirSizesStore();
-  const imageThumbnails = useNavigatorImageThumbnails();
+  const {
+    getImagePreviewSrc,
+    shouldShowImageFallback,
+    cancelImagePreviews,
+  } = useEntryImagePreview(CLIPBOARD_ITEM_PREVIEW_SIZE);
 
   const clipboardToolbarItems = computed<ClipboardToolbarItem[]>(() => {
     if (clipboardStore.clipboardImage) {
@@ -58,13 +62,7 @@ export function useClipboardItems(isOpen: () => boolean) {
       return getClipboardImagePreviewSrc(clipboardStore.clipboardImage, convertFileSrc);
     }
 
-    if (!item.entry || !isImageFile(item.entry)) {
-      return undefined;
-    }
-
-    return imageThumbnails.getImageThumbnail(item.entry, CLIPBOARD_ITEM_PREVIEW_SIZE)
-      ?? imageThumbnails.getImageThumbnailPlaceholder(item.entry, CLIPBOARD_ITEM_PREVIEW_SIZE)
-      ?? (item.entry.ext?.toLowerCase() === 'svg' ? getImageSrc(item.entry) : undefined);
+    return item.entry && getImagePreviewSrc(item.entry);
   }
 
   function shouldShowItemImageFallback(item: ClipboardToolbarItem): boolean {
@@ -72,11 +70,7 @@ export function useClipboardItems(isOpen: () => boolean) {
       return !clipboardStore.clipboardImage?.tempPath;
     }
 
-    return Boolean(
-      item.entry
-      && isImageFile(item.entry)
-      && imageThumbnails.shouldShowImageThumbnailFallback(item.entry, CLIPBOARD_ITEM_PREVIEW_SIZE),
-    );
+    return Boolean(item.entry && shouldShowImageFallback(item.entry));
   }
 
   function toDisplayedClipboardItems(items: ClipboardToolbarItem[]) {
@@ -93,11 +87,7 @@ export function useClipboardItems(isOpen: () => boolean) {
   }
 
   function cancelClipboardItemImagePreviewRequests() {
-    for (const item of clipboardToolbarItems.value) {
-      if (item.entry && isImageFile(item.entry)) {
-        imageThumbnails.cancelImageThumbnail(item.entry, CLIPBOARD_ITEM_PREVIEW_SIZE);
-      }
-    }
+    cancelImagePreviews(clipboardToolbarItems.value.flatMap(item => item.entry ?? []));
   }
 
   function removeClipboardItem(item: ClipboardToolbarItem) {

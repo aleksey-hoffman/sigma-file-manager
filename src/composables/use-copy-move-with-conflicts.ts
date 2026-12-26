@@ -15,7 +15,7 @@ import { getParentDirectory } from '@/utils/normalize-path';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
-import { createMoveUndo } from '@/composables/file-operation-undo';
+import { createMoveUndo, type MovedBackHandler } from '@/composables/file-operation-undo';
 import { recordMovedPaths } from '@/composables/record-moved-paths';
 import { useConflictResolutionDialog } from '@/composables/use-conflict-resolution-dialog';
 import { useTopLevelNameConflictDialog } from '@/composables/use-top-level-name-conflict-dialog';
@@ -27,6 +27,7 @@ import {
 import { isVirtualLocationPath } from '@/utils/virtual-path-constants';
 import {
   getTopLevelNameConflicts,
+  haveDuplicateNames,
   splitTopLevelSamePathSources,
 } from '@/utils/top-level-name-conflicts';
 import {
@@ -56,6 +57,7 @@ export function useCopyMoveWithConflicts() {
     sourcePaths: string[],
     destinationPath: string,
     operation: CopyMoveOperationType,
+    onMovedBack?: MovedBackHandler,
   ): Promise<CopyMoveJobOutcome | null> {
     if (sourcePaths.length === 0 || isVirtualLocationPath(destinationPath)) {
       return null;
@@ -132,6 +134,9 @@ export function useCopyMoveWithConflicts() {
           perPathResolutions = resolutionPayload?.perPathResolutions ?? [];
         }
       }
+      else if (haveDuplicateNames(remainingSourcePaths)) {
+        conflictResolution = 'auto-rename';
+      }
 
       const displayPath = destinationPath.split(/[/\\]/).pop() ?? destinationPath;
 
@@ -158,7 +163,7 @@ export function useCopyMoveWithConflicts() {
             {
               label: isCopy ? t('notifications.copyingItems') : t('notifications.movingItems'),
               displayPath,
-              getUndo: perPathResolutions ? undefined : createMoveUndo,
+              getUndo: perPathResolutions ? undefined : pairs => createMoveUndo(pairs, onMovedBack),
             },
           )
         : null;

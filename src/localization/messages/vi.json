@@ -791,6 +791,23 @@
     "restoredNItems": "Đã khôi phục 0 mục | Đã khôi phục 1 mục | Đã khôi phục {count} mục | Đã khôi phục {count} mục",
     "restoreFailed": "Không thể khôi phục một số mục"
   },
+  "shelf": {
+    "title": "Kệ",
+    "addToShelf": "Thêm vào kệ",
+    "removeFromShelf": "Xóa khỏi kệ",
+    "clear": "Dọn kệ",
+    "copyHere": "Sao chép vào đây",
+    "moveHere": "Di chuyển vào đây",
+    "pane1": "Bảng 1",
+    "pane2": "Bảng 2",
+    "copyToClipboard": "Sao chép vào bảng nhớ tạm",
+    "keepOpen": "Giữ mở",
+    "empty": "Kệ đang trống",
+    "emptyDescription": "Kéo tệp và thư mục từ nhiều nơi vào đây, rồi sao chép hoặc di chuyển chúng cùng lúc.",
+    "addItems": "Thêm 0 mục vào kệ | Thêm 1 mục vào kệ | Thêm {count} mục vào kệ | Thêm {count} mục vào kệ",
+    "addedItems": "Đã thêm 0 mục vào kệ | Đã thêm 1 mục vào kệ | Đã thêm {count} mục vào kệ | Đã thêm {count} mục vào kệ",
+    "removedItems": "Đã xóa 0 mục khỏi kệ | Đã xóa 1 mục khỏi kệ | Đã xóa {count} mục khỏi kệ | Đã xóa {count} mục khỏi kệ"
+  },
   "globalSearch": {
     "title": "Tìm kiếm toàn hệ thống",
     "driveScanInProgress": "Đang lập chỉ mục ổ đĩa",
@@ -852,6 +869,8 @@
     "switchToSettingsPage": "Chuyển sang trang cài đặt",
     "switchToExtensionsPage": "Chuyển sang trang tiện ích mở rộng",
     "openRecycleBin": "Mở thùng rác",
+    "toggleShelf": "Mở / đóng kệ",
+    "addToShelf": "Thêm các mục đã chọn vào kệ / xóa chúng khỏi kệ",
     "navigatePageBack": "Đi tới trang trước",
     "navigatePageForward": "Đi tới trang tiếp theo",
     "closeOpenedDialogOverlay": "Đóng hộp thoại / lớp phủ / menu / lựa chọn",

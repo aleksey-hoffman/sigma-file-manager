@@ -791,6 +791,23 @@
     "restoredNItems": "0 פריטים שוחזרו | פריט אחד שוחזר | {count} פריטים שוחזרו | {count} פריטים שוחזרו",
     "restoreFailed": "לא ניתן לשחזר חלק מהפריטים"
   },
+  "shelf": {
+    "title": "מדף",
+    "addToShelf": "הוסף למדף",
+    "removeFromShelf": "הסר מהמדף",
+    "clear": "רוקן את המדף",
+    "copyHere": "העתק לכאן",
+    "moveHere": "העבר לכאן",
+    "pane1": "חלונית 1",
+    "pane2": "חלונית 2",
+    "copyToClipboard": "העתק ללוח",
+    "keepOpen": "השאר פתוח",
+    "empty": "המדף ריק",
+    "emptyDescription": "גררו לכאן קבצים ותיקיות ממקומות שונים, ואז העתיקו או העבירו אותם יחד.",
+    "addItems": "הוסף 0 פריטים למדף | הוסף פריט אחד למדף | הוסף {count} פריטים למדף | הוסף {count} פריטים למדף",
+    "addedItems": "נוספו 0 פריטים למדף | נוסף פריט אחד למדף | נוספו {count} פריטים למדף | נוספו {count} פריטים למדף",
+    "removedItems": "הוסרו 0 פריטים מהמדף | הוסר פריט אחד מהמדף | הוסרו {count} פריטים מהמדף | הוסרו {count} פריטים מהמדף"
+  },
   "globalSearch": {
     "title": "חיפוש גלובלי",
     "driveScanInProgress": "מתבצע אינדוקס של הכונן",
@@ -852,6 +869,8 @@
     "switchToSettingsPage": "עבור לדף ההגדרות",
     "switchToExtensionsPage": "עבור לדף התוספים",
     "openRecycleBin": "פתח את האשפה",
+    "toggleShelf": "פתח / סגור את המדף",
+    "addToShelf": "הוסף פריטים נבחרים למדף / הסר אותם מהמדף",
     "navigatePageBack": "נווט לדף הקודם",
     "navigatePageForward": "נווט לדף הבא",
     "closeOpenedDialogOverlay": "בטל תיבת דו-שיח / שכבת-על / תפריט / בחירה",

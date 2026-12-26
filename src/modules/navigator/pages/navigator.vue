@@ -32,17 +32,14 @@ import { blurFocusedDirEntry } from '@/modules/navigator/utils/blur-focused-dir-
 import { useTerminalsStore } from '@/stores/runtime/terminals';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useNavigatorSelectionStore } from '@/stores/runtime/navigator-selection';
+import { useShelfStore } from '@/stores/runtime/shelf';
 import { FileBrowser } from '@/modules/navigator/components/file-browser';
 import { isFileBrowserEmptyAreaClickTarget } from '@/modules/navigator/components/file-browser/utils/file-browser-empty-area-click-target';
 import type { AddressBarEditorMode } from '@/modules/navigator/components/file-browser/address-bar-editor-utils';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
 import FileBrowserConflictDialog from '@/modules/navigator/components/file-browser/file-browser-conflict-dialog.vue';
 import FileBrowserTopLevelConflictDialog from '@/modules/navigator/components/file-browser/file-browser-top-level-conflict-dialog.vue';
-import FileBrowserDragOverlay from '@/modules/navigator/components/file-browser/file-browser-drag-overlay.vue';
-import {
-  useActiveFileBrowserDragState,
-  type DragOperationType,
-} from '@/modules/navigator/components/file-browser/composables/use-file-browser-drag';
+import type { DragOperationType } from '@/modules/navigator/components/file-browser/composables/use-file-browser-drag';
 import { provideFileBrowserInternalDropHandler } from '@/modules/navigator/components/file-browser/composables/use-file-browser-internal-drop';
 import { InfoPanel } from '@/modules/navigator/components/info-panel';
 import {
@@ -157,8 +154,8 @@ const terminalsStore = useTerminalsStore();
 const dirSizesStore = useDirSizesStore();
 provideNavigatorImageThumbnails();
 const navigatorSelectionStore = useNavigatorSelectionStore();
+const shelfStore = useShelfStore();
 const { t } = useI18n();
-const activeFileBrowserDragState = useActiveFileBrowserDragState();
 const {
   conflictDialogState: internalDropConflictDialogState,
   handleConflictResolution: handleInternalDropConflictResolution,
@@ -1282,6 +1279,9 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('copy', handleCopyShortcut);
   shortcutsStore.registerHandler('cut', blockUnderUnrelatedLayers(handleCutShortcut));
   shortcutsStore.registerHandler('paste', blockUnderUnrelatedLayers(handlePasteShortcut));
+  shortcutsStore.registerHandler('addToShelf', blockUnderUnrelatedLayers(() => (
+    shelfStore.toggleEntries(getActivePaneSelectedEntries())
+  )));
   shortcutsStore.registerHandler('selectAll', blockShortcutUnderOpenLayers(handleSelectAllShortcut));
   shortcutsStore.registerHandler('delete', blockUnderUnrelatedLayers(handleDeleteShortcut));
   shortcutsStore.registerHandler('deletePermanently', blockUnderUnrelatedLayers(handleDeletePermanentlyShortcut));
@@ -1519,14 +1519,6 @@ onUnmounted(() => {
                 @paste="handlePasteShortcut"
                 @paste-to-pane="handlePasteToPane"
               />
-              <FileBrowserDragOverlay
-                :is-active="activeFileBrowserDragState.isActive"
-                :item-count="activeFileBrowserDragState.items.length"
-                :operation-type="activeFileBrowserDragState.operationType"
-                :is-operation-locked="activeFileBrowserDragState.isOperationLocked"
-                :cursor-x="activeFileBrowserDragState.cursorX"
-                :cursor-y="activeFileBrowserDragState.cursorY"
-              />
               <FileBrowserConflictDialog
                 v-model:open="internalDropConflictDialogState.isOpen"
                 :conflicts="internalDropConflictDialogState.conflicts"
@@ -1676,14 +1668,6 @@ onUnmounted(() => {
           :pane2-path="workspacesStore.currentTabGroup?.[1]?.path"
           @paste="handlePasteShortcut"
           @paste-to-pane="handlePasteToPane"
-        />
-        <FileBrowserDragOverlay
-          :is-active="activeFileBrowserDragState.isActive"
-          :item-count="activeFileBrowserDragState.items.length"
-          :operation-type="activeFileBrowserDragState.operationType"
-          :is-operation-locked="activeFileBrowserDragState.isOperationLocked"
-          :cursor-x="activeFileBrowserDragState.cursorX"
-          :cursor-y="activeFileBrowserDragState.cursorY"
         />
         <FileBrowserConflictDialog
           v-model:open="internalDropConflictDialogState.isOpen"

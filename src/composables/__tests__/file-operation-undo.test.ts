@@ -130,6 +130,25 @@ describe('move undo', () => {
     expect(mocks.handleDirectoryContentsChanged).toHaveBeenCalledWith(['/one', '/target', '/two']);
   });
 
+  it('reports only the items that came back', async () => {
+    mocks.startJob.mockResolvedValue({
+      success: true,
+      moved_paths: [{
+        from: '/target/a.txt',
+        to: '/one/a.txt',
+      }],
+    });
+    const onMovedBack = vi.fn();
+
+    await createMoveUndo(['a.txt', 'b.txt'].map(name => ({
+      from: `/one/${name}`,
+      to: `/target/${name}`,
+      version: `id-${name}`,
+    })), onMovedBack)?.();
+
+    expect(onMovedBack.mock.calls).toEqual([[['/one/a.txt']]]);
+  });
+
   it('is not offered when a move had to rename an item', () => {
     expect(createMoveUndo([{
       from: '/one/a.txt',

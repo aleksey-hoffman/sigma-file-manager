@@ -24,6 +24,7 @@ import {
   PinIcon,
   PinOffIcon,
   StarIcon,
+  InboxIcon,
   UnplugIcon,
   InfoIcon,
   LockOpenIcon,
@@ -33,6 +34,7 @@ import {
 import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
+import { useShelfStore } from '@/stores/runtime/shelf';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction } from './types';
@@ -104,6 +106,7 @@ const clipboardStore = useClipboardStore();
 const platformStore = usePlatformStore();
 const userStatsStore = useUserStatsStore();
 const shortcutsStore = useShortcutsStore();
+const shelfStore = useShelfStore();
 const selectedEntriesRef = toRef(props, 'selectedEntries');
 const { inlineEndSide } = useTextDirection();
 
@@ -116,6 +119,8 @@ const allSelectedArePinned = computed(() => props.selectedEntries.every(entry =>
 const allSelectedAreFavorites = computed(() => {
   return props.selectedEntries.every(entry => userStatsStore.isFavorite(entry.path));
 });
+
+const allSelectedAreOnShelf = computed(() => shelfStore.areAllOnShelf(props.selectedEntries));
 
 const {
   availableTags,
@@ -508,6 +513,18 @@ function handleCreateLink(linkKind: LinkCreationKind) {
       :fill="allSelectedAreFavorites ? 'currentColor' : 'none'"
     />
     <span>{{ allSelectedAreFavorites ? t('fileBrowser.actions.removeFromFavorites') : t('fileBrowser.actions.addToFavorites') }}</span>
+  </component>
+  <component
+    :is="menuItemComponent"
+    v-if="isActionVisible('toggle-shelf')"
+    class="file-browser-actions-menu__item-with-shortcut"
+    @select="emitAction('toggle-shelf')"
+  >
+    <InboxIcon :size="16" />
+    <span>{{ allSelectedAreOnShelf ? t('shelf.removeFromShelf') : t('shelf.addToShelf') }}</span>
+    <ContextMenuShortcut v-if="shortcutsStore.getShortcutLabel('addToShelf')">
+      {{ shortcutsStore.getShortcutLabel('addToShelf') }}
+    </ContextMenuShortcut>
   </component>
   <div
     v-if="isActionVisible('edit-tags')"

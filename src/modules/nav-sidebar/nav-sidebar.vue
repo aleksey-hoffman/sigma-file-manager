@@ -35,6 +35,7 @@ import { ContextMenuShortcut } from '@/components/ui/context-menu';
 import { CONTEXT_MENU_OPEN_COUNT_KEY } from '@/components/dir-entry-interactive';
 import { formatKeybindingKeys } from '@/modules/extensions/api';
 import { RecycleBinNavMenu } from '@/modules/recycle-bin';
+import { ShelfNavItem } from '@/modules/shelf';
 import NavSidebarButton from './components/nav-sidebar-button.vue';
 import QuickAccessPanel from './components/quick-access-panel.vue';
 import UbuntuWslIcon from '@/components/icons/ubuntu-wsl-icon.vue';
@@ -252,7 +253,7 @@ function getDriveIcon(drive: {
       />
     </div>
 
-    <div class="nav-sidebar-spacer" />
+    <ShelfNavItem />
 
     <div class="nav-sidebar-drives">
       <Tooltip
@@ -322,10 +323,6 @@ function getDriveIcon(drive: {
   align-items: center;
   padding: 4px;
   gap: 12px;
-}
-
-.nav-sidebar-spacer {
-  flex: 1;
 }
 
 .nav-sidebar-drives {

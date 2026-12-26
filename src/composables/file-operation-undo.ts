@@ -56,7 +56,9 @@ export function showRenamedToast(oldPath: string, newPath: string, version?: str
   });
 }
 
-export function createMoveUndo(movedPaths: MovedPathPair[]): UndoAction | null {
+export type MovedBackHandler = (originalPaths: string[]) => Promise<void>;
+
+export function createMoveUndo(movedPaths: MovedPathPair[], onMovedBack?: MovedBackHandler): UndoAction | null {
   const someItemWasRenamed = movedPaths.some(
     movedPath => getPathLeafName(movedPath.from) !== getPathLeafName(movedPath.to),
   );
@@ -85,13 +87,14 @@ export function createMoveUndo(movedPaths: MovedPathPair[]): UndoAction | null {
         {
           label: i18n.global.t('notifications.movingItems'),
           displayPath: getPathLeafName(originalDirectory),
-          getUndo: createMoveUndo,
+          getUndo: pathsMovedBack => createMoveUndo(pathsMovedBack),
           expectedSources: Object.fromEntries(paths.map(pair => [pair.to, pair.version!])),
         },
       );
 
       if (result.moved_paths?.length) {
         await recordMovedPaths(result.moved_paths);
+        await onMovedBack?.(result.moved_paths.map(pair => pair.to));
       }
     }
 

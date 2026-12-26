@@ -12,6 +12,7 @@ import {
 import { invoke } from '@tauri-apps/api/core';
 import {
   getTopLevelNameConflicts,
+  haveDuplicateNames,
   splitTopLevelSamePathSources,
 } from '@/utils/top-level-name-conflicts';
 
@@ -29,6 +30,13 @@ describe('getTopLevelNameConflicts', () => {
   it('does not silently treat an inaccessible destination as empty', async () => {
     invokeMock.mockRejectedValue(new Error('access denied'));
     await expect(getTopLevelNameConflicts(['/from/report'], '/protected')).rejects.toThrow('access denied');
+  });
+});
+
+describe('haveDuplicateNames', () => {
+  it('finds items from different folders that would end up with one name', () => {
+    expect(haveDuplicateNames(['C:/first/Report.pdf', 'D:/second/report.pdf'])).toBe(true);
+    expect(haveDuplicateNames(['C:/first/report.pdf', 'D:/second/report.txt'])).toBe(false);
   });
 });
 

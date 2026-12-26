@@ -82,6 +82,7 @@ describe('entry-action-policy', () => {
       expect(isActionBlockedByEntryPolicy('delete', entries, 'windows')).toBe(true);
       expect(isActionBlockedByEntryPolicy('copy', entries, 'windows')).toBe(true);
       expect(isActionBlockedByEntryPolicy('toggle-favorite', entries, 'windows')).toBe(false);
+      expect(isActionBlockedByEntryPolicy('toggle-shelf', entries, 'windows')).toBe(true);
     });
 
     it('keeps actions that would change or reveal the stored file away from items in the recycle bin', () => {
@@ -91,7 +92,7 @@ describe('entry-action-policy', () => {
         return isActionBlockedByEntryPolicy(action, entries, 'windows');
       }
 
-      expect((['rename', 'link', 'open-with', 'properties', 'share', 'open-in-new-tab', 'copy-path', 'toggle-favorite'] as const).every(isBlocked)).toBe(true);
+      expect((['rename', 'link', 'open-with', 'properties', 'share', 'open-in-new-tab', 'copy-path', 'toggle-favorite', 'toggle-shelf'] as const).every(isBlocked)).toBe(true);
       expect((['copy', 'cut', 'delete', 'delete-permanently', 'quick-view'] as const).some(isBlocked)).toBe(false);
     });
 

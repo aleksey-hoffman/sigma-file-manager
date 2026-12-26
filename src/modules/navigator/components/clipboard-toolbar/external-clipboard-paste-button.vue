@@ -4,7 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ChevronDownIcon, ClipboardPasteIcon } from '@lucide/vue';
 import {
@@ -24,9 +24,13 @@ const props = withDefaults(defineProps<{
   canPasteTo: (target: ExternalClipboardPasteTarget) => boolean;
   size?: 'default' | 'small';
   labelKey?: string;
+  icon?: Component;
+  getTargetLabelKey?: (target: ExternalClipboardPasteTarget) => string;
 }>(), {
   size: 'default',
   labelKey: 'fileBrowser.actions.paste',
+  icon: () => ClipboardPasteIcon,
+  getTargetLabelKey: getPasteTargetLabelKey,
 });
 
 const emit = defineEmits<{
@@ -51,7 +55,10 @@ const iconSize = computed(() => props.size === 'small' ? 13 : 14);
     :disabled="!props.canPasteTo(singleTarget)"
     @click="emit('paste', singleTarget)"
   >
-    <ClipboardPasteIcon :size="iconSize" />
+    <component
+      :is="props.icon"
+      :size="iconSize"
+    />
     <span>{{ t(props.labelKey) }}</span>
   </button>
   <DropdownMenu
@@ -66,7 +73,10 @@ const iconSize = computed(() => props.size === 'small' ? 13 : 14);
         :class="`external-clipboard-paste-button--${props.size}`"
         :disabled="!hasPasteTarget"
       >
-        <ClipboardPasteIcon :size="iconSize" />
+        <component
+          :is="props.icon"
+          :size="iconSize"
+        />
         <span>{{ t(props.labelKey) }}</span>
         <ChevronDownIcon
           :size="12"
@@ -87,8 +97,11 @@ const iconSize = computed(() => props.size === 'small' ? 13 : 14);
         :disabled="!props.canPasteTo(target)"
         @select="emit('paste', target)"
       >
-        <ClipboardPasteIcon :size="14" />
-        <span class="external-clipboard-paste-menu__item-label">{{ t(getPasteTargetLabelKey(target)) }}</span>
+        <component
+          :is="props.icon"
+          :size="14"
+        />
+        <span class="external-clipboard-paste-menu__item-label">{{ t(props.getTargetLabelKey(target)) }}</span>
         <span
           v-if="getPasteTargetFolderName(target, t)"
           class="external-clipboard-paste-menu__item-folder"

@@ -27,6 +27,7 @@ import { renameEntry } from '@/composables/rename-entry';
 import { showOperationErrorToast } from '@/utils/operation-toast';
 import { useFileUnlockStore } from '@/stores/runtime/file-unlock';
 import { useRecycleBinStore } from '@/stores/runtime/recycle-bin';
+import { useShelfStore } from '@/stores/runtime/shelf';
 import { useLanShare } from '@/composables/use-lan-share';
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
 import { copyTextWithToast } from '@/utils/copy-text-with-toast';
@@ -1074,6 +1075,9 @@ export function useFileBrowserSelection(
           toggleFavorites(entries);
         }
 
+        break;
+      case 'toggle-shelf':
+        void useShelfStore().toggleEntries(entries);
         break;
       case 'copy-path':
         if (entries.length > 0) {

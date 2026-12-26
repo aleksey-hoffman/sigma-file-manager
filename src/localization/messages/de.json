@@ -791,6 +791,23 @@
     "restoredNItems": "0 Elemente wiederhergestellt | 1 Element wiederhergestellt | {count} Elemente wiederhergestellt | {count} Elemente wiederhergestellt",
     "restoreFailed": "Einige Elemente konnten nicht wiederhergestellt werden"
   },
+  "shelf": {
+    "title": "Ablage",
+    "addToShelf": "Zur Ablage hinzufügen",
+    "removeFromShelf": "Aus der Ablage entfernen",
+    "clear": "Ablage leeren",
+    "copyHere": "Hierher kopieren",
+    "moveHere": "Hierher verschieben",
+    "pane1": "Bereich 1",
+    "pane2": "Bereich 2",
+    "copyToClipboard": "In die Zwischenablage kopieren",
+    "keepOpen": "Geöffnet lassen",
+    "empty": "Die Ablage ist leer",
+    "emptyDescription": "Ziehen Sie Dateien und Ordner aus verschiedenen Orten hierher und kopieren oder verschieben Sie sie dann gemeinsam.",
+    "addItems": "0 Elemente zur Ablage hinzufügen | 1 Element zur Ablage hinzufügen | {count} Elemente zur Ablage hinzufügen | {count} Elemente zur Ablage hinzufügen",
+    "addedItems": "0 Elemente zur Ablage hinzugefügt | 1 Element zur Ablage hinzugefügt | {count} Elemente zur Ablage hinzugefügt | {count} Elemente zur Ablage hinzugefügt",
+    "removedItems": "0 Elemente aus der Ablage entfernt | 1 Element aus der Ablage entfernt | {count} Elemente aus der Ablage entfernt | {count} Elemente aus der Ablage entfernt"
+  },
   "globalSearch": {
     "title": "Globale Suche",
     "driveScanInProgress": "Laufwerk-Indexierung läuft",
@@ -852,6 +869,8 @@
     "switchToSettingsPage": "Zur Einstellungsseite wechseln",
     "switchToExtensionsPage": "Zur Erweiterungsseite wechseln",
     "openRecycleBin": "Papierkorb öffnen",
+    "toggleShelf": "Ablage öffnen / schließen",
+    "addToShelf": "Ausgewählte Elemente zur Ablage hinzufügen / aus der Ablage entfernen",
     "navigatePageBack": "Zur vorherigen Seite navigieren",
     "navigatePageForward": "Zur nächsten Seite navigieren",
     "closeOpenedDialogOverlay": "Dialog / Overlay / Menü / Auswahl schließen",

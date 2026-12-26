@@ -39,6 +39,11 @@ export function splitTopLevelSamePathSources(
   };
 }
 
+export function haveDuplicateNames(sourcePaths: string[]): boolean {
+  const names = new Set(sourcePaths.map(sourcePath => getPathLeafName(sourcePath).toLowerCase()));
+  return names.size < sourcePaths.length;
+}
+
 export async function getTopLevelNameConflicts(
   sourcePaths: string[],
   destinationPath: string,

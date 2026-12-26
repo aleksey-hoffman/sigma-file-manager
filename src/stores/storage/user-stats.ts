@@ -14,6 +14,7 @@ import type {
   HistoryItem,
   FrequentItem,
   ItemTag,
+  ShelfItem,
   TaggedItem,
 } from '@/types/user-stats';
 import { DEFAULT_TAG_NAME_KEYS, DEFAULT_USER_STATS } from '@/types/user-stats';
@@ -51,9 +52,10 @@ function serializeStatsUpdate<T>(update: () => Promise<T>): Promise<T> {
   return pending;
 }
 
-type StoredPathItems = Pick<UserStats, 'pins' | 'favorites' | 'taggedItems' | 'history' | 'frequentItems'>;
+const prunedPathFields = ['pins', 'favorites', 'taggedItems', 'history', 'frequentItems'] as const;
+const pathFields = [...prunedPathFields, 'shelf'] as const;
 
-const pathFields = ['pins', 'favorites', 'taggedItems', 'history', 'frequentItems'] as const;
+type StoredPathItems = Pick<UserStats, typeof pathFields[number]>;
 
 function itemPathKey(path: string): string {
   return isWslPath(path) ? canonicalizePath(path) : normalizePathForComparison(path);
@@ -149,6 +151,8 @@ export const useUserStatsStore = defineStore('userStats', () => {
   const taggedItems = computed(() => userStats.value.taggedItems);
   const history = computed(() => userStats.value.history);
   const frequentItems = computed(() => userStats.value.frequentItems);
+  const shelf = computed(() => userStats.value.shelf);
+  const shelfPathKeys = computed(() => new Set(shelf.value.map(item => itemPathKey(item.path))));
 
   const sortedHistory = computed(() => {
     return [...userStats.value.history].sort((itemA, itemB) => itemB.openedAt - itemA.openedAt);
@@ -187,7 +191,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
     }
 
     for (const [key, value] of Object.entries(statsRecord)) {
-      if (key === 'favorites' || key === 'pins') {
+      if (key === 'favorites' || key === 'pins' || key === 'shelf') {
         userStats.value[key] = Array.isArray(value)
           ? value.filter(item => typeof item?.path === 'string' && item.path.length > 0)
           : [];
@@ -333,6 +337,35 @@ export const useUserStatsStore = defineStore('userStats', () => {
       await addToFavorites(path);
       return true;
     }
+  }
+
+  function isOnShelf(path: string): boolean {
+    return shelfPathKeys.value.has(itemPathKey(path));
+  }
+
+  async function addToShelf(items: ShelfItem[]): Promise<number> {
+    const added = new Map(items.map(item => [itemPathKey(item.path), item]));
+
+    for (const item of shelf.value) added.delete(itemPathKey(item.path));
+
+    if (added.size > 0) {
+      userStats.value.shelf = [...added.values(), ...shelf.value];
+      await saveStats('shelf');
+    }
+
+    return added.size;
+  }
+
+  async function removeFromShelf(paths: string[]): Promise<ShelfItem[]> {
+    const removedKeys = new Set(paths.map(itemPathKey));
+    const removedItems = shelf.value.filter(item => removedKeys.has(itemPathKey(item.path)));
+
+    if (removedItems.length > 0) {
+      userStats.value.shelf = shelf.value.filter(item => !removedKeys.has(itemPathKey(item.path)));
+      await saveStats('shelf');
+    }
+
+    return removedItems;
   }
 
   function getItemTags(path: string): ItemTag[] {
@@ -727,6 +760,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
       taggedItems: userStats.value.taggedItems.filter(isAffected),
       history: userStats.value.history.filter(isAffected),
       frequentItems: userStats.value.frequentItems.filter(isAffected),
+      shelf: userStats.value.shelf.filter(isAffected),
     };
   }
 
@@ -744,6 +778,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
     stats.taggedItems = restoreMissingItems(stats.taggedItems, items.taggedItems.filter(isRestored));
     stats.history = restoreMissingItems(stats.history, items.history.filter(isRestored));
     stats.frequentItems = restoreMissingItems(stats.frequentItems, items.frequentItems.filter(isRestored));
+    stats.shelf = restoreMissingItems(stats.shelf, items.shelf.filter(isRestored));
     await saveStats(...pathFields.filter((key, index) => stats[key].length !== counts[index]));
   }
 
@@ -751,8 +786,11 @@ export const useUserStatsStore = defineStore('userStats', () => {
     await removeMatchingItems(matchDeletedPaths(paths));
   }
 
-  async function removeMatchingItems(matches: (item: { path: string }) => boolean) {
-    const changed = pathFields.filter((key) => {
+  async function removeMatchingItems(
+    matches: (item: { path: string }) => boolean,
+    fields: readonly (typeof pathFields[number])[] = pathFields,
+  ) {
+    const changed = fields.filter((key) => {
       const items = userStats.value[key];
       const remaining = items.filter(item => !matches(item));
 
@@ -818,7 +856,10 @@ export const useUserStatsStore = defineStore('userStats', () => {
       return;
     }
 
-    await withLatest(pathFields, removeMatchingItems)(item => nonExistentPaths.has(item.path));
+    await withLatest(prunedPathFields, removeMatchingItems)(
+      item => nonExistentPaths.has(item.path),
+      prunedPathFields,
+    );
   }
 
   async function init(bootstrapFile?: StartupStorageFileBootstrap) {
@@ -837,7 +878,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
     }
 
     if (userStatsStorage.value && !listeningForSavedItems) {
-      for (const key of ['favorites', 'pins', 'tags', 'taggedItems', 'history', 'frequentItems']) {
+      for (const key of ['tags', ...pathFields]) {
         await userStatsStorage.value.onKeyChange(key, (value) => {
           applyStatsRecord({ [key]: value });
         });
@@ -864,6 +905,7 @@ export const useUserStatsStore = defineStore('userStats', () => {
     taggedItems,
     history,
     frequentItems,
+    shelf,
     sortedHistory,
     sortedFrequentItems,
     init,
@@ -876,6 +918,9 @@ export const useUserStatsStore = defineStore('userStats', () => {
     addToFavorites: withLatest(['favorites'], addToFavorites),
     removeFromFavorites: withLatest(['favorites'], removeFromFavorites),
     toggleFavorite: withLatest(['favorites'], toggleFavorite),
+    isOnShelf,
+    addToShelf: withLatest(['shelf'], addToShelf),
+    removeFromShelf: withLatest(['shelf'], removeFromShelf),
     getItemTags,
     setItemTag: withLatest(['taggedItems'], setItemTag),
     addTagToItem: withLatest(['taggedItems'], addTagToItem),

@@ -791,6 +791,23 @@
     "restoredNItems": "Se restauraron 0 elementos | Se restauró 1 elemento | Se restauraron {count} elementos | Se restauraron {count} elementos",
     "restoreFailed": "No se pudieron restaurar algunos elementos"
   },
+  "shelf": {
+    "title": "Bandeja",
+    "addToShelf": "Añadir a la bandeja",
+    "removeFromShelf": "Quitar de la bandeja",
+    "clear": "Vaciar bandeja",
+    "copyHere": "Copiar aquí",
+    "moveHere": "Mover aquí",
+    "pane1": "Panel 1",
+    "pane2": "Panel 2",
+    "copyToClipboard": "Copiar al portapapeles",
+    "keepOpen": "Mantener abierta",
+    "empty": "La bandeja está vacía",
+    "emptyDescription": "Arrastra aquí archivos y carpetas de distintos lugares y luego cópialos o muévelos juntos.",
+    "addItems": "Añadir 0 elementos a la bandeja | Añadir 1 elemento a la bandeja | Añadir {count} elementos a la bandeja | Añadir {count} elementos a la bandeja",
+    "addedItems": "Se añadieron 0 elementos a la bandeja | Se añadió 1 elemento a la bandeja | Se añadieron {count} elementos a la bandeja | Se añadieron {count} elementos a la bandeja",
+    "removedItems": "Se quitaron 0 elementos de la bandeja | Se quitó 1 elemento de la bandeja | Se quitaron {count} elementos de la bandeja | Se quitaron {count} elementos de la bandeja"
+  },
   "globalSearch": {
     "title": "Búsqueda global",
     "driveScanInProgress": "Indexación de la unidad en curso",
@@ -852,6 +869,8 @@
     "switchToSettingsPage": "Cambiar a la página de configuración",
     "switchToExtensionsPage": "Cambiar a la página de extensiones",
     "openRecycleBin": "Abrir la papelera",
+    "toggleShelf": "Abrir / cerrar bandeja",
+    "addToShelf": "Añadir los elementos seleccionados a la bandeja / quitarlos de ella",
     "navigatePageBack": "Navegar a la página anterior",
     "navigatePageForward": "Navegar a la página siguiente",
     "closeOpenedDialogOverlay": "Cerrar diálogo / superposición / menú / selección",

@@ -791,6 +791,23 @@
     "restoredNItems": "已还原 0 项 | 已还原 1 项 | 已还原 {count} 项 | 已还原 {count} 项",
     "restoreFailed": "无法还原部分项目"
   },
+  "shelf": {
+    "title": "暂存架",
+    "addToShelf": "添加到暂存架",
+    "removeFromShelf": "从暂存架移除",
+    "clear": "清空暂存架",
+    "copyHere": "复制到此处",
+    "moveHere": "移动到此处",
+    "pane1": "面板 1",
+    "pane2": "面板 2",
+    "copyToClipboard": "复制到剪贴板",
+    "keepOpen": "保持打开",
+    "empty": "暂存架为空",
+    "emptyDescription": "将不同位置的文件和文件夹拖到这里，然后一起复制或移动。",
+    "addItems": "将 0 项添加到暂存架 | 将 1 项添加到暂存架 | 将 {count} 项添加到暂存架 | 将 {count} 项添加到暂存架",
+    "addedItems": "已将 0 项添加到暂存架 | 已将 1 项添加到暂存架 | 已将 {count} 项添加到暂存架 | 已将 {count} 项添加到暂存架",
+    "removedItems": "已从暂存架移除 0 项 | 已从暂存架移除 1 项 | 已从暂存架移除 {count} 项 | 已从暂存架移除 {count} 项"
+  },
   "globalSearch": {
     "title": "全局搜索",
     "driveScanInProgress": "正在索引驱动器",
@@ -852,6 +869,8 @@
     "switchToSettingsPage": "切换到设置页面",
     "switchToExtensionsPage": "切换到扩展页面",
     "openRecycleBin": "打开回收站",
+    "toggleShelf": "打开 / 关闭暂存架",
+    "addToShelf": "将所选项目添加到暂存架 / 从暂存架移除",
     "navigatePageBack": "导航到上一页",
     "navigatePageForward": "导航到下一页",
     "closeOpenedDialogOverlay": "关闭对话框 / 浮层 / 菜单 / 选择",
