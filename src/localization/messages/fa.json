@@ -515,6 +515,25 @@
       "administrator": "مدیر"
     }
   },
+  "missingSpace": {
+    "title": "فضای خالی کافی نیست",
+    "description": "این موارد به {required} فضا نیاز دارند، اما مقصد فقط {available} فضای خالی دارد.",
+    "continueAnyway": "در هر حال ادامه بده"
+  },
+  "failedItems": {
+    "title": "موارد ناموفق",
+    "count": "0 مورد ناموفق بود | 1 مورد ناموفق بود | {count} مورد ناموفق بود | {count} مورد ناموفق بود",
+    "firstShown": "نمایش {count} مورد اول",
+    "show": "نمایش موارد ناموفق",
+    "copyList": "کپی فهرست",
+    "listCopied": "فهرست در کلیپ‌بورد کپی شد",
+    "reasons": {
+      "changed": "پس از عملیات تغییر کرده است، بنابراین نگه داشته شد",
+      "missing": "دیگر آنجا نیست",
+      "placeTaken": "اکنون مورد دیگری با همین نام در مکان اصلی آن است",
+      "noRecycleBin": "این درایو سطل بازیافت ندارد و نسخه اصلی دیگر وجود ندارد، بنابراین نگه داشته شد"
+    }
+  },
   "quickView": {
     "unsupportedFileType": "این نوع فایل برای نمایش سریع پشتیبانی نمی‌شود",
     "noFileSelected": "فایلی انتخاب نشده است",
@@ -651,7 +670,9 @@
       "trash": "زباله",
       "deletePermanent": "حذف",
       "archive": "بایگانی",
-      "dirSize": "اندازه پوشه"
+      "dirSize": "اندازه پوشه",
+      "undo": "واگرد",
+      "redo": "انجام دوباره"
     },
     "operationStatusShort": {
       "completed": "موفق",
@@ -661,7 +682,10 @@
       "pending": "در انتظار",
       "cancelling": "در حال لغو…"
     },
-    "toolbarActiveCount": "0 عملیات | 1 عملیات | {count} عملیات | {count} عملیات"
+    "toolbarActiveCount": "0 عملیات | 1 عملیات | {count} عملیات | {count} عملیات",
+    "removingOriginals": "در حال حذف موارد اصلی",
+    "timeLeft": "{time} باقی مانده",
+    "speed": "{size}/ثانیه"
   },
   "notifications": {
     "hideNotification": "پنهان کردن اعلان",
@@ -701,7 +725,16 @@
     "storageResetToDefaults": "داده‌های ذخیره‌شده بازنشانی شد",
     "storageResetToDefaultsDescription": "برخی از داده‌های ذخیره‌شده آسیب دیده بودند و نسخه پشتیبانی وجود نداشت، بنابراین به مقادیر پیش‌فرض بازنشانی شدند.",
     "undo": "واگرد",
-    "undoFailed": "واگرد انجام نشد"
+    "undoFailed": "واگرد انجام نشد",
+    "redo": "انجام دوباره",
+    "redoFailed": "انجام دوباره ممکن نشد",
+    "undone": "واگرد شد",
+    "redone": "دوباره انجام شد",
+    "undoIncomplete": "واگرد برای برخی موارد انجام نشد",
+    "redoIncomplete": "انجام دوباره برای برخی موارد ممکن نشد",
+    "nothingToUndo": "چیزی برای واگرد وجود ندارد",
+    "nothingToRedo": "چیزی برای انجام دوباره وجود ندارد",
+    "replacedItemsNotRestored": "موارد جایگزین‌شده قابل بازگردانی نبودند"
   },
   "filter": {
     "placeholder": "فیلتر",
@@ -923,6 +956,7 @@
     "moveSelectedItemsToTrash": "انتقال به سطل زباله",
     "deleteSelectedItemsFromDrive": "حذف از درایو",
     "undoLastFileOperation": "واگرد آخرین عملیات فایل",
+    "redoLastFileOperation": "انجام دوباره آخرین عملیات فایل واگردشده",
     "moveCurrentDirectoryToTrash": "انتقال پوشه فعلی به سطل زباله",
     "deleteCurrentDirectoryFromDrive": "حذف پوشه فعلی از درایو"
   },

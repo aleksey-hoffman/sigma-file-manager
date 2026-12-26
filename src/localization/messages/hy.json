@@ -515,6 +515,25 @@
       "administrator": "Ադմինիստրատոր"
     }
   },
+  "missingSpace": {
+    "title": "Բավարար ազատ տարածք չկա",
+    "description": "Իրերին անհրաժեշտ է {required}, սակայն նպատակակետում ազատ է միայն {available}։",
+    "continueAnyway": "Շարունակել այնուամենայնիվ"
+  },
+  "failedItems": {
+    "title": "Ձախողված իրեր",
+    "count": "Ձախողվեց 0 իր | Ձախողվեց 1 իր | Ձախողվեց {count} իր | Ձախողվեց {count} իր",
+    "firstShown": "Ցուցադրվում են առաջին {count}-ը",
+    "show": "Ցույց տալ ձախողված իրերը",
+    "copyList": "Պատճենել ցանկը",
+    "listCopied": "Ցանկը պատճենվեց սեղմատախտակին",
+    "reasons": {
+      "changed": "Փոփոխվել է գործողությունից հետո, ուստի պահպանվել է",
+      "missing": "Այլևս այնտեղ չէ",
+      "placeTaken": "Սկզբնական տեղում այժմ կա նույն անունով այլ իր",
+      "noRecycleBin": "Այս սկավառակը աղբարկղ չունի, իսկ բնօրինակն այլևս չկա, ուստի պահպանվել է"
+    }
+  },
   "quickView": {
     "unsupportedFileType": "Այս ֆայլի տեսակը չի աջակցվում արագ դիտման համար",
     "noFileSelected": "Ֆայլ ընտրված չէ",
@@ -651,7 +670,9 @@
       "trash": "Աղբարկղ",
       "deletePermanent": "Ջնջում",
       "archive": "Արխիվ",
-      "dirSize": "Պանակի չափսը"
+      "dirSize": "Պանակի չափսը",
+      "undo": "Հետարկում",
+      "redo": "Կրկնում"
     },
     "operationStatusShort": {
       "completed": "Հաջողություն",
@@ -661,7 +682,10 @@
       "pending": "Սպասող",
       "cancelling": "Չեղարկում…"
     },
-    "toolbarActiveCount": "0 գործողություն | 1 գործողություն | {count} գործողություն | {count} գործողություն"
+    "toolbarActiveCount": "0 գործողություն | 1 գործողություն | {count} գործողություն | {count} գործողություն",
+    "removingOriginals": "Բնօրինակների հեռացում",
+    "timeLeft": "մնաց {time}",
+    "speed": "{size}/վրկ"
   },
   "notifications": {
     "hideNotification": "Թաքցնել ծանուցում",
@@ -701,7 +725,16 @@
     "storageResetToDefaults": "Պահված տվյալները վերակայվել են",
     "storageResetToDefaultsDescription": "Պահված տվյալների մի մասը վնասված էր, և պահուստային պատճեն չկար, ուստի դրանք վերակայվել են լռելյայն արժեքներին։",
     "undo": "Հետարկել",
-    "undoFailed": "Չհաջողվեց հետարկել"
+    "undoFailed": "Չհաջողվեց հետարկել",
+    "redo": "Կրկնել",
+    "redoFailed": "Չհաջողվեց կրկնել",
+    "undone": "Հետարկված է",
+    "redone": "Կրկնված է",
+    "undoIncomplete": "Որոշ իրերի համար չհաջողվեց հետարկել",
+    "redoIncomplete": "Որոշ իրերի համար չհաջողվեց կրկնել",
+    "nothingToUndo": "Հետարկելու ոչինչ չկա",
+    "nothingToRedo": "Կրկնելու ոչինչ չկա",
+    "replacedItemsNotRestored": "Փոխարինված իրերը հնարավոր չէ վերականգնել"
   },
   "filter": {
     "placeholder": "Ֆիլտր",
@@ -923,6 +956,7 @@
     "moveSelectedItemsToTrash": "Գցել աղբարկղ",
     "deleteSelectedItemsFromDrive": "Ջնջել սկավառակից",
     "undoLastFileOperation": "Հետարկել ֆայլի վերջին գործողությունը",
+    "redoLastFileOperation": "Կրկնել ֆայլի վերջին հետարկված գործողությունը",
     "moveCurrentDirectoryToTrash": "Ընթացիկ պանակը գցել աղբարկղ",
     "deleteCurrentDirectoryFromDrive": "Ջնջել ընթացիկ պանակը սկավառակից"
   },

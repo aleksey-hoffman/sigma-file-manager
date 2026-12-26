@@ -280,8 +280,12 @@ mod tests {
     }
 
     fn restore(path: &Path) -> Result<(), String> {
-        let outcome = restore_original_paths(&[path.to_string_lossy().into_owned()])?;
-        outcome.error.map_or(Ok(()), Err)
+        let outcome = restore_original_paths(&[path.to_string_lossy().into_owned()], 0..=u64::MAX)?;
+        if let Some(path) = outcome.missing_paths.into_iter().next() {
+            return Err(format!("Not found in the trash: {path}"));
+        }
+        let failure = outcome.failures.into_iter().next();
+        failure.map_or(Ok(()), |(_, error)| Err(error))
     }
 
     fn stored_path_of(original_path: &Path) -> PathBuf {

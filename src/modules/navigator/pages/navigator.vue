@@ -106,7 +106,7 @@ import {
   unregisterNavigatorCommands,
   unregisterOpenNavigatorFile,
 } from '@/modules/extensions/builtin-commands';
-import { undoLastOperation } from '@/utils/operation-toast';
+import { useOperationHistoryStore } from '@/stores/runtime/operation-history';
 
 type FileBrowserInstance = InstanceType<typeof FileBrowser> & {
   rootElement?: HTMLElement | null;
@@ -155,6 +155,7 @@ const dirSizesStore = useDirSizesStore();
 provideNavigatorImageThumbnails();
 const navigatorSelectionStore = useNavigatorSelectionStore();
 const shelfStore = useShelfStore();
+const operationHistoryStore = useOperationHistoryStore();
 const { t } = useI18n();
 const {
   conflictDialogState: internalDropConflictDialogState,
@@ -1290,7 +1291,8 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('selectAll', blockShortcutUnderOpenLayers(handleSelectAllShortcut));
   shortcutsStore.registerHandler('delete', blockUnderUnrelatedLayers(handleDeleteShortcut));
   shortcutsStore.registerHandler('deletePermanently', blockUnderUnrelatedLayers(handleDeletePermanentlyShortcut));
-  shortcutsStore.registerHandler('undo', blockShortcutUnderOpenLayers(undoLastOperation));
+  shortcutsStore.registerHandler('undo', blockShortcutUnderOpenLayers(() => void operationHistoryStore.undo()));
+  shortcutsStore.registerHandler('redo', blockShortcutUnderOpenLayers(() => void operationHistoryStore.redo()));
   shortcutsStore.registerHandler('rename', blockUnderUnrelatedLayers(() => {
     const pane = getActivePaneRef();
     const activePaneSelection = getActivePaneSelectedEntries();

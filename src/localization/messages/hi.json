@@ -515,6 +515,25 @@
       "administrator": "व्यवस्थापक"
     }
   },
+  "missingSpace": {
+    "title": "पर्याप्त खाली जगह नहीं है",
+    "description": "इन आइटम को {required} चाहिए, लेकिन गंतव्य में केवल {available} खाली है।",
+    "continueAnyway": "फिर भी जारी रखें"
+  },
+  "failedItems": {
+    "title": "विफल आइटम",
+    "count": "0 आइटम विफल रहे | 1 आइटम विफल रहा | {count} आइटम विफल रहे | {count} आइटम विफल रहे",
+    "firstShown": "पहले {count} दिखाए जा रहे हैं",
+    "show": "विफल आइटम दिखाएं",
+    "copyList": "सूची कॉपी करें",
+    "listCopied": "सूची क्लिपबोर्ड पर कॉपी की गई",
+    "reasons": {
+      "changed": "कार्रवाई के बाद यह बदल गया, इसलिए इसे रखा गया",
+      "missing": "यह अब वहाँ नहीं है",
+      "placeTaken": "अब इसके मूल स्थान पर इसी नाम का दूसरा आइटम है",
+      "noRecycleBin": "इस ड्राइव में रीसायकल बिन नहीं है और मूल आइटम अब नहीं है, इसलिए इसे रखा गया"
+    }
+  },
   "quickView": {
     "unsupportedFileType": "यह फ़ाइल प्रकार त्वरित दृश्य के लिए समर्थित नहीं है",
     "noFileSelected": "कोई फ़ाइल चयनित नहीं",
@@ -651,7 +670,9 @@
       "trash": "ट्रैश",
       "deletePermanent": "हटाना",
       "archive": "आर्काइव",
-      "dirSize": "फ़ोल्डर आकार"
+      "dirSize": "फ़ोल्डर आकार",
+      "undo": "पूर्ववत",
+      "redo": "फिर से करना"
     },
     "operationStatusShort": {
       "completed": "सफलता",
@@ -661,7 +682,10 @@
       "pending": "लंबित",
       "cancelling": "रद्द हो रहा है…"
     },
-    "toolbarActiveCount": "0 ऑपरेशन | 1 ऑपरेशन | {count} ऑपरेशन | {count} ऑपरेशन"
+    "toolbarActiveCount": "0 ऑपरेशन | 1 ऑपरेशन | {count} ऑपरेशन | {count} ऑपरेशन",
+    "removingOriginals": "मूल आइटम हटाए जा रहे हैं",
+    "timeLeft": "{time} शेष",
+    "speed": "{size}/से"
   },
   "notifications": {
     "hideNotification": "अधिसूचना छिपाएँ",
@@ -701,7 +725,16 @@
     "storageResetToDefaults": "सहेजा गया डेटा रीसेट किया गया",
     "storageResetToDefaultsDescription": "कुछ सहेजा गया डेटा खराब हो गया था और कोई बैकअप उपलब्ध नहीं था, इसलिए इसे डिफ़ॉल्ट पर रीसेट कर दिया गया।",
     "undo": "पूर्ववत करें",
-    "undoFailed": "पूर्ववत नहीं किया जा सका"
+    "undoFailed": "पूर्ववत नहीं किया जा सका",
+    "redo": "फिर से करें",
+    "redoFailed": "फिर से नहीं किया जा सका",
+    "undone": "पूर्ववत किया गया",
+    "redone": "फिर से किया गया",
+    "undoIncomplete": "कुछ आइटम पूर्ववत नहीं किए जा सके",
+    "redoIncomplete": "कुछ आइटम फिर से नहीं किए जा सके",
+    "nothingToUndo": "पूर्ववत करने के लिए कुछ नहीं है",
+    "nothingToRedo": "फिर से करने के लिए कुछ नहीं है",
+    "replacedItemsNotRestored": "बदले गए आइटम वापस नहीं लाए जा सके"
   },
   "filter": {
     "placeholder": "फ़िल्टर",
@@ -923,6 +956,7 @@
     "moveSelectedItemsToTrash": "ट्रैश में ले जाएं",
     "deleteSelectedItemsFromDrive": "ड्राइव से हटाएँ",
     "undoLastFileOperation": "पिछली फ़ाइल कार्रवाई पूर्ववत करें",
+    "redoLastFileOperation": "पिछली पूर्ववत की गई फ़ाइल कार्रवाई फिर से करें",
     "moveCurrentDirectoryToTrash": "वर्तमान फ़ोल्डर को ट्रैश में ले जाएँ",
     "deleteCurrentDirectoryFromDrive": "वर्तमान फ़ोल्डर को ड्राइव से हटाएँ"
   },

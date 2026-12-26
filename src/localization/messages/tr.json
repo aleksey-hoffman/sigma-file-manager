@@ -515,6 +515,25 @@
       "administrator": "Yönetici"
     }
   },
+  "missingSpace": {
+    "title": "Yeterli boş alan yok",
+    "description": "Öğeler için {required} gerekiyor, ancak hedefte yalnızca {available} boş alan var.",
+    "continueAnyway": "Yine de devam et"
+  },
+  "failedItems": {
+    "title": "Başarısız öğeler",
+    "count": "0 öğe başarısız oldu | 1 öğe başarısız oldu | {count} öğe başarısız oldu | {count} öğe başarısız oldu",
+    "firstShown": "İlk {count} gösteriliyor",
+    "show": "Başarısız öğeleri göster",
+    "copyList": "Listeyi kopyala",
+    "listCopied": "Liste panoya kopyalandı",
+    "reasons": {
+      "changed": "İşlemden sonra değiştiği için korundu",
+      "missing": "Artık orada değil",
+      "placeTaken": "Özgün konumunda artık aynı adlı başka bir öğe var",
+      "noRecycleBin": "Bu sürücüde geri dönüşüm kutusu yok ve özgün öğe artık mevcut değil, bu yüzden korundu"
+    }
+  },
   "quickView": {
     "unsupportedFileType": "Bu dosya türü hızlı görüntüleme için desteklenmiyor",
     "noFileSelected": "Dosya seçilmedi",
@@ -651,7 +670,9 @@
       "trash": "Çöp",
       "deletePermanent": "Silme",
       "archive": "Arşiv",
-      "dirSize": "Klasör boyutu"
+      "dirSize": "Klasör boyutu",
+      "undo": "Geri alma",
+      "redo": "Yineleme"
     },
     "operationStatusShort": {
       "completed": "Başarılı",
@@ -661,7 +682,10 @@
       "pending": "Beklemede",
       "cancelling": "İptal ediliyor…"
     },
-    "toolbarActiveCount": "0 işlem | 1 işlem | {count} işlem | {count} işlem"
+    "toolbarActiveCount": "0 işlem | 1 işlem | {count} işlem | {count} işlem",
+    "removingOriginals": "Özgün öğeler kaldırılıyor",
+    "timeLeft": "{time} kaldı",
+    "speed": "{size}/sn"
   },
   "notifications": {
     "hideNotification": "Bildirimi gizle",
@@ -701,7 +725,16 @@
     "storageResetToDefaults": "Kaydedilen veriler sıfırlandı",
     "storageResetToDefaultsDescription": "Kaydedilen verilerin bir kısmı bozulmuştu ve kullanılabilir bir yedek yoktu, bu yüzden varsayılan değerlere sıfırlandı.",
     "undo": "Geri al",
-    "undoFailed": "Geri alınamadı"
+    "undoFailed": "Geri alınamadı",
+    "redo": "Yinele",
+    "redoFailed": "Yinelenemedi",
+    "undone": "Geri alındı",
+    "redone": "Yinelendi",
+    "undoIncomplete": "Bazı öğeler geri alınamadı",
+    "redoIncomplete": "Bazı öğeler yinelenemedi",
+    "nothingToUndo": "Geri alınacak bir şey yok",
+    "nothingToRedo": "Yinelenecek bir şey yok",
+    "replacedItemsNotRestored": "Değiştirilen öğeler geri getirilemedi"
   },
   "filter": {
     "placeholder": "Filtre",
@@ -923,6 +956,7 @@
     "moveSelectedItemsToTrash": "Çöp kutusuna taşı",
     "deleteSelectedItemsFromDrive": "Sürücüden sil",
     "undoLastFileOperation": "Son dosya işlemini geri al",
+    "redoLastFileOperation": "Geri alınan son dosya işlemini yinele",
     "moveCurrentDirectoryToTrash": "Geçerli dizini çöp kutusuna taşı",
     "deleteCurrentDirectoryFromDrive": "Geçerli dizini sürücüden sil"
   },

@@ -515,6 +515,25 @@
       "administrator": "Amministratore"
     }
   },
+  "missingSpace": {
+    "title": "Spazio libero insufficiente",
+    "description": "Gli elementi richiedono {required}, ma la destinazione ha solo {available} liberi.",
+    "continueAnyway": "Continua comunque"
+  },
+  "failedItems": {
+    "title": "Elementi non riusciti",
+    "count": "0 elementi non riusciti | 1 elemento non riuscito | {count} elementi non riusciti | {count} elementi non riusciti",
+    "firstShown": "Sono mostrati i primi {count}",
+    "show": "Mostra elementi non riusciti",
+    "copyList": "Copia elenco",
+    "listCopied": "Elenco copiato negli appunti",
+    "reasons": {
+      "changed": "Modificato dopo l'operazione, quindi è stato mantenuto",
+      "missing": "Non è più presente",
+      "placeTaken": "Un altro elemento ha ora il suo nome e la sua posizione originali",
+      "noRecycleBin": "Questa unità non ha un cestino e l'originale non esiste più, quindi è stato mantenuto"
+    }
+  },
   "quickView": {
     "unsupportedFileType": "Questo tipo di file non è supportato per l'anteprima rapida",
     "noFileSelected": "Nessun file selezionato",
@@ -651,7 +670,9 @@
       "trash": "Cestino",
       "deletePermanent": "Eliminazione",
       "archive": "Archivio",
-      "dirSize": "Dimensione cartella"
+      "dirSize": "Dimensione cartella",
+      "undo": "Annulla",
+      "redo": "Ripeti"
     },
     "operationStatusShort": {
       "completed": "Completato",
@@ -661,7 +682,10 @@
       "pending": "In attesa",
       "cancelling": "Annullamento…"
     },
-    "toolbarActiveCount": "0 operazioni | 1 operazione | {count} operazioni | {count} operazioni"
+    "toolbarActiveCount": "0 operazioni | 1 operazione | {count} operazioni | {count} operazioni",
+    "removingOriginals": "Rimozione degli originali",
+    "timeLeft": "{time} rimanenti",
+    "speed": "{size}/s"
   },
   "notifications": {
     "hideNotification": "Nascondi notifica",
@@ -701,7 +725,16 @@
     "storageResetToDefaults": "I dati salvati sono stati reimpostati",
     "storageResetToDefaultsDescription": "Alcuni dati salvati erano danneggiati e non era disponibile alcun backup, quindi sono stati reimpostati ai valori predefiniti.",
     "undo": "Annulla",
-    "undoFailed": "Impossibile annullare l'operazione"
+    "undoFailed": "Impossibile annullare l'operazione",
+    "redo": "Ripeti",
+    "redoFailed": "Impossibile ripetere l'operazione",
+    "undone": "Operazione annullata",
+    "redone": "Operazione ripetuta",
+    "undoIncomplete": "L'operazione non è stata annullata per alcuni elementi",
+    "redoIncomplete": "L'operazione non è stata ripetuta per alcuni elementi",
+    "nothingToUndo": "Niente da annullare",
+    "nothingToRedo": "Niente da ripetere",
+    "replacedItemsNotRestored": "Gli elementi sostituiti non possono essere recuperati"
   },
   "filter": {
     "placeholder": "Filtro",
@@ -923,6 +956,7 @@
     "moveSelectedItemsToTrash": "Sposta nel cestino",
     "deleteSelectedItemsFromDrive": "Elimina dall'unità",
     "undoLastFileOperation": "Annulla l'ultima operazione sui file",
+    "redoLastFileOperation": "Ripeti l'ultima operazione sui file annullata",
     "moveCurrentDirectoryToTrash": "Sposta la directory corrente nel cestino",
     "deleteCurrentDirectoryFromDrive": "Elimina la directory corrente dall'unità"
   },

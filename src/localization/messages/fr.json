@@ -515,6 +515,25 @@
       "administrator": "Administrateur"
     }
   },
+  "missingSpace": {
+    "title": "Espace libre insuffisant",
+    "description": "Les éléments nécessitent {required}, mais la destination n'a que {available} d'espace libre.",
+    "continueAnyway": "Continuer quand même"
+  },
+  "failedItems": {
+    "title": "Éléments en échec",
+    "count": "0 élément en échec | 1 élément en échec | {count} éléments en échec | {count} éléments en échec",
+    "firstShown": "Affichage des {count} premiers",
+    "show": "Afficher les éléments en échec",
+    "copyList": "Copier la liste",
+    "listCopied": "La liste a été copiée dans le presse-papiers",
+    "reasons": {
+      "changed": "Modifié après l'opération, il a donc été conservé",
+      "missing": "N'est plus à cet emplacement",
+      "placeTaken": "Un autre élément porte désormais son nom à l'emplacement d'origine",
+      "noRecycleBin": "Ce lecteur n'a pas de corbeille et l'original n'existe plus, il a donc été conservé"
+    }
+  },
   "quickView": {
     "unsupportedFileType": "Ce type de fichier n'est pas pris en charge pour l'aperçu rapide",
     "noFileSelected": "Aucun fichier sélectionné",
@@ -651,7 +670,9 @@
       "trash": "Corbeille",
       "deletePermanent": "Suppression",
       "archive": "Archive",
-      "dirSize": "Taille du dossier"
+      "dirSize": "Taille du dossier",
+      "undo": "Annuler",
+      "redo": "Rétablir"
     },
     "operationStatusShort": {
       "completed": "Réussi",
@@ -661,7 +682,10 @@
       "pending": "En attente",
       "cancelling": "Annulation…"
     },
-    "toolbarActiveCount": "0 opérations | 1 opération | {count} opérations | {count} opérations"
+    "toolbarActiveCount": "0 opérations | 1 opération | {count} opérations | {count} opérations",
+    "removingOriginals": "Suppression des originaux",
+    "timeLeft": "{time} restantes",
+    "speed": "{size}/s"
   },
   "notifications": {
     "hideNotification": "Masquer la notification",
@@ -701,7 +725,16 @@
     "storageResetToDefaults": "Les données enregistrées ont été réinitialisées",
     "storageResetToDefaultsDescription": "Certaines données enregistrées étaient endommagées et aucune sauvegarde n'était disponible, elles ont donc été réinitialisées aux valeurs par défaut.",
     "undo": "Annuler",
-    "undoFailed": "Impossible d'annuler l'opération"
+    "undoFailed": "Impossible d'annuler l'opération",
+    "redo": "Rétablir",
+    "redoFailed": "Impossible de rétablir l'opération",
+    "undone": "Opération annulée",
+    "redone": "Opération rétablie",
+    "undoIncomplete": "L'opération n'a pas pu être annulée pour certains éléments",
+    "redoIncomplete": "L'opération n'a pas pu être rétablie pour certains éléments",
+    "nothingToUndo": "Rien à annuler",
+    "nothingToRedo": "Rien à rétablir",
+    "replacedItemsNotRestored": "Les éléments remplacés n'ont pas pu être récupérés"
   },
   "filter": {
     "placeholder": "Filtre",
@@ -923,6 +956,7 @@
     "moveSelectedItemsToTrash": "Déplacer vers la corbeille",
     "deleteSelectedItemsFromDrive": "Supprimer du lecteur",
     "undoLastFileOperation": "Annuler la dernière opération sur les fichiers",
+    "redoLastFileOperation": "Rétablir la dernière opération annulée sur les fichiers",
     "moveCurrentDirectoryToTrash": "Déplacer le répertoire actuel vers la corbeille",
     "deleteCurrentDirectoryFromDrive": "Supprimer le répertoire actuel du lecteur"
   },

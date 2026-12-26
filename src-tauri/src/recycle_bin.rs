@@ -25,12 +25,15 @@ pub use watcher::RecycleBinWatcher;
 use crate::dir_reader::{
     get_mime_type, read_listed_entry, DirContents, DirEntry, OpenedDirectoryTimes, TrashMetadata,
 };
-use crate::file_operations::{move_without_replacing, unique_sibling_path, MovedPathPair};
+use crate::file_operations::{
+    move_without_replacing, unique_sibling_path, ItemFailure, MovedPathPair,
+};
 use crate::permanent_delete::delete_permanently;
 use crate::utils::{normalize_path, path_entry_exists, path_extension_lowercase};
 use rayon::prelude::*;
 use serde::Serialize;
 use std::collections::{HashMap, HashSet};
+use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 
@@ -110,6 +113,8 @@ pub struct RestoredItem {
 #[serde(rename_all = "camelCase")]
 pub struct RestoreFailure {
     pub name: String,
+    #[serde(skip)]
+    pub original_path: PathBuf,
     pub error: String,
 }
 
@@ -121,18 +126,18 @@ pub struct RestoreReport {
 }
 
 /// Undo can bring back only some of the items, and the app still has to know which ones.
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug)]
 pub struct RestoreOutcome {
     pub restored_paths: Vec<String>,
-    pub error: Option<String>,
+    /// These have no item in the bin that was trashed in the given time.
+    pub missing_paths: Vec<String>,
+    pub failures: Vec<(PathBuf, String)>,
 }
 
 #[derive(Debug, Default)]
 pub struct DeleteReport {
     pub deleted_paths: Vec<String>,
-    pub failed_count: u32,
-    pub last_error: Option<String>,
+    pub failures: Vec<ItemFailure>,
     pub cancelled: bool,
 }
 
@@ -248,34 +253,47 @@ pub fn restore(ids: &[String]) -> Result<RestoreReport, String> {
         .failed
         .extend((0..missing_count).map(|_| RestoreFailure {
             name: String::new(),
+            original_path: PathBuf::new(),
             error: "The item is no longer in the trash".to_string(),
         }));
     platform::notify_changed();
     Ok(report)
 }
 
-/// Puts back the newest trashed item of each path. Nothing is restored if a path is taken.
-pub fn restore_original_paths(paths: &[String]) -> Result<RestoreOutcome, String> {
+/// Puts back the item of each path that was trashed in the given time, or the newest of them.
+/// Nothing is restored if a path is taken.
+pub fn restore_original_paths(
+    paths: &[String],
+    trashed_at_ms: RangeInclusive<u64>,
+) -> Result<RestoreOutcome, String> {
     if let Some(existing_path) = paths.iter().find(|path| path_entry_exists(Path::new(path))) {
         return Err(format!("Path already exists: {existing_path}"));
     }
 
-    let (items, missing_path) = select_newest_by_original_path(platform::list_for_undo()?, paths);
+    let trashed_items = platform::list_for_undo()?
+        .into_iter()
+        .filter(|item| trashed_at_ms.contains(&item.deleted_at_ms))
+        .collect();
+    let (items, missing_paths) = select_newest_by_original_path(trashed_items, paths);
     let report = restore_items(items, OccupiedPath::Refuse);
     platform::notify_changed();
+    let is_restored = |path: &String| path_entry_exists(Path::new(path));
 
     Ok(RestoreOutcome {
         restored_paths: paths
             .iter()
-            .filter(|path| path_entry_exists(Path::new(path)))
+            .filter(|path| is_restored(path))
             .cloned()
             .collect(),
-        error: report
+        missing_paths: missing_paths
+            .into_iter()
+            .filter(|path| !is_restored(path))
+            .collect(),
+        failures: report
             .failed
             .into_iter()
-            .next()
-            .map(|failure| failure.error)
-            .or_else(|| missing_path.map(|path| format!("Not found in the trash: {path}"))),
+            .map(|failure| (failure.original_path, failure.error))
+            .collect(),
     })
 }
 
@@ -318,11 +336,11 @@ fn original_path_key(path: &Path) -> String {
     }
 }
 
-/// Also returns the first path that has no item in the bin.
+/// Also returns the paths that have no item in the bin.
 fn select_newest_by_original_path(
     items: Vec<TrashedItem>,
     paths: &[String],
-) -> (Vec<TrashedItem>, Option<String>) {
+) -> (Vec<TrashedItem>, Vec<String>) {
     let wanted_keys: HashSet<String> = paths
         .iter()
         .map(|path| original_path_key(Path::new(path)))
@@ -347,12 +365,13 @@ fn select_newest_by_original_path(
         }
     }
 
-    let missing_path = paths
+    let missing_paths = paths
         .iter()
-        .find(|path| !newest_items.contains_key(&original_path_key(Path::new(path))))
-        .cloned();
+        .filter(|path| !newest_items.contains_key(&original_path_key(Path::new(path))))
+        .cloned()
+        .collect();
 
-    (newest_items.into_values().collect(), missing_path)
+    (newest_items.into_values().collect(), missing_paths)
 }
 
 fn restore_items(mut items: Vec<TrashedItem>, occupied_path: OccupiedPath) -> RestoreReport {
@@ -369,6 +388,7 @@ fn restore_items(mut items: Vec<TrashedItem>, occupied_path: OccupiedPath) -> Re
             }),
             Err(error) => report.failed.push(RestoreFailure {
                 name: item.name(),
+                original_path: item.visible_path().to_path_buf(),
                 error,
             }),
         }
@@ -432,10 +452,11 @@ fn delete_items(
                     .push(normalize_path(&item.visible_path().to_string_lossy()));
             }
             Ok(false) => report.cancelled = true,
-            Err(error) => {
-                report.failed_count += 1;
-                report.last_error = Some(format!("{}: {error}", item.name()));
-            }
+            Err(failures) => report.failures.extend(
+                failures
+                    .into_iter()
+                    .map(|failure| failure.shown_at(&item.stored_path, item.visible_path())),
+            ),
         }
     }
 
@@ -504,11 +525,11 @@ mod tests {
             .to_string_lossy()
             .into_owned();
 
-        let (selected, missing_path) =
+        let (selected, missing_paths) =
             select_newest_by_original_path(items, &[missing.clone(), wanted]);
         assert_eq!(selected.len(), 1);
         assert_eq!(selected[0].deleted_at_ms, 200);
-        assert_eq!(missing_path, Some(missing));
+        assert_eq!(missing_paths, [missing]);
     }
 
     #[test]
@@ -640,8 +661,7 @@ mod tests {
             destination.clone(),
             None,
             None,
-            None,
-            &mut None,
+            &Default::default(),
         );
         assert!(copied.success, "{:?}", copied.error);
         assert_eq!(fs::read(&target).unwrap(), b"content");
@@ -653,10 +673,8 @@ mod tests {
             destination,
             None,
             None,
-            None,
-            &mut 0,
-            None,
-            &mut None,
+            &mut Default::default(),
+            &Default::default(),
         );
         assert!(moved.success, "{:?}", moved.error);
         assert!(moved.moved_paths[0].version.is_none());
@@ -701,8 +719,7 @@ mod tests {
             destination.clone(),
             replace.clone(),
             None,
-            None,
-            &mut None,
+            &Default::default(),
         );
         assert!(copied.success, "{:?}", copied.error);
         assert_eq!(arrived(), ["one", "two"]);
@@ -716,10 +733,8 @@ mod tests {
             destination,
             None,
             None,
-            None,
-            &mut 0,
-            None,
-            &mut None,
+            &mut Default::default(),
+            &Default::default(),
         );
         assert!(moved.success, "{:?}", moved.error);
         assert_eq!(moved.skipped_count, Some(0));
@@ -741,9 +756,11 @@ mod tests {
             .abs_diff(item.deleted_at_ms);
         assert!(age_ms < 60_000, "deleted {age_ms} ms ago");
 
-        let outcome = restore_original_paths(std::slice::from_ref(&path_text)).unwrap();
+        let outcome =
+            restore_original_paths(std::slice::from_ref(&path_text), 0..=u64::MAX).unwrap();
         assert_eq!(outcome.restored_paths, vec![path_text]);
-        assert_eq!(outcome.error, None);
+        assert!(outcome.missing_paths.is_empty());
+        assert!(outcome.failures.is_empty());
         assert_eq!(fs::read(&file_path).unwrap(), b"content");
         assert!(find().is_none());
 
@@ -751,7 +768,7 @@ mod tests {
         let item = find().expect("the file is listed again");
         let stored_path = item.stored_path.clone();
         let report = delete_items(vec![item], &AtomicBool::new(false), &|_, _, _| {});
-        assert_eq!(report.failed_count, 0, "{:?}", report.last_error);
+        assert_eq!(report.failures, []);
         assert!(!stored_path.exists());
         assert!(find().is_none());
     }

@@ -276,6 +276,9 @@ jobs:
       - name: Cargo check release lib
         run: cargo check --manifest-path src-tauri/Cargo.toml --locked --release --lib
 
+      - name: Cargo test (lib)
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked --lib
+
   e2e-windows:
     runs-on: windows-2025
     timeout-minutes: 60

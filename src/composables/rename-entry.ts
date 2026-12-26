@@ -3,20 +3,37 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { invoke } from '@tauri-apps/api/core';
-import type { FileOperationResult } from '@/stores/runtime/clipboard';
+import { PencilLineIcon } from '@lucide/vue';
+import { i18n } from '@/localization';
+import type { RecordedOperationResult } from '@/stores/runtime/clipboard';
+import { useOperationHistoryStore } from '@/stores/runtime/operation-history';
 import { getParentDirectory, joinPath } from '@/utils/normalize-path';
 import { recordRenamedPath, recordStrandedRename } from '@/composables/record-renamed-path';
-import { showRenamedToast } from '@/composables/file-operation-undo';
+import { createRecordStep } from '@/composables/file-operation-undo';
 
-export async function renameEntry(sourcePath: string, newName: string): Promise<FileOperationResult> {
-  const result = await invoke<FileOperationResult>('rename_item', {
+export async function renameEntry(sourcePath: string, newName: string): Promise<RecordedOperationResult> {
+  const result = await invoke<RecordedOperationResult>('rename_item', {
     sourcePath,
     newName,
   });
 
   if (result.success) {
     const newPath = joinPath(getParentDirectory(sourcePath), newName);
-    showRenamedToast(sourcePath, newPath, result.moved_paths?.[0]?.version);
+    const title = i18n.global.t('notifications.renamed');
+    const undoStep = result.undo_id === null
+      ? null
+      : createRecordStep({ recordId: result.undo_id }, {
+          title,
+          isRename: true,
+        });
+    useOperationHistoryStore().record(undoStep, {
+      icon: PencilLineIcon,
+      title,
+      paths: {
+        sources: [sourcePath],
+        destination: newPath,
+      },
+    });
     await recordRenamedPath(sourcePath, newPath);
   }
   else {

@@ -92,7 +92,7 @@ describe('useShelfTransfer', () => {
     expect(refreshDirectoriesMock).toHaveBeenCalledTimes(1);
   });
 
-  it('puts only the items that an undo moved back on the shelf again', async () => {
+  it('follows the undo and the redo of a move with the items they touched', async () => {
     performDropMock.mockImplementation(async () => {
       await notifyPathsMoved(['C:/a.txt', 'C:/b.txt']);
       return true;
@@ -100,8 +100,13 @@ describe('useShelfTransfer', () => {
     await useShelfTransfer().transferEntries(putOnShelf('C:/a.txt', 'C:/b.txt'), 'D:/target', 'move');
     expect([...shelfPaths]).toEqual([]);
 
-    const onMovedBack = performDropMock.mock.calls[0][3];
-    await onMovedBack(['C:/b.txt']);
+    const follower = performDropMock.mock.calls[0][3];
+    await follower.movedBack(['C:/b.txt']);
+    expect([...shelfPaths]).toEqual(['C:/b.txt']);
+
+    await follower.movedAgain(['C:/b.txt']);
+    expect([...shelfPaths]).toEqual([]);
+    await follower.movedBack(['C:/b.txt']);
     expect([...shelfPaths]).toEqual(['C:/b.txt']);
   });
 

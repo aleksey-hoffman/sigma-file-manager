@@ -90,7 +90,10 @@ export function useShelfTransfer() {
     let didTransfer = false;
 
     try {
-      didTransfer = await performDrop(sourcePaths, destinationPath, 'move', putBackOnShelf);
+      didTransfer = await performDrop(sourcePaths, destinationPath, 'move', {
+        movedBack: putBackOnShelf,
+        movedAgain: takeOffShelf,
+      });
     }
     finally {
       off();

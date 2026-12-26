@@ -515,6 +515,25 @@
       "administrator": "منتظم"
     }
   },
+  "missingSpace": {
+    "title": "کافی خالی جگہ نہیں ہے",
+    "description": "اشیاء کو {required} درکار ہے، لیکن منزل پر صرف {available} خالی ہے۔",
+    "continueAnyway": "پھر بھی جاری رکھیں"
+  },
+  "failedItems": {
+    "title": "ناکام اشیاء",
+    "count": "0 اشیاء ناکام ہوئیں | 1 شے ناکام ہوئی | {count} اشیاء ناکام ہوئیں | {count} اشیاء ناکام ہوئیں",
+    "firstShown": "پہلی {count} دکھائی جا رہی ہیں",
+    "show": "ناکام اشیاء دکھائیں",
+    "copyList": "فہرست کاپی کریں",
+    "listCopied": "فہرست کلپ بورڈ پر کاپی ہو گئی",
+    "reasons": {
+      "changed": "کارروائی کے بعد یہ بدل گیا، اس لیے اسے رکھا گیا",
+      "missing": "یہ اب وہاں نہیں ہے",
+      "placeTaken": "اب اس کی اصل جگہ پر اسی نام کی دوسری شے موجود ہے",
+      "noRecycleBin": "اس ڈرائیو میں ری سائیکل بن نہیں ہے اور اصل شے اب موجود نہیں، اس لیے اسے رکھا گیا"
+    }
+  },
   "quickView": {
     "unsupportedFileType": "فوری نظارے کے لیے یہ فائل قسم معاون نہیں",
     "noFileSelected": "کوئی فائل منتخب نہیں",
@@ -651,7 +670,9 @@
       "trash": "ٹریش",
       "deletePermanent": "حذف",
       "archive": "آرکائیو",
-      "dirSize": "فولڈر سائز"
+      "dirSize": "فولڈر سائز",
+      "undo": "واپسی",
+      "redo": "دوبارہ کرنا"
     },
     "operationStatusShort": {
       "completed": "کامیابی",
@@ -661,7 +682,10 @@
       "pending": "منتظر",
       "cancelling": "منسوخ ہو رہا ہے…"
     },
-    "toolbarActiveCount": "0 آپریشنز | 1 آپریشن | {count} آپریشنز | {count} آپریشنز"
+    "toolbarActiveCount": "0 آپریشنز | 1 آپریشن | {count} آپریشنز | {count} آپریشنز",
+    "removingOriginals": "اصل اشیاء ہٹائی جا رہی ہیں",
+    "timeLeft": "{time} باقی",
+    "speed": "{size}/سیکنڈ"
   },
   "notifications": {
     "hideNotification": "نوٹیفیکیشن چھپائیں",
@@ -701,7 +725,16 @@
     "storageResetToDefaults": "محفوظ کردہ ڈیٹا ری سیٹ کر دیا گیا",
     "storageResetToDefaultsDescription": "کچھ محفوظ کردہ ڈیٹا خراب ہو گیا تھا اور کوئی بیک اپ دستیاب نہیں تھا، اس لیے اسے ڈیفالٹ پر ری سیٹ کر دیا گیا۔",
     "undo": "واپس کریں",
-    "undoFailed": "واپس نہیں کیا جا سکا"
+    "undoFailed": "واپس نہیں کیا جا سکا",
+    "redo": "دوبارہ کریں",
+    "redoFailed": "دوبارہ نہیں کیا جا سکا",
+    "undone": "واپس کر دیا گیا",
+    "redone": "دوبارہ کر دیا گیا",
+    "undoIncomplete": "کچھ اشیاء واپس نہیں کی جا سکیں",
+    "redoIncomplete": "کچھ اشیاء دوبارہ نہیں کی جا سکیں",
+    "nothingToUndo": "واپس کرنے کے لیے کچھ نہیں",
+    "nothingToRedo": "دوبارہ کرنے کے لیے کچھ نہیں",
+    "replacedItemsNotRestored": "تبدیل کی گئی اشیاء واپس نہیں لائی جا سکیں"
   },
   "filter": {
     "placeholder": "فلٹر",
@@ -923,6 +956,7 @@
     "moveSelectedItemsToTrash": "ری سائیکل بن میں بھیجیں",
     "deleteSelectedItemsFromDrive": "ڈرائیو سے حذف کریں",
     "undoLastFileOperation": "آخری فائل آپریشن واپس کریں",
+    "redoLastFileOperation": "آخری واپس کیا گیا فائل آپریشن دوبارہ کریں",
     "moveCurrentDirectoryToTrash": "موجودہ فولڈر کو ری سائیکل بن میں بھیجیں",
     "deleteCurrentDirectoryFromDrive": "موجودہ فولڈر کو ڈرائیو سے حذف کریں"
   },

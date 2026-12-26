@@ -3,100 +3,52 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { markRaw, type Component } from 'vue';
-import { Undo2Icon } from '@lucide/vue';
 import { invoke } from '@tauri-apps/api/core';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
+import type { MovedPathPair } from '@/stores/runtime/clipboard';
+import { useFailedItemsStore, type FailedItems } from '@/stores/runtime/failed-items';
 import { useFileUnlockStore } from '@/stores/runtime/file-unlock';
 import { usePlatformStore } from '@/stores/runtime/platform';
+import { getParentDirectory, getPathLeafName } from '@/utils/normalize-path';
 import { isAccessDeniedError, isFileInUseError } from '@/modules/file-unlock/utils/file-in-use-error';
-
-export type UndoAction = () => Promise<void>;
 
 export type OperationToastPaths = {
   sources: string[];
   destination?: string;
 };
 
-type LastUndo = {
-  undo: UndoAction;
-  toastId: string | number;
+type ToastAction = {
+  icon?: Component;
+  text: string;
+  run: () => void;
 };
 
-const UNDO_TOAST_DURATION_MS = 8000;
-const IN_USE_TOAST_DURATION_MS = 10000;
-
-let lastUndo: LastUndo | null = null;
-let runningUndoCount = 0;
-
-async function runUndo(undo: UndoAction) {
-  if (lastUndo?.undo === undo) {
-    lastUndo = null;
-  }
-
-  runningUndoCount += 1;
-
-  try {
-    await undo();
-  }
-  catch (error) {
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          type: 'error',
-          title: i18n.global.t('notifications.undoFailed'),
-          description: error instanceof Error ? error.message : String(error),
-        },
-      },
-      duration: 5000,
-    });
-  }
-  finally {
-    runningUndoCount -= 1;
-  }
-}
-
-export function undoLastOperation(): boolean {
-  if (!lastUndo) {
-    return false;
-  }
-
-  const { undo, toastId } = lastUndo;
-  toast.dismiss(toastId);
-  void runUndo(undo);
-  return true;
-}
-
-export function showOperationToast(options: {
+export type OperationToastOptions = {
   title: string;
+  subtitle?: string;
   icon?: Component;
   description?: string;
   paths?: OperationToastPaths;
   duration?: number;
-  undo?: UndoAction | null;
-  action?: {
-    text: string;
-    run: () => void;
-  };
-}) {
-  const { title, icon, description = '', paths, undo, action } = options;
+  action?: ToastAction;
+};
+
+const ACTION_TOAST_DURATION_MS = 10000;
+
+export function showOperationToast(options: OperationToastOptions): string | number {
+  const { title, subtitle, icon, description = '', paths, action } = options;
 
   const toastId = toast.custom(markRaw(ToastStatic), {
     componentProps: {
       data: {
         icon,
         title,
+        subtitle,
         description,
         paths,
-        ...(undo && {
-          actionIcon: Undo2Icon,
-          actionText: i18n.global.t('notifications.undo'),
-          onAction: () => {
-            toast.dismiss(toastId);
-            void runUndo(undo);
-          },
-        }),
         ...(action && {
+          actionIcon: action.icon,
           actionText: action.text,
           onAction: () => {
             toast.dismiss(toastId);
@@ -105,39 +57,52 @@ export function showOperationToast(options: {
         }),
       },
     },
-    duration: undo ? UNDO_TOAST_DURATION_MS : options.duration,
+    duration: options.duration,
   });
 
-  if (undo && runningUndoCount === 0) {
-    lastUndo = {
-      undo,
-      toastId,
-    };
+  return toastId;
+}
+
+export function summarizeMovedPaths(movedPaths: MovedPathPair[]): OperationToastPaths | undefined {
+  if (movedPaths.length === 0) {
+    return undefined;
   }
+
+  const folders = new Set(movedPaths.map(movedPath => getParentDirectory(movedPath.to)));
+  const [folder] = folders;
+
+  return {
+    sources: movedPaths.map(movedPath => movedPath.displayFrom ?? movedPath.from),
+    destination: movedPaths.length === 1
+      ? movedPaths[0].to
+      : folders.size === 1 ? folder : undefined,
+  };
 }
 
 type OperationErrorToastOptions = {
   title: string;
   error?: string | null;
   paths: string[];
+  failedItems?: FailedItems;
   duration?: number;
 };
 
 export function showOperationErrorToast(options: OperationErrorToastOptions) {
-  const { error, paths } = options;
+  const { error, paths, failedItems } = options;
+  const errors = failedItems?.items.length ? failedItems.items.map(item => item.reason) : [error];
 
   if (paths.length === 0) {
     showErrorToast(options, false);
     return;
   }
 
-  if (isFileInUseError(error)) {
+  if (errors.some(isFileInUseError)) {
     showErrorToast(options, true);
     return;
   }
 
   // Windows reports renaming or moving a folder with an open file inside as access denied
-  if (usePlatformStore().isWindows && isAccessDeniedError(error)) {
+  if (usePlatformStore().isWindows && errors.some(isAccessDeniedError)) {
     invoke<boolean[]>('paths_are_directories', { paths })
       .then(directoryFlags => directoryFlags.some(Boolean))
       .catch(() => false)
@@ -158,7 +123,24 @@ async function openExistingPathsInUnlockDialog(paths: string[]) {
 }
 
 function showErrorToast(options: OperationErrorToastOptions, canUnlock: boolean) {
-  const { title, error, paths } = options;
+  const { title, error, paths, failedItems } = options;
+  const actions: ToastAction[] = [];
+
+  if (failedItems && failedItems.count > 1) {
+    actions.push({
+      text: i18n.global.t('failedItems.show'),
+      run: () => useFailedItemsStore().open(failedItems),
+    });
+  }
+
+  if (canUnlock) {
+    actions.push({
+      text: i18n.global.t('fileUnlock.showProcesses'),
+      run: () => void openExistingPathsInUnlockDialog(paths),
+    });
+  }
+
+  const [action, secondaryAction] = actions;
 
   const toastId = toast.custom(markRaw(ToastStatic), {
     componentProps: {
@@ -166,15 +148,37 @@ function showErrorToast(options: OperationErrorToastOptions, canUnlock: boolean)
         type: 'error',
         title,
         description: error ?? '',
-        ...(canUnlock && {
-          actionText: i18n.global.t('fileUnlock.showProcesses'),
+        ...(action && {
+          actionText: action.text,
           onAction: () => {
             toast.dismiss(toastId);
-            void openExistingPathsInUnlockDialog(paths);
+            action.run();
+          },
+        }),
+        ...(secondaryAction && {
+          secondaryActionText: secondaryAction.text,
+          onSecondaryAction: () => {
+            toast.dismiss(toastId);
+            secondaryAction.run();
           },
         }),
       },
     },
-    duration: canUnlock ? IN_USE_TOAST_DURATION_MS : options.duration,
+    duration: action ? ACTION_TOAST_DURATION_MS : options.duration,
   });
+}
+
+/** Tells what went wrong in one line. The dialog has the whole list. */
+export function describeFailedItems(failedItems: FailedItems, error: string | null | undefined): string {
+  const [firstItem] = failedItems.items;
+
+  if (!firstItem) {
+    return error ?? '';
+  }
+
+  const firstFailure = [getPathLeafName(firstItem.path), firstItem.reason].filter(Boolean).join(': ');
+
+  return failedItems.count > 1
+    ? `${i18n.global.t('failedItems.count', failedItems.count)} · ${firstFailure}`
+    : firstFailure;
 }

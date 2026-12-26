@@ -4,10 +4,7 @@
 
 import { expect, it, vi } from 'vitest';
 import { useFileDropOperation } from '@/composables/use-file-drop-operation';
-import type { MovedPathPair } from '@/stores/runtime/clipboard';
-import type { UndoAction } from '@/utils/operation-toast';
-
-type JobOptions = { getUndo?: (movedPaths: MovedPathPair[]) => UndoAction | null };
+import type { StartCopyMoveJobOptions } from '@/stores/runtime/copy-move-jobs';
 
 const startJobMock = vi.hoisted(() => vi.fn());
 
@@ -34,26 +31,22 @@ vi.mock('@/stores/storage/workspaces', () => ({
 vi.mock('@/stores/storage/user-settings', () => ({ useUserSettingsStore: vi.fn() }));
 vi.mock('@/stores/storage/user-stats', () => ({ useUserStatsStore: vi.fn() }));
 
-it('tells the caller of a move which items its undo brought back', async () => {
+it('lets the caller of a move follow its undo', async () => {
   startJobMock.mockImplementation(async (_kind: string, [path]: string[], destination: string) => ({
     success: true,
     copied_count: 1,
     moved_paths: [{
       from: path,
       to: `${destination}/a.txt`,
-      version: 'id',
     }],
   }));
-  const onMovedBack = vi.fn();
+  const follower = {
+    movedBack: vi.fn(),
+    movedAgain: vi.fn(),
+  };
 
-  await useFileDropOperation().performDrop(['C:/one/a.txt'], 'D:/target', 'move', onMovedBack);
-  expect(onMovedBack).not.toHaveBeenCalled();
+  await useFileDropOperation().performDrop(['C:/one/a.txt'], 'D:/target', 'move', follower);
 
-  const { getUndo } = startJobMock.mock.calls[0][5] as JobOptions;
-  await getUndo?.([{
-    from: 'C:/one/a.txt',
-    to: 'D:/target/a.txt',
-    version: 'id',
-  }])?.();
-  expect(onMovedBack).toHaveBeenCalledWith(['C:/one/a.txt']);
+  const options = startJobMock.mock.calls[0][5] as StartCopyMoveJobOptions;
+  expect(options.follower).toBe(follower);
 });

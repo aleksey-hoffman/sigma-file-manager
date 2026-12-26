@@ -515,6 +515,25 @@
       "administrator": "Quản trị viên"
     }
   },
+  "missingSpace": {
+    "title": "Không đủ dung lượng trống",
+    "description": "Các mục cần {required}, nhưng đích chỉ còn trống {available}.",
+    "continueAnyway": "Vẫn tiếp tục"
+  },
+  "failedItems": {
+    "title": "Các mục bị lỗi",
+    "count": "0 mục bị lỗi | 1 mục bị lỗi | {count} mục bị lỗi | {count} mục bị lỗi",
+    "firstShown": "Hiển thị {count} mục đầu tiên",
+    "show": "Hiện các mục bị lỗi",
+    "copyList": "Sao chép danh sách",
+    "listCopied": "Đã sao chép danh sách vào bảng nhớ tạm",
+    "reasons": {
+      "changed": "Đã thay đổi sau thao tác nên được giữ lại",
+      "missing": "Không còn ở đó nữa",
+      "placeTaken": "Vị trí ban đầu hiện đã có một mục khác cùng tên",
+      "noRecycleBin": "Ổ đĩa này không có thùng rác và bản gốc không còn nên mục này được giữ lại"
+    }
+  },
   "quickView": {
     "unsupportedFileType": "Loại tệp này không được hỗ trợ trong Xem nhanh",
     "noFileSelected": "Chưa chọn tệp",
@@ -651,7 +670,9 @@
       "trash": "Thùng rác",
       "deletePermanent": "Xóa",
       "archive": "Lưu trữ",
-      "dirSize": "Kích thước thư mục"
+      "dirSize": "Kích thước thư mục",
+      "undo": "Hoàn tác",
+      "redo": "Làm lại"
     },
     "operationStatusShort": {
       "completed": "Thành công",
@@ -661,7 +682,10 @@
       "pending": "Đang chờ",
       "cancelling": "Đang hủy…"
     },
-    "toolbarActiveCount": "0 thao tác | 1 thao tác | {count} thao tác | {count} thao tác"
+    "toolbarActiveCount": "0 thao tác | 1 thao tác | {count} thao tác | {count} thao tác",
+    "removingOriginals": "Đang xóa các mục gốc",
+    "timeLeft": "còn {time}",
+    "speed": "{size}/giây"
   },
   "notifications": {
     "hideNotification": "Ẩn thông báo",
@@ -701,7 +725,16 @@
     "storageResetToDefaults": "Đã đặt lại dữ liệu đã lưu",
     "storageResetToDefaultsDescription": "Một số dữ liệu đã lưu bị hỏng và không có bản sao lưu nào, nên dữ liệu đã được đặt lại về mặc định.",
     "undo": "Hoàn tác",
-    "undoFailed": "Không thể hoàn tác"
+    "undoFailed": "Không thể hoàn tác",
+    "redo": "Làm lại",
+    "redoFailed": "Không thể làm lại",
+    "undone": "Đã hoàn tác",
+    "redone": "Đã làm lại",
+    "undoIncomplete": "Không thể hoàn tác một số mục",
+    "redoIncomplete": "Không thể làm lại một số mục",
+    "nothingToUndo": "Không có gì để hoàn tác",
+    "nothingToRedo": "Không có gì để làm lại",
+    "replacedItemsNotRestored": "Không thể khôi phục các mục đã bị thay thế"
   },
   "filter": {
     "placeholder": "Lọc",
@@ -923,6 +956,7 @@
     "moveSelectedItemsToTrash": "Chuyển các mục đã chọn vào thùng rác",
     "deleteSelectedItemsFromDrive": "Xóa các mục đã chọn khỏi ổ đĩa",
     "undoLastFileOperation": "Hoàn tác thao tác tệp gần nhất",
+    "redoLastFileOperation": "Làm lại thao tác tệp vừa hoàn tác",
     "moveCurrentDirectoryToTrash": "Chuyển thư mục hiện tại vào thùng rác",
     "deleteCurrentDirectoryFromDrive": "Xóa thư mục hiện tại khỏi ổ đĩa"
   },
