@@ -7,7 +7,9 @@
 //!
 //! Every item is compared with how the operation left it. An item that changed is kept.
 
-use super::tracker::{read_tree_summary, CreatedItem, ItemFailure, TransferError, TransferTracker};
+use super::tracker::{
+    read_tree_summary, CreatedItem, FailureKind, ItemFailure, TransferError, TransferTracker,
+};
 use super::transfer::{self, EntryType, MoveLog, Stamp};
 use super::{MoveReport, MovedPathPair};
 use crate::recycle_bin::{self, BinLookup};
@@ -71,7 +73,7 @@ pub struct UndoOutcome {
     pub failed_count: u32,
     /// The record that does it again.
     pub reverse_id: Option<u32>,
-    /// The record of what is left after a cancel.
+    /// The record of what is left after a cancel, or of everything when nothing could be undone.
     pub remaining_id: Option<u32>,
 }
 
@@ -132,6 +134,13 @@ impl UndoRecord {
         })
     }
 
+    pub(crate) fn of_rename(pair: MovedPathPair) -> Self {
+        Self::MoveBack(MoveBack {
+            steps: vec![pair],
+            ..MoveBack::default()
+        })
+    }
+
     /// `None` when the move can't be undone as a whole, like a move out of the recycle bin.
     pub(crate) fn of_move(report: MoveReport) -> Option<Self> {
         let is_reversible = report.steps.len() <= MAX_STEPS
@@ -183,15 +192,20 @@ pub(crate) fn run_undo(record_id: u32, tracker: &TransferTracker) -> Result<Undo
     let record = with_records(|records| records.take(record_id))
         .ok_or("This operation is too old to be undone")?;
     let mut outcome = UndoOutcome::default();
-    let (reverse, remaining) = match record {
+    let (reverse, remaining) = match record.clone() {
         UndoRecord::MoveBack(record) => move_back(record, tracker, &mut outcome),
         UndoRecord::Remove(items) => remove_items(items, tracker, &mut outcome),
-        UndoRecord::Restore(items) => (Some(restore_items(items, &mut outcome)?), None),
+        UndoRecord::Restore(items) => (restore_items(items, tracker, &mut outcome), None),
     };
 
     outcome.cancelled = tracker.is_cancelled_by_user();
     outcome.reverse_id = reverse.and_then(UndoRecord::keep);
     outcome.remaining_id = remaining.and_then(UndoRecord::keep);
+
+    if outcome.reverse_id.is_none() && outcome.removed_paths.is_empty() && !outcome.cancelled {
+        outcome.remaining_id = record.keep();
+    }
+
     outcome.failures = tracker
         .failed_entries()
         .iter()
@@ -238,6 +252,37 @@ fn create_missing_folders(folder: &Path, created: &mut Vec<PathBuf>) -> Result<(
     Ok(())
 }
 
+/// A new name can differ only by case, and then the original place is taken by the item itself.
+fn rename_back(
+    tracker: &TransferTracker,
+    current: &Path,
+    original: &Path,
+    moved: &mut MoveLog,
+) -> Result<(), TransferError> {
+    let name = original.file_name().ok_or("Invalid original path")?;
+    let result = super::rename_and_index(
+        current.to_string_lossy().into_owned(),
+        name.to_string_lossy().into_owned(),
+    );
+
+    if !result.success {
+        return Err(if super::destination_blocks_rename(current, original) {
+            TransferError::Kept(FailureKind::PlaceTaken)
+        } else {
+            result
+                .error
+                .unwrap_or_else(|| "It could not be renamed".to_string())
+                .into()
+        });
+    }
+
+    moved.steps.extend(result.moved_paths.iter().cloned());
+    moved.paths.extend(result.moved_paths);
+    tracker.set_current_item(current);
+    tracker.finish_item();
+    Ok(())
+}
+
 fn move_step_back(
     step: &MovedPathPair,
     tracker: &TransferTracker,
@@ -248,13 +293,16 @@ fn move_step_back(
     let original = Path::new(&step.from);
 
     if !path_entry_exists(current) {
-        return Err("It is no longer there".into());
+        return Err(TransferError::Kept(FailureKind::Missing));
     }
     if step.version.as_ref() != Some(&transfer::item_version(current)?) {
-        return Err("It changed after the operation, so it was kept".into());
+        return Err(TransferError::Kept(FailureKind::Changed));
+    }
+    if current.parent() == original.parent() {
+        return rename_back(tracker, current, original, moved);
     }
     if path_entry_exists(original) {
-        return Err(format!("Its original place is taken: {}", step.from).into());
+        return Err(TransferError::Kept(FailureKind::PlaceTaken));
     }
     if let Some(parent) = original.parent() {
         create_missing_folders(parent, created_folders)?;
@@ -373,10 +421,10 @@ fn can_be_deleted_for_good(item: &CreatedItem) -> bool {
 
 fn check_unchanged(item: &CreatedItem, tracker: &TransferTracker) -> Result<(), TransferError> {
     if !path_entry_exists(&item.path) {
-        return Err("It is no longer there".into());
+        return Err(TransferError::Kept(FailureKind::Missing));
     }
     if read_tree_summary(&item.path, &|| tracker.check_cancel())? != item.contents {
-        return Err("It changed after the operation, so it was kept".into());
+        return Err(TransferError::Kept(FailureKind::Changed));
     }
     Ok(())
 }
@@ -434,7 +482,7 @@ fn remove_items(
             tracker.fail(
                 &item.path,
                 None,
-                "There is no recycle bin for it and the original is gone, so it was kept",
+                TransferError::Kept(FailureKind::NoRecycleBin),
             );
         }
     }
@@ -459,20 +507,40 @@ fn delete_for_good(path: &Path) -> Result<(), Vec<ItemFailure>> {
         .map(|_| ())
 }
 
-fn restore_items(items: TrashedItems, outcome: &mut UndoOutcome) -> Result<UndoRecord, String> {
-    let restored = recycle_bin::restore_original_paths(
-        &items.paths,
-        items.trashed_after_ms..=items.trashed_before_ms,
-    )?;
-    outcome.restored_paths = restored.restored_paths;
+fn restore_items(
+    items: TrashedItems,
+    tracker: &TransferTracker,
+    outcome: &mut UndoOutcome,
+) -> Option<UndoRecord> {
+    let (taken_paths, free_paths): (Vec<String>, Vec<String>) = items
+        .paths
+        .into_iter()
+        .partition(|path| path_entry_exists(Path::new(path)));
 
-    if let Some(error) = restored.error {
-        outcome
-            .failures
-            .push(ItemFailure::new(Path::new(""), &error));
+    for path in &taken_paths {
+        let error = TransferError::Kept(FailureKind::PlaceTaken);
+        tracker.fail(Path::new(path), None, error);
+    }
+    if free_paths.is_empty() {
+        return None;
     }
 
-    Ok(UndoRecord::of_created_paths(
+    let trashed_at = items.trashed_after_ms..=items.trashed_before_ms;
+    match recycle_bin::restore_original_paths(&free_paths, trashed_at) {
+        Ok(restored) => {
+            for path in &restored.missing_paths {
+                let error = TransferError::Kept(FailureKind::Missing);
+                tracker.fail(Path::new(path), None, error);
+            }
+            for (path, error) in restored.failures {
+                tracker.fail(&path, None, error);
+            }
+            outcome.restored_paths = restored.restored_paths;
+        }
+        Err(error) => tracker.fail(Path::new(""), None, error),
+    }
+
+    Some(UndoRecord::of_created_paths(
         outcome.restored_paths.iter().map(Path::new),
     ))
 }
@@ -673,6 +741,85 @@ mod tests {
         assert!(!folders.source.exists());
         assert_eq!(fs::read(folders.target.join("file")).unwrap(), b"file");
         assert_eq!(fs::read_dir(folders.root.path()).unwrap().count(), 1);
+    }
+
+    fn rename(path: &Path, name: &str) -> u32 {
+        let renamed = super::super::rename_item(text(path), name.to_string());
+        renamed.undo_id.unwrap()
+    }
+
+    #[test]
+    fn a_rename_goes_back_and_forth_also_when_only_the_case_changed() {
+        let folders = folders();
+        let names = || {
+            fs::read_dir(&folders.source)
+                .unwrap()
+                .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+                .collect::<Vec<_>>()
+        };
+        fs::write(folders.source.join("notes"), b"notes").unwrap();
+
+        for new_name in ["Notes", "report"] {
+            let undone = undo(rename(&folders.source.join("notes"), new_name));
+            assert_eq!(undone.failures, []);
+            assert_eq!(names(), ["notes"]);
+
+            let redone = undo(undone.reverse_id.unwrap());
+            assert_eq!(names(), [new_name]);
+            undo(redone.reverse_id.unwrap());
+            assert_eq!(names(), ["notes"]);
+        }
+    }
+
+    #[test]
+    fn a_rename_is_only_undone_for_the_same_item_and_a_free_name() {
+        let folders = folders();
+        let original = folders.source.join("original");
+        let renamed = folders.source.join("renamed");
+        fs::write(&original, b"old").unwrap();
+        let record_id = rename(&original, "renamed");
+        fs::rename(&renamed, folders.source.join("moved")).unwrap();
+        fs::write(&renamed, b"new").unwrap();
+
+        let outcome = undo(record_id);
+        assert_eq!(outcome.failures[0].kind, Some(FailureKind::Changed));
+        assert_eq!(fs::read(&renamed).unwrap(), b"new");
+        assert!(!original.exists());
+
+        let record_id = rename(&renamed, "renamed again");
+        fs::write(&renamed, b"other").unwrap();
+        let outcome = undo(record_id);
+        assert_eq!(outcome.failures[0].kind, Some(FailureKind::PlaceTaken));
+        assert_eq!(fs::read(&renamed).unwrap(), b"other");
+
+        fs::remove_file(&renamed).unwrap();
+        assert_eq!(undo(outcome.remaining_id.unwrap()).failures, []);
+        assert_eq!(fs::read(&renamed).unwrap(), b"new");
+    }
+
+    #[cfg(any(windows, target_os = "linux"))]
+    #[test]
+    fn a_taken_place_does_not_stop_the_other_items_from_coming_back() {
+        let folders = folders();
+        let paths =
+            ["sfm undo free.txt", "sfm undo taken.txt"].map(|name| folders.source.join(name));
+        let started = SystemTime::now();
+        for path in &paths {
+            fs::write(path, b"trashed").unwrap();
+            trash(path).unwrap();
+        }
+        let trashed_paths = paths.iter().map(|path| text(path)).collect();
+        let record_id = UndoRecord::of_trashed(trashed_paths, started)
+            .keep()
+            .unwrap();
+        fs::write(&paths[1], b"other").unwrap();
+
+        let outcome = undo(record_id);
+        assert_eq!(fs::read(&paths[0]).unwrap(), b"trashed");
+        assert_eq!(fs::read(&paths[1]).unwrap(), b"other");
+        assert_eq!(outcome.failed_count, 1);
+        assert_eq!(outcome.failures[0].kind, Some(FailureKind::PlaceTaken));
+        undo(outcome.reverse_id.unwrap());
     }
 
     #[test]

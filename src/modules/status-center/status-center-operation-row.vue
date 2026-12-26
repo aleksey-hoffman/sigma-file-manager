@@ -33,6 +33,8 @@ const dirSizesStore = useDirSizesStore();
 const failedItemsStore = useFailedItemsStore();
 const { cancelOperation } = useCancelOperation();
 
+const isTransfer = computed(() => ['copy', 'move', 'undo', 'redo'].includes(props.operation.type));
+
 const isActive = computed(() =>
   props.operation.status === 'in-progress'
   || props.operation.status === 'pending'
@@ -95,8 +97,7 @@ const statusIcon = computed(() => {
 
 const operationLabel = computed(() => {
   if (
-    props.operation.type === 'copy'
-    || props.operation.type === 'move'
+    isTransfer.value
     || props.operation.type === 'deleteTrash'
     || props.operation.type === 'deletePermanent'
   ) {
@@ -189,7 +190,7 @@ function transferProgressSegments(operation: Operation): string[] {
 const secondaryDetails = computed(() => {
   const { operation } = props;
 
-  if (!isActive.value || (operation.type !== 'copy' && operation.type !== 'move')) {
+  if (!isActive.value || !isTransfer.value) {
     return '';
   }
 
@@ -244,7 +245,7 @@ function buildOperationDetails(operation: Operation): string {
     return '';
   }
 
-  if (operation.type === 'copy' || operation.type === 'move') {
+  if (isTransfer.value) {
     if (operation.status === 'error') {
       const primary = primaryLabelForTransferOperation(operation);
       const pathHint = operation.path?.trim() ?? '';

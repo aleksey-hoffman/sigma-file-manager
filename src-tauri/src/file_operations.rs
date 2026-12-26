@@ -1818,25 +1818,34 @@ fn validate_item_name(name: &str) -> Result<(), String> {
     }
 }
 
+/// The result of an operation that can be undone with the record of this id.
+#[derive(Serialize)]
+pub struct RecordedResult {
+    #[serde(flatten)]
+    result: FileOperationResult,
+    undo_id: Option<u32>,
+}
+
 #[tauri::command]
-pub fn rename_item(
-    source_path: String,
-    new_name: String,
-    expected_version: Option<String>,
-) -> FileOperationResult {
+pub fn rename_item(source_path: String, new_name: String) -> RecordedResult {
+    let result = rename_and_index(source_path, new_name);
+    let undo_id = result
+        .moved_paths
+        .first()
+        .filter(|pair| result.success && pair.version.is_some())
+        .and_then(|pair| UndoRecord::of_rename(pair.clone()).keep());
+    RecordedResult { result, undo_id }
+}
+
+fn rename_and_index(source_path: String, new_name: String) -> FileOperationResult {
     let source = Path::new(&source_path);
-    let version = transfer::item_version(source).ok();
-    if expected_version.is_some() && version != expected_version {
-        return transfer_rejected(format!("Item changed. Cannot undo rename of {source_path}"));
-    }
+    let before = transfer::Stamp::read(source).ok();
     let dest = source.with_file_name(&new_name);
     let mut result = rename_item_on_disk(source_path.clone(), new_name);
     if result.success {
         let mut pair = moved_path_pair(source, &dest);
-        pair.version = version;
+        pair.version = before.map(|stamp| stamp.token_after_rename(&dest));
         result.moved_paths.push(pair);
-    }
-    if result.success {
         crate::global_search::queue_parent_folder_sync([&source_path]);
     }
     result
@@ -1912,22 +1921,44 @@ pub fn ensure_directory(directory_path: String) -> FileOperationResult {
 }
 
 #[derive(Serialize)]
-pub struct CreateItemResult {
-    #[serde(flatten)]
-    result: FileOperationResult,
+#[serde(rename_all = "camelCase")]
+pub struct CreatedItems {
+    created_paths: Vec<String>,
+    error: Option<String>,
     undo_id: Option<u32>,
 }
 
+/// Creates an item with this name in each folder. One undo removes all of them.
 #[tauri::command]
-pub fn create_item(directory_path: String, name: String, is_directory: bool) -> CreateItemResult {
-    let path = Path::new(&directory_path).join(name.trim());
-    let result = create_item_on_disk(directory_path.clone(), name, is_directory);
-    let mut undo_id = None;
-    if result.success {
-        crate::global_search::queue_folder_sync([&directory_path]);
-        undo_id = UndoRecord::of_created_paths([path.as_path()]).keep();
+pub fn create_items(
+    directory_paths: Vec<String>,
+    name: String,
+    is_directory: bool,
+) -> CreatedItems {
+    let mut created_folders = Vec::new();
+    let mut error = None;
+    for directory_path in directory_paths {
+        let result = create_item_on_disk(directory_path.clone(), name.clone(), is_directory);
+        if result.success {
+            created_folders.push(directory_path);
+        } else {
+            error = result.error;
+        }
     }
-    CreateItemResult { result, undo_id }
+    let paths: Vec<PathBuf> = created_folders
+        .iter()
+        .map(|folder| Path::new(folder).join(name.trim()))
+        .collect();
+    crate::global_search::queue_folder_sync(&created_folders);
+
+    CreatedItems {
+        undo_id: UndoRecord::of_created_paths(paths.iter().map(PathBuf::as_path)).keep(),
+        created_paths: paths
+            .iter()
+            .map(|path| normalize_path(&path.to_string_lossy()))
+            .collect(),
+        error,
+    }
 }
 
 fn create_item_on_disk(
@@ -2282,26 +2313,6 @@ pub(crate) mod tests {
             assert_eq!(read_file(&conflict), b"target");
             assert!(src.join("existing").exists());
         }
-    }
-
-    #[test]
-    fn rename_undo_rejects_a_different_occupant() {
-        let root = tempdir().unwrap();
-        let original = root.path().join("original");
-        let renamed = root.path().join("renamed");
-        write_file(&original, b"old");
-        let result = rename_item(original.display().to_string(), "renamed".into(), None);
-        let token = result.moved_paths[0].version.clone().unwrap();
-        fs::rename(&renamed, root.path().join("moved")).unwrap();
-        write_file(&renamed, b"new");
-        let undo = rename_item(
-            renamed.display().to_string(),
-            "original".into(),
-            Some(token),
-        );
-        assert!(!undo.success);
-        assert_eq!(read_file(&renamed), b"new");
-        assert!(!original.exists());
     }
 
     fn nested_same_name_file(temp: &Path) -> (PathBuf, PathBuf, PathBuf) {

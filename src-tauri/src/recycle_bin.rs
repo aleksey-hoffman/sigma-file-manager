@@ -113,6 +113,8 @@ pub struct RestoredItem {
 #[serde(rename_all = "camelCase")]
 pub struct RestoreFailure {
     pub name: String,
+    #[serde(skip)]
+    pub original_path: PathBuf,
     pub error: String,
 }
 
@@ -127,7 +129,9 @@ pub struct RestoreReport {
 #[derive(Debug)]
 pub struct RestoreOutcome {
     pub restored_paths: Vec<String>,
-    pub error: Option<String>,
+    /// These have no item in the bin that was trashed in the given time.
+    pub missing_paths: Vec<String>,
+    pub failures: Vec<(PathBuf, String)>,
 }
 
 #[derive(Debug, Default)]
@@ -249,6 +253,7 @@ pub fn restore(ids: &[String]) -> Result<RestoreReport, String> {
         .failed
         .extend((0..missing_count).map(|_| RestoreFailure {
             name: String::new(),
+            original_path: PathBuf::new(),
             error: "The item is no longer in the trash".to_string(),
         }));
     platform::notify_changed();
@@ -269,22 +274,26 @@ pub fn restore_original_paths(
         .into_iter()
         .filter(|item| trashed_at_ms.contains(&item.deleted_at_ms))
         .collect();
-    let (items, missing_path) = select_newest_by_original_path(trashed_items, paths);
+    let (items, missing_paths) = select_newest_by_original_path(trashed_items, paths);
     let report = restore_items(items, OccupiedPath::Refuse);
     platform::notify_changed();
+    let is_restored = |path: &String| path_entry_exists(Path::new(path));
 
     Ok(RestoreOutcome {
         restored_paths: paths
             .iter()
-            .filter(|path| path_entry_exists(Path::new(path)))
+            .filter(|path| is_restored(path))
             .cloned()
             .collect(),
-        error: report
+        missing_paths: missing_paths
+            .into_iter()
+            .filter(|path| !is_restored(path))
+            .collect(),
+        failures: report
             .failed
             .into_iter()
-            .next()
-            .map(|failure| failure.error)
-            .or_else(|| missing_path.map(|path| format!("Not found in the trash: {path}"))),
+            .map(|failure| (failure.original_path, failure.error))
+            .collect(),
     })
 }
 
@@ -327,11 +336,11 @@ fn original_path_key(path: &Path) -> String {
     }
 }
 
-/// Also returns the first path that has no item in the bin.
+/// Also returns the paths that have no item in the bin.
 fn select_newest_by_original_path(
     items: Vec<TrashedItem>,
     paths: &[String],
-) -> (Vec<TrashedItem>, Option<String>) {
+) -> (Vec<TrashedItem>, Vec<String>) {
     let wanted_keys: HashSet<String> = paths
         .iter()
         .map(|path| original_path_key(Path::new(path)))
@@ -356,12 +365,13 @@ fn select_newest_by_original_path(
         }
     }
 
-    let missing_path = paths
+    let missing_paths = paths
         .iter()
-        .find(|path| !newest_items.contains_key(&original_path_key(Path::new(path))))
-        .cloned();
+        .filter(|path| !newest_items.contains_key(&original_path_key(Path::new(path))))
+        .cloned()
+        .collect();
 
-    (newest_items.into_values().collect(), missing_path)
+    (newest_items.into_values().collect(), missing_paths)
 }
 
 fn restore_items(mut items: Vec<TrashedItem>, occupied_path: OccupiedPath) -> RestoreReport {
@@ -378,6 +388,7 @@ fn restore_items(mut items: Vec<TrashedItem>, occupied_path: OccupiedPath) -> Re
             }),
             Err(error) => report.failed.push(RestoreFailure {
                 name: item.name(),
+                original_path: item.visible_path().to_path_buf(),
                 error,
             }),
         }
@@ -514,11 +525,11 @@ mod tests {
             .to_string_lossy()
             .into_owned();
 
-        let (selected, missing_path) =
+        let (selected, missing_paths) =
             select_newest_by_original_path(items, &[missing.clone(), wanted]);
         assert_eq!(selected.len(), 1);
         assert_eq!(selected[0].deleted_at_ms, 200);
-        assert_eq!(missing_path, Some(missing));
+        assert_eq!(missing_paths, [missing]);
     }
 
     #[test]
@@ -748,7 +759,8 @@ mod tests {
         let outcome =
             restore_original_paths(std::slice::from_ref(&path_text), 0..=u64::MAX).unwrap();
         assert_eq!(outcome.restored_paths, vec![path_text]);
-        assert_eq!(outcome.error, None);
+        assert!(outcome.missing_paths.is_empty());
+        assert!(outcome.failures.is_empty());
         assert_eq!(fs::read(&file_path).unwrap(), b"content");
         assert!(find().is_none());
 

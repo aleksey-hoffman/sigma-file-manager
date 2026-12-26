@@ -256,6 +256,18 @@ impl Stamp {
         )
     }
 
+    /// FAT drives identify an entry by its place in the folder, so a rename gives it a new identity.
+    pub(super) fn token_after_rename(&self, renamed: &Path) -> String {
+        match Self::read(renamed) {
+            Ok(stamp) if stamp.has_same_content(self) => stamp.token(),
+            _ => self.token(),
+        }
+    }
+
+    fn has_same_content(&self, other: &Self) -> bool {
+        (self.kind, self.size, self.modified) == (other.kind, other.size, other.modified)
+    }
+
     pub(super) fn read(path: &Path) -> Result<Self, TransferError> {
         Self::capture(path).map_err(|error| match error.raw_os_error() {
             Some(_) => TransferError::from_io(path, &error),
@@ -620,14 +632,14 @@ pub(super) fn move_entry(
     if expected.is_some() {
         ensure_replace_keeps_source(source, dest)?;
     }
-    let version = item_version(source).ok();
+    let before = Stamp::read(source).ok();
     match install(source, dest, expected, || tracker.check_cancel()) {
         Ok(installed) => {
             if expected.is_some() {
                 tracker.note_replaced_item();
             }
             let mut pair = super::moved_path_pair(source, dest);
-            pair.version = version;
+            pair.version = before.map(|stamp| stamp.token_after_rename(dest));
             moved.steps.push(pair.clone());
             moved.paths.push(pair);
             tracker.set_current_item(source);

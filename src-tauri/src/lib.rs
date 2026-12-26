@@ -464,7 +464,7 @@ pub fn run() {
             file_operations::ensure_directory,
             file_operations::move_items,
             file_operations::rename_item,
-            file_operations::create_item,
+            file_operations::create_items,
             file_unlock::find_locking_processes,
             file_unlock::end_locking_processes,
             file_unlock::close_locking_handles,

@@ -525,7 +525,13 @@
     "firstShown": "Die ersten {count} werden angezeigt",
     "show": "Fehlgeschlagene Elemente anzeigen",
     "copyList": "Liste kopieren",
-    "listCopied": "Liste wurde in die Zwischenablage kopiert"
+    "listCopied": "Liste wurde in die Zwischenablage kopiert",
+    "reasons": {
+      "changed": "Wurde nach dem Vorgang geändert und daher beibehalten",
+      "missing": "Nicht mehr vorhanden",
+      "placeTaken": "Am ursprünglichen Ort gibt es jetzt ein anderes Element mit diesem Namen",
+      "noRecycleBin": "Dieses Laufwerk hat keinen Papierkorb und das Original ist nicht mehr vorhanden, daher wurde es beibehalten"
+    }
   },
   "quickView": {
     "unsupportedFileType": "Dieser Dateityp wird für die Schnellansicht nicht unterstützt",
@@ -663,7 +669,9 @@
       "trash": "Papierkorb",
       "deletePermanent": "Löschen",
       "archive": "Archiv",
-      "dirSize": "Ordnergröße"
+      "dirSize": "Ordnergröße",
+      "undo": "Rückgängig",
+      "redo": "Wiederholen"
     },
     "operationStatusShort": {
       "completed": "Erfolg",
@@ -716,7 +724,16 @@
     "storageResetToDefaults": "Gespeicherte Daten wurden zurückgesetzt",
     "storageResetToDefaultsDescription": "Einige gespeicherte Daten waren beschädigt und es war keine Sicherung vorhanden, daher wurden sie auf die Standardwerte zurückgesetzt.",
     "undo": "Rückgängig",
-    "undoFailed": "Rückgängigmachen fehlgeschlagen"
+    "undoFailed": "Rückgängigmachen fehlgeschlagen",
+    "redo": "Wiederholen",
+    "redoFailed": "Wiederholen fehlgeschlagen",
+    "undone": "Rückgängig gemacht",
+    "redone": "Wiederholt",
+    "undoIncomplete": "Einige Elemente konnten nicht zurückgesetzt werden",
+    "redoIncomplete": "Bei einigen Elementen ist das Wiederholen fehlgeschlagen",
+    "nothingToUndo": "Nichts zum Rückgängigmachen",
+    "nothingToRedo": "Nichts zum Wiederholen",
+    "replacedItemsNotRestored": "Ersetzte Elemente konnten nicht wiederhergestellt werden"
   },
   "filter": {
     "placeholder": "Filter",
@@ -938,6 +955,7 @@
     "moveSelectedItemsToTrash": "In den Papierkorb verschieben",
     "deleteSelectedItemsFromDrive": "Vom Laufwerk löschen",
     "undoLastFileOperation": "Letzten Dateivorgang rückgängig machen",
+    "redoLastFileOperation": "Zuletzt rückgängig gemachten Dateivorgang wiederholen",
     "moveCurrentDirectoryToTrash": "Aktuelles Verzeichnis in den Papierkorb verschieben",
     "deleteCurrentDirectoryFromDrive": "Aktuelles Verzeichnis vom Laufwerk löschen"
   },

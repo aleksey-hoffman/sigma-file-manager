@@ -4,16 +4,33 @@
 
 import { defineStore } from 'pinia';
 import { ref, shallowRef } from 'vue';
+import { i18n } from '@/localization';
+
+export type FailureKind = 'changed' | 'missing' | 'placeTaken' | 'noRecycleBin';
 
 export interface FailedItem {
   path: string;
   reason: string;
+  /** Set when the app, not the system, refused to touch the item. */
+  kind?: FailureKind | null;
 }
 
 export interface FailedItems {
   items: FailedItem[];
   /** Larger than the list when there were too many failures to keep them all. */
   count: number;
+}
+
+export function explainFailures(items: FailedItem[], count: number): FailedItems {
+  return {
+    items: items.map(item => item.kind
+      ? {
+          ...item,
+          reason: i18n.global.t(`failedItems.reasons.${item.kind}`),
+        }
+      : item),
+    count,
+  };
 }
 
 export const useFailedItemsStore = defineStore('failed-items', () => {

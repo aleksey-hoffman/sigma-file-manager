@@ -70,6 +70,11 @@ export interface FileOperationResult {
   fromStatusCenterJob?: boolean;
 }
 
+export interface RecordedOperationResult extends FileOperationResult {
+  /** The record that undoes the operation. */
+  undo_id: number | null;
+}
+
 export interface SystemClipboardImagePasteResult extends FileOperationResult {
   path?: string | null;
 }

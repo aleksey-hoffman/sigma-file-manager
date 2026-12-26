@@ -8,12 +8,12 @@ import { shallowRef } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { i18n } from '@/localization';
-import type { FailedItem, FailedItems } from '@/stores/runtime/failed-items';
+import { createRecordStep, getStoredData } from '@/composables/file-operation-undo';
+import { explainFailures, type FailedItem } from '@/stores/runtime/failed-items';
+import { useOperationHistoryStore } from '@/stores/runtime/operation-history';
 import {
   describeFailedItems,
   showOperationErrorToast,
-  showOperationToast,
-  type UndoAction,
 } from '@/utils/operation-toast';
 import { listRecycleBinUnavailablePaths } from '@/utils/recycle-bin-delete';
 import uniqueId from '@/utils/unique-id';
@@ -39,6 +39,7 @@ interface DeleteJobFinishedPayload {
   deletedPaths: string[];
   failedCount: number;
   failures: FailedItem[];
+  undoId: number | null;
 }
 
 export interface DeleteJobResult {
@@ -51,7 +52,6 @@ export interface DeleteJobResult {
 export interface StartDeleteJobOptions {
   label: string;
   displayPath: string;
-  getUndo?: (trashedPaths: string[]) => UndoAction | null;
 }
 
 interface JobRequest {
@@ -63,21 +63,31 @@ interface JobRequest {
   sourceDisplayName: string;
 }
 
-function toastDeleteSuccess(
-  payload: DeleteJobFinishedPayload,
-  getUndo: StartDeleteJobOptions['getUndo'],
-) {
+/** Runs before the app forgets what it knew about the deleted items. */
+function recordDeletion(payload: DeleteJobFinishedPayload) {
   const deletedCount = payload.deletedPaths.length;
   const titleKey = payload.useTrash
     ? 'notifications.trashedNItems'
     : 'notifications.deletedNItems';
 
-  showOperationToast({
+  const title = i18n.global.t(titleKey, deletedCount);
+  const undoStep = payload.undoId === null
+    ? null
+    : createRecordStep({ recordId: payload.undoId }, {
+        title,
+        storedData: getStoredData(payload.deletedPaths),
+      });
+
+  if (deletedCount === 0 || (!payload.success && !payload.cancelled)) {
+    useOperationHistoryStore().record(undoStep);
+    return;
+  }
+
+  useOperationHistoryStore().record(undoStep, {
     icon: Trash2Icon,
-    title: i18n.global.t(titleKey, deletedCount),
+    title,
     paths: { sources: payload.deletedPaths },
     duration: 2500,
-    undo: payload.useTrash ? getUndo?.(payload.deletedPaths) : null,
   });
 }
 
@@ -89,7 +99,6 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
     string,
     {
       resolve: (result: DeleteJobResult) => void;
-      getUndo: StartDeleteJobOptions['getUndo'];
       paths: string[];
     }
   >();
@@ -144,6 +153,8 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
           return;
         }
 
+        recordDeletion(payload);
+
         if (payload.cancelled) {
           statusCenterStore.completeOperation(payload.jobId, 'cancelled');
           handlers.resolve({
@@ -155,7 +166,6 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
         }
         else if (payload.success) {
           statusCenterStore.completeOperation(payload.jobId, 'completed');
-          toastDeleteSuccess(payload, handlers.getUndo);
           handlers.resolve({
             success: true,
             cancelled: false,
@@ -167,10 +177,7 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
           const fallbackError = payload.useTrash
             ? i18n.global.t('notifications.errorTrashItems')
             : i18n.global.t('notifications.errorDeleteItems');
-          const failedItems: FailedItems = {
-            items: payload.failures,
-            count: payload.failedCount,
-          };
+          const failedItems = explainFailures(payload.failures, payload.failedCount);
           const failureText = describeFailedItems(failedItems, payload.error);
           const errorText = failureText || fallbackError;
           statusCenterStore.updateOperation(payload.jobId, { failedItems });
@@ -207,7 +214,6 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
     return new Promise((resolve, reject) => {
       completionHandlers.set(jobId, {
         resolve,
-        getUndo: options.getUndo,
         paths: request.paths,
       });
       statusCenterStore.addOperation({

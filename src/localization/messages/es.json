@@ -525,7 +525,13 @@
     "firstShown": "Se muestran los primeros {count}",
     "show": "Mostrar elementos con errores",
     "copyList": "Copiar lista",
-    "listCopied": "La lista se copió al portapapeles"
+    "listCopied": "La lista se copió al portapapeles",
+    "reasons": {
+      "changed": "Cambió después de la operación, por lo que se conservó",
+      "missing": "Ya no está ahí",
+      "placeTaken": "Ahora hay otro elemento con su nombre y ubicación originales",
+      "noRecycleBin": "Esta unidad no tiene papelera y el original ya no existe, por lo que se conservó"
+    }
   },
   "quickView": {
     "unsupportedFileType": "Este tipo de archivo no es compatible con la vista rápida",
@@ -663,7 +669,9 @@
       "trash": "Papelera",
       "deletePermanent": "Eliminación",
       "archive": "Archivo",
-      "dirSize": "Tamaño de carpeta"
+      "dirSize": "Tamaño de carpeta",
+      "undo": "Deshacer",
+      "redo": "Rehacer"
     },
     "operationStatusShort": {
       "completed": "Correcto",
@@ -716,7 +724,16 @@
     "storageResetToDefaults": "Los datos guardados se restablecieron",
     "storageResetToDefaultsDescription": "Algunos datos guardados estaban dañados y no había copia de seguridad, así que se restablecieron a los valores predeterminados.",
     "undo": "Deshacer",
-    "undoFailed": "No se pudo deshacer"
+    "undoFailed": "No se pudo deshacer",
+    "redo": "Rehacer",
+    "redoFailed": "No se pudo rehacer",
+    "undone": "Deshecho",
+    "redone": "Rehecho",
+    "undoIncomplete": "Algunos elementos no se pudieron deshacer",
+    "redoIncomplete": "Algunos elementos no se pudieron rehacer",
+    "nothingToUndo": "No hay nada que deshacer",
+    "nothingToRedo": "No hay nada que rehacer",
+    "replacedItemsNotRestored": "Los elementos reemplazados no se pudieron recuperar"
   },
   "filter": {
     "placeholder": "Filtrar",
@@ -938,6 +955,7 @@
     "moveSelectedItemsToTrash": "Mover a la papelera",
     "deleteSelectedItemsFromDrive": "Eliminar de la unidad",
     "undoLastFileOperation": "Deshacer la última operación de archivo",
+    "redoLastFileOperation": "Rehacer la última operación de archivo deshecha",
     "moveCurrentDirectoryToTrash": "Mover el directorio actual a la papelera",
     "deleteCurrentDirectoryFromDrive": "Eliminar el directorio actual de la unidad"
   },

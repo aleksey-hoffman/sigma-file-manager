@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import type { MovedBackHandler } from '@/composables/file-operation-undo';
+import type { MoveFollower } from '@/composables/file-operation-undo';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useCopyMoveWithConflicts } from '@/composables/use-copy-move-with-conflicts';
 
@@ -23,9 +23,9 @@ export function useFileDropOperation() {
     sourcePaths: string[],
     targetPath: string,
     operation: 'copy' | 'move',
-    onMovedBack?: MovedBackHandler,
+    follower?: MoveFollower,
   ): Promise<boolean> {
-    const result = await performCopyMoveWithConflicts(sourcePaths, targetPath, operation, onMovedBack);
+    const result = await performCopyMoveWithConflicts(sourcePaths, targetPath, operation, follower);
 
     if (!result || result.cancelled) {
       return false;

@@ -525,7 +525,13 @@
     "firstShown": "显示前 {count} 项",
     "show": "显示失败的项目",
     "copyList": "复制列表",
-    "listCopied": "列表已复制到剪贴板"
+    "listCopied": "列表已复制到剪贴板",
+    "reasons": {
+      "changed": "操作后发生了更改，因此已保留",
+      "missing": "已不在原处",
+      "placeTaken": "原位置已有同名项目",
+      "noRecycleBin": "此驱动器没有回收站且原始项目已不存在，因此已保留"
+    }
   },
   "quickView": {
     "unsupportedFileType": "此文件类型不支持快速查看",
@@ -663,7 +669,9 @@
       "trash": "回收站",
       "deletePermanent": "删除",
       "archive": "归档",
-      "dirSize": "文件夹大小"
+      "dirSize": "文件夹大小",
+      "undo": "撤销",
+      "redo": "重做"
     },
     "operationStatusShort": {
       "completed": "成功",
@@ -716,7 +724,16 @@
     "storageResetToDefaults": "保存的数据已重置",
     "storageResetToDefaultsDescription": "部分保存的数据已损坏且没有可用的备份，因此已重置为默认值。",
     "undo": "撤销",
-    "undoFailed": "无法撤销"
+    "undoFailed": "无法撤销",
+    "redo": "重做",
+    "redoFailed": "无法重做",
+    "undone": "已撤销",
+    "redone": "已重做",
+    "undoIncomplete": "部分项目无法撤销",
+    "redoIncomplete": "部分项目无法重做",
+    "nothingToUndo": "没有可撤销的操作",
+    "nothingToRedo": "没有可重做的操作",
+    "replacedItemsNotRestored": "已被替换的项目无法恢复"
   },
   "filter": {
     "placeholder": "筛选",
@@ -938,6 +955,7 @@
     "moveSelectedItemsToTrash": "移到回收站",
     "deleteSelectedItemsFromDrive": "从驱动器中删除",
     "undoLastFileOperation": "撤销上一个文件操作",
+    "redoLastFileOperation": "重做上一个撤销的文件操作",
     "moveCurrentDirectoryToTrash": "将当前目录移至回收站",
     "deleteCurrentDirectoryFromDrive": "从驱动器中删除当前目录"
   },

@@ -5,9 +5,7 @@
 import {
   computed, ref, markRaw, nextTick, watch, type Ref,
 } from 'vue';
-import {
-  CopyIcon, FilePlusIcon, FolderPlusIcon, Link2Icon, StarIcon,
-} from '@lucide/vue';
+import { CopyIcon, Link2Icon, StarIcon } from '@lucide/vue';
 import { onPathsMoved } from '@/composables/record-moved-paths';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -16,13 +14,11 @@ import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
-import {
-  useClipboardStore,
-  type FileOperationResult,
-} from '@/stores/runtime/clipboard';
+import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
 import { toast, ToastProgress, ToastStatic, type ToastType } from '@/components/ui/toaster';
+import { createEntry } from '@/composables/create-entry';
 import { renameEntry } from '@/composables/rename-entry';
 import { showOperationErrorToast } from '@/utils/operation-toast';
 import { useFileUnlockStore } from '@/stores/runtime/file-unlock';
@@ -956,66 +952,26 @@ export function useFileBrowserSelection(
       return false;
     }
 
-    let successCount = 0;
-    let lastError: string | null = null;
+    const createdPaths = await createEntry(trimmedName, itemType, directoryPaths);
 
-    for (const directoryPath of directoryPaths) {
-      try {
-        const result = await invoke<FileOperationResult>('create_item', {
-          directoryPath,
-          name: trimmedName,
-          isDirectory: itemType === 'directory',
-        });
-
-        if (result.success) {
-          successCount++;
-          dirSizesStore.invalidate([directoryPath]);
-
-          if (directoryPath === currentPathRef.value) {
-            pendingFocusRequest.value = {
-              type: 'path',
-              targetPath: currentPathRef.value,
-              path: `${currentPathRef.value}/${trimmedName}`,
-            };
-          }
-        }
-        else {
-          lastError = result.error || '';
-        }
-      }
-      catch (error) {
-        lastError = String(error);
-      }
+    if (createdPaths.length === 0) {
+      return false;
     }
 
-    if (successCount > 0) {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            icon: itemType === 'directory' ? FolderPlusIcon : FilePlusIcon,
-            title: itemType === 'directory'
-              ? t('fileBrowser.newItem.directoryCreated')
-              : t('fileBrowser.newItem.fileCreated'),
-            description: '',
-          },
-        },
-      });
-      onRefresh();
-      return true;
+    const pathInCurrentDirectory = createdPaths.find(
+      path => arePathsEquivalent(getParentDirectory(path), currentPathRef.value),
+    );
+
+    if (pathInCurrentDirectory) {
+      pendingFocusRequest.value = {
+        type: 'path',
+        targetPath: currentPathRef.value,
+        path: pathInCurrentDirectory,
+      };
     }
 
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          type: 'error',
-          title: itemType === 'directory'
-            ? t('fileBrowser.newItem.createDirectoryFailed')
-            : t('fileBrowser.newItem.createFileFailed'),
-          description: lastError || '',
-        },
-      },
-    });
-    return false;
+    onRefresh();
+    return true;
   }
 
   function handleContextMenuAction(action: ContextMenuAction, entriesOverride?: DirEntry[]) {

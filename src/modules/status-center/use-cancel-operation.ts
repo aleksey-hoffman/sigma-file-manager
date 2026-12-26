@@ -44,7 +44,7 @@ export function useCancelOperation() {
     if (operation.type === 'archive') {
       await archiveJobsStore.cancelJob(operation.id);
     }
-    else if (operation.type === 'copy' || operation.type === 'move') {
+    else if (operation.type !== 'deleteTrash' && operation.type !== 'deletePermanent') {
       await copyMoveJobsStore.cancelJob(operation.id);
     }
   }

@@ -525,7 +525,13 @@
     "firstShown": "Az első {count} látható",
     "show": "Sikertelen elemek megjelenítése",
     "copyList": "Lista másolása",
-    "listCopied": "A lista a vágólapra másolva"
+    "listCopied": "A lista a vágólapra másolva",
+    "reasons": {
+      "changed": "A művelet után megváltozott, ezért megmaradt",
+      "missing": "Már nincs ott",
+      "placeTaken": "Az eredeti helyén már van egy másik ilyen nevű elem",
+      "noRecycleBin": "Ezen a meghajtón nincs lomtár, és az eredeti már nem létezik, ezért megmaradt"
+    }
   },
   "quickView": {
     "unsupportedFileType": "Ez a fájltípus nem támogatott a gyorsnézetben",
@@ -663,7 +669,9 @@
       "trash": "Lomtár",
       "deletePermanent": "Törlés",
       "archive": "Archívum",
-      "dirSize": "Mappaméret"
+      "dirSize": "Mappaméret",
+      "undo": "Visszavonás",
+      "redo": "Ismétlés"
     },
     "operationStatusShort": {
       "completed": "Siker",
@@ -716,7 +724,16 @@
     "storageResetToDefaults": "A mentett adatok alaphelyzetbe állítva",
     "storageResetToDefaultsDescription": "Egyes mentett adatok sérültek, és nem volt elérhető biztonsági másolat, ezért visszaálltak az alapértelmezett értékekre.",
     "undo": "Visszavonás",
-    "undoFailed": "A visszavonás nem sikerült"
+    "undoFailed": "A visszavonás nem sikerült",
+    "redo": "Mégis",
+    "redoFailed": "Az ismétlés nem sikerült",
+    "undone": "Visszavonva",
+    "redone": "Megismételve",
+    "undoIncomplete": "Néhány elemnél nem sikerült a visszavonás",
+    "redoIncomplete": "Néhány elemnél nem sikerült az ismétlés",
+    "nothingToUndo": "Nincs mit visszavonni",
+    "nothingToRedo": "Nincs mit megismételni",
+    "replacedItemsNotRestored": "A lecserélt elemeket nem lehetett visszaállítani"
   },
   "filter": {
     "placeholder": "Szűrő",
@@ -938,6 +955,7 @@
     "moveSelectedItemsToTrash": "Áthelyezés a lomtárba",
     "deleteSelectedItemsFromDrive": "Törlés a meghajtóról",
     "undoLastFileOperation": "Utolsó fájlművelet visszavonása",
+    "redoLastFileOperation": "Utoljára visszavont fájlművelet megismétlése",
     "moveCurrentDirectoryToTrash": "Jelenlegi mappa áthelyezése a lomtárba",
     "deleteCurrentDirectoryFromDrive": "Jelenlegi mappa törlése a meghajtóról"
   },

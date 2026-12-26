@@ -3,21 +3,18 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { markRaw } from 'vue';
-import { FilePlusIcon, FolderPlusIcon, StarIcon } from '@lucide/vue';
+import { StarIcon } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import { invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
-import {
-  useClipboardStore,
-  type FileOperationResult,
-} from '@/stores/runtime/clipboard';
+import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useQuickViewStore } from '@/stores/runtime/quick-view';
 import { toast, ToastStatic } from '@/components/ui/toaster';
+import { createEntry } from '@/composables/create-entry';
 import { renameEntry } from '@/composables/rename-entry';
 import { showOperationErrorToast } from '@/utils/operation-toast';
 import { useFileUnlockStore } from '@/stores/runtime/file-unlock';
@@ -230,58 +227,14 @@ export function useDirEntryActions() {
       return false;
     }
 
-    let successCount = 0;
-    let lastError: string | null = null;
+    const createdPaths = await createEntry(trimmedName, itemType, targetPaths);
 
-    for (const directoryPath of targetPaths) {
-      try {
-        const result = await invoke<FileOperationResult>('create_item', {
-          directoryPath,
-          name: trimmedName,
-          isDirectory: itemType === 'directory',
-        });
-
-        if (result.success) {
-          successCount++;
-          dirSizesStore.invalidate([directoryPath]);
-        }
-        else {
-          lastError = result.error || '';
-        }
-      }
-      catch (error) {
-        lastError = String(error);
-      }
+    if (createdPaths.length === 0) {
+      return false;
     }
 
-    if (successCount > 0) {
-      toast.custom(markRaw(ToastStatic), {
-        componentProps: {
-          data: {
-            icon: itemType === 'directory' ? FolderPlusIcon : FilePlusIcon,
-            title: itemType === 'directory'
-              ? t('fileBrowser.newItem.directoryCreated')
-              : t('fileBrowser.newItem.fileCreated'),
-            description: '',
-          },
-        },
-      });
-      workspacesStore.handleDirectoryContentsChanged(targetPaths);
-      return true;
-    }
-
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          type: 'error',
-          title: itemType === 'directory'
-            ? t('fileBrowser.newItem.createDirectoryFailed')
-            : t('fileBrowser.newItem.createFileFailed'),
-          description: lastError || '',
-        },
-      },
-    });
-    return false;
+    workspacesStore.handleDirectoryContentsChanged(targetPaths);
+    return true;
   }
 
   async function toggleFavorites(entries: DirEntry[]) {

@@ -21,7 +21,7 @@ vi.mock('@tauri-apps/api/event', () => ({
   },
 }));
 
-import { getMovedPathsForToast, useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
+import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
 import { useMissingSpaceStore } from '@/stores/runtime/missing-space';
 
 describe('a copy that does not fit', () => {
@@ -81,37 +81,5 @@ describe('a copy that does not fit', () => {
     expect((await result).success).toBe(false);
     expect(mocks.invoke).toHaveBeenCalledTimes(1);
     expect(useMissingSpaceStore().question).toBeNull();
-  });
-});
-
-describe('getMovedPathsForToast', () => {
-  it('shows the full new path of a single moved item', () => {
-    expect(getMovedPathsForToast([{
-      from: 'C:/one/a.txt',
-      to: 'C:/two/a (1).txt',
-    }])).toEqual({
-      sources: ['C:/one/a.txt'],
-      destination: 'C:/two/a (1).txt',
-    });
-  });
-
-  it('shows the destination folder of several moved items', () => {
-    expect(getMovedPathsForToast([
-      {
-        from: 'C:/one/a.txt',
-        to: 'C:/target/a.txt',
-      },
-      {
-        from: 'C:/two/b.txt',
-        to: 'C:/target/b.txt',
-      },
-    ])).toEqual({
-      sources: ['C:/one/a.txt', 'C:/two/b.txt'],
-      destination: 'C:/target',
-    });
-  });
-
-  it('shows nothing when no item was moved', () => {
-    expect(getMovedPathsForToast([])).toBeUndefined();
   });
 });

@@ -19,7 +19,32 @@ pub(crate) enum TransferError {
     Cancelled,
     AccessDenied(String),
     DiskFull(String),
+    /// An undo that would lose something leaves the item alone.
+    Kept(FailureKind),
     Failed(String),
+}
+
+/// The failures that the window explains in its own words.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FailureKind {
+    Changed,
+    Missing,
+    PlaceTaken,
+    NoRecycleBin,
+}
+
+impl FailureKind {
+    fn message(self) -> &'static str {
+        match self {
+            Self::Changed => "It changed after the operation, so it was kept",
+            Self::Missing => "It is no longer there",
+            Self::PlaceTaken => "There is another item in its original place",
+            Self::NoRecycleBin => {
+                "There is no recycle bin for it and the original is gone, so it was kept"
+            }
+        }
+    }
 }
 
 impl TransferError {
@@ -43,13 +68,14 @@ impl TransferError {
             Self::Cancelled => self,
             Self::AccessDenied(_) => Self::AccessDenied(message),
             Self::DiskFull(_) => Self::DiskFull(message),
-            Self::Failed(_) => Self::Failed(message),
+            Self::Kept(_) | Self::Failed(_) => Self::Failed(message),
         }
     }
 
     fn message(&self) -> &str {
         match self {
             Self::Cancelled => CANCELLED_MESSAGE,
+            Self::Kept(kind) => kind.message(),
             Self::AccessDenied(message) | Self::DiskFull(message) | Self::Failed(message) => {
                 message
             }
@@ -99,6 +125,7 @@ pub(crate) struct FailedEntry {
 pub struct ItemFailure {
     pub path: String,
     pub reason: String,
+    pub kind: Option<FailureKind>,
 }
 
 impl ItemFailure {
@@ -112,6 +139,7 @@ impl ItemFailure {
         Self {
             path: crate::utils::normalize_path(&path.to_string_lossy()),
             reason: without_path(path).unwrap_or(message).to_owned(),
+            kind: None,
         }
     }
 
@@ -139,7 +167,13 @@ impl ItemFailure {
 
 impl From<&FailedEntry> for ItemFailure {
     fn from(failed: &FailedEntry) -> Self {
-        Self::new(&failed.source, failed.error.message())
+        Self {
+            kind: match failed.error {
+                TransferError::Kept(kind) => Some(kind),
+                _ => None,
+            },
+            ..Self::new(&failed.source, failed.error.message())
+        }
     }
 }
 

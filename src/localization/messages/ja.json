@@ -525,7 +525,13 @@
     "firstShown": "最初の {count} 個を表示しています",
     "show": "失敗したアイテムを表示",
     "copyList": "リストをコピー",
-    "listCopied": "リストをクリップボードにコピーしました"
+    "listCopied": "リストをクリップボードにコピーしました",
+    "reasons": {
+      "changed": "操作後に変更されたため、そのまま残しました",
+      "missing": "すでに存在しません",
+      "placeTaken": "元の場所に同じ名前の別のアイテムがあります",
+      "noRecycleBin": "このドライブにはごみ箱がなく、元のアイテムも存在しないため、そのまま残しました"
+    }
   },
   "quickView": {
     "unsupportedFileType": "このファイル形式はクイックビューでサポートされていません",
@@ -663,7 +669,9 @@
       "trash": "ゴミ箱",
       "deletePermanent": "削除",
       "archive": "アーカイブ",
-      "dirSize": "フォルダー サイズ"
+      "dirSize": "フォルダー サイズ",
+      "undo": "元に戻す",
+      "redo": "やり直し"
     },
     "operationStatusShort": {
       "completed": "成功",
@@ -716,7 +724,16 @@
     "storageResetToDefaults": "保存データをリセットしました",
     "storageResetToDefaultsDescription": "一部の保存データが破損しており、利用できるバックアップがなかったため、既定値にリセットしました。",
     "undo": "元に戻す",
-    "undoFailed": "元に戻せませんでした"
+    "undoFailed": "元に戻せませんでした",
+    "redo": "やり直す",
+    "redoFailed": "やり直せませんでした",
+    "undone": "元に戻しました",
+    "redone": "やり直しました",
+    "undoIncomplete": "一部のアイテムは元に戻せませんでした",
+    "redoIncomplete": "一部のアイテムはやり直せませんでした",
+    "nothingToUndo": "元に戻す操作はありません",
+    "nothingToRedo": "やり直す操作はありません",
+    "replacedItemsNotRestored": "置き換えられたアイテムは復元できませんでした"
   },
   "filter": {
     "placeholder": "フィルター",
@@ -938,6 +955,7 @@
     "moveSelectedItemsToTrash": "ゴミ箱に移動",
     "deleteSelectedItemsFromDrive": "ドライブから削除",
     "undoLastFileOperation": "直前のファイル操作を元に戻す",
+    "redoLastFileOperation": "直前に元に戻したファイル操作をやり直す",
     "moveCurrentDirectoryToTrash": "現在のディレクトリをゴミ箱に移動",
     "deleteCurrentDirectoryFromDrive": "現在のディレクトリをドライブから削除"
   },

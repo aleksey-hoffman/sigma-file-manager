@@ -12,7 +12,9 @@ export type OperationType
     | 'move'
     | 'deleteTrash'
     | 'deletePermanent'
-    | 'archive';
+    | 'archive'
+    | 'undo'
+    | 'redo';
 export type OperationStatus
   = | 'pending'
     | 'in-progress'

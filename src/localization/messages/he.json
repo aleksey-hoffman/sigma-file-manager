@@ -525,7 +525,13 @@
     "firstShown": "מוצגים {count} הראשונים",
     "show": "הצגת הפריטים שנכשלו",
     "copyList": "העתקת הרשימה",
-    "listCopied": "הרשימה הועתקה ללוח"
+    "listCopied": "הרשימה הועתקה ללוח",
+    "reasons": {
+      "changed": "הפריט השתנה אחרי הפעולה ולכן נשמר",
+      "missing": "הפריט כבר לא שם",
+      "placeTaken": "במיקום המקורי יש כעת פריט אחר באותו שם",
+      "noRecycleBin": "בכונן הזה אין סל מיחזור והמקור כבר לא קיים, ולכן הפריט נשמר"
+    }
   },
   "quickView": {
     "unsupportedFileType": "סוג קובץ זה אינו נתמך בתצוגה מהירה",
@@ -663,7 +669,9 @@
       "trash": "אשפה",
       "deletePermanent": "מחיקה",
       "archive": "ארכיון",
-      "dirSize": "גודל תיקייה"
+      "dirSize": "גודל תיקייה",
+      "undo": "ביטול פעולה",
+      "redo": "ביצוע חוזר"
     },
     "operationStatusShort": {
       "completed": "הצליח",
@@ -716,7 +724,16 @@
     "storageResetToDefaults": "הנתונים השמורים אופסו",
     "storageResetToDefaultsDescription": "חלק מהנתונים השמורים נפגמו ולא היה גיבוי זמין, ולכן הם אופסו לברירות המחדל.",
     "undo": "ביטול פעולה",
-    "undoFailed": "לא ניתן לבטל את הפעולה"
+    "undoFailed": "לא ניתן לבטל את הפעולה",
+    "redo": "ביצוע חוזר",
+    "redoFailed": "לא ניתן לבצע שוב את הפעולה",
+    "undone": "הפעולה בוטלה",
+    "redone": "הפעולה בוצעה שוב",
+    "undoIncomplete": "לא ניתן היה לבטל את הפעולה עבור חלק מהפריטים",
+    "redoIncomplete": "לא ניתן היה לבצע שוב את הפעולה עבור חלק מהפריטים",
+    "nothingToUndo": "אין פעולה לביטול",
+    "nothingToRedo": "אין פעולה לביצוע חוזר",
+    "replacedItemsNotRestored": "לא ניתן היה לשחזר פריטים שהוחלפו"
   },
   "filter": {
     "placeholder": "סינון",
@@ -938,6 +955,7 @@
     "moveSelectedItemsToTrash": "העבר לאשפה",
     "deleteSelectedItemsFromDrive": "מחק מהכונן",
     "undoLastFileOperation": "ביטול פעולת הקבצים האחרונה",
+    "redoLastFileOperation": "ביצוע חוזר של פעולת הקבצים האחרונה שבוטלה",
     "moveCurrentDirectoryToTrash": "העבר את התיקייה הנוכחית לאשפה",
     "deleteCurrentDirectoryFromDrive": "מחק את התיקייה הנוכחית מהכונן"
   },

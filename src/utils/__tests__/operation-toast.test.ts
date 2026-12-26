@@ -61,143 +61,6 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe('undoLastOperation', () => {
-  it('runs the last undo after its toast is gone and closes the toast', async () => {
-    const { showOperationToast, undoLastOperation } = await loadOperationToast();
-    const undo = vi.fn().mockResolvedValue(undefined);
-
-    showOperationToast({
-      title: 'trashed',
-      undo,
-    });
-
-    expect(undoLastOperation()).toBe(true);
-    expect(undo).toHaveBeenCalledTimes(1);
-    expect(mocks.dismiss).toHaveBeenCalledWith('toast-1');
-  });
-
-  it('does nothing when no operation can be undone', async () => {
-    const { showOperationToast, undoLastOperation } = await loadOperationToast();
-
-    expect(undoLastOperation()).toBe(false);
-
-    showOperationToast({
-      title: 'deleted',
-      undo: null,
-    });
-
-    expect(undoLastOperation()).toBe(false);
-  });
-
-  it('forgets the undo once it has run', async () => {
-    const { showOperationToast, undoLastOperation } = await loadOperationToast();
-    const undo = vi.fn().mockResolvedValue(undefined);
-
-    showOperationToast({
-      title: 'renamed',
-      undo,
-    });
-    undoLastOperation();
-
-    expect(undoLastOperation()).toBe(false);
-    expect(undo).toHaveBeenCalledTimes(1);
-  });
-
-  it('forgets the undo when it was run from the toast button', async () => {
-    const { showOperationToast, undoLastOperation } = await loadOperationToast();
-    const undo = vi.fn().mockResolvedValue(undefined);
-
-    showOperationToast({
-      title: 'renamed',
-      undo,
-    });
-    mocks.shownToasts[0].componentProps.data.onAction?.();
-
-    expect(undoLastOperation()).toBe(false);
-    expect(undo).toHaveBeenCalledTimes(1);
-  });
-
-  it('forgets the undo when it fails and reports the failure', async () => {
-    const { showOperationToast, undoLastOperation } = await loadOperationToast();
-    const undo = vi.fn().mockRejectedValue(new Error('not in trash'));
-
-    showOperationToast({
-      title: 'trashed',
-      undo,
-    });
-    undoLastOperation();
-    await flushPromises();
-
-    expect(undoLastOperation()).toBe(false);
-    expect(mocks.shownToasts.at(-1)?.componentProps.data.title).toBe('notifications.undoFailed');
-  });
-
-  it('undoes the newest undoable operation and keeps it across operations without undo', async () => {
-    const { showOperationToast, undoLastOperation } = await loadOperationToast();
-    const olderUndo = vi.fn().mockResolvedValue(undefined);
-    const newerUndo = vi.fn().mockResolvedValue(undefined);
-
-    showOperationToast({
-      title: 'trashed',
-      undo: olderUndo,
-    });
-    showOperationToast({
-      title: 'moved',
-      undo: newerUndo,
-    });
-    showOperationToast({
-      title: 'copied',
-      undo: null,
-    });
-    undoLastOperation();
-
-    expect(newerUndo).toHaveBeenCalledTimes(1);
-    expect(olderUndo).not.toHaveBeenCalled();
-  });
-
-  it('keeps the newest undo when the button of an older toast is used', async () => {
-    const { showOperationToast, undoLastOperation } = await loadOperationToast();
-    const olderUndo = vi.fn().mockResolvedValue(undefined);
-    const newerUndo = vi.fn().mockResolvedValue(undefined);
-
-    showOperationToast({
-      title: 'trashed',
-      undo: olderUndo,
-    });
-    showOperationToast({
-      title: 'moved',
-      undo: newerUndo,
-    });
-    mocks.shownToasts[0].componentProps.data.onAction?.();
-    undoLastOperation();
-
-    expect(olderUndo).toHaveBeenCalledTimes(1);
-    expect(newerUndo).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not keep the reverse action offered after an undo', async () => {
-    const { showOperationToast, undoLastOperation } = await loadOperationToast();
-    const redo = vi.fn().mockResolvedValue(undefined);
-    const undo = vi.fn(async () => {
-      showOperationToast({
-        title: 'moved back',
-        undo: redo,
-      });
-    });
-
-    showOperationToast({
-      title: 'moved',
-      undo,
-    });
-    undoLastOperation();
-    await flushPromises();
-
-    expect(undoLastOperation()).toBe(false);
-    expect(redo).not.toHaveBeenCalled();
-    expect(mocks.shownToasts.at(-1)?.componentProps.data.onAction).toBeTypeOf('function');
-  });
-});
-
 describe('showOperationErrorToast', () => {
   it('offers the whole list when several items failed, next to what holds one of them', async () => {
     const { showOperationErrorToast } = await loadOperationToast();
@@ -296,5 +159,45 @@ describe('showOperationErrorToast', () => {
 
     expect(mocks.invoke).not.toHaveBeenCalled();
     expect(mocks.shownToasts[0].componentProps.data.actionText).toBeUndefined();
+  });
+});
+
+describe('summarizeMovedPaths', () => {
+  it('shows the full new path of a single moved item', async () => {
+    const { summarizeMovedPaths } = await loadOperationToast();
+    expect(summarizeMovedPaths([{
+      from: 'C:/one/a.txt',
+      to: 'C:/two/a (1).txt',
+    }])).toEqual({
+      sources: ['C:/one/a.txt'],
+      destination: 'C:/two/a (1).txt',
+    });
+  });
+
+  it('shows the destination folder only when all items went to the same one', async () => {
+    const { summarizeMovedPaths } = await loadOperationToast();
+    const movedPaths = [
+      {
+        from: 'C:/one/a.txt',
+        to: 'C:/target/a.txt',
+      },
+      {
+        from: 'C:/two/b.txt',
+        to: 'C:/target/b.txt',
+      },
+    ];
+    expect(summarizeMovedPaths(movedPaths)).toEqual({
+      sources: ['C:/one/a.txt', 'C:/two/b.txt'],
+      destination: 'C:/target',
+    });
+    expect(summarizeMovedPaths([...movedPaths, {
+      from: 'C:/one/c.txt',
+      to: 'C:/other/c.txt',
+    }])?.destination).toBeUndefined();
+  });
+
+  it('shows nothing when no item was moved', async () => {
+    const { summarizeMovedPaths } = await loadOperationToast();
+    expect(summarizeMovedPaths([])).toBeUndefined();
   });
 });

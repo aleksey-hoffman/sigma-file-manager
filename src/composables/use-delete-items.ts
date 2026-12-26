@@ -3,7 +3,6 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { useI18n } from 'vue-i18n';
-import { createTrashUndo } from '@/composables/file-operation-undo';
 import { useDeleteConfirm } from '@/composables/use-delete-confirm';
 import { useDeleteJobsStore } from '@/stores/runtime/delete-jobs';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
@@ -33,7 +32,6 @@ export function useDeleteItems() {
       const result = await deleteJobsStore.startJob(job.paths, job.useTrash, {
         label: job.useTrash ? t('notifications.trashingItems') : t('notifications.deletingItems'),
         displayPath: sharedParentDirectory ? basenameFromPath(sharedParentDirectory) : '',
-        getUndo: createTrashUndo,
       });
 
       // A cancelled or failed job can still have removed a part of a folder.
