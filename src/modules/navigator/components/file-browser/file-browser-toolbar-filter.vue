@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/tooltip';
 import { ContextMenuShortcut } from '@/components/ui/context-menu';
 import { TextSearchIcon, XIcon, ChevronDownIcon } from '@lucide/vue';
-import { useShortcutsStore } from '@/stores/runtime/shortcuts';
+import { useShortcutsStore, type ShortcutId } from '@/stores/runtime/shortcuts';
 import {
   QUICK_SEARCH_PROPERTY_KEYS,
   parseQuickSearchQuery,
@@ -95,6 +95,23 @@ function clearFilter() {
 
 function handleFilterQueryUpdate(value: string | number | undefined) {
   emit('update:filterQuery', String(value ?? ''));
+}
+
+const listShortcutsByKey: Record<string, ShortcutId | undefined> = {
+  ArrowUp: 'navigateUp',
+  ArrowDown: 'navigateDown',
+  Enter: 'openSelected',
+};
+
+/** The shortcuts for the list are off while a field has focus, so the field gives it up first. */
+function handleFilterInputKeydown(event: KeyboardEvent) {
+  const shortcutId = listShortcutsByKey[event.key];
+
+  if (!shortcutId || !props.filterQuery || event.isComposing) return;
+
+  event.preventDefault();
+  filterInputRef.value?.$el?.blur();
+  void shortcutsStore.executeShortcut(shortcutId);
 }
 
 function handleFilterButtonClick() {
@@ -181,6 +198,7 @@ function selectProperty(property: QuickSearchProperty) {
             :placeholder="t('quickSearch.placeholder')"
             class="file-browser-toolbar-filter__input"
             @update:model-value="handleFilterQueryUpdate"
+            @keydown="handleFilterInputKeydown"
           />
           <Tooltip>
             <TooltipTrigger as-child>

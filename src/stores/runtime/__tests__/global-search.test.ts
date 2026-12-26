@@ -337,6 +337,39 @@ describe('global search store', () => {
     expect(globalSearchStore.results.map(result => result.path)).toEqual(['C:/current.jpg']);
   });
 
+  it('searches again when the running scan finishes', async () => {
+    vi.useFakeTimers();
+    let foundPaths = ['C:/old.txt'];
+    let isScanInProgress = true;
+    invokeMock.mockImplementation(async (command: string) => {
+      if (command === 'global_search_get_status') {
+        return createStatus({ is_scan_in_progress: isScanInProgress });
+      }
+
+      if (command === 'global_search_query') {
+        return foundPaths.map(path => ({
+          path,
+          score: 1,
+        }));
+      }
+
+      return [];
+    });
+
+    const store = useGlobalSearchStore();
+    await store.open();
+    store.stopStatusPolling();
+    store.setQuery('txt');
+    await vi.advanceTimersByTimeAsync(300);
+    expect(store.results.map(item => item.path)).toEqual(['C:/old.txt']);
+
+    foundPaths = ['C:/new.txt'];
+    isScanInProgress = false;
+    await store.refreshStatus();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(store.results.map(item => item.path)).toEqual(['C:/new.txt']);
+  });
+
   it('clears manual cancel suppression for settings-change scans', async () => {
     userSettings.globalSearch.lastManualCancelTime = Date.now();
     invokeMock.mockImplementation(async (command: string) => {
