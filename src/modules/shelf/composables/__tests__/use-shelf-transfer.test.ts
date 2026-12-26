@@ -32,8 +32,9 @@ vi.mock('@/stores/storage/workspaces', () => ({ useWorkspacesStore: vi.fn() }));
 vi.mock('@/stores/storage/user-stats', () => ({
   useUserStatsStore: () => ({
     isOnShelf: (path: string) => shelfPaths.has(path),
-    removeFromShelf: async (paths: string[]) => {
-      for (const path of paths) shelfPaths.delete(path);
+    removeFromShelf: async (paths: string[]) => paths.filter(path => shelfPaths.delete(path)).map(path => ({ path })),
+    addToShelf: async (items: { path: string }[]) => {
+      for (const item of items) shelfPaths.add(item.path);
     },
   }),
 }));
@@ -89,6 +90,19 @@ describe('useShelfTransfer', () => {
 
     expect([...shelfPaths]).toEqual(['C:/skipped.txt']);
     expect(refreshDirectoriesMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts only the items that an undo moved back on the shelf again', async () => {
+    performDropMock.mockImplementation(async () => {
+      await notifyPathsMoved(['C:/a.txt', 'C:/b.txt']);
+      return true;
+    });
+    await useShelfTransfer().transferEntries(putOnShelf('C:/a.txt', 'C:/b.txt'), 'D:/target', 'move');
+    expect([...shelfPaths]).toEqual([]);
+
+    const onMovedBack = performDropMock.mock.calls[0][3];
+    await onMovedBack(['C:/b.txt']);
+    expect([...shelfPaths]).toEqual(['C:/b.txt']);
   });
 
   it('takes a merged folder off the shelf once it is gone from its old place', async () => {

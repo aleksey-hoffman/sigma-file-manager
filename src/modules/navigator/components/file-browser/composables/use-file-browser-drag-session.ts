@@ -401,6 +401,14 @@ function handleKeyDown(event: KeyboardEvent) {
   };
 }
 
+function handleEscape(event: KeyboardEvent) {
+  if (event.key !== 'Escape') return;
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  cancelDrag();
+}
+
 function handleKeyUp(event: KeyboardEvent) {
   if (!activeSession || event.key !== 'Shift') return;
 
@@ -431,6 +439,7 @@ function cleanupDragSession() {
   window.removeEventListener('mousemove', handleMouseMove);
   window.removeEventListener('mouseup', handleMouseUp);
   window.removeEventListener('keydown', handleKeyDown);
+  window.removeEventListener('keydown', handleEscape, { capture: true });
   window.removeEventListener('keyup', handleKeyUp);
 
   detachOutboundDragTriggers();
@@ -467,6 +476,8 @@ function startDragSession(options: DragSessionOptions) {
   window.addEventListener('mousemove', handleMouseMove);
   window.addEventListener('mouseup', handleMouseUp);
   window.addEventListener('keydown', handleKeyDown);
+  // An open popover, such as the shelf, would otherwise take the key and leave the drag running.
+  window.addEventListener('keydown', handleEscape, { capture: true });
   window.addEventListener('keyup', handleKeyUp);
 
   void attachOutboundDragTriggers();

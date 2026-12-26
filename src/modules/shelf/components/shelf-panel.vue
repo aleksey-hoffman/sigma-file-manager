@@ -126,12 +126,14 @@ function handlePanelKeydown(event: KeyboardEvent): boolean {
     selectAll();
   }
   else if (isCommand && event.code === 'KeyC') {
-    handleContextMenuAction('copy', availableTargetEntries.value);
+    if (availableTargetEntries.value.length > 0) {
+      handleContextMenuAction('copy', availableTargetEntries.value);
+    }
   }
   else if (event.key === 'Delete') {
     removeEntries(selectedEntries.value);
   }
-  else if (event.key === 'Escape' && hasSelection.value) {
+  else if (event.key === 'Escape' && hasSelection.value && !props.isDragActive) {
     clearSelection();
   }
   else {

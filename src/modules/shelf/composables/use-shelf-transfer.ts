@@ -15,6 +15,7 @@ import {
 } from '@/utils/file-operation-paths';
 import { getParentDirectory, getParentPath } from '@/utils/normalize-path';
 import type { DirEntry } from '@/types/dir-entry';
+import type { ShelfItem } from '@/types/user-stats';
 
 function isInsideAnyPath(path: string, pathKeys: Set<string>): boolean {
   let parentPath = getParentPath(path);
@@ -65,10 +66,23 @@ export function useShelfTransfer() {
   const { performDrop, ...dialogs } = useFileDropOperation();
 
   async function movePaths(sourcePaths: string[], destinationPath: string) {
+    const itemsTakenOff: ShelfItem[] = [];
+
+    async function takeOffShelf(paths: string[]) {
+      itemsTakenOff.push(...await userStatsStore.removeFromShelf(paths));
+    }
+
+    async function putBackOnShelf(originalPaths: string[]) {
+      const pathKeys = new Set(originalPaths.map(normalizePathForComparison));
+      await userStatsStore.addToShelf(
+        itemsTakenOff.filter(item => pathKeys.has(normalizePathForComparison(item.path))),
+      );
+    }
+
     // Runs before saved paths are pointed at the new location, so moved items leave the shelf
     // instead of following their files.
     const { off } = onPathsMoved(async (movedPathKeys) => {
-      await userStatsStore.removeFromShelf(
+      await takeOffShelf(
         sourcePaths.filter(path => movedPathKeys.has(normalizePathForComparison(path))),
       );
     });
@@ -76,7 +90,7 @@ export function useShelfTransfer() {
     let didTransfer = false;
 
     try {
-      didTransfer = await performDrop(sourcePaths, destinationPath, 'move');
+      didTransfer = await performDrop(sourcePaths, destinationPath, 'move', putBackOnShelf);
     }
     finally {
       off();
@@ -85,7 +99,7 @@ export function useShelfTransfer() {
     if (didTransfer) {
       // A folder merged into an existing one is reported by its content, not by its own path.
       const pathsOnShelf = sourcePaths.filter(path => userStatsStore.isOnShelf(path));
-      await userStatsStore.removeFromShelf(await getMissingPaths(pathsOnShelf));
+      await takeOffShelf(await getMissingPaths(pathsOnShelf));
       await refreshDirectories([destinationPath, ...sourcePaths.map(getParentDirectory)]);
     }
   }
