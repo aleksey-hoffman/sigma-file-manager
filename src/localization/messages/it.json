@@ -527,7 +527,12 @@
     "readOnlyEncoding": "Il file non usa una codifica supportata per modifica e salvataggio sicuri.",
     "markdownSplitGroup": "Sorgente Markdown e anteprima resa",
     "markdownSource": "Sorgente Markdown",
-    "markdownPreview": "Anteprima resa"
+    "markdownPreview": "Anteprima resa",
+    "zoomIn": "Ingrandisci",
+    "zoomOut": "Riduci",
+    "fit": "Adatta",
+    "fitToWindow": "Adatta alla finestra",
+    "toggleActualSize": "Passa da adattato a 100% e viceversa"
   },
   "printView": {
     "unsupportedFileType": "Questo tipo di file non è supportato per la stampa"

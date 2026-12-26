@@ -527,7 +527,12 @@
     "readOnlyEncoding": "Tệp không dùng bảng mã được hỗ trợ để chỉnh sửa hoặc lưu an toàn.",
     "markdownSplitGroup": "Mã nguồn Markdown và bản xem trước đã kết xuất",
     "markdownSource": "Mã nguồn Markdown",
-    "markdownPreview": "Bản xem trước đã kết xuất"
+    "markdownPreview": "Bản xem trước đã kết xuất",
+    "zoomIn": "Phóng to",
+    "zoomOut": "Thu nhỏ",
+    "fit": "Vừa khung",
+    "fitToWindow": "Vừa với cửa sổ",
+    "toggleActualSize": "Chuyển giữa vừa cửa sổ và 100%"
   },
   "printView": {
     "unsupportedFileType": "Loại tệp này không được hỗ trợ để in"

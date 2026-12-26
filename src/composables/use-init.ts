@@ -48,7 +48,7 @@ import {
 import { applyUiZoomStep } from '@/utils/ui-zoom';
 import { useClipboardFocusSync } from '@/composables/use-clipboard-focus-sync';
 import { useMainWindowClose } from '@/composables/use-main-window-close';
-import { toggleMainWindowFullscreen } from '@/utils/window-fullscreen';
+import { toggleCurrentWindowFullscreen } from '@/utils/window-fullscreen';
 import { removeAppSplash } from '@/utils/app-splash';
 import { invokeWithStartupPrefetch } from '@/utils/startup-prefetch';
 import { waitForIdle, type WaitForIdleOptions } from '@/utils/wait-for-idle';
@@ -154,7 +154,7 @@ export function useInit() {
       void applyUiZoomStep(-1);
     });
     shortcutsStore.registerHandler('toggleFullscreen', () => {
-      void toggleMainWindowFullscreen();
+      void toggleCurrentWindowFullscreen();
     });
   }
 

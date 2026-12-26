@@ -2,8 +2,13 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-use tauri::{LogicalSize, Manager, PhysicalPosition, PhysicalSize, Runtime, WebviewWindow};
+use tauri::plugin::{Builder as PluginBuilder, TauriPlugin};
+use tauri::{
+    LogicalSize, Manager, PhysicalPosition, PhysicalSize, RunEvent, Runtime, WebviewWindow, Window,
+};
 use tauri_plugin_window_state::{StateFlags, WindowExt};
+
+pub const QUICK_VIEW_WINDOW_LABEL: &str = "quick-view";
 
 const FALLBACK_WINDOW_WIDTH: f64 = 1280.0;
 const FALLBACK_WINDOW_HEIGHT: f64 = 720.0;
@@ -20,7 +25,7 @@ pub fn restore_main_window_state<R: Runtime>(window: &WebviewWindow<R>) {
         eprintln!("Failed to restore main window frame: {error}");
     }
 
-    if let Err(error) = fit_restored_frame_to_work_area(window) {
+    if let Err(error) = fit_restored_frame_to_work_area(&window.as_ref().window()) {
         eprintln!("Failed to fit main window into the work area: {error}");
     }
 
@@ -29,7 +34,38 @@ pub fn restore_main_window_state<R: Runtime>(window: &WebviewWindow<R>) {
     }
 }
 
-fn fit_restored_frame_to_work_area<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
+/// Quick View is created hidden, so only its size and position are restored: maximizing a hidden
+/// window or making it full screen can show it. Register this after the window-state plugin,
+/// which has to start tracking the window first.
+pub fn quick_view_frame_plugin<R: Runtime>() -> TauriPlugin<R> {
+    PluginBuilder::new("quick-view-frame")
+        .on_window_ready(|window| {
+            if window.label() != QUICK_VIEW_WINDOW_LABEL {
+                return;
+            }
+
+            if let Err(error) = window.restore_state(StateFlags::POSITION | StateFlags::SIZE) {
+                eprintln!("Failed to restore Quick View window frame: {error}");
+            }
+
+            if let Err(error) = fit_restored_frame_to_work_area(&window) {
+                eprintln!("Failed to fit Quick View window into the work area: {error}");
+            }
+        })
+        .on_event(|app, event| {
+            // The window-state plugin saves the current size on exit, also in full screen.
+            if let RunEvent::ExitRequested { .. } = event {
+                if let Some(window) = app.get_webview_window(QUICK_VIEW_WINDOW_LABEL) {
+                    if window.is_fullscreen().unwrap_or(false) {
+                        let _ = window.set_fullscreen(false);
+                    }
+                }
+            }
+        })
+        .build()
+}
+
+fn fit_restored_frame_to_work_area<R: Runtime>(window: &Window<R>) -> tauri::Result<()> {
     let monitor = match window.current_monitor()? {
         Some(monitor) => monitor,
         None => match window.primary_monitor()? {
@@ -77,7 +113,7 @@ fn centered_offset(work_area_start: i32, work_area_length: u32, window_length: u
     work_area_start + (i64::from(work_area_length) - i64::from(window_length)).max(0) as i32 / 2
 }
 
-fn configured_window_size<R: Runtime>(window: &WebviewWindow<R>) -> LogicalSize<f64> {
+fn configured_window_size<R: Runtime>(window: &Window<R>) -> LogicalSize<f64> {
     window
         .config()
         .app

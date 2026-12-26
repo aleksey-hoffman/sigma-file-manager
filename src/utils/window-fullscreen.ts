@@ -4,7 +4,7 @@
 
 import { getCurrentWindow } from '@tauri-apps/api/window';
 
-export async function toggleMainWindowFullscreen(): Promise<boolean> {
+export async function toggleCurrentWindowFullscreen(): Promise<boolean> {
   const currentWindow = getCurrentWindow();
   const nextState = !(await currentWindow.isFullscreen());
   await currentWindow.setFullscreen(nextState);

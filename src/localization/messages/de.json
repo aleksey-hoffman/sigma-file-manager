@@ -527,7 +527,12 @@
     "readOnlyEncoding": "Diese Datei verwendet keine Kodierung, die sicheres Bearbeiten und Speichern erlaubt.",
     "markdownSplitGroup": "Markdown-Quelltext und gerenderte Vorschau",
     "markdownSource": "Markdown-Quelltext",
-    "markdownPreview": "Gerenderte Vorschau"
+    "markdownPreview": "Gerenderte Vorschau",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "fit": "Einpassen",
+    "fitToWindow": "An Fenster anpassen",
+    "toggleActualSize": "Zwischen Einpassen und 100 % wechseln"
   },
   "printView": {
     "unsupportedFileType": "Dieser Dateityp wird zum Drucken nicht unterstützt"

@@ -527,7 +527,12 @@
     "readOnlyEncoding": "Bu dosya güvenli düzenleme ve kayıt için desteklenen bir kodlamada değil.",
     "markdownSplitGroup": "Markdown kaynağı ve işlenmiş önizleme",
     "markdownSource": "Markdown kaynağı",
-    "markdownPreview": "İşlenmiş önizleme"
+    "markdownPreview": "İşlenmiş önizleme",
+    "zoomIn": "Yakınlaştır",
+    "zoomOut": "Uzaklaştır",
+    "fit": "Sığdır",
+    "fitToWindow": "Pencereye sığdır",
+    "toggleActualSize": "Sığdırma ile %100 arasında geçiş yap"
   },
   "printView": {
     "unsupportedFileType": "Bu dosya türü yazdırma için desteklenmiyor"

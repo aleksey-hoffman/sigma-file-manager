@@ -210,6 +210,10 @@ export type ClipboardSettings = {
 
 export type QuickAccessSectionId = 'favorites' | 'tagged';
 
+export type QuickViewSettings = {
+  showFileStrip: boolean;
+};
+
 export type UserSettings = {
   language: LocalizationLanguage;
   theme: Theme;
@@ -247,6 +251,7 @@ export type UserSettings = {
   windowCloseBehavior: WindowCloseBehavior;
   lastRoute: LastRoute;
   performance: PerformanceSettings;
+  quickView: QuickViewSettings;
   appUpdates: AppUpdatesSettings;
   changelog: ChangelogSettings;
   terminal: DefaultTerminalSettings;

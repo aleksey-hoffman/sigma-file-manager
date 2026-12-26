@@ -527,7 +527,12 @@
     "readOnlyEncoding": "El archivo no usa una codificación admitida para editar o guardar con seguridad.",
     "markdownSplitGroup": "Fuente Markdown y vista previa renderizada",
     "markdownSource": "Fuente Markdown",
-    "markdownPreview": "Vista previa renderizada"
+    "markdownPreview": "Vista previa renderizada",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "fit": "Ajustar",
+    "fitToWindow": "Ajustar a la ventana",
+    "toggleActualSize": "Alternar entre ajustar y 100 %"
   },
   "printView": {
     "unsupportedFileType": "Este tipo de archivo no admite impresión"

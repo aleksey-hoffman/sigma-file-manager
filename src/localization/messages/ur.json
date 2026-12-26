@@ -527,7 +527,12 @@
     "readOnlyEncoding": "یہ فائل محفوظ ترمیم اور محفوظ کرنے کے لیے معاون انکوڈنگ استعمال نہیں کرتی۔",
     "markdownSplitGroup": "Markdown ماخذ اور رینڈر شدہ پیش نظارہ",
     "markdownSource": "Markdown ماخذ",
-    "markdownPreview": "رینڈ شدہ پیش نظارہ"
+    "markdownPreview": "رینڈ شدہ پیش نظارہ",
+    "zoomIn": "بڑا کریں",
+    "zoomOut": "چھوٹا کریں",
+    "fit": "فٹ",
+    "fitToWindow": "ونڈو میں فٹ کریں",
+    "toggleActualSize": "فٹ اور 100% کے درمیان بدلیں"
   },
   "printView": {
     "unsupportedFileType": "یہ فائل کی قسم پرنٹنگ کے لیے معاون نہیں"

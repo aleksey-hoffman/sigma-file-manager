@@ -527,7 +527,12 @@
     "readOnlyEncoding": "このファイルはサポートされた文字エンコーディングではないため、安全に編集・保存できません。",
     "markdownSplitGroup": "Markdown のソースとレンダリング結果のプレビュー",
     "markdownSource": "Markdown ソース",
-    "markdownPreview": "レンダリング結果のプレビュー"
+    "markdownPreview": "レンダリング結果のプレビュー",
+    "zoomIn": "拡大",
+    "zoomOut": "縮小",
+    "fit": "全体表示",
+    "fitToWindow": "ウィンドウに合わせる",
+    "toggleActualSize": "全体表示と100%を切り替え"
   },
   "printView": {
     "unsupportedFileType": "このファイル形式は印刷に対応していません"

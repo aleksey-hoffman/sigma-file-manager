@@ -11,7 +11,7 @@ import {
   it,
   vi,
 } from 'vitest';
-import { useRawImageView } from '../use-raw-image-view';
+import { useConvertedImageView } from '../use-converted-image-view';
 
 const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
@@ -42,12 +42,12 @@ function createDeferred<T>() {
   };
 }
 
-function mountRawImageView(path: ReturnType<typeof ref<string | null>>) {
-  let composable!: ReturnType<typeof useRawImageView>;
+function mountConvertedImageView(path: ReturnType<typeof ref<string | null>>) {
+  let composable!: ReturnType<typeof useConvertedImageView>;
 
   mount(defineComponent({
     setup() {
-      composable = useRawImageView(() => path.value ?? null);
+      composable = useConvertedImageView(() => path.value ?? null);
       return {};
     },
     template: '<div />',
@@ -61,7 +61,7 @@ async function flushPromises() {
   await nextTick();
 }
 
-describe('useRawImageView', () => {
+describe('useConvertedImageView', () => {
   beforeEach(() => {
     mocks.invoke.mockReset();
   });
@@ -74,7 +74,7 @@ describe('useRawImageView', () => {
       .mockReturnValueOnce(secondRequest.promise);
 
     const path = ref<string | null>('C:/photos/first.cr3');
-    const rawImageView = mountRawImageView(path);
+    const convertedImageView = mountConvertedImageView(path);
 
     path.value = 'C:/photos/second.nef';
     await nextTick();
@@ -84,8 +84,8 @@ describe('useRawImageView', () => {
     firstRequest.resolve('C:/cache/first.jpg');
     await flushPromises();
 
-    expect(rawImageView.viewSrc.value).toBe('asset://C:/cache/second.jpg');
-    expect(rawImageView.isLoading.value).toBe(false);
+    expect(convertedImageView.viewSrc.value).toBe('asset://C:/cache/second.jpg');
+    expect(convertedImageView.isLoading.value).toBe(false);
   });
 
   it('reports a failure only for the current file', async () => {
@@ -95,14 +95,14 @@ describe('useRawImageView', () => {
       .mockResolvedValueOnce('C:/cache/second.jpg');
 
     const path = ref<string | null>('C:/photos/first.orf');
-    const rawImageView = mountRawImageView(path);
+    const convertedImageView = mountConvertedImageView(path);
 
     path.value = 'C:/photos/second.orf';
     await flushPromises();
     firstRequest.reject(new Error('RAW image has no usable embedded preview'));
     await flushPromises();
 
-    expect(rawImageView.hasFailed.value).toBe(false);
-    expect(rawImageView.viewSrc.value).toBe('asset://C:/cache/second.jpg');
+    expect(convertedImageView.hasFailed.value).toBe(false);
+    expect(convertedImageView.viewSrc.value).toBe('asset://C:/cache/second.jpg');
   });
 });

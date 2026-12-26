@@ -2,26 +2,32 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use std::cmp::Reverse;
 use std::fs;
 use std::fs::File;
+use std::future::Future;
 use std::io::{BufReader, BufWriter};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
-use std::time::UNIX_EPOCH;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::Engine;
 use image::codecs::gif::GifDecoder;
 use image::codecs::jpeg::JpegEncoder;
 use image::codecs::png::{CompressionType, FilterType as PngFilterType, PngEncoder};
+use image::metadata::Orientation;
 use image::{imageops::FilterType, DynamicImage, ImageDecoder, ImageReader, Limits};
 use once_cell::sync::Lazy;
 use sha2::{Digest, Sha256};
+use tokio::sync::Semaphore;
 
 use crate::raw_image_preview::{decode_raw_image_preview, is_raw_image_path};
 
 const IMAGE_THUMBNAIL_CACHE_DIR: &str = "image-thumbnails";
+const IMAGE_VIEW_CACHE_DIR: &str = "image-views";
+const MAX_IMAGE_VIEW_CACHE_SIZE_BYTES: u64 = 512 * 1024 * 1024;
 const THUMBNAIL_MAX_DIMENSION: u32 = 384;
 const MAX_THUMBNAIL_CACHE_ITEM_COUNT: usize = 5000;
 const MAX_THUMBNAIL_CACHE_SIZE_BYTES: u64 = 1024 * 1024 * 1024;
@@ -123,6 +129,21 @@ fn raw_image_view_cache_path(
     ))
 }
 
+fn tiff_image_view_cache_path(
+    cache_dir: &Path,
+    path: &str,
+    modified_time: u64,
+    size: u64,
+) -> PathBuf {
+    thumbnail_cache_path(
+        cache_dir,
+        path,
+        modified_time,
+        size,
+        MAX_THUMBNAIL_SOURCE_DIMENSION,
+    )
+}
+
 fn video_thumbnail_cache_path(
     cache_dir: &Path,
     path: &str,
@@ -137,10 +158,14 @@ fn video_thumbnail_cache_path(
     ))
 }
 
-fn thumbnail_cache_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+fn app_data_subdirectory(app: &tauri::AppHandle, name: &str) -> Result<PathBuf, String> {
     Ok(crate::app_dirs::app_data_dir(app)
         .map_err(|error| format!("Failed to resolve app data directory: {error}"))?
-        .join(IMAGE_THUMBNAIL_CACHE_DIR))
+        .join(name))
+}
+
+fn thumbnail_cache_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    app_data_subdirectory(app, IMAGE_THUMBNAIL_CACHE_DIR)
 }
 
 fn path_is_same_or_descendant(path: &Path, parent: &Path) -> bool {
@@ -303,6 +328,15 @@ fn is_gif_path(source_path: &Path) -> bool {
         .is_some_and(|extension| extension.eq_ignore_ascii_case("gif"))
 }
 
+fn is_tiff_path(source_path: &Path) -> bool {
+    source_path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| {
+            extension.eq_ignore_ascii_case("tif") || extension.eq_ignore_ascii_case("tiff")
+        })
+}
+
 fn should_use_original_image_thumbnail(
     source_path: &Path,
     source_size: u64,
@@ -320,14 +354,18 @@ fn should_use_original_image_thumbnail(
         && is_browser_renderable_image_path(source_path)
 }
 
-fn image_dimensions(source_path: &Path) -> Result<(u32, u32), String> {
+fn open_image_reader(source_path: &Path) -> Result<ImageReader<BufReader<File>>, String> {
     let mut reader = ImageReader::open(source_path)
         .map_err(|error| format!("Failed to open image thumbnail source: {error}"))?
         .with_guessed_format()
         .map_err(|error| format!("Failed to detect image thumbnail format: {error}"))?;
     reader.limits(thumbnail_decode_limits());
 
-    reader
+    Ok(reader)
+}
+
+fn image_dimensions(source_path: &Path) -> Result<(u32, u32), String> {
+    open_image_reader(source_path)?
         .into_dimensions()
         .map_err(|error| format!("Failed to read image thumbnail dimensions: {error}"))
 }
@@ -365,13 +403,7 @@ fn decode_image_thumbnail_source(source_path: &Path) -> Result<image::DynamicIma
         return decode_gif_first_frame(source_path);
     }
 
-    let mut reader = ImageReader::open(source_path)
-        .map_err(|error| format!("Failed to open image thumbnail source: {error}"))?
-        .with_guessed_format()
-        .map_err(|error| format!("Failed to detect image thumbnail format: {error}"))?;
-    reader.limits(thumbnail_decode_limits());
-
-    reader
+    open_image_reader(source_path)?
         .decode()
         .map_err(|error| format!("Failed to decode image thumbnail source: {error}"))
 }
@@ -504,6 +536,16 @@ fn store_cached_file(
     cached_path: &Path,
     write: impl FnOnce(&Path) -> Result<(), String>,
 ) -> Result<String, String> {
+    write_cached_file(cached_path, write)?;
+    record_generated_thumbnail()?;
+
+    Ok(cached_path.to_string_lossy().to_string())
+}
+
+fn write_cached_file(
+    cached_path: &Path,
+    write: impl FnOnce(&Path) -> Result<(), String>,
+) -> Result<(), String> {
     let temporary_path = temporary_thumbnail_path(cached_path);
 
     if let Err(error) = write(&temporary_path) {
@@ -517,7 +559,7 @@ fn store_cached_file(
 
     if cached_path.exists() {
         let _ = fs::remove_file(&temporary_path);
-        return Ok(cached_path.to_string_lossy().to_string());
+        return Ok(());
     }
 
     if let Err(error) = fs::rename(&temporary_path, cached_path) {
@@ -525,9 +567,7 @@ fn store_cached_file(
         return Err(format!("Failed to finalize cached thumbnail: {error}"));
     }
 
-    record_generated_thumbnail()?;
-
-    Ok(cached_path.to_string_lossy().to_string())
+    Ok(())
 }
 
 fn fit_within(image: DynamicImage, max_dimension: u32) -> DynamicImage {
@@ -564,18 +604,87 @@ fn write_raw_image_view(image: &DynamicImage, view_path: &Path) -> Result<(), St
         .map_err(|error| format!("Failed to write RAW image view: {error}"))
 }
 
-fn generate_raw_image_view_file(cache_dir: PathBuf, path: String) -> Result<String, String> {
-    let source_path = Path::new(&path);
+fn decode_tiff_image_view(source_path: &Path, source_size: u64) -> Result<DynamicImage, String> {
+    let decode_error = |error| format!("Failed to decode TIFF image view source: {error}");
+    let mut decoder = open_image_reader(source_path)?
+        .into_decoder()
+        .map_err(decode_error)?;
+    let (width, height) = decoder.dimensions();
+    validate_image_thumbnail_source(source_size, width, height)?;
 
-    if !is_raw_image_path(source_path) {
-        return Err("RAW image view source is not a RAW image".to_string());
+    let mut limits = thumbnail_decode_limits();
+    limits
+        .reserve(decoder.total_bytes())
+        .map_err(decode_error)?;
+    decoder.set_limits(limits).map_err(decode_error)?;
+
+    let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
+    let decoded = DynamicImage::from_decoder(decoder).map_err(decode_error)?;
+    let mut image = if decoded.color().has_alpha() {
+        DynamicImage::ImageRgba8(decoded.into_rgba8())
+    } else {
+        DynamicImage::ImageRgb8(decoded.into_rgb8())
+    };
+    image.apply_orientation(orientation);
+
+    Ok(image)
+}
+
+fn mark_image_view_used(view_path: &Path) {
+    let _ = File::options()
+        .write(true)
+        .open(view_path)
+        .and_then(|file| file.set_modified(SystemTime::now()));
+}
+
+fn remove_least_recently_used_image_views(
+    cache_dir: &Path,
+    kept_path: &Path,
+    max_size_bytes: u64,
+) -> Result<(), String> {
+    let _cache_file_lock = IMAGE_THUMBNAIL_CACHE_FILE_LOCK
+        .lock()
+        .map_err(|error| format!("Failed to lock thumbnail cache files: {error}"))?;
+    let mut views: Vec<_> = fs::read_dir(cache_dir)
+        .map_err(|error| format!("Failed to read image view cache directory: {error}"))?
+        .flatten()
+        .filter_map(|entry| {
+            let metadata = entry
+                .metadata()
+                .ok()
+                .filter(|metadata| metadata.is_file())?;
+            let used_at = metadata.modified().unwrap_or(UNIX_EPOCH);
+            Some((entry.path(), used_at, metadata.len()))
+        })
+        .collect();
+    views.sort_by_key(|(view_path, used_at, _)| (view_path != kept_path, Reverse(*used_at)));
+
+    let mut total_size_bytes = 0;
+
+    for (view_path, _, size_bytes) in views {
+        total_size_bytes += size_bytes;
+
+        if total_size_bytes > max_size_bytes && view_path != kept_path {
+            let _ = fs::remove_file(view_path);
+        }
+    }
+
+    Ok(())
+}
+
+fn generate_image_view_file(cache_dir: PathBuf, path: String) -> Result<String, String> {
+    let source_path = Path::new(&path);
+    let is_raw_image = is_raw_image_path(source_path);
+
+    if !is_raw_image && !is_tiff_path(source_path) {
+        return Err("Image view source does not need a conversion".to_string());
     }
 
     let source_metadata = fs::metadata(source_path)
-        .map_err(|error| format!("Failed to read RAW image metadata: {error}"))?;
+        .map_err(|error| format!("Failed to read image view metadata: {error}"))?;
 
     if !source_metadata.is_file() {
-        return Err("RAW image view source is not a file".to_string());
+        return Err("Image view source is not a file".to_string());
     }
 
     let modified_time = source_metadata
@@ -585,20 +694,72 @@ fn generate_raw_image_view_file(cache_dir: PathBuf, path: String) -> Result<Stri
         .map_or(0, |duration| duration.as_millis() as u64);
 
     fs::create_dir_all(&cache_dir)
-        .map_err(|error| format!("Failed to create thumbnail cache directory: {error}"))?;
+        .map_err(|error| format!("Failed to create image view cache directory: {error}"))?;
 
-    let view_path =
-        raw_image_view_cache_path(&cache_dir, &path, modified_time, source_metadata.len());
+    let view_path = if is_raw_image {
+        raw_image_view_cache_path(&cache_dir, &path, modified_time, source_metadata.len())
+    } else {
+        tiff_image_view_cache_path(&cache_dir, &path, modified_time, source_metadata.len())
+    };
 
-    if let Some(cached_path) = find_cached_file(&cache_dir, &view_path)? {
-        return Ok(cached_path);
+    if view_path.exists() {
+        mark_image_view_used(&view_path);
+        return Ok(view_path.to_string_lossy().to_string());
     }
 
-    let image = decode_oriented_raw_image(source_path, RAW_IMAGE_VIEW_MAX_DIMENSION)?;
+    if is_raw_image {
+        let image = decode_oriented_raw_image(source_path, RAW_IMAGE_VIEW_MAX_DIMENSION)?;
+        write_cached_file(&view_path, |temporary_path| {
+            write_raw_image_view(&image, temporary_path)
+        })?;
+    } else {
+        let image = decode_tiff_image_view(source_path, source_metadata.len())?;
+        write_cached_file(&view_path, |temporary_path| {
+            write_image_thumbnail(&image, temporary_path)
+        })?;
+    }
 
-    store_cached_file(&view_path, |temporary_path| {
-        write_raw_image_view(&image, temporary_path)
-    })
+    remove_least_recently_used_image_views(
+        &cache_dir,
+        &view_path,
+        MAX_IMAGE_VIEW_CACHE_SIZE_BYTES,
+    )?;
+
+    Ok(view_path.to_string_lossy().to_string())
+}
+
+/// Runs one conversion at a time. A request that was still waiting when a newer one arrived is
+/// skipped, because Quick View has already moved on to another file.
+struct ImageViewQueue {
+    slot: Semaphore,
+    latest_request: AtomicU64,
+}
+
+impl ImageViewQueue {
+    const fn new() -> Self {
+        Self {
+            slot: Semaphore::const_new(1),
+            latest_request: AtomicU64::new(0),
+        }
+    }
+
+    async fn run<T>(
+        &self,
+        conversion: impl Future<Output = Result<T, String>>,
+    ) -> Result<T, String> {
+        let request = self.latest_request.fetch_add(1, Ordering::SeqCst) + 1;
+        let _slot = self
+            .slot
+            .acquire()
+            .await
+            .map_err(|error| format!("Failed to wait for an image view: {error}"))?;
+
+        if self.latest_request.load(Ordering::SeqCst) != request {
+            return Err("Image view request was replaced by a newer one".to_string());
+        }
+
+        conversion.await
+    }
 }
 
 fn generate_image_thumbnail_file(
@@ -669,15 +830,17 @@ pub async fn get_image_dimensions(path: String) -> Result<(u32, u32), String> {
 }
 
 #[tauri::command]
-pub async fn generate_raw_image_view(
-    app: tauri::AppHandle,
-    path: String,
-) -> Result<String, String> {
-    let cache_dir = thumbnail_cache_dir(&app)?;
+pub async fn generate_image_view(app: tauri::AppHandle, path: String) -> Result<String, String> {
+    static QUEUE: ImageViewQueue = ImageViewQueue::new();
+    let cache_dir = app_data_subdirectory(&app, IMAGE_VIEW_CACHE_DIR)?;
 
-    tauri::async_runtime::spawn_blocking(move || generate_raw_image_view_file(cache_dir, path))
+    QUEUE
+        .run(async move {
+            tauri::async_runtime::spawn_blocking(move || generate_image_view_file(cache_dir, path))
+                .await
+                .map_err(|error| format!("Failed to generate image view: {error}"))?
+        })
         .await
-        .map_err(|error| format!("Failed to generate RAW image view: {error}"))?
 }
 
 #[tauri::command]
@@ -745,7 +908,6 @@ pub async fn cache_video_thumbnail(
 
 #[cfg(test)]
 mod tests {
-    use super::generate_raw_image_view_file;
     use super::{
         enforce_thumbnail_cache_limits, generate_image_thumbnail_file,
         normalize_thumbnail_max_dimension, path_is_same_or_descendant, thumbnail_cache_key,
@@ -754,10 +916,15 @@ mod tests {
         MAX_THUMBNAIL_CACHE_SIZE_BYTES, MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES,
         MAX_THUMBNAIL_SOURCE_PIXELS, THUMBNAIL_MAX_DIMENSION,
     };
+    use super::{
+        generate_image_view_file, mark_image_view_used, remove_least_recently_used_image_views,
+        ImageViewQueue,
+    };
     use crate::raw_image_preview::test_files::{dng_with_jpeg_preview, write_source};
     use std::fs;
     use std::fs::File;
     use std::path::Path;
+    use std::time::{Duration, SystemTime};
 
     #[test]
     fn small_raw_preview_is_oriented_but_not_upscaled() {
@@ -789,7 +956,7 @@ mod tests {
             &dng_with_jpeg_preview(800, 600, 6),
         );
 
-        let result = generate_raw_image_view_file(
+        let result = generate_image_view_file(
             temp_dir.path().join("cache"),
             source_path.to_string_lossy().to_string(),
         )
@@ -822,6 +989,135 @@ mod tests {
         image
             .save_with_format(path, image::ImageFormat::Tiff)
             .unwrap();
+    }
+
+    #[test]
+    fn tiff_image_view_keeps_full_size_and_transparency() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let source_path = temp_dir.path().join("scan.TIF");
+        image::ImageBuffer::from_pixel(700, 500, image::Rgba([65535u16, 0, 0, 0]))
+            .save_with_format(&source_path, image::ImageFormat::Tiff)
+            .unwrap();
+
+        let result = generate_image_view_file(
+            temp_dir.path().join("cache"),
+            source_path.to_string_lossy().to_string(),
+        )
+        .unwrap();
+
+        let view = image::open(&result).unwrap();
+        assert_eq!((view.width(), view.height()), (700, 500));
+        assert_eq!(view.as_rgba8().unwrap().get_pixel(0, 0).0, [255, 0, 0, 0]);
+    }
+
+    #[test]
+    fn floating_point_tiff_image_view_is_generated() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let source_path = temp_dir.path().join("render.tiff");
+        image::DynamicImage::ImageRgb32F(image::ImageBuffer::from_pixel(
+            40,
+            30,
+            image::Rgb([1.0f32, 0.0, 0.0]),
+        ))
+        .save_with_format(&source_path, image::ImageFormat::Tiff)
+        .unwrap();
+
+        let result = generate_image_view_file(
+            temp_dir.path().join("cache"),
+            source_path.to_string_lossy().to_string(),
+        )
+        .unwrap();
+
+        assert_eq!(
+            image::open(&result).unwrap().to_rgb8().get_pixel(0, 0).0,
+            [255, 0, 0]
+        );
+    }
+
+    #[test]
+    fn tiff_image_view_follows_the_orientation_tag() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let source_path = temp_dir.path().join("portrait.tif");
+        let pixels = [10u8, 20, 30, 40, 50, 60];
+        let tags: [(u16, u16); 10] = [
+            (256, 3),
+            (257, 2),
+            (258, 8),
+            (259, 1),
+            (262, 1),
+            (273, 8),
+            (274, 6),
+            (277, 1),
+            (278, 2),
+            (279, 6),
+        ];
+        let mut file = vec![b'I', b'I', 42, 0, 14, 0, 0, 0];
+        file.extend(pixels);
+        file.extend((tags.len() as u16).to_le_bytes());
+        for (tag, value) in tags {
+            file.extend(tag.to_le_bytes());
+            file.extend(3u16.to_le_bytes());
+            file.extend(1u32.to_le_bytes());
+            file.extend(u32::from(value).to_le_bytes());
+        }
+        file.extend([0; 4]);
+        fs::write(&source_path, file).unwrap();
+
+        let result = generate_image_view_file(
+            temp_dir.path().join("cache"),
+            source_path.to_string_lossy().to_string(),
+        )
+        .unwrap();
+
+        let view = image::open(&result).unwrap().to_luma8();
+        assert_eq!((view.width(), view.height()), (2, 3));
+        assert_eq!(view.into_raw(), [40, 10, 50, 20, 60, 30]);
+    }
+
+    #[test]
+    fn image_view_cache_drops_the_least_recently_used_views() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let view_path = |name: &str| temp_dir.path().join(name);
+
+        for (age_seconds, name) in [(40, "reopened"), (30, "old"), (20, "recent"), (50, "new")] {
+            let file = std::fs::File::create(view_path(name)).unwrap();
+            file.set_len(100).unwrap();
+            file.set_modified(SystemTime::now() - Duration::from_secs(age_seconds))
+                .unwrap();
+        }
+        mark_image_view_used(&view_path("reopened"));
+
+        remove_least_recently_used_image_views(temp_dir.path(), &view_path("new"), 300).unwrap();
+
+        assert!(view_path("new").exists());
+        assert!(view_path("reopened").exists());
+        assert!(view_path("recent").exists());
+        assert!(!view_path("old").exists());
+    }
+
+    #[tokio::test]
+    async fn image_view_queue_skips_requests_that_were_replaced_while_waiting() {
+        let queue = ImageViewQueue::new();
+        let (finish_first, first_finished) = tokio::sync::oneshot::channel::<()>();
+        let has_run_second = std::cell::Cell::new(false);
+
+        let (first, second, third, _) = tokio::join!(
+            queue.run(async {
+                first_finished.await.unwrap();
+                Ok("first")
+            }),
+            queue.run(async {
+                has_run_second.set(true);
+                Ok("second")
+            }),
+            queue.run(async { Ok("third") }),
+            async { finish_first.send(()).unwrap() },
+        );
+
+        assert_eq!(first, Ok("first"));
+        assert!(second.is_err());
+        assert!(!has_run_second.get());
+        assert_eq!(third, Ok("third"));
     }
 
     fn write_test_animated_gif(path: &Path, width: u32, height: u32, frame_count: u16) {

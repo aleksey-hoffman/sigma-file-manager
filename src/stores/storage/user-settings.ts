@@ -270,6 +270,9 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       prelaunchQuickViewWindow: true,
       prelaunchPrintViewWindow: false,
     },
+    quickView: {
+      showFileStrip: true,
+    },
     appUpdates: {
       autoCheck: true,
       autoDownload: true,
