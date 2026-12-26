@@ -3,11 +3,13 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use super::copy::{copy_leaf, create_dir_like, finish_dir, read_dir_entries};
+use super::parallel::for_each_item;
 use super::tracker::{TransferError, TransferTracker};
 use super::{ensure_replace_keeps_source, rename_exclusive, should_fallback_to_copy_delete};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex};
 
 // A watcher can refresh the destination between copying and installation.
@@ -216,7 +218,7 @@ pub(super) fn replace_copy(
     let output = stage.directory.path().join("incoming");
     let mut entries = Vec::new();
     copy_tree(tracker, source, &output, &mut entries, OnFailure::Stop)?;
-    verify_copy(tracker, &entries)?;
+    verify_copy(tracker, source, &output, &entries)?;
     let installed = install(&output, dest, Some(expected), || tracker.check_cancel())
         .map_err(|error| TransferError::from_io(dest, &error))?;
     tracker.note_replaced_item();
@@ -413,20 +415,42 @@ fn copy_tree(
         create_dir_like(source, dest)?;
         let entries = read_dir_entries(source)?;
         unit = entries.is_empty();
-        let mut is_complete = true;
-        for item in entries {
+        let is_stopped = AtomicBool::new(false);
+        let children = for_each_item(tracker, source, dest, &entries, |item| {
+            let mut copied = Vec::new();
+            if is_stopped.load(Ordering::Relaxed) {
+                return (Ok(false), copied);
+            }
             let source_path = item.path();
             let dest_path = dest.join(item.file_name());
-            match copy_tree(tracker, &source_path, &dest_path, journal, on_failure) {
-                Ok(is_child_complete) => is_complete &= is_child_complete,
+            let result = match copy_tree(tracker, &source_path, &dest_path, &mut copied, on_failure)
+            {
                 Err(error)
                     if on_failure == OnFailure::Continue && error != TransferError::Cancelled =>
                 {
                     tracker.fail(&source_path, Some(&dest_path), error);
-                    is_complete = false;
+                    Ok(false)
                 }
-                Err(error) => return Err(error),
+                result => result,
+            };
+            if result.is_err() {
+                is_stopped.store(true, Ordering::Relaxed);
             }
+            (result, copied)
+        });
+        let mut is_complete = true;
+        let mut first_error = None;
+        for (result, copied) in children {
+            journal.extend(copied);
+            match result {
+                Ok(is_child_complete) => is_complete &= is_child_complete,
+                Err(error) => {
+                    first_error.get_or_insert(error);
+                }
+            }
+        }
+        if let Some(error) = first_error {
+            return Err(error);
         }
         finish_dir(source, dest);
         if !is_complete {
@@ -463,9 +487,18 @@ fn copy_tree(
     Ok(true)
 }
 
-fn verify_copy(tracker: &TransferTracker, entries: &[CopiedEntry]) -> Result<(), TransferError> {
-    for entry in entries {
+fn verify_copy(
+    tracker: &TransferTracker,
+    source: &Path,
+    output: &Path,
+    entries: &[CopiedEntry],
+) -> Result<(), TransferError> {
+    let has_failed = AtomicBool::new(false);
+    let verify = |entry: &CopiedEntry| {
         tracker.check_cancel()?;
+        if has_failed.load(Ordering::Relaxed) {
+            return Ok(());
+        }
         if Stamp::read(&entry.source)? != entry.before {
             return Err(format!("Source changed during copy: {}", entry.source.display()).into());
         }
@@ -476,7 +509,13 @@ fn verify_copy(tracker: &TransferTracker, entries: &[CopiedEntry]) -> Result<(),
             )
             .into());
         }
-    }
+        Ok(())
+    };
+    for_each_item(tracker, source, output, entries, |entry| {
+        verify(entry).inspect_err(|_| has_failed.store(true, Ordering::Relaxed))
+    })
+    .into_iter()
+    .collect::<Result<(), TransferError>>()?;
     tracker.check_cancel()
 }
 
@@ -489,6 +528,15 @@ pub(super) struct MoveLog {
     pub steps: Vec<super::MovedPathPair>,
     /// The folders that were removed after their items were moved out one by one.
     pub removed_folders: Vec<PathBuf>,
+}
+
+impl MoveLog {
+    pub(super) fn append(&mut self, other: Self) {
+        self.paths.extend(other.paths);
+        self.retained_copies += other.retained_copies;
+        self.steps.extend(other.steps);
+        self.removed_folders.extend(other.removed_folders);
+    }
 }
 
 pub(super) fn copy_then_remove(
@@ -516,7 +564,7 @@ pub(super) fn copy_then_remove(
     );
     let start = moved.paths.len();
     let verified = copy.and_then(|is_complete| {
-        verify_copy(tracker, &entries)?;
+        verify_copy(tracker, source, output.as_deref().unwrap_or(dest), &entries)?;
         Ok(is_complete)
     });
     let installed = if let Some(output) = output {
@@ -540,11 +588,17 @@ pub(super) fn copy_then_remove(
     } else {
         verified
     };
-    tracker.set_removing_sources(true);
+    // A single file is gone at once, and other files can still be copying.
+    let shows_removal = entries.len() > 1;
+    if shows_removal {
+        tracker.set_removing_sources(true);
+    }
     let result = installed.and_then(|is_complete| {
         remove_sources(tracker, &mut entries, moved).map(|are_removed| is_complete && are_removed)
     });
-    tracker.set_removing_sources(false);
+    if shows_removal {
+        tracker.set_removing_sources(false);
+    }
 
     if let Ok(true) = result {
         // A fully moved tree can be remapped using the root alone.
