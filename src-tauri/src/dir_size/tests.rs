@@ -928,6 +928,7 @@ fn cache_entry() -> CacheEntry {
         status: SizeStatus::Complete,
         partial_timeout: None,
         calculated_at: get_current_timestamp(),
+        measured_in: Duration::ZERO,
         dir_mtime: 0,
     }
 }

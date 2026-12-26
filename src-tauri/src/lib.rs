@@ -430,6 +430,7 @@ pub fn run() {
             dir_reader::read_dir_with_timeout,
             dir_reader::get_dir_entry_with_timeout,
             dir_reader::get_link_metadata_batch,
+            dir_reader::get_outdated_file_details,
             dir_reader::get_dir_item_counts_batch,
             dir_reader::resolve_windows_directory_shortcut,
             dir_reader::get_system_drives,
@@ -448,6 +449,7 @@ pub fn run() {
             dir_reader::mount_network_share,
             dir_size::get_dir_size,
             dir_size::get_dir_sizes_batch,
+            dir_size::get_saved_dir_sizes,
             dir_size::get_dir_size_progress,
             dir_size::get_active_calculations,
             dir_size::invalidate_dir_size_cache,
@@ -594,13 +596,18 @@ pub fn run() {
             }
             if let tauri::WindowEvent::Destroyed = event {
                 if window.label() == "main" {
-                    tokio::spawn(async { lan_share::stop_lan_share().await.ok() });
+                    tauri::async_runtime::spawn(async { lan_share::stop_lan_share().await.ok() });
                 }
             }
         })
         .on_menu_event(system_tray::handle_menu_event)
-        .run(context)
-        .expect("error while running tauri application");
+        .build(context)
+        .expect("error while running tauri application")
+        .run(|_app, event| {
+            if let tauri::RunEvent::Exit = event {
+                dir_size::save_measured_sizes();
+            }
+        });
 }
 
 #[cfg(all(feature = "cef", target_os = "linux"))]
@@ -751,6 +758,10 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
         default_file_manager::migrate_legacy_default_file_manager(app.handle())
     {
         eprintln!("Failed to migrate legacy default file manager integration: {error}");
+    }
+    match app_dirs::app_data_dir(app.handle()) {
+        Ok(app_data_dir) => dir_size::start_saving_measured_sizes(&app_data_dir),
+        Err(error) => log::warn!("Folder sizes will not be saved: {error}"),
     }
     #[cfg(windows)]
     file_dialog::setup(app.handle());

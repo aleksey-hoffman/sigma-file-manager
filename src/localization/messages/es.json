@@ -472,7 +472,8 @@
   "dirSizeHints": {
     "partial": "Recuento parcial",
     "unreadable": "No se puede leer",
-    "skipped": "Algunos elementos no se pueden leer"
+    "skipped": "Algunos elementos no se pueden leer",
+    "outdated": "Medido antes, puede estar desactualizado"
   },
   "fileUnlock": {
     "title": "Desbloquear",

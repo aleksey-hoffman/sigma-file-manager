@@ -472,7 +472,8 @@
   "dirSizeHints": {
     "partial": "部分统计",
     "unreadable": "无法读取",
-    "skipped": "部分项目无法读取"
+    "skipped": "部分项目无法读取",
+    "outdated": "较早前测得，可能已过时"
   },
   "fileUnlock": {
     "title": "解除锁定",

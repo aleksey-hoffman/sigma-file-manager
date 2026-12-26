@@ -325,7 +325,8 @@ function shouldShowSizeSkeleton(entry: DirEntry): boolean {
 
 function isDirLoadingWithProgress(entry: DirEntry): boolean {
   const sizeInfo = dirSizesStore.getSize(entry.path);
-  return !!(sizeInfo && sizeInfo.status === 'Loading' && sizeInfo.size > 0);
+  return dirSizesStore.isRefreshing(entry.path)
+    || !!(sizeInfo && sizeInfo.status === 'Loading' && sizeInfo.size > 0);
 }
 
 onMounted(() => {

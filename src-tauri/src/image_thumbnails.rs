@@ -23,7 +23,7 @@ use once_cell::sync::Lazy;
 use sha2::{Digest, Sha256};
 use tokio::sync::Semaphore;
 
-use crate::raw_image_preview::{decode_raw_image_preview, is_raw_image_path};
+use crate::raw_image_preview::{decode_raw_image_preview, is_raw_image_path, JpegPreviews};
 
 const IMAGE_THUMBNAIL_CACHE_DIR: &str = "image-thumbnails";
 const IMAGE_VIEW_CACHE_DIR: &str = "image-views";
@@ -406,6 +406,75 @@ fn decode_image_thumbnail_source(source_path: &Path) -> Result<image::DynamicIma
     open_image_reader(source_path)?
         .decode()
         .map_err(|error| format!("Failed to decode image thumbnail source: {error}"))
+}
+
+fn is_jpeg_path(source_path: &Path) -> bool {
+    source_path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| {
+            ["jpg", "jpeg", "jpe", "jfif"]
+                .iter()
+                .any(|jpeg_extension| extension.eq_ignore_ascii_case(jpeg_extension))
+        })
+}
+
+/// Rebuilds only as many pixels as the thumbnail needs. Returns `None` when that saves nothing or
+/// the color format is not supported.
+fn decode_scaled_jpeg(
+    source_path: &Path,
+    photo_dimensions: (u32, u32),
+    max_dimension: u32,
+) -> Option<DynamicImage> {
+    let file = File::open(source_path).ok()?;
+    let mut decoder = jpeg_decoder::Decoder::new(BufReader::new(file));
+    decoder.set_max_decoding_buffer_size(MAX_THUMBNAIL_DECODE_ALLOCATION_BYTES as usize);
+    let requested_dimension = u16::try_from(max_dimension).ok()?;
+    let (width, height) = decoder
+        .scale(requested_dimension, requested_dimension)
+        .ok()?;
+    let (width, height) = (u32::from(width), u32::from(height));
+
+    if (width, height) == photo_dimensions {
+        return None;
+    }
+
+    let pixels = decoder.decode().ok()?;
+
+    match decoder.info()?.pixel_format {
+        jpeg_decoder::PixelFormat::RGB24 => {
+            image::RgbImage::from_raw(width, height, pixels).map(DynamicImage::ImageRgb8)
+        }
+        jpeg_decoder::PixelFormat::L8 => {
+            image::GrayImage::from_raw(width, height, pixels).map(DynamicImage::ImageLuma8)
+        }
+        _ => None,
+    }
+}
+
+fn decode_jpeg_thumbnail(
+    source_path: &Path,
+    mut previews: JpegPreviews,
+    source_size: u64,
+    photo_dimensions: (u32, u32),
+    max_dimension: u32,
+) -> Result<DynamicImage, String> {
+    let preview = previews.decode(photo_dimensions, max_dimension, &thumbnail_decode_limits());
+    let decoded = match preview {
+        Some(preview) => preview,
+        None => {
+            validate_image_thumbnail_source(source_size, photo_dimensions.0, photo_dimensions.1)?;
+
+            match decode_scaled_jpeg(source_path, photo_dimensions, max_dimension) {
+                Some(scaled) => scaled,
+                None => decode_image_thumbnail_source(source_path)?,
+            }
+        }
+    };
+    let mut thumbnail = fit_within(decoded, max_dimension);
+    thumbnail.apply_orientation(previews.orientation);
+
+    Ok(thumbnail)
 }
 
 fn write_image_thumbnail(
@@ -791,8 +860,19 @@ fn generate_image_thumbnail_file(
         return Ok(canonical_source_path.to_string_lossy().to_string());
     }
 
-    let thumbnail_path =
-        thumbnail_cache_path(&cache_dir, &path, modified_time, size, max_dimension);
+    // Older versions cached JPEG thumbnails without the orientation of the photo.
+    let cache_source = if is_jpeg_path(source_path) {
+        format!("{path}\0oriented")
+    } else {
+        path.clone()
+    };
+    let thumbnail_path = thumbnail_cache_path(
+        &cache_dir,
+        &cache_source,
+        modified_time,
+        size,
+        max_dimension,
+    );
 
     if let Some(cached_path) = find_cached_file(&cache_dir, &thumbnail_path)? {
         return Ok(cached_path);
@@ -802,7 +882,6 @@ fn generate_image_thumbnail_file(
         decode_oriented_raw_image(source_path, max_dimension)?
     } else {
         let (source_width, source_height) = image_dimensions(source_path)?;
-        validate_image_thumbnail_source(source_metadata.len(), source_width, source_height)?;
 
         if should_use_original_image_thumbnail(
             source_path,
@@ -814,7 +893,23 @@ fn generate_image_thumbnail_file(
             return Ok(canonical_source_path.to_string_lossy().to_string());
         }
 
-        fit_within(decode_image_thumbnail_source(source_path)?, max_dimension)
+        match JpegPreviews::open(source_path) {
+            Some(previews) => decode_jpeg_thumbnail(
+                source_path,
+                previews,
+                source_metadata.len(),
+                (source_width, source_height),
+                max_dimension,
+            )?,
+            None => {
+                validate_image_thumbnail_source(
+                    source_metadata.len(),
+                    source_width,
+                    source_height,
+                )?;
+                fit_within(decode_image_thumbnail_source(source_path)?, max_dimension)
+            }
+        }
     };
 
     store_cached_file(&thumbnail_path, |temporary_path| {
@@ -920,7 +1015,9 @@ mod tests {
         generate_image_view_file, mark_image_view_used, remove_least_recently_used_image_views,
         ImageViewQueue,
     };
-    use crate::raw_image_preview::test_files::{dng_with_jpeg_preview, write_source};
+    use crate::raw_image_preview::test_files::{
+        dng_with_jpeg_preview, jpeg_bytes, with_exif_orientation, write_source, PREVIEW_COLOR,
+    };
     use std::fs;
     use std::fs::File;
     use std::path::Path;
@@ -945,6 +1042,34 @@ mod tests {
         .unwrap();
 
         assert_eq!(image::image_dimensions(&result).unwrap(), (120, 160));
+    }
+
+    #[test]
+    fn jpeg_photo_without_a_preview_is_scaled_and_oriented() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let photo = with_exif_orientation(&jpeg_bytes(1200, 800), 6);
+        let source_path = write_source(temp_dir.path(), "photo.jpg", &photo);
+
+        let scaled = super::decode_scaled_jpeg(&source_path, (1200, 800), 180).unwrap();
+        assert_eq!((scaled.width(), scaled.height()), (300, 200));
+
+        let result = generate_image_thumbnail_file(
+            temp_dir.path().join("cache"),
+            source_path.to_string_lossy().to_string(),
+            100,
+            photo.len() as u64,
+            180,
+        )
+        .unwrap();
+        let thumbnail = image::open(&result).unwrap().to_rgb8();
+
+        assert_eq!(thumbnail.dimensions(), (120, 180));
+        assert!(thumbnail
+            .get_pixel(60, 90)
+            .0
+            .iter()
+            .zip(PREVIEW_COLOR.0)
+            .all(|(channel, expected)| channel.abs_diff(expected) < 6));
     }
 
     #[test]

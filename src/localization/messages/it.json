@@ -472,7 +472,8 @@
   "dirSizeHints": {
     "partial": "Conteggio parziale",
     "unreadable": "Non leggibile",
-    "skipped": "Alcuni elementi non sono leggibili"
+    "skipped": "Alcuni elementi non sono leggibili",
+    "outdated": "Misurato in precedenza, potrebbe non essere aggiornato"
   },
   "fileUnlock": {
     "title": "Sblocca",

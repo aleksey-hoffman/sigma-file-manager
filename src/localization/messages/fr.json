@@ -472,7 +472,8 @@
   "dirSizeHints": {
     "partial": "Comptage partiel",
     "unreadable": "Illisible",
-    "skipped": "Certains éléments sont illisibles"
+    "skipped": "Certains éléments sont illisibles",
+    "outdated": "Mesuré auparavant, peut être obsolète"
   },
   "fileUnlock": {
     "title": "Déverrouiller",

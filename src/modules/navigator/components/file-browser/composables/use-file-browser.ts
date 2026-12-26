@@ -32,6 +32,7 @@ import { useFileBrowserActions } from './use-file-browser-actions';
 import { useFileBrowserKeyboardNavigation } from './use-file-browser-keyboard-navigation';
 import { useFileBrowserLifecycle } from './use-file-browser-lifecycle';
 import { useFileBrowserLinkMetadata } from './use-file-browser-link-metadata';
+import { useFileBrowserOutdatedFiles } from './use-file-browser-outdated-files';
 import { useFileBrowserItemCounts } from './use-file-browser-item-counts';
 import { useFileBrowserDirSizes } from './use-file-browser-dir-sizes';
 import { useFileBrowserDrag } from './use-file-browser-drag';
@@ -425,6 +426,11 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     currentPath: dataSource.currentPath,
     dirContents: dataSource.dirContents,
     displayEntries: dataSource.entries,
+    visibleRows: virtualLayout.visibleRows,
+  });
+  useFileBrowserOutdatedFiles({
+    enabled: !isExternalMode,
+    dirContents: dataSource.dirContents,
     visibleRows: virtualLayout.visibleRows,
   });
 

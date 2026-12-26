@@ -472,7 +472,8 @@
   "dirSizeHints": {
     "partial": "Đếm một phần",
     "unreadable": "Không thể đọc",
-    "skipped": "Một số mục không thể đọc"
+    "skipped": "Một số mục không thể đọc",
+    "outdated": "Đã đo trước đó, có thể đã cũ"
   },
   "fileUnlock": {
     "title": "Mở khóa",
