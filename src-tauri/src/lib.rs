@@ -502,6 +502,7 @@ pub fn run() {
             image_thumbnails::get_cached_video_thumbnail,
             open_with::get_associated_programs,
             open_with::open_with_program,
+            open_with::open_picture_with_neighbors,
             open_with::open_with_default,
             open_with::open_native_open_with_dialog,
             open_with::get_shell_context_menu,

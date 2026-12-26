@@ -5,6 +5,7 @@
 mod associated_programs;
 mod explorer_command;
 mod icon_utils;
+mod neighboring_files;
 mod open_path;
 mod shell_menu;
 mod stuck_extensions;
@@ -15,6 +16,7 @@ pub use associated_programs::invoke_handler_for_files;
 pub use explorer_command::get_modern_context_menu_impl;
 pub use explorer_command::invoke_modern_context_menu_item_impl;
 pub(crate) use icon_utils::hbitmap_to_rgba;
+pub use neighboring_files::open_picture_with_neighbors_impl;
 pub use open_path::open_paths_default_impl;
 pub use shell_menu::get_shell_context_menu_impl;
 pub use shell_menu::invoke_shell_command;

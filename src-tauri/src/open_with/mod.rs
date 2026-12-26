@@ -19,7 +19,9 @@ pub(crate) use utils::prepare_shell_path as shell_path;
 #[cfg(target_os = "windows")]
 pub(crate) use windows::hbitmap_to_rgba;
 
-pub use types::{GetAssociatedProgramsResult, GetShellContextMenuResult, OpenWithResult};
+pub use types::{
+    GetAssociatedProgramsResult, GetShellContextMenuResult, NeighborOrder, OpenWithResult,
+};
 
 use std::path::Path;
 use std::process::Command;
@@ -257,6 +259,31 @@ pub fn open_with_default(file_paths: Vec<String>) -> OpenWithResult {
     #[cfg(target_os = "linux")]
     {
         linux::open_paths_with_default_apps(&file_paths)
+    }
+}
+
+/// Returns `false` if the file was not opened and has to be opened the normal way.
+#[tauri::command]
+pub async fn open_picture_with_neighbors(
+    app: tauri::AppHandle,
+    file_path: String,
+    order: NeighborOrder,
+) -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        tauri::async_runtime::spawn_blocking(move || {
+            windows::open_picture_with_neighbors_impl(&file_path, &order, |action| {
+                app.run_on_main_thread(action)
+                    .map_err(|error| error.to_string())
+            })
+        })
+        .await
+        .unwrap_or(false)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (app, file_path, order);
+        false
     }
 }
 

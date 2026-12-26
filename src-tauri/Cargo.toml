@@ -118,6 +118,12 @@ webview2-com = "0.39.1"
 windows-core = "0.58"
 windows = { version = "0.58", features = [
     "implement",
+    "Foundation",
+    "Foundation_Collections",
+    "Storage",
+    "Storage_Search",
+    "Storage_Streams",
+    "System",
     "Wdk_Foundation",
     "Wdk_Storage_FileSystem",
     "Win32_Storage_Packaging_Appx",
