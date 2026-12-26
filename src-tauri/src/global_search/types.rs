@@ -58,7 +58,12 @@ pub struct GlobalSearchQueryOptions {
     pub include_directories: bool,
     pub exact_match: bool,
     pub typo_tolerance: bool,
-    pub min_score_threshold: Option<f32>,
+}
+
+impl GlobalSearchQueryOptions {
+    pub(super) fn includes(&self, is_file: bool, is_dir: bool) -> bool {
+        (self.include_files && is_file) || (self.include_directories && is_dir)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -77,6 +82,7 @@ pub struct GlobalSearchResultEntry {
     pub is_symlink: bool,
     pub is_hidden: bool,
     pub score: f32,
+    pub match_rank: u8,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -5,9 +5,10 @@
 mod commands;
 mod ignore;
 mod index;
+mod matching;
+mod name_scan;
 mod query;
 mod scan;
-mod scoring;
 mod state;
 mod sync;
 mod types;

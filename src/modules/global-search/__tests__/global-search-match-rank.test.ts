@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { describe, expect, it } from 'vitest';
-import type { DirEntry } from '@/types/dir-entry';
+import type { GlobalSearchResult } from '@/stores/runtime/global-search';
 import {
   getFileBrowserEntryOrder,
   getFileBrowserEntrySections,
@@ -11,7 +11,7 @@ import {
 import { sortFileBrowserEntries } from '@/modules/navigator/components/file-browser/utils/file-browser-sort';
 import { createGlobalSearchMatchRank } from '../global-search-match-rank';
 
-function createEntry(name: string, isDirectory = false): DirEntry {
+function createEntry(name: string, matchRank: number, isDirectory = false): GlobalSearchResult {
   return {
     name,
     ext: isDirectory ? null : name.split('.').pop() ?? null,
@@ -26,54 +26,52 @@ function createEntry(name: string, isDirectory = false): DirEntry {
     is_dir: isDirectory,
     is_symlink: false,
     is_hidden: false,
+    score: 0,
+    match_rank: matchRank,
   };
 }
 
 const budgetSearchResults = sortFileBrowserEntries([
-  createEntry('widget', true),
-  createEntry('budget-from-other-app.txt'),
-  createEntry('Nuget', true),
-  createEntry('my-budget', true),
-  createEntry('budgte.txt'),
-], 'name', 'asc');
+  createEntry('Budgets', 1, true),
+  createEntry('a-budget-from-other-app.txt', 2),
+  createEntry('budget', 0, true),
+  createEntry('budgte.txt', 5),
+  createEntry('my-budget', 2, true),
+], 'name', 'asc') as GlobalSearchResult[];
+
+function getOrder(sortColumn: 'name' | 'size') {
+  return getFileBrowserEntryOrder(budgetSearchResults, 'none', {
+    getEntryRank: createGlobalSearchMatchRank(budgetSearchResults, sortColumn),
+  }).map(entry => entry.name);
+}
 
 describe('global search match rank', () => {
-  it('lists literal name matches before typo-tolerant ones', () => {
-    const getEntryRank = createGlobalSearchMatchRank('budget');
-
-    expect(getFileBrowserEntryOrder(budgetSearchResults, 'kind', { getEntryRank }).map(entry => entry.name)).toEqual([
+  it('lists better matches first when sorted by name', () => {
+    expect(getOrder('name')).toEqual([
+      'budget',
+      'Budgets',
+      'a-budget-from-other-app.txt',
       'my-budget',
-      'Nuget',
-      'widget',
-      'budget-from-other-app.txt',
       'budgte.txt',
     ]);
   });
 
-  it('moves a group with a literal match above groups without one', () => {
-    const fuzzyFolderResults = budgetSearchResults.filter(entry => entry.name !== 'my-budget');
-    const getEntryRank = createGlobalSearchMatchRank('budget');
-
-    expect(getFileBrowserEntrySections(fuzzyFolderResults, 'kind', { getEntryRank }).map(section => ({
-      id: section.id,
-      names: section.entries.map(entry => entry.name),
-    }))).toEqual([
-      {
-        id: 'others',
-        names: ['budget-from-other-app.txt', 'budgte.txt'],
-      },
-      {
-        id: 'dirs',
-        names: ['Nuget', 'widget'],
-      },
+  it('keeps the order of another sort column and only moves typo matches down', () => {
+    expect(getOrder('size')).toEqual([
+      'a-budget-from-other-app.txt',
+      'budget',
+      'Budgets',
+      'my-budget',
+      'budgte.txt',
     ]);
   });
 
-  it('matches every query word separately and ignores case', () => {
-    const getEntryRank = createGlobalSearchMatchRank('Plan budget');
+  it('moves a group with a better match above the others', () => {
+    const results = budgetSearchResults.filter(entry => entry.is_file || entry.match_rank === 2);
+    results.push(createEntry('widget', 5, true), createEntry('budget.txt', 0));
+    const getEntryRank = createGlobalSearchMatchRank(results, 'name');
 
-    expect(getEntryRank(createEntry('budget_plan_2026.xlsx'))).toBeLessThan(
-      getEntryRank(createEntry('budget-2026.xlsx')),
-    );
+    expect(getFileBrowserEntrySections(results, 'kind', { getEntryRank }).map(section => section.id))
+      .toEqual(['others', 'dirs']);
   });
 });

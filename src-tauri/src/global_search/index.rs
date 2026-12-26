@@ -17,6 +17,8 @@ use tantivy::{Index, IndexReader, ReloadPolicy, TantivyError};
 pub(super) fn build_schema() -> (Schema, GlobalSearchIndexFields) {
     let mut schema_builder = Schema::builder();
 
+    // Search reads the stored `name` and the terms of `name_lower`. The tokens of `name` are
+    // unused, but leaving them out would change the schema and make everyone rebuild the index.
     let name_indexing = TextFieldIndexing::default()
         .set_tokenizer("default")
         .set_index_option(IndexRecordOption::WithFreqsAndPositions);
