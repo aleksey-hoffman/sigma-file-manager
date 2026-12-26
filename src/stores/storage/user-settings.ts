@@ -201,6 +201,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       increaseFileViewGaps: false,
       gridThumbnailFit: 'cover',
       grouping: 'kind',
+      skippedShellExtensions: [],
     },
     globalSearch: {
       scanDepth: 7,

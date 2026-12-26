@@ -301,6 +301,11 @@
     "fillColumnWidth": "Rellenar el ancho disponible",
     "setMinimumColumnWidths": "Establecer anchos mínimos",
     "otherFiles": "Otros archivos",
+    "onlineOnly": "Solo en línea",
+    "entryStates": {
+      "cut": "Cortado",
+      "copied": "Copiado"
+    },
     "itemCountWithHidden": "0 elementos ({hidden} ocultos) | 1 elemento ({hidden} ocultos) | {count} elementos ({hidden} ocultos) | {count} elementos ({hidden} ocultos)",
     "currentDirectory": "Carpeta actual",
     "selectAll": "Seleccionar todo",
@@ -466,6 +471,7 @@
       "load": "Cargar vista previa",
       "disabled": "La vista previa automática está desactivada para este tipo de archivo",
       "tooLarge": "Archivo grande ({size}). La vista previa no se carga automáticamente",
+      "onlineOnly": "Este archivo solo está en línea. Al cargar la vista previa se descargará",
       "quickViewHint": "O pulsa {shortcut} para abrirlo en Vista rápida"
     }
   },
@@ -609,7 +615,8 @@
     "loading": "Cargando opciones…",
     "shellExtensions": "Extensiones del shell",
     "noOptionsAvailable": "No hay opciones adicionales disponibles",
-    "failedToLoad": "Error al cargar las opciones"
+    "failedToLoad": "Error al cargar las opciones",
+    "extensionLeftOut": "{name} no responde y se ha omitido"
   },
   "terminal": {
     "openInTerminal": "Abrir en terminal",
@@ -1050,7 +1057,13 @@
         "commandInvalid": "El comando de la terminal no es válido.",
         "argumentsInvalid": "Los argumentos tienen comillas sin cerrar."
       },
-      "fullScreen": "Pantalla completa"
+      "fullScreen": "Pantalla completa",
+      "shellExtensions": {
+        "title": "Extensiones de shell omitidas",
+        "description": "Extensiones de otras aplicaciones que no respondieron al abrir el menú contextual. No aparecen en el menú hasta que vuelvas a usarlas.",
+        "empty": "No se omite ninguna extensión",
+        "useAgain": "Volver a usar"
+      }
     },
     "actions": {
       "appDirectories": "Carpetas de la aplicación",
@@ -1312,6 +1325,7 @@
       "performance": "rendimiento, memoria, vista rápida, imprimir, ventana, inicio, precarga",
       "fileView": "vista archivos, cuadro, selección, arrastrar, lista, cuadrícula, espacios, relleno, miniatura, recortar, ajustar, proporción, relación de aspecto",
       "defaultTerminal": "terminal, consola, shell, comando, predeterminada, abrir en la terminal",
+      "shellExtensions": "extensiones de shell, menú contextual, clic derecho, bloqueado, no responde",
       "extensions": "extensiones, complementos, plugins, configuración, ajustes"
     },
     "shortcuts": {

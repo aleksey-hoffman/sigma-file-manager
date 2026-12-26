@@ -96,6 +96,7 @@ function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSe
     increaseFileViewGaps: false,
     gridThumbnailFit: 'cover',
     grouping: 'kind',
+    skippedShellExtensions: [],
     ...overrides,
   };
 }

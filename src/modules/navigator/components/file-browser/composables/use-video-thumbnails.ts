@@ -5,6 +5,7 @@
 import { ref } from 'vue';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
+import { generateShellThumbnail } from './use-shell-thumbnails';
 
 const MAX_CONCURRENT_THUMBNAILS = 3;
 // The size is part of the disk cache key. 384x271 is taken by older thumbnails that were cropped, so do not go back to it.
@@ -17,6 +18,11 @@ const MAX_VIDEO_THUMBNAIL_FRAME_DIMENSION = 1024;
 export interface VideoThumbnailSize {
   width: number;
   height: number;
+}
+
+interface CachedVideoThumbnail {
+  path: string | null;
+  isSourceOnlineOnly: boolean;
 }
 
 interface VideoThumbnailRequest {
@@ -34,7 +40,7 @@ export function normalizeVideoThumbnailSize(): VideoThumbnailSize {
 }
 
 function getVideoThumbnailKey(entry: DirEntry, targetSize: VideoThumbnailSize): string {
-  return `${entry.path}|${entry.modified_time}|${entry.size}|${targetSize.width}x${targetSize.height}`;
+  return `${entry.path}|${entry.modified_time}|${entry.size}|${targetSize.width}x${targetSize.height}${entry.is_online_only ? '|online' : ''}`;
 }
 
 function getProcessingVideoThumbnailKey(thumbnailKey: string, generation: number): string {
@@ -127,16 +133,14 @@ export function useVideoThumbnails() {
     });
   }
 
-  async function getCachedVideoThumbnailPath(request: VideoThumbnailRequest): Promise<string | undefined> {
-    const thumbnailPath = await invoke<string | null>('get_cached_video_thumbnail', {
+  async function getCachedVideoThumbnail(request: VideoThumbnailRequest): Promise<CachedVideoThumbnail> {
+    return await invoke<CachedVideoThumbnail>('get_cached_video_thumbnail', {
       path: request.entry.path,
       modifiedTime: request.entry.modified_time,
       size: request.entry.size,
       width: request.targetSize.width,
       height: request.targetSize.height,
     });
-
-    return thumbnailPath ? convertFileSrc(thumbnailPath) : undefined;
   }
 
   async function cacheVideoThumbnail(request: VideoThumbnailRequest, thumbnailDataUrl: string): Promise<string> {
@@ -156,20 +160,13 @@ export function useVideoThumbnails() {
     const processingKey = getProcessingVideoThumbnailKey(request.thumbnailKey, request.generation);
 
     try {
-      let cachedThumbnail: string | undefined;
+      const cachedThumbnail = await getCachedVideoThumbnail(request).catch(() => null);
 
-      try {
-        cachedThumbnail = await getCachedVideoThumbnailPath(request);
-      }
-      catch {
-        cachedThumbnail = undefined;
-      }
-
-      if (cachedThumbnail) {
+      if (cachedThumbnail?.path) {
         if (request.generation === thumbnailGeneration && !cancelledThumbnails.has(processingKey)) {
           videoThumbnails.value = {
             ...videoThumbnails.value,
-            [request.thumbnailKey]: cachedThumbnail,
+            [request.thumbnailKey]: convertFileSrc(cachedThumbnail.path),
           };
         }
 
@@ -180,24 +177,16 @@ export function useVideoThumbnails() {
         return;
       }
 
-      const thumbnailDataUrl = await createVideoThumbnailDataUrl(request);
+      const canReadVideo = !request.entry.is_online_only && !cachedThumbnail?.isSourceOnlineOnly;
+      const thumbnailDataUrl = canReadVideo ? await createVideoThumbnailDataUrl(request) : '';
 
-      if (!thumbnailDataUrl) {
-        if (request.generation === thumbnailGeneration && !cancelledThumbnails.has(processingKey)) {
-          failedThumbnails.add(request.thumbnailKey);
-        }
-
+      if (request.generation !== thumbnailGeneration || cancelledThumbnails.has(processingKey)) {
         return;
       }
 
-      let thumbnailSrc = thumbnailDataUrl;
-
-      try {
-        thumbnailSrc = await cacheVideoThumbnail(request, thumbnailDataUrl);
-      }
-      catch {
-        thumbnailSrc = thumbnailDataUrl;
-      }
+      const thumbnailSrc = thumbnailDataUrl
+        ? await cacheVideoThumbnail(request, thumbnailDataUrl).catch(() => thumbnailDataUrl)
+        : await generateShellThumbnail(request.entry);
 
       if (request.generation === thumbnailGeneration && !cancelledThumbnails.has(processingKey)) {
         videoThumbnails.value = {

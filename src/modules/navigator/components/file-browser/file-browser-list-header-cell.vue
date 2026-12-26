@@ -82,7 +82,10 @@ function handleResizePointerDown(event: PointerEvent) {
 </script>
 
 <template>
-  <div class="file-browser-list-view__header-cell">
+  <div
+    role="columnheader"
+    class="file-browser-list-view__header-cell"
+  >
     <slot />
     <div
       v-if="props.showResizeHandle"

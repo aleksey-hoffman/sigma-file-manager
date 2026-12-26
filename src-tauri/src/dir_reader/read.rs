@@ -4,7 +4,8 @@
 
 use super::blocking_timeout::{with_blocking_timeout, BlockingTimeoutError};
 use crate::utils::{
-    is_hidden_from_metadata, metadata_times_unix_ms, normalize_path, path_extension_lowercase,
+    is_hidden_from_metadata, is_online_only_from_metadata, metadata_times_unix_ms, normalize_path,
+    path_extension_lowercase,
 };
 use rayon::prelude::*;
 use serde::Deserialize;
@@ -504,6 +505,7 @@ fn read_link_metadata_fields(
 ) {
     let is_symlink = symlink_metadata.is_symlink();
     let is_file = metadata.map(|metadata| metadata.is_file()).unwrap_or(false);
+    let is_online_only = metadata.is_some_and(is_online_only_from_metadata);
 
     let (mut link_type, link_target, link_status) = if is_windows_junction_reparse_tag(reparse_tag)
     {
@@ -512,15 +514,18 @@ fn read_link_metadata_fields(
     } else if is_symlink {
         let (target, status) = symlink_metadata_for_options(path, options);
         (Some(DirEntryLinkType::Symlink), target, status)
-    } else if let Some((target, status)) =
-        shortcut_metadata(path, is_file, options.include_shortcut_targets)
-    {
+    } else if let Some((target, status)) = shortcut_metadata(
+        path,
+        is_file,
+        options.include_shortcut_targets && !is_online_only,
+    ) {
         (Some(DirEntryLinkType::Shortcut), target, status)
     } else {
         (None, None, None)
     };
     let hard_link_count = if options.include_hard_link_counts
         && is_file
+        && !is_online_only
         && !is_symlink
         && link_type != Some(DirEntryLinkType::Shortcut)
     {
@@ -609,6 +614,7 @@ fn describe_entry(
         is_dir,
         is_symlink,
         is_hidden: is_hidden_from_metadata(path, metadata_for_type),
+        is_online_only: is_online_only_from_metadata(metadata_for_type),
         link_type,
         link_target,
         link_status,

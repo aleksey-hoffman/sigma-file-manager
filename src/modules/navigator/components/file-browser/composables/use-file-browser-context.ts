@@ -37,11 +37,14 @@ export interface FileBrowserContext {
   cancelImageThumbnail: (entry: DirEntry, maxDimension?: number) => void;
   getVideoThumbnail: (entry: DirEntry) => string | undefined;
   cancelVideoThumbnail: (entry: DirEntry) => void;
+  getShellThumbnail: (entry: DirEntry) => string | undefined;
+  cancelShellThumbnail: (entry: DirEntry) => void;
   setEntriesContainerRef: (element: Element | ComponentPublicInstance | null) => void;
   setScrollViewportRef: (element: Element | ComponentPublicInstance | null) => void;
   handleVirtualScroll: (event: Event) => void;
   virtualRows: ComputedRef<FileBrowserVirtualRow[]>;
   visibleVirtualRows: ComputedRef<FileBrowserVirtualRow[]>;
+  tabStopPath: ComputedRef<string | null>;
   activeGridSectionRow: ComputedRef<FileBrowserGridSectionVirtualRow | null>;
   virtualTotalSize: ComputedRef<number>;
   virtualOffsetY: ComputedRef<number>;

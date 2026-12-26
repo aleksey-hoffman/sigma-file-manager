@@ -33,10 +33,12 @@ export interface FileBrowserListVirtualRow extends FileBrowserVirtualRowBase {
   type: 'list-entry';
   entry: DirEntry;
   entryIndex: number;
+  rowIndex: number;
 }
 
 export interface FileBrowserListSectionVirtualRow extends FileBrowserVirtualRowBase, FileBrowserSectionLabel {
   type: 'list-section';
+  rowIndex: number;
   count: number;
 }
 
@@ -54,6 +56,8 @@ export interface FileBrowserGridItemsVirtualRow extends FileBrowserVirtualRowBas
   cardHeight: FileBrowserSectionCardHeight;
   entries: DirEntry[];
   rowIndex: number;
+  /** Position of the first entry of the row among all entries of the folder. */
+  firstEntryIndex: number;
 }
 
 export type FileBrowserVirtualRow

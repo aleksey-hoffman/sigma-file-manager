@@ -13,6 +13,8 @@ mod clipboard_watcher;
 mod copy_move_job;
 mod default_file_manager;
 mod delete_job;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod device_removal;
 mod dir_reader;
 mod dir_size;
 mod dir_watcher;
@@ -36,6 +38,10 @@ mod permanent_delete;
 mod process_runner;
 mod raw_image_preview;
 mod recycle_bin;
+#[cfg(windows)]
+mod shell_threads;
+#[cfg(windows)]
+mod shell_thumbnail;
 mod startup_reveal;
 mod startup_storage_bootstrap;
 mod system_clipboard;
@@ -494,11 +500,14 @@ pub fn run() {
             global_search::global_search_watch_folders,
             image_thumbnails::cache_video_thumbnail,
             image_thumbnails::generate_image_thumbnail,
+            image_thumbnails::generate_shell_thumbnail,
+            image_thumbnails::has_shell_thumbnail_handler,
             image_thumbnails::get_image_dimensions,
             image_thumbnails::generate_image_view,
             image_thumbnails::get_cached_video_thumbnail,
             open_with::get_associated_programs,
             open_with::open_with_program,
+            open_with::open_picture_with_neighbors,
             open_with::open_with_default,
             open_with::open_native_open_with_dialog,
             open_with::get_shell_context_menu,
@@ -506,6 +515,7 @@ pub fn run() {
             open_with::get_modern_context_menu,
             open_with::invoke_modern_context_menu_item,
             open_with::open_native_properties,
+            open_with::set_skipped_shell_extensions,
             system_clipboard::set_system_clipboard_files,
             system_clipboard::read_system_clipboard_files,
             system_clipboard::stage_system_clipboard_virtual_files,

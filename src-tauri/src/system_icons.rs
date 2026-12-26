@@ -15,6 +15,8 @@ use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use crate::utils::is_online_only_file;
+
 static ICON_DATA_URL_CACHE: Lazy<Mutex<LruCache<String, String>>> = Lazy::new(|| {
     Mutex::new(LruCache::new(
         NonZeroUsize::new(512).unwrap_or_else(|| NonZeroUsize::new(512).unwrap()),
@@ -280,7 +282,9 @@ fn resolve_shell_icon_path(
             .flatten();
     }
 
-    if normalized_path.is_file() {
+    let reads_icon_from_file = has_unique_icon(extension);
+    if normalized_path.is_file() && !(reads_icon_from_file && is_online_only_file(&normalized_path))
+    {
         return absolute_existing_path(&normalized_path);
     }
 

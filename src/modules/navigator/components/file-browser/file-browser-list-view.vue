@@ -17,7 +17,9 @@ import { useItemCountsStore } from '@/stores/runtime/item-counts';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import FileBrowserEntryIcon from './file-browser-entry-icon.vue';
+import FileBrowserOnlineOnlyIcon from './file-browser-online-only-icon.vue';
 import { useRelativeDateDisplayClock } from '@/composables/use-relative-date-display';
+import { getEntryAccessibleName } from './utils/entry-accessible-name';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { useFileBrowserTags } from './composables/use-file-browser-tags';
 import {
@@ -70,6 +72,7 @@ interface FileBrowserListSizeDisplay {
 interface FileBrowserListSectionDisplayRow {
   kind: 'section';
   key: string;
+  ariaRowIndex: number;
   label: string;
   count: number;
   icon: FileBrowserListSectionVirtualRow['icon'];
@@ -83,6 +86,9 @@ type FileBrowserListVisibleRow = FileBrowserListSectionDisplayRow | (FileBrowser
 interface FileBrowserListDisplayRow extends FileBrowserListVirtualRow {
   entry: DirEntry;
   entryDescription: string | undefined;
+  accessibleName: string;
+  ariaRowIndex: number;
+  isTabStop: boolean;
   entryStyle: Record<string, string>;
   isSelected: boolean;
   isDimmed: boolean;
@@ -367,6 +373,11 @@ function getEntryStyle(row: FileBrowserListVirtualRow): Record<string, string> {
   };
 }
 
+/** Screen readers count from one, and the header is the first row. */
+function getAriaRowIndex(rowIndex: number): number {
+  return rowIndex + 2;
+}
+
 function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDisplayRow {
   const visible = columnVisibility.value;
   const entry = itemCountsStore.mergeEntry(linkMetadataStore.mergeEntry(row.entry), ctx.showHiddenFiles.value);
@@ -391,7 +402,22 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
   const linkStatusLabel = visible.linkStatus ? getLinkStatusDisplay(entry) : '';
   const isTagSelectorMounted = visible.tags && activeTagSelectorPath.value === entry.path;
   const tagSummary = visible.tags ? getEntryTagSummary(selectedTags, selectedTagIds) : '';
+  const shownDate = [modifiedDate, deletedDate, createdDate].find(date => date.absolute);
+  const accessibleName = getEntryAccessibleName({
+    entry,
+    clipboardType: clipboardPathType,
+    size: sizeDisplay.display,
+    date: shownDate?.primary ?? '',
+    tags: selectedTags.map(tag => tag.name),
+    description: entryDescription,
+    translate: t,
+  });
+  const ariaRowIndex = getAriaRowIndex(row.rowIndex);
+  const isTabStop = ctx.tabStopPath.value === row.entry.path;
   const memoParts = [
+    accessibleName,
+    ariaRowIndex,
+    isTabStop ? 'tab-stop' : '',
     visibleColumnMemoKey.value,
     row.key,
     row.size,
@@ -399,6 +425,7 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
     entry.path,
     entry.is_dir ? 'dir' : 'file',
     entry.is_hidden ? 'hidden' : '',
+    entry.is_online_only ? 'online-only' : '',
     entry.link_target ?? '',
     linkTargetKindLabel,
     entry.link_status ?? '',
@@ -432,6 +459,9 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
     ...row,
     entry,
     entryDescription,
+    accessibleName,
+    ariaRowIndex,
+    isTabStop,
     entryStyle: getEntryStyle(row),
     isSelected,
     isDimmed,
@@ -467,6 +497,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
       rows.push({
         kind: 'section',
         key: row.key,
+        ariaRowIndex: getAriaRowIndex(row.rowIndex),
         label: row.labelKey ? t(row.labelKey) : '',
         count: row.count,
         icon: row.icon,
@@ -518,15 +549,19 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
         <div
           v-for="row in visibleRows"
           :key="row.key"
-          v-memo="row.kind === 'section' ? [row.key, row.label, row.count] : [row.memoKey]"
+          v-memo="row.kind === 'section' ? [row.key, row.label, row.count, row.ariaRowIndex] : [row.memoKey]"
           class="file-browser-list-view__virtual-row"
         >
           <div
             v-if="row.kind === 'section'"
+            role="row"
+            :aria-rowindex="row.ariaRowIndex"
             class="file-browser-list-view__section"
             :style="row.entryStyle"
           >
             <FileBrowserGridSectionBar
+              role="gridcell"
+              :aria-colspan="visibleListColumns.length"
               :label="row.label"
               :count="row.count"
               :icon="row.icon"
@@ -534,8 +569,11 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
           </div>
           <div
             v-else
-            role="button"
-            tabindex="0"
+            role="row"
+            :tabindex="row.isTabStop ? 0 : -1"
+            :aria-rowindex="row.ariaRowIndex"
+            :aria-selected="row.isSelected"
+            :aria-label="row.accessibleName"
             class="file-browser-list-view__entry"
             :class="{
               'file-browser-list-view__entry--dir': row.entry.is_dir,
@@ -556,7 +594,10 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
             @contextmenu="ctx.handleEntryContextMenu(row.entry)"
             @keydown="handleEntryKeydown($event, row.entry)"
           >
-            <div class="file-browser-list-view__entry-name">
+            <div
+              role="gridcell"
+              class="file-browser-list-view__entry-name"
+            >
               <FileBrowserEntryIcon
                 :entry="row.entry"
                 :size="18"
@@ -566,6 +607,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
               <div class="file-browser-list-view__entry-name-content">
                 <div class="file-browser-list-view__entry-name-row">
                   <span class="file-browser-list-view__entry-text"><bdi>{{ row.entry.name }}</bdi></span>
+                  <FileBrowserOnlineOnlyIcon v-if="row.entry.is_online_only" />
                   <span
                     v-if="columnVisibility.linkTarget && row.entry.link_target"
                     class="file-browser-list-view__entry-link-target"
@@ -649,8 +691,10 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   will-change: transform;
 }
 
+/* Not "display: contents", WebKit doesn't expose rows inside of it to screen readers */
 .file-browser-list-view__virtual-row {
-  display: contents;
+  width: 100%;
+  flex-shrink: 0;
 }
 
 .file-browser-list-view__section {

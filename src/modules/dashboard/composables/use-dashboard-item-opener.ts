@@ -3,17 +3,19 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { useRouter } from 'vue-router';
+import { usePlatformStore } from '@/stores/runtime/platform';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import {
   openNavigatorContainingDirectory,
   openNavigatorPath,
 } from '@/utils/open-navigator-directory';
-import { openPathDefault } from '@/utils/open-path-default';
+import { openFileWithNeighbors, openPathDefault } from '@/utils/open-path-default';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 
 export function useDashboardItemOpener() {
   const router = useRouter();
   const userStatsStore = useUserStatsStore();
+  const platformStore = usePlatformStore();
 
   async function openItem(path: string, isFile: boolean) {
     try {
@@ -24,7 +26,13 @@ export function useDashboardItemOpener() {
         return;
       }
 
-      await openPathDefault(navigableItemTarget.targetPath);
+      if (platformStore.isWindows) {
+        await openFileWithNeighbors(navigableItemTarget.targetPath);
+      }
+      else {
+        await openPathDefault(navigableItemTarget.targetPath);
+      }
+
       await userStatsStore.recordItemOpen(navigableItemTarget.targetPath, true);
     }
     catch (error) {

@@ -301,6 +301,11 @@
     "fillColumnWidth": "Fill available width",
     "setMinimumColumnWidths": "Set minimum widths",
     "otherFiles": "Other files",
+    "onlineOnly": "Online-only",
+    "entryStates": {
+      "cut": "Cut",
+      "copied": "Copied"
+    },
     "itemCountWithHidden": "0 items ({hidden} hidden) | 1 item ({hidden} hidden) | {count} items ({hidden} hidden) | {count} items ({hidden} hidden)",
     "currentDirectory": "Current directory",
     "selectAll": "Select all",
@@ -466,6 +471,7 @@
       "load": "Load preview",
       "disabled": "Automatic preview is off for this file type",
       "tooLarge": "Large file ({size}). The preview is not loaded automatically",
+      "onlineOnly": "This file is online-only. Loading the preview downloads it",
       "quickViewHint": "Or press {shortcut} to open it in Quick view"
     }
   },
@@ -609,7 +615,8 @@
     "loading": "Loading options…",
     "shellExtensions": "Shell extensions",
     "noOptionsAvailable": "No additional options available",
-    "failedToLoad": "Failed to load options"
+    "failedToLoad": "Failed to load options",
+    "extensionLeftOut": "{name} is not responding and was left out"
   },
   "terminal": {
     "openInTerminal": "Open in terminal",
@@ -1050,7 +1057,13 @@
         "commandInvalid": "The terminal command is not valid.",
         "argumentsInvalid": "The arguments have an unclosed quote."
       },
-      "fullScreen": "Full screen"
+      "fullScreen": "Full screen",
+      "shellExtensions": {
+        "title": "Skipped shell extensions",
+        "description": "Extensions of other apps that did not respond when the context menu was opened. They are left out of the menu until you use them again.",
+        "empty": "No extensions are skipped",
+        "useAgain": "Use again"
+      }
     },
     "actions": {
       "appDirectories": "App directories",
@@ -1312,6 +1325,7 @@
       "performance": "performance, memory, quick view, print, window, launch, preload",
       "fileView": "file view, box selection, drag selection, list, grid, gaps, padding, spacing, thumbnail, crop, fit, ratio, aspect ratio",
       "defaultTerminal": "terminal, console, shell, command, prompt, default, open in terminal",
+      "shellExtensions": "shell extensions, context menu, right click, stuck, not responding, slow menu",
       "extensions": "extensions, plugins, addons, configuration, settings"
     },
     "shortcuts": {

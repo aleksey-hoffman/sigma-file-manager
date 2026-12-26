@@ -20,7 +20,7 @@ import {
   TriangleAlertIcon,
 } from '@lucide/vue';
 import type { ListSortColumn } from '@/types/user-settings';
-import { getNextNavigatorSortDirection } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
+import { getAriaSort, getNextNavigatorSortDirection } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import { persistNavigatorOptions } from '@/modules/navigator/utils/persist-navigator-folder-settings';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -177,9 +177,14 @@ defineExpose({
       >
         <div
           ref="headerGridRef"
+          role="row"
+          aria-rowindex="1"
           class="file-browser-list-view__header"
         >
-          <FileBrowserListHeaderCell column-id="name">
+          <FileBrowserListHeaderCell
+            column-id="name"
+            :aria-sort="getAriaSort('name', listSortColumn, listSortDirection)"
+          >
             <button
               type="button"
               class="file-browser-list-view__header-item file-browser-list-view__header-item--sortable file-browser-list-view__header-name"
@@ -220,6 +225,7 @@ defineExpose({
                   variant="ghost"
                   size="icon"
                   class="file-browser-list-view__columns-button"
+                  :aria-label="t('fileBrowser.columns')"
                 >
                   <Columns3Icon :size="14" />
                   <span

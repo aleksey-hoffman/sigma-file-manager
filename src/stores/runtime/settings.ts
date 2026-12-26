@@ -39,7 +39,7 @@ export interface SettingsTab {
   labelKey: string;
 }
 
-const WINDOWS_ONLY_SECTION_KEYS = new Set(['defaultFileManager', 'fileDialog']);
+const WINDOWS_ONLY_SECTION_KEYS = new Set(['defaultFileManager', 'fileDialog', 'shellExtensions']);
 
 const settingsTabs: SettingsTab[] = [
   {
@@ -205,6 +205,7 @@ export const useSettingsStore = defineStore('settings', () => {
       { default: PerformanceSection },
       { default: FileViewSection },
       { default: DefaultTerminalSection },
+      { default: ShellExtensionsSection },
       { default: ThemeSection },
       { default: AnimationsSection },
       { default: HomePageMediaBannerSection },
@@ -244,6 +245,7 @@ export const useSettingsStore = defineStore('settings', () => {
       import('@/modules/settings/ui/categories/general/performance.vue'),
       import('@/modules/settings/ui/categories/general/file-view.vue'),
       import('@/modules/settings/ui/categories/general/default-terminal.vue'),
+      import('@/modules/settings/ui/categories/general/shell-extensions.vue'),
       import('@/modules/settings/ui/categories/appearance/theme.vue'),
       import('@/modules/settings/ui/categories/appearance/animations.vue'),
       import('@/modules/settings/ui/categories/appearance/home-page-media-banner.vue'),
@@ -330,6 +332,13 @@ export const useSettingsStore = defineStore('settings', () => {
         titleKey: 'settings.general.defaultTerminal.title',
         tags: 'settings.searchTags.defaultTerminal',
         component: markRaw(DefaultTerminalSection),
+        category: 'general',
+      },
+      {
+        key: 'shellExtensions',
+        titleKey: 'settings.general.shellExtensions.title',
+        tags: 'settings.searchTags.shellExtensions',
+        component: markRaw(ShellExtensionsSection),
         category: 'general',
       },
       {

@@ -2,12 +2,13 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use crate::device_removal;
 use crate::dir_size::lower_current_thread_priority;
 use crate::utils::normalize_path;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 use tantivy::{Index, IndexReader};
 
@@ -258,6 +259,8 @@ fn scan_drive(
         state.status.current_drive_root = Some(root_string.clone());
     }
 
+    let _removal_subscription =
+        device_removal::subscribe(Path::new(root), Arc::new(device_removal::Scan));
     let (min_depth, max_depth) = depth_range;
     walk_indexable_entries(
         Path::new(root),
@@ -273,6 +276,14 @@ fn scan_drive(
             update_scan_progress(updater.visited_count(), &path_string);
         },
     );
+
+    // The indexed entries of a drive that failed are kept.
+    if device_removal::is_being_removed(Path::new(root)) {
+        return Err(GlobalSearchDriveScanError {
+            drive_root: root_string,
+            message: "The drive is being ejected".to_string(),
+        });
+    }
 
     Ok(())
 }

@@ -47,6 +47,8 @@ export type DirEntry = {
   is_dir: boolean;
   is_symlink: boolean;
   is_hidden: boolean;
+  /** The content is only in the cloud. Reading it makes the sync provider download the file. */
+  is_online_only?: boolean;
   drive_metadata?: DriveEntryMetadata | null;
   link_type?: DirEntryLinkType | null;
   link_target?: string | null;

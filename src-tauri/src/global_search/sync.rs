@@ -109,7 +109,9 @@ pub(super) fn walk_indexable_entries(
         };
 
         for entry in entries.flatten() {
-            if scope.cancel_flag.load(Ordering::Relaxed) {
+            if scope.cancel_flag.load(Ordering::Relaxed)
+                || crate::device_removal::is_being_removed(start)
+            {
                 return;
             }
 
@@ -474,6 +476,11 @@ pub(super) fn sync_folder(
             }
         },
     );
+
+    // The list is cut short, and the missing entries would be removed from the index.
+    if crate::device_removal::is_being_removed(Path::new(folder)) {
+        return Ok(0);
+    }
 
     let mut written_count = 0;
 

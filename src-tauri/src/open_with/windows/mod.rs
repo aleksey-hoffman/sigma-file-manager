@@ -5,18 +5,26 @@
 mod associated_programs;
 mod explorer_command;
 mod icon_utils;
+mod neighboring_files;
 mod open_path;
 mod shell_menu;
+mod stuck_extensions;
 mod utils;
 
 pub use associated_programs::get_associated_programs_impl;
 pub use associated_programs::invoke_handler_for_files;
 pub use explorer_command::get_modern_context_menu_impl;
 pub use explorer_command::invoke_modern_context_menu_item_impl;
+pub(crate) use icon_utils::hbitmap_to_rgba;
+pub use neighboring_files::open_picture_with_neighbors_impl;
 pub use open_path::open_paths_default_impl;
 pub use shell_menu::get_shell_context_menu_impl;
 pub use shell_menu::invoke_shell_command;
 pub use shell_menu::open_native_properties_impl;
+pub use stuck_extensions::{
+    menu_without_stuck_extensions, set_skipped_extensions, COMMAND_THREADS, MENU_THREADS,
+    MENU_TIME_LIMITS,
+};
 
 use crate::open_with::types::OpenWithResult;
 use crate::open_with::utils::{path_for_selection, prepare_shell_path};

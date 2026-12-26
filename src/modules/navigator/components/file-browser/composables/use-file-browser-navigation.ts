@@ -15,7 +15,7 @@ import { useDebounceFn } from '@vueuse/core';
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { homeDir } from '@tauri-apps/api/path';
-import { openPathsDefault } from '@/utils/open-path-default';
+import { openFileWithNeighbors, openPathsDefault, type PictureOrder } from '@/utils/open-path-default';
 import type { DirEntry, DirContents, ReadDirOptions } from '@/types/dir-entry';
 import type { Tab } from '@/types/workspaces';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
@@ -44,7 +44,7 @@ import {
   getLocationsEntriesDisplaySignature,
 } from '@/utils/virtual-locations';
 import { sharedDrives } from '@/modules/home/composables/use-drives';
-import { getFileBrowserSortReadDirOptions } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
+import { getFileBrowserSortReadDirOptions, getNavigatorSortSettingsForLayout } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
 import {
   createDefaultDirectoryResolveInput,
@@ -909,6 +909,26 @@ export function useFileBrowserNavigation(
     }
   }
 
+  function getPictureOrder(filePath: string): PictureOrder | undefined {
+    const folderPath = getParentOfPath(filePath) ?? currentPath.value;
+    const folderSettings = resolveNavigatorFolderSettings(userSettingsStore.userSettings.navigator, folderPath);
+    const { column, direction } = getNavigatorSortSettingsForLayout(folderSettings, folderSettings.layout);
+
+    switch (column) {
+      case 'name':
+      case 'kind':
+      case 'size':
+      case 'modified':
+      case 'created':
+        return {
+          column,
+          isAscending: direction === 'asc',
+        };
+      default:
+        return undefined;
+    }
+  }
+
   async function openFiles(paths: string[]) {
     const navigableItemTargets = await Promise.all(
       paths.map(path => resolveNavigableItemTarget(path, true)),
@@ -925,7 +945,12 @@ export function useFileBrowserNavigation(
       return;
     }
 
-    await openPathsDefault(filePaths);
+    if (filePaths.length === 1 && platformStore.isWindows) {
+      await openFileWithNeighbors(filePaths[0], getPictureOrder(filePaths[0]));
+    }
+    else {
+      await openPathsDefault(filePaths);
+    }
 
     for (const filePath of filePaths) {
       userStatsStore.recordItemOpen(filePath, true);

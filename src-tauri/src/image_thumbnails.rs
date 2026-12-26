@@ -24,6 +24,7 @@ use sha2::{Digest, Sha256};
 use tokio::sync::Semaphore;
 
 use crate::raw_image_preview::{decode_raw_image_preview, is_raw_image_path, JpegPreviews};
+use crate::utils::{is_online_only_file, is_online_only_from_metadata};
 
 const IMAGE_THUMBNAIL_CACHE_DIR: &str = "image-thumbnails";
 const IMAGE_VIEW_CACHE_DIR: &str = "image-views";
@@ -46,11 +47,19 @@ const IMAGE_THUMBNAIL_PNG_COMPRESSION: CompressionType = CompressionType::Fast;
 const IMAGE_THUMBNAIL_PNG_FILTER: PngFilterType = PngFilterType::Adaptive;
 const RAW_IMAGE_VIEW_MAX_DIMENSION: u32 = 2560;
 const RAW_IMAGE_VIEW_JPEG_QUALITY: u8 = 90;
+const ONLINE_ONLY_SOURCE_ERROR: &str = "The file is not stored on this device";
 
 static IMAGE_THUMBNAIL_CACHE_FILE_LOCK: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
 static IMAGE_THUMBNAIL_CACHE_MAINTENANCE: Lazy<Mutex<ThumbnailCacheMaintenanceState>> =
     Lazy::new(|| Mutex::new(ThumbnailCacheMaintenanceState::default()));
 static TEMPORARY_THUMBNAIL_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CachedVideoThumbnail {
+    path: Option<String>,
+    is_source_online_only: bool,
+}
 
 #[derive(Default)]
 struct ThumbnailCacheMaintenanceState {
@@ -500,13 +509,16 @@ fn get_cached_video_thumbnail_file(
     size: u64,
     width: u32,
     height: u32,
-) -> Result<Option<String>, String> {
+) -> Result<CachedVideoThumbnail, String> {
     validate_video_thumbnail_size(width, height)?;
 
     let thumbnail_path =
         video_thumbnail_cache_path(&cache_dir, &path, modified_time, size, width, height);
 
-    Ok(use_cached_file(&thumbnail_path))
+    Ok(CachedVideoThumbnail {
+        path: use_cached_file(&thumbnail_path),
+        is_source_online_only: is_online_only_file(Path::new(&path)),
+    })
 }
 
 fn cache_video_thumbnail_file(
@@ -847,6 +859,10 @@ fn generate_image_thumbnail_file(
         return Ok(cached_path);
     }
 
+    if is_online_only_from_metadata(&source_metadata) {
+        return Err(ONLINE_ONLY_SOURCE_ERROR.to_string());
+    }
+
     let thumbnail = if is_raw_image_path(source_path) {
         decode_oriented_raw_image(source_path, max_dimension)?
     } else {
@@ -886,11 +902,88 @@ fn generate_image_thumbnail_file(
     })
 }
 
+#[cfg(windows)]
+fn generate_shell_thumbnail_file(
+    cache_dir: PathBuf,
+    path: String,
+    modified_time: u64,
+    size: u64,
+    max_dimension: u32,
+) -> Result<String, String> {
+    fs::create_dir_all(&cache_dir)
+        .map_err(|error| format!("Failed to create thumbnail cache directory: {error}"))?;
+
+    let thumbnail_path =
+        thumbnail_cache_path(&cache_dir, &path, modified_time, size, max_dimension);
+
+    if let Some(cached_path) = find_cached_file(&cache_dir, &thumbnail_path)? {
+        return Ok(cached_path);
+    }
+
+    let thumbnail =
+        crate::shell_thumbnail::shell_thumbnail(Path::new(&path), modified_time, max_dimension)?;
+    let thumbnail = fit_within(thumbnail, max_dimension);
+
+    store_cached_file(&thumbnail_path, |temporary_path| {
+        write_image_thumbnail(&thumbnail, temporary_path)
+    })
+}
+
+#[cfg(not(windows))]
+fn generate_shell_thumbnail_file(
+    _cache_dir: PathBuf,
+    _path: String,
+    _modified_time: u64,
+    _size: u64,
+    _max_dimension: u32,
+) -> Result<String, String> {
+    Err("Shell thumbnails are only supported on Windows".to_string())
+}
+
+#[tauri::command]
+pub async fn generate_shell_thumbnail(
+    app: tauri::AppHandle,
+    path: String,
+    modified_time: u64,
+    size: u64,
+    max_dimension: Option<u32>,
+) -> Result<String, String> {
+    let cache_dir = thumbnail_cache_dir(&app)?;
+    let max_dimension = normalize_thumbnail_max_dimension(max_dimension);
+
+    tauri::async_runtime::spawn_blocking(move || {
+        generate_shell_thumbnail_file(cache_dir, path, modified_time, size, max_dimension)
+    })
+    .await
+    .map_err(|error| format!("Failed to generate shell thumbnail: {error}"))?
+}
+
+#[tauri::command]
+pub async fn has_shell_thumbnail_handler(extension: String) -> bool {
+    #[cfg(windows)]
+    {
+        crate::shell_thumbnail::has_thumbnail_handler(&extension)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = extension;
+        false
+    }
+}
+
 #[tauri::command]
 pub async fn get_image_dimensions(path: String) -> Result<(u32, u32), String> {
-    tauri::async_runtime::spawn_blocking(move || image_dimensions(Path::new(&path)))
-        .await
-        .map_err(|error| format!("Failed to read image dimensions: {error}"))?
+    tauri::async_runtime::spawn_blocking(move || {
+        let source_path = Path::new(&path);
+
+        if is_online_only_file(source_path) {
+            return Err(ONLINE_ONLY_SOURCE_ERROR.to_string());
+        }
+
+        image_dimensions(source_path)
+    })
+    .await
+    .map_err(|error| format!("Failed to read image dimensions: {error}"))?
 }
 
 #[tauri::command]
@@ -919,7 +1012,17 @@ pub async fn generate_image_thumbnail(
     let max_dimension = normalize_thumbnail_max_dimension(max_dimension);
 
     tauri::async_runtime::spawn_blocking(move || {
-        generate_image_thumbnail_file(cache_dir, path, modified_time, size, max_dimension)
+        generate_image_thumbnail_file(
+            cache_dir.clone(),
+            path.clone(),
+            modified_time,
+            size,
+            max_dimension,
+        )
+        .or_else(|error| {
+            generate_shell_thumbnail_file(cache_dir, path, modified_time, size, max_dimension)
+                .map_err(|shell_error| format!("{error}; {shell_error}"))
+        })
     })
     .await
     .map_err(|error| format!("Failed to generate image thumbnail: {error}"))?
@@ -933,7 +1036,7 @@ pub async fn get_cached_video_thumbnail(
     size: u64,
     width: u32,
     height: u32,
-) -> Result<Option<String>, String> {
+) -> Result<CachedVideoThumbnail, String> {
     let cache_dir = thumbnail_cache_dir(&app)?;
 
     tauri::async_runtime::spawn_blocking(move || {
@@ -1300,6 +1403,32 @@ mod tests {
             result,
             thumbnail_path.canonicalize().unwrap().to_string_lossy()
         );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn an_online_only_source_is_not_read() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let source_path = temp_dir.path().join("photo.png");
+        write_test_png(&source_path, 32, 32);
+        let status = std::process::Command::new("attrib")
+            .arg("+O")
+            .arg(&source_path)
+            .status()
+            .unwrap();
+        assert!(status.success());
+        let entry = crate::dir_reader::read_listed_entry(&source_path).unwrap();
+        assert!(entry.is_online_only);
+
+        let result = generate_image_thumbnail_file(
+            temp_dir.path().join("cache"),
+            source_path.to_string_lossy().to_string(),
+            100,
+            entry.size,
+            THUMBNAIL_MAX_DIMENSION,
+        );
+
+        assert_eq!(result.unwrap_err(), super::ONLINE_ONLY_SOURCE_ERROR);
     }
 
     #[test]

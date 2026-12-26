@@ -86,6 +86,7 @@ struct Walk {
     id: u64,
     priority: WalkPriority,
     started_at: Instant,
+    root: PathBuf,
     helped: bool,
     deadline: Option<Instant>,
     #[cfg(unix)]
@@ -102,6 +103,10 @@ struct Walk {
 impl Walk {
     fn should_stop(&self) -> bool {
         if self.stop.load(Ordering::Relaxed) {
+            return true;
+        }
+        if crate::device_removal::is_being_removed(&self.root) {
+            self.stop.store(true, Ordering::SeqCst);
             return true;
         }
         if let Some(deadline) = self.deadline {
@@ -414,6 +419,7 @@ pub(super) fn calculate_dir_size(
             (None, None) => WalkPriority::BackgroundRefresh,
         },
         started_at: Instant::now(),
+        root: path.to_path_buf(),
         helped: !crate::dir_reader::path_is_on_network_volume(&path_str),
         deadline: timeout.map(|limit| Instant::now() + limit),
         #[cfg(unix)]

@@ -41,6 +41,7 @@ import { useFileBrowserExternalDrop } from './use-file-browser-external-drop';
 import { useFileBrowserVirtualLayout } from './use-file-browser-virtual-layout';
 import { useFileBrowserBoxSelection } from './use-file-browser-box-selection';
 import { useNavigatorImageThumbnails } from '@/modules/navigator/composables/use-navigator-image-thumbnails';
+import { useShellThumbnails } from './use-shell-thumbnails';
 import { useVideoThumbnails } from './use-video-thumbnails';
 import type { FileBrowserEntryRank } from '../file-browser-entry-groups';
 import { findNearestRectIndex } from '../utils/nearest-rect';
@@ -456,6 +457,13 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
         cancelVideoThumbnail: () => undefined,
         clearThumbnails: () => undefined,
       };
+  const shellThumbnails = !isExternalMode
+    ? useShellThumbnails()
+    : {
+        getShellThumbnail: () => undefined,
+        cancelShellThumbnail: () => undefined,
+        clearThumbnails: () => undefined,
+      };
   const imageThumbnails = !isExternalMode
     ? useNavigatorImageThumbnails()
     : {
@@ -556,6 +564,15 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     goBack: dataSource.goBack,
     openEntries,
     entriesContainerRef,
+  });
+
+  // Only one entry can be reached with Tab. The arrow keys go to the others.
+  const tabStopPath = computed(() => {
+    const focusedPath = keyboardNav.getFocusedEntry()?.path;
+    const isFocusedEntryRendered = focusedPath !== undefined
+      && getVirtualRowEntries(virtualLayout.visibleRows.value).some(entry => entry.path === focusedPath);
+
+    return isFocusedEntryRendered ? focusedPath : virtualLayout.firstEntryPathInView.value;
   });
 
   function getFocusedEntryRect(): DOMRect | null {
@@ -668,11 +685,13 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     onUnmounted(() => {
       imageThumbnails.clearThumbnails();
       videoThumbnails.clearThumbnails();
+      shellThumbnails.clearThumbnails();
     });
 
     watch(dataSource.currentPath, () => {
       imageThumbnails.clearThumbnails();
       videoThumbnails.clearThumbnails();
+      shellThumbnails.clearThumbnails();
     });
   }
 
@@ -749,12 +768,15 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     cancelImageThumbnail: imageThumbnails.cancelImageThumbnail,
     getVideoThumbnail: videoThumbnails.getVideoThumbnail,
     cancelVideoThumbnail: videoThumbnails.cancelVideoThumbnail,
+    getShellThumbnail: shellThumbnails.getShellThumbnail,
+    cancelShellThumbnail: shellThumbnails.cancelShellThumbnail,
     entriesContainerRef,
     setEntriesContainerRef,
     setScrollViewportRef: virtualLayout.setScrollViewportRef,
     handleVirtualScroll,
     virtualRows: virtualLayout.rows,
     visibleVirtualRows: virtualLayout.visibleRows,
+    tabStopPath,
     activeGridSectionRow: virtualLayout.activeGridSectionRow,
     virtualTotalSize: virtualLayout.totalSize,
     virtualOffsetY: virtualLayout.offsetY,

@@ -16,7 +16,7 @@ export const INFO_PANEL_PREVIEW_FILE_TYPES: readonly InfoPanelPreviewFileType[] 
   'text',
 ];
 
-export type InfoPanelPreviewBlockReason = 'disabled' | 'tooLarge';
+export type InfoPanelPreviewBlockReason = 'disabled' | 'onlineOnly' | 'tooLarge';
 
 const BYTES_PER_MB = 1024 * 1024;
 
@@ -26,9 +26,14 @@ export function resolveInfoPanelPreviewBlockReason(params: {
   autoPreviewFileTypes: InfoPanelAutoPreviewFileTypes;
   autoPreviewMaxSizeMb: number;
   imageUsesOriginalFile: boolean;
+  isOnlineOnly?: boolean;
 }): InfoPanelPreviewBlockReason | null {
   if (params.autoPreviewFileTypes[params.fileType] === false) {
     return 'disabled';
+  }
+
+  if (params.isOnlineOnly && (params.fileType !== 'image' || params.imageUsesOriginalFile)) {
+    return 'onlineOnly';
   }
 
   const loadsWholeFile = params.fileType === 'pdf'

@@ -37,6 +37,8 @@ pub struct DirEntry {
     pub is_dir: bool,
     pub is_symlink: bool,
     pub is_hidden: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub is_online_only: bool,
     pub link_type: Option<DirEntryLinkType>,
     pub link_target: Option<String>,
     pub link_status: Option<DirEntryLinkStatus>,
