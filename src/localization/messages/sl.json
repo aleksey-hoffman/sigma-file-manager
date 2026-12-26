@@ -520,6 +520,25 @@
       "administrator": "Skrbnik"
     }
   },
+  "missingSpace": {
+    "title": "Ni dovolj prostega prostora",
+    "description": "Predmeti potrebujejo {required}, na cilju pa je prostih le {available}.",
+    "continueAnyway": "Vseeno nadaljuj"
+  },
+  "failedItems": {
+    "title": "Neuspeli predmeti",
+    "count": "0 neuspelih predmetov | {count} neuspel predmet | {count} neuspela predmeta | {count} neuspeli predmeti | {count} neuspelih predmetov",
+    "firstShown": "Prikazanih je prvih {count}",
+    "show": "Pokaži neuspele predmete",
+    "copyList": "Kopiraj seznam",
+    "listCopied": "Seznam je kopiran v odložišče",
+    "reasons": {
+      "changed": "Po operaciji se je spremenil, zato je bil ohranjen",
+      "missing": "Ni ga več tam",
+      "placeTaken": "Na prvotnem mestu je zdaj drug predmet s tem imenom",
+      "noRecycleBin": "Ta pogon nima koša, izvirnika pa ni več, zato je bil predmet ohranjen"
+    }
+  },
   "quickView": {
     "unsupportedFileType": "Ta vrsta datoteke ni podprta za hitri ogled",
     "noFileSelected": "Ni izbrane datoteke",
@@ -657,7 +676,9 @@
       "trash": "Koš",
       "deletePermanent": "Brisanje",
       "archive": "Arhiv",
-      "dirSize": "Velikost mape"
+      "dirSize": "Velikost mape",
+      "undo": "Razveljavitev",
+      "redo": "Ponovna uveljavitev"
     },
     "operationStatusShort": {
       "completed": "Uspeh",
@@ -667,7 +688,10 @@
       "pending": "V čakanju",
       "cancelling": "Preklic…"
     },
-    "toolbarActiveCount": "0 opravil | {count} opravilo | {count} opravili | {count} opravila | {count} opravil"
+    "toolbarActiveCount": "0 opravil | {count} opravilo | {count} opravili | {count} opravila | {count} opravil",
+    "removingOriginals": "Odstranjevanje izvirnikov",
+    "timeLeft": "še {time}",
+    "speed": "{size}/s"
   },
   "notifications": {
     "hideNotification": "Skrij obvestilo",
@@ -707,7 +731,16 @@
     "storageResetToDefaults": "Shranjeni podatki so bili ponastavljeni",
     "storageResetToDefaultsDescription": "Nekateri shranjeni podatki so bili poškodovani in varnostna kopija ni bila na voljo, zato so bili ponastavljeni na privzete vrednosti.",
     "undo": "Razveljavi",
-    "undoFailed": "Razveljavitev ni uspela"
+    "undoFailed": "Razveljavitev ni uspela",
+    "redo": "Uveljavi znova",
+    "redoFailed": "Ponovna uveljavitev ni uspela",
+    "undone": "Razveljavljeno",
+    "redone": "Znova uveljavljeno",
+    "undoIncomplete": "Pri nekaterih predmetih razveljavitev ni uspela",
+    "redoIncomplete": "Pri nekaterih predmetih ponovna uveljavitev ni uspela",
+    "nothingToUndo": "Ni ničesar za razveljavitev",
+    "nothingToRedo": "Ni ničesar za ponovno uveljavitev",
+    "replacedItemsNotRestored": "Zamenjanih predmetov ni bilo mogoče obnoviti"
   },
   "filter": {
     "placeholder": "Filter",
@@ -929,6 +962,7 @@
     "moveSelectedItemsToTrash": "Premakni v koš",
     "deleteSelectedItemsFromDrive": "Izbriši s pogona",
     "undoLastFileOperation": "Razveljavi zadnjo operacijo z datotekami",
+    "redoLastFileOperation": "Znova uveljavi zadnjo razveljavljeno operacijo z datotekami",
     "moveCurrentDirectoryToTrash": "Premakni trenutno mapo v koš",
     "deleteCurrentDirectoryFromDrive": "Izbriši trenutno mapo s pogona"
   },

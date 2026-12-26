@@ -77,7 +77,7 @@ export function formatDuration(durationMs: number, appLocale: string): string {
   const intlLocale = toIntlLocale(appLocale);
   const locale = isValidLocale(intlLocale) ? intlLocale : 'en';
 
-  function formatUnit(value: number, unit: 'minute' | 'second') {
+  function formatUnit(value: number, unit: 'hour' | 'minute' | 'second') {
     return new Intl.NumberFormat(locale, {
       style: 'unit',
       unit,
@@ -87,16 +87,26 @@ export function formatDuration(durationMs: number, appLocale: string): string {
   }
 
   const totalSeconds = Math.max(1, Math.round(durationMs / 1000));
-  const minutes = Math.floor(totalSeconds / 60);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor(totalSeconds % 3600 / 60);
   const seconds = totalSeconds % 60;
 
-  if (minutes === 0) {
-    return formatUnit(seconds, 'second');
-  }
+  return [
+    hours > 0 ? formatUnit(hours, 'hour') : '',
+    minutes > 0 ? formatUnit(minutes, 'minute') : '',
+    seconds > 0 && hours === 0 ? formatUnit(seconds, 'second') : '',
+  ].filter(Boolean).join(' ');
+}
 
-  return seconds > 0
-    ? `${formatUnit(minutes, 'minute')} ${formatUnit(seconds, 'second')}`
-    : formatUnit(minutes, 'minute');
+/** Rounds the time so that the shown estimate does not change with every update. */
+export function formatRemainingTime(remainingSeconds: number, appLocale: string): string {
+  let step = 5;
+
+  if (remainingSeconds > 10 * 3600) step = 3600;
+  else if (remainingSeconds > 3600) step = 5 * 60;
+  else if (remainingSeconds > 55) step = 60;
+
+  return formatDuration(Math.max(step, Math.ceil(remainingSeconds / step) * step) * 1000, appLocale);
 }
 
 function resolveFormattingLocale(options: DateTime, appLocale: string): string | undefined {

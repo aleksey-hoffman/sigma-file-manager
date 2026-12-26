@@ -2,9 +2,11 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use crate::file_operations::ItemFailure;
 use crate::open_folder::{remove_item, OpenFolder};
 use crate::utils::{path_is_gone, remove_dir_or_file};
 use rayon::prelude::*;
+use std::collections::HashSet;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -154,13 +156,31 @@ impl DeleteRun<'_> {
     }
 }
 
+/// A folder can't be deleted while something in it is left, so only what was left there is named.
+fn failures_under(path: &Path, failures: &[(PathBuf, String)]) -> Vec<ItemFailure> {
+    let failures_here: Vec<_> = failures
+        .iter()
+        .filter(|(failed_path, _)| failed_path.starts_with(path))
+        .collect();
+    let folders_with_failures: HashSet<&Path> = failures_here
+        .iter()
+        .flat_map(|(failed_path, _)| failed_path.ancestors().skip(1))
+        .collect();
+
+    failures_here
+        .into_iter()
+        .filter(|(failed_path, _)| !folders_with_failures.contains(failed_path.as_path()))
+        .map(|(failed_path, reason)| ItemFailure::new(failed_path, reason))
+        .collect()
+}
+
 /// Returns a result for each path, in order. Items that are left after a cancel are not errors:
 /// their result is `Ok(false)`.
 pub fn delete_permanently(
     paths: &[&Path],
     cancel: &AtomicBool,
     on_progress: &(dyn Fn(u64, u64, &Path) + Sync),
-) -> Vec<Result<bool, String>> {
+) -> Vec<Result<bool, Vec<ItemFailure>>> {
     let mut run = DeleteRun {
         cancel,
         on_progress,
@@ -195,11 +215,12 @@ pub fn delete_permanently(
                 return Ok(true);
             };
 
-            Err(failures
-                .iter()
-                .find(|(failed_path, _)| failed_path.starts_with(path))
-                .map(|(failed_path, reason)| format!("{}: {reason}", failed_path.display()))
-                .unwrap_or(error))
+            let failures_here = failures_under(path, &failures);
+            Err(if failures_here.is_empty() {
+                vec![ItemFailure::new(path, &error)]
+            } else {
+                failures_here
+            })
         })
         .collect()
 }
@@ -210,7 +231,7 @@ pub(crate) mod tests {
     use crate::utils::path_entry_exists;
     use std::fs;
 
-    fn delete(paths: &[&Path], cancel: &AtomicBool) -> Vec<Result<bool, String>> {
+    fn delete(paths: &[&Path], cancel: &AtomicBool) -> Vec<Result<bool, Vec<ItemFailure>>> {
         delete_permanently(paths, cancel, &|_, _, _| {})
     }
 
@@ -310,19 +331,29 @@ pub(crate) mod tests {
         let temp = tempfile::tempdir().unwrap();
         let folder = temp.path().join("folder");
         let other = temp.path().join("other.txt");
-        fs::create_dir(&folder).unwrap();
-        fs::write(folder.join("locked.txt"), b"data").unwrap();
+        let locked_files = [folder.join("locked.txt"), folder.join("nested/locked.txt")];
+        fs::create_dir_all(folder.join("nested")).unwrap();
         fs::write(&other, b"data").unwrap();
-        let _lock = fs::OpenOptions::new()
-            .read(true)
-            .share_mode(0)
-            .open(folder.join("locked.txt"))
-            .unwrap();
+        let _locks = locked_files.each_ref().map(|file| {
+            fs::write(file, b"data").unwrap();
+            fs::OpenOptions::new()
+                .read(true)
+                .share_mode(0)
+                .open(file)
+                .unwrap()
+        });
 
         let results = delete(&[&folder, &other], &AtomicBool::new(false));
 
-        assert!(results[0].as_ref().unwrap_err().contains("locked.txt"));
+        let mut failed_paths: Vec<_> = results[0]
+            .as_ref()
+            .unwrap_err()
+            .iter()
+            .map(|failure| PathBuf::from(&failure.path))
+            .collect();
+        failed_paths.sort();
+        assert_eq!(failed_paths, locked_files);
         assert_eq!(results[1], Ok(true));
-        assert!(folder.join("locked.txt").exists());
+        assert!(locked_files.iter().all(|file| file.exists()));
     }
 }

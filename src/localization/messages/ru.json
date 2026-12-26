@@ -520,6 +520,25 @@
       "administrator": "Администратор"
     }
   },
+  "missingSpace": {
+    "title": "Недостаточно свободного места",
+    "description": "Нужно {required}, а в папке назначения свободно только {available}.",
+    "continueAnyway": "Все равно продолжить"
+  },
+  "failedItems": {
+    "title": "Элементы с ошибками",
+    "count": "Ошибок нет | {count} элемент с ошибкой | {count} элемента с ошибками | {count} элементов с ошибками",
+    "firstShown": "Показаны первые {count}",
+    "show": "Показать ошибки",
+    "copyList": "Скопировать список",
+    "listCopied": "Список скопирован в буфер обмена",
+    "reasons": {
+      "changed": "Изменен после операции, поэтому оставлен на месте",
+      "missing": "Его там больше нет",
+      "placeTaken": "На исходном месте уже есть другой элемент с таким именем",
+      "noRecycleBin": "На этом диске нет корзины, а оригинала больше нет, поэтому элемент оставлен"
+    }
+  },
   "quickView": {
     "unsupportedFileType": "Этот тип файла не поддерживается для быстрого просмотра",
     "noFileSelected": "Файл не выбран",
@@ -657,7 +676,9 @@
       "trash": "Корзина",
       "deletePermanent": "Удаление",
       "archive": "Архив",
-      "dirSize": "Размер папки"
+      "dirSize": "Размер папки",
+      "undo": "Отмена",
+      "redo": "Повтор"
     },
     "operationStatusShort": {
       "completed": "Успешно",
@@ -667,7 +688,10 @@
       "pending": "Ожидание",
       "cancelling": "Отмена…"
     },
-    "toolbarActiveCount": "0 операций | {count} операция | {count} операции | {count} операций"
+    "toolbarActiveCount": "0 операций | {count} операция | {count} операции | {count} операций",
+    "removingOriginals": "Удаление исходных элементов",
+    "timeLeft": "осталось {time}",
+    "speed": "{size}/с"
   },
   "notifications": {
     "hideNotification": "Скрыть уведомление",
@@ -707,7 +731,16 @@
     "storageResetToDefaults": "Сохраненные данные сброшены",
     "storageResetToDefaultsDescription": "Часть сохраненных данных была повреждена, а резервной копии не было, поэтому они сброшены к значениям по умолчанию.",
     "undo": "Отменить",
-    "undoFailed": "Не удалось отменить"
+    "undoFailed": "Не удалось отменить",
+    "redo": "Повторить",
+    "redoFailed": "Не удалось повторить",
+    "undone": "Отменено",
+    "redone": "Повторено",
+    "undoIncomplete": "Для некоторых элементов отменить не удалось",
+    "redoIncomplete": "Для некоторых элементов повторить не удалось",
+    "nothingToUndo": "Нечего отменять",
+    "nothingToRedo": "Нечего повторять",
+    "replacedItemsNotRestored": "Замененные элементы вернуть нельзя"
   },
   "filter": {
     "placeholder": "Фильтр",
@@ -929,6 +962,7 @@
     "moveSelectedItemsToTrash": "Переместить в корзину",
     "deleteSelectedItemsFromDrive": "Удалить с диска",
     "undoLastFileOperation": "Отменить последнюю операцию с файлами",
+    "redoLastFileOperation": "Повторить последнюю отмененную операцию с файлами",
     "moveCurrentDirectoryToTrash": "Переместить текущую папку в корзину",
     "deleteCurrentDirectoryFromDrive": "Удалить текущую папку с диска"
   },

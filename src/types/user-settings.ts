@@ -140,6 +140,7 @@ export type ShortcutId
     | 'delete'
     | 'deletePermanently'
     | 'undo'
+    | 'redo'
     | 'rename'
     | 'escape'
     | 'quickView'

@@ -520,6 +520,25 @@
       "administrator": "Administrador"
     }
   },
+  "missingSpace": {
+    "title": "Espaço livre insuficiente",
+    "description": "Os itens precisam de {required}, mas o destino tem apenas {available} livres.",
+    "continueAnyway": "Continuar mesmo assim"
+  },
+  "failedItems": {
+    "title": "Itens com falha",
+    "count": "0 itens com falha | 1 item com falha | {count} itens com falha | {count} itens com falha",
+    "firstShown": "Mostrando os primeiros {count}",
+    "show": "Mostrar itens com falha",
+    "copyList": "Copiar lista",
+    "listCopied": "A lista foi copiada para a área de transferência",
+    "reasons": {
+      "changed": "Foi alterado após a operação, por isso foi mantido",
+      "missing": "Não está mais lá",
+      "placeTaken": "Agora outro item tem o nome e o local originais",
+      "noRecycleBin": "Esta unidade não tem lixeira e o original não existe mais, por isso foi mantido"
+    }
+  },
   "quickView": {
     "unsupportedFileType": "Este tipo de arquivo não é suportado para visualização rápida",
     "noFileSelected": "Nenhum arquivo selecionado",
@@ -657,7 +676,9 @@
       "trash": "Lixeira",
       "deletePermanent": "Exclusão",
       "archive": "Arquivo",
-      "dirSize": "Tamanho da pasta"
+      "dirSize": "Tamanho da pasta",
+      "undo": "Desfazer",
+      "redo": "Refazer"
     },
     "operationStatusShort": {
       "completed": "Sucesso",
@@ -667,7 +688,10 @@
       "pending": "Pendente",
       "cancelling": "A cancelar…"
     },
-    "toolbarActiveCount": "0 operações | 1 operação | {count} operações | {count} operações"
+    "toolbarActiveCount": "0 operações | 1 operação | {count} operações | {count} operações",
+    "removingOriginals": "Removendo os originais",
+    "timeLeft": "{time} restantes",
+    "speed": "{size}/s"
   },
   "notifications": {
     "hideNotification": "Ocultar notificação",
@@ -707,7 +731,16 @@
     "storageResetToDefaults": "Os dados salvos foram redefinidos",
     "storageResetToDefaultsDescription": "Alguns dados salvos estavam danificados e não havia backup disponível, então eles foram redefinidos para os valores padrão.",
     "undo": "Desfazer",
-    "undoFailed": "Não foi possível desfazer"
+    "undoFailed": "Não foi possível desfazer",
+    "redo": "Refazer",
+    "redoFailed": "Não foi possível refazer",
+    "undone": "Desfeito",
+    "redone": "Refeito",
+    "undoIncomplete": "Não foi possível desfazer a operação em alguns itens",
+    "redoIncomplete": "Não foi possível refazer a operação em alguns itens",
+    "nothingToUndo": "Nada para desfazer",
+    "nothingToRedo": "Nada para refazer",
+    "replacedItemsNotRestored": "Os itens substituídos não puderam ser recuperados"
   },
   "filter": {
     "placeholder": "Filtrar",
@@ -929,6 +962,7 @@
     "moveSelectedItemsToTrash": "Mover para a lixeira",
     "deleteSelectedItemsFromDrive": "Excluir da unidade",
     "undoLastFileOperation": "Desfazer a última operação de arquivo",
+    "redoLastFileOperation": "Refazer a última operação de arquivo desfeita",
     "moveCurrentDirectoryToTrash": "Mover diretório atual para a lixeira",
     "deleteCurrentDirectoryFromDrive": "Excluir diretório atual da unidade"
   },

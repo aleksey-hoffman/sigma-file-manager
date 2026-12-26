@@ -11,27 +11,35 @@ import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
 import uniqueId from '@/utils/unique-id';
 import { basenameFromPath, sourceDisplayNameFromPaths } from '@/utils/source-display-name';
-import { getParentDirectory, joinPath } from '@/utils/normalize-path';
+import { joinPath } from '@/utils/normalize-path';
+import { describeMissingSpace } from '@/modules/status-center/describe-missing-space';
+import { createRecordStep, type MoveFollower, type UndoRecord } from '@/composables/file-operation-undo';
+import { explainFailures, type FailedItem } from '@/stores/runtime/failed-items';
+import { useMissingSpaceStore, type MissingSpace } from '@/stores/runtime/missing-space';
+import { useOperationHistoryStore, type HistoryStep } from '@/stores/runtime/operation-history';
 import {
+  describeFailedItems,
   showOperationErrorToast,
-  showOperationToast,
-  type OperationToastPaths,
-  type UndoAction,
+  summarizeMovedPaths,
 } from '@/utils/operation-toast';
 import type {
   ConflictResolution,
   FileOperationResult,
-  MovedPathPair,
   PathResolutionEntry,
 } from '@/stores/runtime/clipboard';
 import { useStatusCenterStore } from './status-center';
 
 interface CopyMoveJobProgressPayload {
   jobId: string;
-  percent: number;
-  detail: string;
-  processedCount?: number | null;
-  totalCount?: number | null;
+  percent: number | null;
+  currentItem: string;
+  isRemovingSources: boolean;
+  processedCount: number;
+  totalCount: number | null;
+  processedBytes: number;
+  totalBytes: number | null;
+  bytesPerSecond: number | null;
+  remainingSeconds: number | null;
 }
 
 interface CopyMoveJobFinishedPayload {
@@ -44,34 +52,22 @@ interface CopyMoveJobFinishedPayload {
   failedCount?: number;
   skippedCount?: number;
   movedPaths?: FileOperationResult['moved_paths'];
+  failures?: FailedItem[];
+  missingSpace?: MissingSpace & {
+    /** Nothing was written yet, so the job can run again without the check. */
+    canIgnore: boolean;
+  } | null;
+  undo?: UndoRecord | null;
 }
 
-function localizeCopyMoveProgressDetail(detail: string): string {
-  const preparingSuffix = ' · Preparing';
-
-  if (detail.endsWith(preparingSuffix)) {
-    const prefix = detail.slice(0, -preparingSuffix.length);
-    return `${prefix} · ${i18n.global.t('statusCenter.preparing')}`;
-  }
-
-  if (detail.endsWith(' · Removing sources')) {
-    return detail.slice(0, -'Removing sources'.length) + i18n.global.t('notifications.movingItems');
-  }
-
-  if (detail.endsWith(' · Copying')) {
-    return detail.slice(0, -'Copying'.length) + i18n.global.t('notifications.copyingItems');
-  }
-
-  return detail;
-}
-
-function partialMoveSummary(payload: CopyMoveJobFinishedPayload) {
+/** What was done before the job failed or was cancelled. */
+function partialSummary(payload: CopyMoveJobFinishedPayload, isMove: boolean) {
   const moved = payload.movedPaths?.length ?? 0;
-  const copied = payload.retainedCopies ?? 0;
+  const copied = (isMove ? payload.retainedCopies : payload.copiedCount) ?? 0;
   if (!moved && !copied) return '';
 
   return [
-    i18n.global.t('notifications.movedNItems', moved),
+    isMove ? i18n.global.t('notifications.movedNItems', moved) : '',
     copied ? i18n.global.t('notifications.copiedNItems', copied) : '',
   ].filter(Boolean).join(' · ');
 }
@@ -79,8 +75,7 @@ function partialMoveSummary(payload: CopyMoveJobFinishedPayload) {
 export interface StartCopyMoveJobOptions {
   label: string;
   displayPath: string;
-  expectedSources?: Record<string, string>;
-  getUndo?: (movedPaths: MovedPathPair[]) => UndoAction | null;
+  follower?: MoveFollower;
 }
 
 function finishedPayloadToResult(payload: CopyMoveJobFinishedPayload): FileOperationResult {
@@ -97,25 +92,10 @@ function finishedPayloadToResult(payload: CopyMoveJobFinishedPayload): FileOpera
   };
 }
 
-export function getMovedPathsForToast(movedPaths: MovedPathPair[]): OperationToastPaths | undefined {
-  if (movedPaths.length === 0) {
-    return undefined;
-  }
-
-  const [firstMovedPath] = movedPaths;
-
-  return {
-    sources: movedPaths.map(movedPath => movedPath.displayFrom ?? movedPath.from),
-    destination: movedPaths.length === 1
-      ? firstMovedPath.to
-      : getParentDirectory(firstMovedPath.to),
-  };
-}
-
 function toastCopyMoveSuccess(
   payload: CopyMoveJobFinishedPayload,
   operationType: 'copy' | 'move' | undefined,
-  getUndo: StartCopyMoveJobOptions['getUndo'],
+  undoStep: HistoryStep | null,
 ) {
   const copied = payload.copiedCount ?? 0;
   const skipped = payload.skippedCount ?? 0;
@@ -142,13 +122,12 @@ function toastCopyMoveSuccess(
       ? i18n.global.t('notifications.skippedCount', skipped)
       : '';
 
-  showOperationToast({
+  useOperationHistoryStore().record(undoStep, {
     icon: isMove ? FolderInputIcon : CopyIcon,
     title,
     description,
-    paths: isMove ? getMovedPathsForToast(payload.movedPaths ?? []) : undefined,
+    paths: isMove ? summarizeMovedPaths(payload.movedPaths ?? []) : undefined,
     duration: 2500,
-    undo: isMove ? getUndo?.(payload.movedPaths ?? []) : null,
   });
 }
 
@@ -158,8 +137,9 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
     string,
     {
       resolve: (result: FileOperationResult) => void;
-      getUndo: StartCopyMoveJobOptions['getUndo'];
+      follower: StartCopyMoveJobOptions['follower'];
       involvedPaths: string[];
+      start: (ignoreFreeSpace: boolean) => void;
     }
   >();
 
@@ -182,10 +162,16 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
 
         statusCenterStore.updateOperation(payload.jobId, {
           status: 'in-progress',
-          progress: payload.percent,
-          message: localizeCopyMoveProgressDetail(payload.detail),
-          processedCount: payload.processedCount ?? undefined,
+          progress: payload.percent ?? undefined,
+          message: payload.isRemovingSources
+            ? i18n.global.t('statusCenter.removingOriginals')
+            : payload.currentItem || i18n.global.t('statusCenter.preparing'),
+          processedCount: payload.processedCount,
           totalCount: payload.totalCount ?? undefined,
+          processedBytes: payload.processedBytes,
+          totalBytes: payload.totalBytes ?? undefined,
+          bytesPerSecond: payload.bytesPerSecond ?? undefined,
+          remainingSeconds: payload.remainingSeconds ?? undefined,
         });
       },
     );
@@ -195,6 +181,25 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
       (event) => {
         const payload = event.payload;
         const handlers = completionHandlers.get(payload.jobId);
+
+        if (handlers && payload.missingSpace?.canIgnore) {
+          statusCenterStore.updateOperation(payload.jobId, {
+            status: 'pending',
+            message: i18n.global.t('missingSpace.title'),
+          });
+          void useMissingSpaceStore().ask(payload.missingSpace).then((shouldContinue) => {
+            if (shouldContinue && statusCenterStore.getOperation(payload.jobId)?.status === 'pending') {
+              handlers.start(true);
+              return;
+            }
+
+            completionHandlers.delete(payload.jobId);
+            statusCenterStore.completeOperation(payload.jobId, 'cancelled');
+            handlers.resolve(finishedPayloadToResult(payload));
+          });
+          return;
+        }
+
         completionHandlers.delete(payload.jobId);
         const existingOp = statusCenterStore.getOperation(payload.jobId);
 
@@ -213,13 +218,26 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
           return;
         }
 
-        const summary = existingOp?.type === 'move' ? partialMoveSummary(payload) : '';
+        const isMove = existingOp?.type === 'move';
+        const summary = payload.success ? '' : partialSummary(payload, isMove);
+        const failedItems = explainFailures(payload.failures ?? [], payload.failedCount ?? 0);
+        const undoStep = createRecordStep(payload.undo, {
+          title: payload.success
+            ? i18n.global.t(
+                isMove ? 'notifications.movedNItems' : 'notifications.copiedNItems',
+                payload.copiedCount ?? 0,
+              )
+            : summary || existingOp?.label || '',
+          follower: handlers.follower,
+        });
+        statusCenterStore.updateOperation(payload.jobId, { failedItems });
 
         if (payload.cancelled) {
           statusCenterStore.completeOperation(payload.jobId, 'cancelled', summary);
 
-          if (summary) {
-            showOperationToast({
+          // Something can be left even when no item was finished, like a part of a folder.
+          if (summary || undoStep) {
+            useOperationHistoryStore().record(undoStep, {
               title: i18n.global.t('statusCenter.operationStatusShort.cancelled'),
               description: summary,
               duration: 6000,
@@ -234,14 +252,18 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
             = existingOp?.type === 'copy' || existingOp?.type === 'move'
               ? existingOp.type
               : undefined;
-          toastCopyMoveSuccess(payload, copyMoveKind, handlers.getUndo);
+          toastCopyMoveSuccess(payload, copyMoveKind, undoStep);
           handlers.resolve(finishedPayloadToResult(payload));
         }
         else {
-          const fallbackTitle = existingOp?.type === 'move'
+          useOperationHistoryStore().record(undoStep);
+          const fallbackTitle = isMove
             ? i18n.global.t('fileBrowser.moveFailed')
             : i18n.global.t('fileBrowser.copyFailed');
-          const errorText = [payload.error ?? fallbackTitle, summary].filter(Boolean).join(' · ');
+          const failureText = payload.missingSpace
+            ? `${i18n.global.t('missingSpace.title')}: ${describeMissingSpace(payload.missingSpace)}`
+            : describeFailedItems(failedItems, payload.error);
+          const errorText = [failureText || fallbackTitle, summary].filter(Boolean).join(' · ');
           statusCenterStore.completeOperation(
             payload.jobId,
             'error',
@@ -251,6 +273,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
             title: fallbackTitle,
             error: errorText,
             paths: handlers.involvedPaths,
+            failedItems,
             duration: 5000,
           });
           handlers.resolve(finishedPayloadToResult(payload));
@@ -276,7 +299,8 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
     return new Promise((resolve, reject) => {
       completionHandlers.set(jobId, {
         resolve,
-        getUndo: options.getUndo,
+        start,
+        follower: options.follower,
         involvedPaths: [
           ...sourcePaths,
           ...sourcePaths.map(sourcePath => joinPath(destinationPath, basenameFromPath(sourcePath))),
@@ -288,35 +312,38 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
         status: 'in-progress',
         label: options.label,
         path: options.displayPath,
-        progress: 0,
+        message: i18n.global.t('statusCenter.preparing'),
         sourceDisplayName: sourceDisplayNameFromPaths(sourcePaths),
       });
+      start(false);
 
-      invoke<string | null>('start_copy_move_job', {
-        request: {
-          kind,
-          sourcePaths,
-          expectedSources: options.expectedSources,
-          destinationPath,
-          conflictResolution,
-          perPathResolutions: perPathResolutions
-            ? perPathResolutions.map(entry => ({
-                destination_path: entry.destination_path,
-                destination_version: entry.destination_version,
-                resolution: entry.resolution,
-              }))
-            : null,
-          jobId,
-        },
-      }).then((sourceName) => {
-        if (sourceName && sourcePaths.length === 1) {
-          statusCenterStore.updateOperation(jobId, { sourceDisplayName: sourceName });
-        }
-      }).catch((error: unknown) => {
-        completionHandlers.delete(jobId);
-        statusCenterStore.removeOperation(jobId);
-        reject(error);
-      });
+      function start(ignoreFreeSpace: boolean) {
+        invoke<string | null>('start_copy_move_job', {
+          request: {
+            kind,
+            sourcePaths,
+            destinationPath,
+            conflictResolution,
+            perPathResolutions: perPathResolutions
+              ? perPathResolutions.map(entry => ({
+                  destination_path: entry.destination_path,
+                  destination_version: entry.destination_version,
+                  resolution: entry.resolution,
+                }))
+              : null,
+            jobId,
+            ignoreFreeSpace,
+          },
+        }).then((sourceName) => {
+          if (sourceName && sourcePaths.length === 1) {
+            statusCenterStore.updateOperation(jobId, { sourceDisplayName: sourceName });
+          }
+        }).catch((error: unknown) => {
+          completionHandlers.delete(jobId);
+          statusCenterStore.removeOperation(jobId);
+          reject(error);
+        });
+      }
     });
   }
 

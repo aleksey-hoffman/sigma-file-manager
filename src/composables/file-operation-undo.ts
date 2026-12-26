@@ -3,23 +3,56 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { invoke } from '@tauri-apps/api/core';
-import { PencilLineIcon } from '@lucide/vue';
 import { recordMovedPaths } from '@/composables/record-moved-paths';
-import { recordRenamedPath, recordStrandedRename } from '@/composables/record-renamed-path';
+import { recordRenamedPath } from '@/composables/record-renamed-path';
 import { i18n } from '@/localization';
-import type { FileOperationResult, MovedPathPair } from '@/stores/runtime/clipboard';
+import type { MovedPathPair } from '@/stores/runtime/clipboard';
 import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
+import { explainFailures, type FailedItem } from '@/stores/runtime/failed-items';
+import type { HistoryDirection, HistoryStep, HistoryStepResult } from '@/stores/runtime/operation-history';
+import { useStatusCenterStore } from '@/stores/runtime/status-center';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
-import { getParentDirectory, getPathLeafName } from '@/utils/normalize-path';
-import { showOperationToast, type UndoAction } from '@/utils/operation-toast';
+import { summarizeMovedPaths, type OperationToastPaths } from '@/utils/operation-toast';
+import uniqueId from '@/utils/unique-id';
 
-interface RestoreOutcome {
+const STATUS_DELAY_MS = 300;
+
+interface UndoOutcome {
+  cancelled: boolean;
+  movedPaths: MovedPathPair[];
+  removedPaths: string[];
   restoredPaths: string[];
-  error: string | null;
+  changedFolders: string[];
+  failures: FailedItem[];
+  failedCount: number;
+  reverseId: number | null;
+  remainingId: number | null;
 }
+
+/** Keeps something else in step with a move while it is undone and redone. */
+export interface MoveFollower {
+  movedBack: (originalPaths: string[]) => Promise<void>;
+  /** Runs before the app points its saved paths at the new location. */
+  movedAgain: (originalPaths: string[]) => Promise<void>;
+}
+
+export interface UndoRecord {
+  recordId: number;
+  hasReplacedItems?: boolean;
+}
+
+interface RecordStepOptions {
+  title: string;
+  isRename?: boolean;
+  follower?: MoveFollower;
+  /** What the app knew about the items before they were removed. */
+  storedData?: StoredPathData;
+}
+
+type StoredPathData = ReturnType<typeof getStoredData>;
 
 export async function refreshDirectories(directoryPaths: string[]) {
   const uniquePaths = [...new Set(directoryPaths)];
@@ -27,104 +60,153 @@ export async function refreshDirectories(directoryPaths: string[]) {
   useWorkspacesStore().handleDirectoryContentsChanged(uniquePaths);
 }
 
-export function createRenameUndo(oldPath: string, newPath: string, expectedVersion: string): UndoAction {
-  return async () => {
-    const result = await invoke<FileOperationResult>('rename_item', {
-      sourcePath: newPath,
-      expectedVersion,
-      newName: getPathLeafName(oldPath),
-    });
-
-    if (!result.success) {
-      await recordStrandedRename(result);
-      throw new Error(result.error ?? i18n.global.t('notifications.failedToRenameItem'));
-    }
-
-    await recordRenamedPath(newPath, oldPath);
+/** The favorites, tags, folder settings and so on, which go when an item is deleted. */
+export function getStoredData(paths: string[]) {
+  return {
+    items: useUserStatsStore().getItemsUnderPaths(paths),
+    folderSettings: useUserSettingsStore().getFolderSettingsUnderPaths(paths),
   };
 }
 
-export function showRenamedToast(oldPath: string, newPath: string, version?: string | null) {
-  showOperationToast({
-    icon: PencilLineIcon,
-    title: i18n.global.t('notifications.renamed'),
-    paths: {
-      sources: [oldPath],
-      destination: newPath,
-    },
-    undo: version ? createRenameUndo(oldPath, newPath, version) : null,
-  });
+async function restoreStoredData(storedData: StoredPathData, restoredPaths: string[]) {
+  await useUserStatsStore().restoreItems(storedData.items, restoredPaths);
+  await useUserSettingsStore().restoreFolderSettings(storedData.folderSettings, restoredPaths);
 }
 
-export type MovedBackHandler = (originalPaths: string[]) => Promise<void>;
-
-export function createMoveUndo(movedPaths: MovedPathPair[], onMovedBack?: MovedBackHandler): UndoAction | null {
-  const someItemWasRenamed = movedPaths.some(
-    movedPath => getPathLeafName(movedPath.from) !== getPathLeafName(movedPath.to),
-  );
-
-  if (movedPaths.length === 0 || someItemWasRenamed || movedPaths.some(pair => !pair.version)) {
-    return null;
-  }
-
-  return async () => {
-    const pathsByOriginalDirectory = new Map<string, MovedPathPair[]>();
-
-    for (const movedPath of movedPaths) {
-      const originalDirectory = getParentDirectory(movedPath.from);
-      const paths = pathsByOriginalDirectory.get(originalDirectory) ?? [];
-      paths.push(movedPath);
-      pathsByOriginalDirectory.set(originalDirectory, paths);
-    }
-
-    for (const [originalDirectory, paths] of pathsByOriginalDirectory) {
-      const result = await useCopyMoveJobsStore().startJob(
-        'move',
-        paths.map(pair => pair.to),
-        originalDirectory,
-        'skip',
-        undefined,
-        {
-          label: i18n.global.t('notifications.movingItems'),
-          displayPath: getPathLeafName(originalDirectory),
-          getUndo: pathsMovedBack => createMoveUndo(pathsMovedBack),
-          expectedSources: Object.fromEntries(paths.map(pair => [pair.to, pair.version!])),
-        },
-      );
-
-      if (result.moved_paths?.length) {
-        await recordMovedPaths(result.moved_paths);
-        await onMovedBack?.(result.moved_paths.map(pair => pair.to));
-      }
-    }
-
-    await refreshDirectories(movedPaths.flatMap(movedPath => [
-      getParentDirectory(movedPath.from),
-      getParentDirectory(movedPath.to),
-    ]));
-  };
+async function forgetRemovedPaths(paths: string[]) {
+  useWorkspacesStore().handlePathsDeleted(paths);
+  await useUserStatsStore().handlePathsDeleted(paths);
+  await useUserSettingsStore().handlePathsDeleted(paths);
 }
 
-export function createTrashUndo(trashedPaths: string[]): UndoAction | null {
-  if (trashedPaths.length === 0) {
-    return null;
+async function followMovedPaths(
+  movedPaths: MovedPathPair[],
+  direction: HistoryDirection,
+  options: RecordStepOptions,
+) {
+  if (options.isRename) {
+    for (const { from, to } of movedPaths) {
+      await recordRenamedPath(from, to);
+    }
+
+    return;
   }
 
-  const userStatsStore = useUserStatsStore();
-  const userSettingsStore = useUserSettingsStore();
-  const storedItems = userStatsStore.getItemsUnderPaths(trashedPaths);
-  const folderSettings = userSettingsStore.getFolderSettingsUnderPaths(trashedPaths);
+  if (direction === 'redo') {
+    await options.follower?.movedAgain(movedPaths.map(pair => pair.from));
+  }
 
-  return async () => {
-    const { restoredPaths, error } = await invoke<RestoreOutcome>('restore_trashed_items', {
-      paths: trashedPaths,
+  await recordMovedPaths(movedPaths);
+
+  if (direction === 'undo') {
+    await options.follower?.movedBack(movedPaths.map(pair => pair.to));
+  }
+}
+
+function getChangedPaths(outcome: UndoOutcome): OperationToastPaths | undefined {
+  if (outcome.movedPaths.length > 0) {
+    return summarizeMovedPaths(outcome.movedPaths);
+  }
+
+  const paths = [...outcome.removedPaths, ...outcome.restoredPaths];
+  return paths.length > 0 ? { sources: paths } : undefined;
+}
+
+/** Shows an undo that takes longer than a moment in the status center, where it can be cancelled. */
+async function runRecord(recordId: number, direction: HistoryDirection, title: string): Promise<UndoOutcome> {
+  const statusCenterStore = useStatusCenterStore();
+  const jobId = uniqueId();
+  await useCopyMoveJobsStore().ensureEventListeners();
+  const statusTimer = setTimeout(() => {
+    statusCenterStore.addOperation({
+      id: jobId,
+      type: direction,
+      status: 'in-progress',
+      label: title,
+      path: '',
+      message: i18n.global.t('statusCenter.preparing'),
+      sourceDisplayName: title,
     });
-    await userStatsStore.restoreItems(storedItems, restoredPaths);
-    await userSettingsStore.restoreFolderSettings(folderSettings, restoredPaths);
-    await refreshDirectories(restoredPaths.map(path => getParentDirectory(path)));
+  }, STATUS_DELAY_MS);
 
-    if (error) {
-      throw new Error(error);
+  try {
+    const outcome = await invoke<UndoOutcome>('undo_file_operation', {
+      recordId,
+      jobId,
+    });
+    const failedItems = explainFailures(outcome.failures, outcome.failedCount);
+    statusCenterStore.updateOperation(jobId, { failedItems });
+    statusCenterStore.completeOperation(
+      jobId,
+      outcome.cancelled ? 'cancelled' : outcome.failedCount > 0 ? 'error' : 'completed',
+    );
+    return outcome;
+  }
+  catch (error) {
+    statusCenterStore.completeOperation(jobId, 'error', String(error));
+    throw error;
+  }
+  finally {
+    clearTimeout(statusTimer);
+  }
+}
+
+export function createRecordStep(
+  record: UndoRecord | null | undefined,
+  options: RecordStepOptions,
+): HistoryStep | null {
+  if (!record) {
+    return null;
+  }
+
+  async function run(direction: HistoryDirection): Promise<HistoryStepResult> {
+    const outcome = await runRecord(record!.recordId, direction, options.title);
+    const { movedPaths, removedPaths, restoredPaths } = outcome;
+    let { storedData } = options;
+
+    if (movedPaths.length > 0) {
+      await followMovedPaths(movedPaths, direction, options);
     }
+
+    if (removedPaths.length > 0) {
+      storedData = getStoredData(removedPaths);
+      await forgetRemovedPaths(removedPaths);
+    }
+
+    if (restoredPaths.length > 0 && storedData) {
+      await restoreStoredData(storedData, restoredPaths);
+    }
+
+    await useDirSizesStore().invalidate([...removedPaths, ...restoredPaths]);
+    await refreshDirectories(outcome.changedFolders);
+
+    function createNextStep(recordId: number | null) {
+      const nextRecord = recordId === null
+        ? null
+        : {
+            ...record,
+            recordId,
+          };
+      return createRecordStep(nextRecord, {
+        ...options,
+        storedData,
+      });
+    }
+
+    return {
+      isCancelled: outcome.cancelled,
+      reverse: createNextStep(outcome.reverseId),
+      remaining: createNextStep(outcome.remainingId),
+      paths: getChangedPaths(outcome),
+      note: direction === 'undo' && record!.hasReplacedItems
+        ? i18n.global.t('notifications.replacedItemsNotRestored')
+        : undefined,
+      failedItems: explainFailures(outcome.failures, outcome.failedCount),
+    };
+  }
+
+  return {
+    title: options.title,
+    run,
   };
 }

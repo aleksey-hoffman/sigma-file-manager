@@ -4,6 +4,7 @@
 
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
+import type { FailedItems } from './failed-items';
 
 export type OperationType
   = | 'dir-size'
@@ -11,7 +12,9 @@ export type OperationType
     | 'move'
     | 'deleteTrash'
     | 'deletePermanent'
-    | 'archive';
+    | 'archive'
+    | 'undo'
+    | 'redo';
 export type OperationStatus
   = | 'pending'
     | 'in-progress'
@@ -30,6 +33,11 @@ export interface Operation {
   message?: string;
   processedCount?: number;
   totalCount?: number;
+  processedBytes?: number;
+  totalBytes?: number;
+  bytesPerSecond?: number;
+  remainingSeconds?: number;
+  failedItems?: FailedItems;
   sourceDisplayName?: string;
   startedAt: number;
   completedAt?: number;

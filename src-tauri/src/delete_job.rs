@@ -2,6 +2,8 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use crate::file_operations::{summarize_failures, ItemFailure, UndoRecord};
+use crate::keep_awake::KeepAwake;
 use crate::permanent_delete::delete_permanently;
 use crate::recycle_bin::{move_to_trash, BinLookup};
 use crate::utils::{minimize_delete_paths, path_entry_exists};
@@ -10,7 +12,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, LazyLock, Mutex};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::mpsc::UnboundedSender;
 
@@ -40,6 +42,9 @@ pub struct DeleteJobFinishedPayload {
     pub use_trash: bool,
     pub error: Option<String>,
     pub deleted_paths: Vec<String>,
+    pub failed_count: u32,
+    pub failures: Vec<ItemFailure>,
+    pub undo_id: Option<u32>,
 }
 
 static DELETE_JOBS: LazyLock<Mutex<HashMap<String, Arc<AtomicBool>>>> =
@@ -100,8 +105,7 @@ impl ProgressReporter {
 pub struct DeleteOutcome {
     pub deleted_paths: Vec<String>,
     pub cancelled: bool,
-    pub failed_count: u32,
-    pub last_error: Option<String>,
+    pub failures: Vec<ItemFailure>,
     partly_deleted_paths: Vec<String>,
 }
 
@@ -111,22 +115,15 @@ impl DeleteOutcome {
         crate::global_search::queue_subtree_sync(&self.partly_deleted_paths);
     }
 
-    pub fn record_failure(&mut self, error: String) {
-        self.failed_count += 1;
-        self.last_error = Some(error);
+    pub fn record_failure(&mut self, path: &Path, error: String) {
+        self.failures.push(ItemFailure::new(path, &error));
     }
 
     pub fn error(&self) -> Option<String> {
-        let last_error = self.last_error.as_ref()?;
-
-        Some(if self.failed_count > 1 {
-            format!(
-                "{} paths failed. Last error: {}",
-                self.failed_count, last_error
-            )
-        } else {
-            last_error.clone()
-        })
+        summarize_failures(
+            self.failures.len() as u32,
+            self.failures.last().map(ItemFailure::message),
+        )
     }
 }
 
@@ -148,9 +145,12 @@ pub fn delete_paths(
 
     for path in minimize_delete_paths(paths) {
         if !path_entry_exists(Path::new(&path)) {
-            outcome.record_failure(format!("Path does not exist: {}", path));
+            outcome.record_failure(Path::new(&path), "Path does not exist".to_string());
         } else if use_trash && !bins.is_available(&path) {
-            outcome.record_failure("Recycle Bin is not available for this location".to_string());
+            outcome.record_failure(
+                Path::new(&path),
+                "Recycle Bin is not available for this location".to_string(),
+            );
         } else {
             existing_paths.push(path);
         }
@@ -171,8 +171,8 @@ pub fn delete_paths(
                 outcome.cancelled = true;
                 outcome.partly_deleted_paths.push(path.clone());
             }
-            Err(error) => {
-                outcome.record_failure(error);
+            Err(failures) => {
+                outcome.failures.extend(failures);
                 outcome.partly_deleted_paths.push(path.clone());
             }
         }
@@ -217,7 +217,7 @@ fn trash_paths(
             match result {
                 Ok(true) => outcome.deleted_paths.push(path.clone()),
                 Ok(false) => outcome.cancelled = true,
-                Err(error) => outcome.record_failure(error),
+                Err(error) => outcome.record_failure(Path::new(path), error),
             }
         }
 
@@ -291,7 +291,9 @@ pub(crate) fn spawn_delete_job(
     let app_done = app.clone();
     let job_id_done = job_id.clone();
     tokio::spawn(async move {
+        let started = SystemTime::now();
         let work_result = tokio::task::spawn_blocking(move || {
+            let _keep_awake = KeepAwake::hold();
             let reporter = ProgressReporter::new(progress_tx);
             run(&cancel, &|processed, total, path| {
                 reporter.report(processed, total, path);
@@ -308,7 +310,7 @@ pub(crate) fn spawn_delete_job(
         let finished = match work_result {
             Ok(outcome) => DeleteJobFinishedPayload {
                 job_id: job_id_done.clone(),
-                success: !outcome.cancelled && outcome.failed_count == 0,
+                success: !outcome.cancelled && outcome.failures.is_empty(),
                 cancelled: outcome.cancelled,
                 use_trash,
                 error: if outcome.cancelled {
@@ -316,7 +318,12 @@ pub(crate) fn spawn_delete_job(
                 } else {
                     outcome.error()
                 },
+                undo_id: use_trash
+                    .then(|| UndoRecord::of_trashed(outcome.deleted_paths.clone(), started))
+                    .and_then(UndoRecord::keep),
                 deleted_paths: outcome.deleted_paths,
+                failed_count: outcome.failures.len() as u32,
+                failures: outcome.failures,
             },
             Err(join_error) => DeleteJobFinishedPayload {
                 job_id: job_id_done.clone(),
@@ -325,6 +332,9 @@ pub(crate) fn spawn_delete_job(
                 use_trash,
                 error: Some(format!("Delete task failed: {}", join_error)),
                 deleted_paths: Vec::new(),
+                failed_count: 0,
+                failures: Vec::new(),
+                undo_id: None,
             },
         };
 
@@ -392,8 +402,7 @@ mod tests {
         );
 
         assert!(!outcome.cancelled);
-        assert_eq!(outcome.failed_count, 0);
-        assert!(outcome.last_error.is_none());
+        assert_eq!(outcome.failures, []);
         assert!(!file_path.exists());
     }
 
@@ -460,12 +469,8 @@ mod tests {
 
         assert!(!outcome.cancelled);
         assert!(outcome.deleted_paths.is_empty());
-        assert_eq!(outcome.failed_count, 1);
-        assert!(outcome
-            .last_error
-            .as_deref()
-            .unwrap_or("")
-            .contains("does not exist"));
+        assert_eq!(outcome.failures.len(), 1);
+        assert!(outcome.failures[0].reason.contains("does not exist"));
     }
 
     #[test]

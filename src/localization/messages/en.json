@@ -520,6 +520,25 @@
       "administrator": "Administrator"
     }
   },
+  "missingSpace": {
+    "title": "Not enough free space",
+    "description": "The items need {required}, but the destination has only {available} free.",
+    "continueAnyway": "Continue anyway"
+  },
+  "failedItems": {
+    "title": "Failed items",
+    "count": "0 items failed | 1 item failed | {count} items failed | {count} items failed",
+    "firstShown": "Showing the first {count}",
+    "show": "Show failed items",
+    "copyList": "Copy list",
+    "listCopied": "List was copied to clipboard",
+    "reasons": {
+      "changed": "It changed after the operation, so it was kept",
+      "missing": "It is no longer there",
+      "placeTaken": "Another item now has its original name and place",
+      "noRecycleBin": "This drive has no recycle bin and the original is gone, so it was kept"
+    }
+  },
   "quickView": {
     "unsupportedFileType": "This file type is not supported for quick view",
     "noFileSelected": "No file selected",
@@ -657,7 +676,9 @@
       "trash": "Trash",
       "deletePermanent": "Delete",
       "archive": "Archive",
-      "dirSize": "Folder size"
+      "dirSize": "Folder size",
+      "undo": "Undo",
+      "redo": "Redo"
     },
     "operationStatusShort": {
       "completed": "Success",
@@ -667,7 +688,10 @@
       "pending": "Pending",
       "cancelling": "Canceling…"
     },
-    "toolbarActiveCount": "0 operations | 1 operation | {count} operations | {count} operations"
+    "toolbarActiveCount": "0 operations | 1 operation | {count} operations | {count} operations",
+    "removingOriginals": "Removing the originals",
+    "timeLeft": "{time} left",
+    "speed": "{size}/s"
   },
   "notifications": {
     "hideNotification": "Hide notification",
@@ -707,7 +731,16 @@
     "storageResetToDefaults": "Saved data was reset",
     "storageResetToDefaultsDescription": "Some saved data was damaged and no backup was available, so it was reset to defaults.",
     "undo": "Undo",
-    "undoFailed": "Could not undo"
+    "undoFailed": "Could not undo",
+    "redo": "Redo",
+    "redoFailed": "Could not redo",
+    "undone": "Undone",
+    "redone": "Redone",
+    "undoIncomplete": "Some items could not be undone",
+    "redoIncomplete": "Some items could not be redone",
+    "nothingToUndo": "Nothing to undo",
+    "nothingToRedo": "Nothing to redo",
+    "replacedItemsNotRestored": "Items that were replaced could not be brought back"
   },
   "filter": {
     "placeholder": "Filter",
@@ -929,6 +962,7 @@
     "moveSelectedItemsToTrash": "Move to trash",
     "deleteSelectedItemsFromDrive": "Delete from drive",
     "undoLastFileOperation": "Undo last file operation",
+    "redoLastFileOperation": "Redo last undone file operation",
     "moveCurrentDirectoryToTrash": "Move current directory to trash",
     "deleteCurrentDirectoryFromDrive": "Delete current directory from drive"
   },

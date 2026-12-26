@@ -2,22 +2,34 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+mod copy;
+mod run;
+mod scan;
+mod tracker;
 mod transfer;
+mod undo;
+pub(crate) use run::run_transfer;
+pub use run::TransferProgress;
+pub(crate) use scan::TransferScan;
+pub use tracker::ItemFailure;
+pub(crate) use tracker::TransferTracker;
 pub(crate) use transfer::is_active_stage;
+pub(crate) use undo::{run_undo, UndoRecord};
+pub use undo::{UndoHandle, UndoOutcome};
 
 use crate::recycle_bin::{bin_sources, release_moved_items, transfer_name, BinSources};
 use crate::utils::{
     normalize_path, path_entry_exists, source_and_destination_same_directory,
     unique_path_with_index,
 };
+use copy::{copy_dir, copy_leaf, read_dir_entries};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
+use tracker::{FailedEntry, NewItem, TransferError};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -64,346 +76,7 @@ pub struct PathResolution {
     pub destination_version: Option<String>,
 }
 
-fn report_progress_for_item(
-    progress: &mut Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)>,
-    index: usize,
-    total: u32,
-    detail: &str,
-    is_before: bool,
-) {
-    if let Some(progress_fn) = progress.as_mut() {
-        let total = total.max(1);
-        let pct = if is_before {
-            ((index as u32) * 100 / total).min(99)
-        } else {
-            (((index + 1) as u32) * 100 / total).min(100)
-        };
-        progress_fn(pct, detail.to_string(), None, None);
-    }
-}
-
-fn maybe_emit_scan_progress(
-    progress: &mut Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)>,
-    top_label: &str,
-    scanned: u64,
-    last_emit_at: &mut u64,
-) {
-    if scanned == 0 {
-        return;
-    }
-    if scanned.saturating_sub(*last_emit_at) < 256 && scanned != 1 {
-        return;
-    }
-    *last_emit_at = scanned;
-    if let Some(progress_fn) = progress.as_mut() {
-        progress_fn(0, format!("{} · Preparing", top_label), Some(scanned), None);
-    }
-}
-
-fn copy_symlink(source: &Path, dest: &Path) -> std::io::Result<()> {
-    let target = fs::read_link(source)?;
-    #[cfg(unix)]
-    {
-        std::os::unix::fs::symlink(&target, dest)
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::FileTypeExt;
-
-        let meta = fs::symlink_metadata(source)?;
-        if !meta.file_type().is_symlink_dir() {
-            return std::os::windows::fs::symlink_file(&target, dest);
-        }
-
-        match std::os::windows::fs::symlink_dir(&target, dest) {
-            Err(error) if symlink_create_failed_use_file_copy_instead(&error) => {
-                let absolute_target = match source.parent() {
-                    Some(parent) if target.is_relative() => parent.join(&target),
-                    _ => target.clone(),
-                };
-                crate::link_operations::create_junction(&absolute_target, dest, true)
-                    .map_err(|_| error)
-            }
-            result => result,
-        }
-    }
-    #[cfg(not(any(unix, windows)))]
-    {
-        let _ = (source, dest, target);
-        Err(std::io::Error::new(
-            std::io::ErrorKind::Unsupported,
-            "symlinks are not supported on this platform",
-        ))
-    }
-}
-
-fn symlink_create_failed_use_file_copy_instead(error: &std::io::Error) -> bool {
-    #[cfg(windows)]
-    {
-        matches!(error.raw_os_error(), Some(1314) | Some(5))
-    }
-    #[cfg(unix)]
-    {
-        matches!(
-            error.kind(),
-            std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::Unsupported,
-        )
-    }
-    #[cfg(not(any(windows, unix)))]
-    {
-        let _ = error;
-        false
-    }
-}
-
 const CANCELLED_MESSAGE: &str = "Operation cancelled";
-
-type CancelFlag<'a> = Option<&'a Arc<AtomicBool>>;
-
-fn is_cancel_requested(cancel: CancelFlag<'_>) -> bool {
-    cancel.is_some_and(|flag| flag.load(Ordering::Relaxed))
-}
-
-fn cancelled_io_error() -> std::io::Error {
-    std::io::Error::new(std::io::ErrorKind::Interrupted, CANCELLED_MESSAGE)
-}
-
-fn is_cancelled_io_error(error: &std::io::Error) -> bool {
-    error.kind() == std::io::ErrorKind::Interrupted && error.to_string() == CANCELLED_MESSAGE
-}
-
-fn copy_error_message(dest: &Path, error: &std::io::Error) -> String {
-    if is_cancelled_io_error(error) {
-        CANCELLED_MESSAGE.to_string()
-    } else {
-        format!("{}: {}", dest.display(), error)
-    }
-}
-
-#[cfg(windows)]
-fn copy_file_cancellable(
-    source: &Path,
-    dest: &Path,
-    cancel: &Arc<AtomicBool>,
-) -> std::io::Result<u64> {
-    const PROGRESS_CONTINUE: u32 = 0;
-    const PROGRESS_CANCEL: u32 = 1;
-    const ERROR_REQUEST_ABORTED: i32 = 1235;
-
-    unsafe extern "system" fn progress_routine(
-        _total_file_size: i64,
-        _total_bytes_transferred: i64,
-        _stream_size: i64,
-        _stream_bytes_transferred: i64,
-        _stream_number: u32,
-        _callback_reason: u32,
-        _source_file: *mut std::ffi::c_void,
-        _destination_file: *mut std::ffi::c_void,
-        data: *const std::ffi::c_void,
-    ) -> u32 {
-        let cancel = unsafe { &*(data as *const AtomicBool) };
-        if cancel.load(Ordering::Relaxed) {
-            PROGRESS_CANCEL
-        } else {
-            PROGRESS_CONTINUE
-        }
-    }
-
-    let source_wide = crate::utils::windows_api_path(source);
-    let dest_wide = crate::utils::windows_api_path(dest);
-    let cancel_pointer: *const AtomicBool = Arc::as_ptr(cancel);
-    let copied = unsafe {
-        CopyFileExW(
-            source_wide.as_ptr(),
-            dest_wide.as_ptr(),
-            Some(progress_routine),
-            cancel_pointer.cast(),
-            std::ptr::null_mut(),
-            0,
-        )
-    };
-
-    if copied != 0 {
-        return fs::metadata(dest).map(|metadata| metadata.len());
-    }
-
-    let error = std::io::Error::last_os_error();
-    if error.raw_os_error() == Some(ERROR_REQUEST_ABORTED) {
-        let _ = fs::remove_file(dest);
-        return Err(cancelled_io_error());
-    }
-    Err(error)
-}
-
-#[cfg(target_os = "linux")]
-fn copy_file_cancellable(
-    source: &Path,
-    dest: &Path,
-    cancel: &Arc<AtomicBool>,
-) -> std::io::Result<u64> {
-    use std::io::Read;
-
-    const CHUNK_BYTES: u64 = 64 * 1024 * 1024;
-
-    let mut source_file = fs::File::open(source)?;
-    let permissions = source_file.metadata()?.permissions();
-    let mut dest_file = fs::File::create(dest)?;
-    let mut copied_bytes = 0u64;
-
-    loop {
-        if cancel.load(Ordering::Relaxed) {
-            drop(dest_file);
-            let _ = fs::remove_file(dest);
-            return Err(cancelled_io_error());
-        }
-
-        let chunk_bytes = std::io::copy(&mut (&mut source_file).take(CHUNK_BYTES), &mut dest_file)?;
-        if chunk_bytes == 0 {
-            break;
-        }
-        copied_bytes += chunk_bytes;
-    }
-
-    dest_file.set_permissions(permissions)?;
-    Ok(copied_bytes)
-}
-
-#[cfg(not(any(windows, target_os = "linux")))]
-fn copy_file_cancellable(
-    source: &Path,
-    dest: &Path,
-    cancel: &Arc<AtomicBool>,
-) -> std::io::Result<u64> {
-    if cancel.load(Ordering::Relaxed) {
-        return Err(cancelled_io_error());
-    }
-    fs::copy(source, dest)
-}
-
-fn copy_file_once(cancel: CancelFlag<'_>, source: &Path, dest: &Path) -> std::io::Result<u64> {
-    match cancel {
-        Some(cancel) => copy_file_cancellable(source, dest, cancel),
-        None => fs::copy(source, dest),
-    }
-}
-
-fn copy_file_resilient(cancel: CancelFlag<'_>, source: &Path, dest: &Path) -> std::io::Result<u64> {
-    #[cfg(windows)]
-    {
-        for attempt in 0u32..6 {
-            if attempt > 0 {
-                std::thread::sleep(std::time::Duration::from_millis(20 * attempt as u64));
-            }
-            match copy_file_once(cancel, source, dest) {
-                Ok(bytes) => return Ok(bytes),
-                Err(err) => {
-                    let transient = matches!(err.raw_os_error(), Some(32) | Some(33) | Some(5),);
-                    if !transient || attempt == 5 {
-                        return Err(err);
-                    }
-                }
-            }
-        }
-        unreachable!()
-    }
-    #[cfg(not(windows))]
-    {
-        copy_file_once(cancel, source, dest)
-    }
-}
-
-fn count_copy_units_with_progress(
-    path: &Path,
-    cancel: Option<&Arc<AtomicBool>>,
-    progress: &mut Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)>,
-    top_label: &str,
-    scanned: &mut u64,
-    last_emit_at: &mut u64,
-) -> Result<u64, String> {
-    if let Some(cancel_flag) = cancel {
-        if cancel_flag.load(Ordering::Relaxed) {
-            return Err(CANCELLED_MESSAGE.to_string());
-        }
-    }
-    let meta =
-        fs::symlink_metadata(path).map_err(|error| format!("{}: {}", path.display(), error))?;
-    if meta.file_type().is_symlink() && !meta.is_dir() {
-        *scanned += 1;
-        maybe_emit_scan_progress(progress, top_label, *scanned, last_emit_at);
-        return Ok(1);
-    }
-    if meta.is_file() {
-        *scanned += 1;
-        maybe_emit_scan_progress(progress, top_label, *scanned, last_emit_at);
-        return Ok(1);
-    }
-    if !meta.is_dir() {
-        return Ok(0);
-    }
-    let entries: Vec<_> = fs::read_dir(path)
-        .map_err(|error| format!("{}: {}", path.display(), error))?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|error| format!("{}: {}", path.display(), error))?;
-    if entries.is_empty() {
-        *scanned += 1;
-        maybe_emit_scan_progress(progress, top_label, *scanned, last_emit_at);
-        return Ok(1);
-    }
-    let mut sum = 0u64;
-    for entry in entries {
-        sum += count_copy_units_with_progress(
-            &entry.path(),
-            cancel,
-            progress,
-            top_label,
-            scanned,
-            last_emit_at,
-        )?;
-    }
-    Ok(sum)
-}
-
-fn emit_item_progress(
-    progress: &mut Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)>,
-    source_index: usize,
-    source_count: u32,
-    local_done: u64,
-    local_total: u64,
-    top_label: &str,
-    rel_suffix: &str,
-    last_emitted_pct: &mut u32,
-    force: bool,
-) {
-    let Some(progress_fn) = progress.as_mut() else {
-        return;
-    };
-    let source_count = source_count.max(1);
-    let range_start = (source_index as u32) * 100 / source_count;
-    let range_end = ((source_index + 1) as u32) * 100 / source_count;
-    let span = (range_end.saturating_sub(range_start)) as u64;
-    let local_total = local_total.max(1);
-    let slice_u64 = (((local_done * span) + local_total - 1) / local_total).min(span);
-    let mut pct = range_start + slice_u64 as u32;
-    if local_done >= local_total {
-        pct = range_end;
-    }
-    pct = pct.min(100);
-    if !force {
-        if pct <= *last_emitted_pct && local_done % 48 != 0 && local_done < local_total {
-            return;
-        }
-        if pct <= *last_emitted_pct && local_done < local_total {
-            return;
-        }
-    }
-    *last_emitted_pct = pct;
-    let detail = if rel_suffix.is_empty() {
-        top_label.to_string()
-    } else {
-        format!("{} · {}", top_label, rel_suffix.replace('\\', "/"))
-    };
-    progress_fn(pct, detail, Some(local_done), Some(local_total));
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum EntryKind {
@@ -420,251 +93,7 @@ fn entry_kind(path: &Path) -> EntryKind {
     }
 }
 
-fn copy_leaf(cancel: CancelFlag<'_>, source: &Path, dest: &Path) -> Result<(), String> {
-    let metadata =
-        fs::symlink_metadata(source).map_err(|error| format!("{}: {}", source.display(), error))?;
-
-    if !metadata.file_type().is_symlink() {
-        return copy_file_resilient(cancel, source, dest)
-            .map(|_| ())
-            .map_err(|error| copy_error_message(dest, &error));
-    }
-
-    match copy_symlink(source, dest) {
-        Ok(()) => Ok(()),
-        Err(error) if symlink_create_failed_use_file_copy_instead(&error) => {
-            if source.is_dir() {
-                copy_dir_recursive(cancel, source, dest)
-            } else {
-                copy_file_resilient(cancel, source, dest)
-                    .map(|_| ())
-                    .map_err(|copy_error| copy_error_message(dest, &copy_error))
-            }
-        }
-        Err(error) => Err(format!("{}: {}", dest.display(), error)),
-    }
-}
-
-fn copy_dir_recursive(
-    cancel: CancelFlag<'_>,
-    source: &Path,
-    destination: &Path,
-) -> Result<(), String> {
-    check_copy_destination(source, destination)?;
-    if is_cancel_requested(cancel) {
-        return Err(CANCELLED_MESSAGE.to_owned());
-    }
-    if !destination.exists() {
-        fs::create_dir_all(destination)
-            .map_err(|error| format!("{}: {}", destination.display(), error))?;
-    }
-
-    let entries: Vec<_> = fs::read_dir(source)
-        .map_err(|error| format!("{}: {}", source.display(), error))?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|error| format!("{}: {}", source.display(), error))?;
-
-    if entries.is_empty() {
-        return Ok(());
-    }
-
-    for entry in entries {
-        let source_path = entry.path();
-        let file_name = source_path.file_name().ok_or("Invalid file name")?;
-        let dest_path = destination.join(file_name);
-
-        if entry_kind(&source_path) == EntryKind::Dir {
-            copy_dir_recursive(cancel, &source_path, &dest_path)?;
-        } else {
-            copy_leaf(cancel, &source_path, &dest_path)?;
-        }
-    }
-
-    Ok(())
-}
-
-fn copy_dir_recursive_with_progress(
-    source: &Path,
-    destination: &Path,
-    cancel: Option<&Arc<AtomicBool>>,
-    progress: &mut Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)>,
-    source_index: usize,
-    source_count: u32,
-    local_done: &mut u64,
-    local_total: u64,
-    top_label: &str,
-    last_emitted_pct: &mut u32,
-    relative_prefix: &str,
-    inner_failed: &mut u32,
-    last_inner_error: &mut Option<String>,
-) -> Result<(), String> {
-    if let Some(cancel_flag) = cancel {
-        if cancel_flag.load(Ordering::Relaxed) {
-            return Err(CANCELLED_MESSAGE.to_string());
-        }
-    }
-
-    if !destination.exists() {
-        fs::create_dir_all(destination)
-            .map_err(|error| format!("{}: {}", destination.display(), error))?;
-    }
-
-    let entries: Vec<_> = fs::read_dir(source)
-        .map_err(|error| format!("{}: {}", source.display(), error))?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|error| format!("{}: {}", source.display(), error))?;
-
-    if entries.is_empty() {
-        *local_done += 1;
-        let rel = if relative_prefix.is_empty() {
-            ".".to_string()
-        } else {
-            relative_prefix.replace('\\', "/")
-        };
-        emit_item_progress(
-            progress,
-            source_index,
-            source_count,
-            *local_done,
-            local_total,
-            top_label,
-            &rel,
-            last_emitted_pct,
-            true,
-        );
-        return Ok(());
-    }
-
-    for entry in entries {
-        if let Some(cancel_flag) = cancel {
-            if cancel_flag.load(Ordering::Relaxed) {
-                return Err(CANCELLED_MESSAGE.to_string());
-            }
-        }
-
-        let source_path = entry.path();
-        let meta = match fs::symlink_metadata(&source_path) {
-            Ok(meta) => meta,
-            Err(error) => {
-                *inner_failed += 1;
-                *last_inner_error = Some(format!("{}: {}", source_path.display(), error));
-                continue;
-            }
-        };
-        let file_name = source_path.file_name().ok_or("Invalid file name")?;
-        let dest_path = destination.join(file_name);
-        let rel = join_relative(relative_prefix, &file_name.to_string_lossy());
-
-        if meta.file_type().is_symlink() {
-            match copy_symlink(&source_path, &dest_path) {
-                Ok(()) => {
-                    *local_done += 1;
-                    emit_item_progress(
-                        progress,
-                        source_index,
-                        source_count,
-                        *local_done,
-                        local_total,
-                        top_label,
-                        &rel,
-                        last_emitted_pct,
-                        false,
-                    );
-                }
-                Err(error) if symlink_create_failed_use_file_copy_instead(&error) => {
-                    if source_path.is_dir() {
-                        check_copy_destination(&source_path, &dest_path)?;
-                        copy_dir_recursive_with_progress(
-                            &source_path,
-                            &dest_path,
-                            cancel,
-                            progress,
-                            source_index,
-                            source_count,
-                            local_done,
-                            local_total,
-                            top_label,
-                            last_emitted_pct,
-                            &rel,
-                            inner_failed,
-                            last_inner_error,
-                        )?;
-                    } else {
-                        match copy_file_resilient(cancel, &source_path, &dest_path) {
-                            Ok(_) => {
-                                *local_done += 1;
-                                emit_item_progress(
-                                    progress,
-                                    source_index,
-                                    source_count,
-                                    *local_done,
-                                    local_total,
-                                    top_label,
-                                    &rel,
-                                    last_emitted_pct,
-                                    false,
-                                );
-                            }
-                            Err(copy_error) => {
-                                *inner_failed += 1;
-                                *last_inner_error =
-                                    Some(format!("{}: {}", dest_path.display(), copy_error));
-                            }
-                        }
-                    }
-                }
-                Err(error) => {
-                    *inner_failed += 1;
-                    *last_inner_error = Some(format!("{}: {}", dest_path.display(), error));
-                }
-            }
-        } else if meta.is_dir() {
-            copy_dir_recursive_with_progress(
-                &source_path,
-                &dest_path,
-                cancel,
-                progress,
-                source_index,
-                source_count,
-                local_done,
-                local_total,
-                top_label,
-                last_emitted_pct,
-                &rel,
-                inner_failed,
-                last_inner_error,
-            )?;
-        } else {
-            match copy_file_resilient(cancel, &source_path, &dest_path) {
-                Ok(_) => {
-                    *local_done += 1;
-                    emit_item_progress(
-                        progress,
-                        source_index,
-                        source_count,
-                        *local_done,
-                        local_total,
-                        top_label,
-                        &rel,
-                        last_emitted_pct,
-                        false,
-                    );
-                }
-                Err(error) => {
-                    *inner_failed += 1;
-                    *last_inner_error = Some(format!("{}: {}", dest_path.display(), error));
-                }
-            }
-        }
-    }
-
-    Ok(())
-}
-
-fn file_operation_error_from_counts(
-    failed_count: u32,
-    last_error: Option<String>,
-) -> Option<String> {
+pub(crate) fn summarize_failures(failed_count: u32, last_error: Option<String>) -> Option<String> {
     match (failed_count, last_error) {
         (count, Some(last)) if count > 1 => {
             Some(format!("{} items failed. Last error: {}", count, last))
@@ -1095,7 +524,11 @@ impl MergePlan {
         }
     }
 
-    fn replacement(&self, cancel: CancelFlag<'_>, dest: &Path) -> Result<Option<&str>, String> {
+    fn replacement(
+        &self,
+        tracker: &TransferTracker,
+        dest: &Path,
+    ) -> Result<Option<&str>, TransferError> {
         if !matches!(
             get_path_resolution(&self.choices, dest),
             ConflictResolution::Replace
@@ -1106,13 +539,16 @@ impl MergePlan {
             .reviewed
             .get(&path_resolution_key(dest))
             .ok_or_else(|| format!("Cannot verify replacement of {}", dest.display()))?;
-        if transfer::review_with_cancel(cancel, dest)? != *version {
-            return Err(format!(
-                "Destination changed. Review {} again.",
-                dest.display()
-            ));
+        if transfer::review_with_cancel(tracker, dest)? != *version {
+            return Err(format!("Destination changed. Review {} again.", dest.display()).into());
         }
         Ok(Some(version))
+    }
+
+    fn reviewed_version(&self, dest: &Path) -> Option<String> {
+        (get_path_resolution(&self.choices, dest) == ConflictResolution::Replace)
+            .then(|| self.reviewed.get(&path_resolution_key(dest)).cloned())
+            .flatten()
     }
 }
 
@@ -1122,27 +558,42 @@ struct CopyMergeResult {
     changed: bool,
 }
 
+/// Copies an item to a free path and notes it as new, even when a part of it failed.
+fn copy_new_item(
+    tracker: &TransferTracker,
+    source: &Path,
+    target: &Path,
+) -> Result<(), TransferError> {
+    let new_item = NewItem::new(source, target);
+    let result = if entry_kind(source) == EntryKind::Dir {
+        copy_dir(tracker, source, target, Some(&new_item))
+    } else {
+        copy_leaf(tracker, source, target, Some(&new_item))
+    };
+    tracker.add_created(&new_item);
+    result
+}
+
 fn copy_merge_children(
-    cancel: CancelFlag<'_>,
+    tracker: &TransferTracker,
     source: &Path,
     dest: &Path,
     resolutions: &MergePlan,
     outcome: &mut CopyMergeResult,
-) -> Result<(), String> {
-    for entry in fs::read_dir(source).map_err(|error| error.to_string())? {
-        if is_cancel_requested(cancel) {
-            return Err(CANCELLED_MESSAGE.to_string());
-        }
-        let entry = entry.map_err(|error| error.to_string())?;
+) -> Result<(), TransferError> {
+    for entry in read_dir_entries(source)? {
         let source_path = entry.path();
-        let file_name = source_path.file_name().ok_or("Invalid file name")?;
-        copy_merge(
-            cancel,
-            &source_path,
-            &dest.join(file_name),
-            resolutions,
-            outcome,
-        )?;
+        let dest_path = dest.join(entry.file_name());
+        match copy_merge(tracker, &source_path, &dest_path, resolutions, outcome) {
+            Err(TransferError::Cancelled) => return Err(TransferError::Cancelled),
+            Err(error) => tracker.record_failure(FailedEntry {
+                replaced_version: resolutions.reviewed_version(&dest_path),
+                source: source_path,
+                target: Some(dest_path),
+                error,
+            }),
+            Ok(()) => {}
+        }
     }
     Ok(())
 }
@@ -1150,7 +601,9 @@ fn copy_merge_children(
 /// Moves an item, also to another volume, and fails if the destination exists.
 pub(crate) fn move_without_replacing(source: &Path, dest: &Path) -> Result<(), String> {
     let mut moved = transfer::MoveLog::default();
-    transfer::move_entry(None, source, dest, None, &mut moved, &mut |_, _| Ok(()))
+    let tracker = TransferTracker::default();
+    transfer::move_entry(&tracker, source, dest, None, &mut moved)?;
+    tracker.last_failure_message().map_or(Ok(()), Err)
 }
 
 pub(crate) fn unique_sibling_path(dest: &Path) -> Result<PathBuf, String> {
@@ -1163,16 +616,17 @@ pub(crate) fn unique_sibling_path(dest: &Path) -> Result<PathBuf, String> {
 }
 
 fn copy_merge(
-    cancel: CancelFlag<'_>,
+    tracker: &TransferTracker,
     source: &Path,
     dest: &Path,
     resolutions: &MergePlan,
     outcome: &mut CopyMergeResult,
-) -> Result<(), String> {
+) -> Result<(), TransferError> {
+    tracker.check_cancel()?;
     let source_kind = entry_kind(source);
 
     if source_kind == EntryKind::Missing {
-        return Err(format!("Source path does not exist: {}", source.display()));
+        return Err(format!("Source path does not exist: {}", source.display()).into());
     }
 
     if normalize_path(&source.to_string_lossy()) == normalize_path(&dest.to_string_lossy()) {
@@ -1184,22 +638,12 @@ fn copy_merge(
                 }
                 ConflictResolution::Replace => Ok(()),
                 ConflictResolution::AutoRename => {
-                    copy_leaf(cancel, source, &unique_sibling_path(dest)?)
+                    copy_new_item(tracker, source, &unique_sibling_path(dest)?)
                 }
             };
         }
 
-        let child_paths: Vec<PathBuf> = fs::read_dir(source)
-            .map_err(|error| error.to_string())?
-            .map(|entry| entry.map(|dir_entry| dir_entry.path()))
-            .collect::<Result<_, _>>()
-            .map_err(|error| error.to_string())?;
-
-        for source_path in child_paths {
-            copy_merge(cancel, &source_path, &source_path, resolutions, outcome)?;
-        }
-
-        return Ok(());
+        return copy_merge_children(tracker, source, source, resolutions, outcome);
     }
 
     if source_kind == EntryKind::Dir {
@@ -1208,10 +652,10 @@ fn copy_merge(
             ensure_replace_keeps_source(source, dest)?;
         }
     }
-    let expected = resolutions.replacement(cancel, dest)?;
+    let expected = resolutions.replacement(tracker, dest)?;
     let dest_kind = entry_kind(dest);
     if source_kind == EntryKind::Dir && dest_kind == EntryKind::Dir {
-        return copy_merge_children(cancel, source, dest, resolutions, outcome);
+        return copy_merge_children(tracker, source, dest, resolutions, outcome);
     }
 
     let mut target = dest.to_owned();
@@ -1223,7 +667,7 @@ fn copy_merge(
             }
             ConflictResolution::Replace => {
                 let installed = transfer::replace_copy(
-                    cancel,
+                    tracker,
                     source,
                     dest,
                     expected.ok_or("Missing replacement approval")?,
@@ -1234,56 +678,57 @@ fn copy_merge(
             ConflictResolution::AutoRename => target = unique_sibling_path(dest)?,
         }
     }
-    if source_kind == EntryKind::Dir {
-        fs::create_dir(&target).map_err(|e| e.to_string())?;
-        outcome.changed = true;
-        copy_merge_children(cancel, source, &target, resolutions, outcome)
-    } else {
-        if let Some(parent) = target.parent() {
-            fs::create_dir_all(parent).map_err(|error| error.to_string())?;
-        }
-        copy_leaf(cancel, source, &target)?;
-        outcome.changed = true;
-        Ok(())
-    }
+    let result = copy_new_item(tracker, source, &target);
+    outcome.changed |= path_entry_exists(&target);
+    result
 }
 
 fn move_merge(
-    cancel: CancelFlag<'_>,
+    tracker: &TransferTracker,
     source: &Path,
     dest: &Path,
     plan: &MergePlan,
     skipped_count: &mut u32,
     moved: &mut transfer::MoveLog,
-) -> Result<(), String> {
+) -> Result<(), TransferError> {
+    tracker.check_cancel()?;
     let source_kind = entry_kind(source);
     if source_kind == EntryKind::Missing {
-        return Err(format!("Source path does not exist: {}", source.display()));
+        return Err(format!("Source path does not exist: {}", source.display()).into());
     }
     if source_kind == EntryKind::Dir {
         check_copy_destination(source, dest)?;
     }
-    let expected = plan.replacement(cancel, dest)?;
+    let expected = plan.replacement(tracker, dest)?;
     let dest_kind = entry_kind(dest);
     if source_kind == EntryKind::Dir && dest_kind == EntryKind::Dir {
         ensure_replace_keeps_source(source, dest)?;
         let start = moved.paths.len();
-        for entry in fs::read_dir(source).map_err(|e| e.to_string())? {
-            if is_cancel_requested(cancel) {
-                return Err(CANCELLED_MESSAGE.to_string());
-            }
-            let entry = entry.map_err(|e| e.to_string())?;
-            move_merge(
-                cancel,
-                &entry.path(),
-                &dest.join(entry.file_name()),
+        for entry in read_dir_entries(source)? {
+            let source_path = entry.path();
+            let dest_path = dest.join(entry.file_name());
+            match move_merge(
+                tracker,
+                &source_path,
+                &dest_path,
                 plan,
                 skipped_count,
                 moved,
-            )?;
+            ) {
+                Err(TransferError::Cancelled) => return Err(TransferError::Cancelled),
+                Err(error) => tracker.record_failure(FailedEntry {
+                    replaced_version: plan.reviewed_version(&dest_path),
+                    source: source_path,
+                    target: Some(dest_path),
+                    error,
+                }),
+                Ok(()) => {}
+            }
         }
         if is_dir_empty(source) {
-            fs::remove_dir(source).map_err(|e| e.to_string())?;
+            crate::open_folder::remove_item(source, true)
+                .map_err(|error| TransferError::from_io(source, &error))?;
+            moved.removed_folders.push(source.to_owned());
             // The parent covers ordinary descendants. Keep explicit rename exceptions.
             let children = moved.paths.split_off(start);
             moved.paths.extend(children.into_iter().filter(|pair| {
@@ -1304,7 +749,64 @@ fn move_merge(
             ConflictResolution::Replace => {}
         }
     }
-    transfer::move_entry(cancel, source, &target, expected, moved, &mut |_, _| Ok(()))
+    transfer::move_entry(tracker, source, &target, expected, moved)
+}
+
+fn transfer_rejected(error: String) -> FileOperationResult {
+    FileOperationResult {
+        success: false,
+        error: Some(error),
+        copied_count: None,
+        failed_count: None,
+        skipped_count: None,
+        moved_paths: Vec::new(),
+    }
+}
+
+fn check_destination_folder(destination: &Path) -> Result<(), FileOperationResult> {
+    let problem = if !destination.exists() {
+        "Destination path does not exist"
+    } else if !destination.is_dir() {
+        "Destination is not a directory"
+    } else {
+        return Ok(());
+    };
+
+    Err(transfer_rejected(format!(
+        "{problem}: {}",
+        destination.display()
+    )))
+}
+
+struct TransferCounts {
+    done: u32,
+    skipped: u32,
+}
+
+/// Also returns whether the user cancelled the transfer.
+fn finish_transfer(
+    tracker: &TransferTracker,
+    counts: TransferCounts,
+    moved_paths: Vec<MovedPathPair>,
+) -> (FileOperationResult, bool) {
+    let failed_count = tracker.failed_count();
+    let is_cancelled = tracker.is_cancelled_by_user();
+    let error = tracker
+        .not_enough_space()
+        .map(|_| "Not enough free space at the destination".to_string())
+        .or_else(|| summarize_failures(failed_count, tracker.last_failure_message()));
+
+    (
+        FileOperationResult {
+            success: !tracker.is_cancelled() && failed_count == 0,
+            error: error.filter(|_| !is_cancelled),
+            copied_count: Some(counts.done),
+            failed_count: Some(failed_count),
+            skipped_count: Some(counts.skipped),
+            moved_paths,
+        },
+        is_cancelled,
+    )
 }
 
 pub(crate) fn copy_items_impl(
@@ -1312,334 +814,130 @@ pub(crate) fn copy_items_impl(
     destination_path: String,
     conflict_resolution: Option<String>,
     per_path_resolutions: Option<Vec<PathResolution>>,
-    cancel: Option<&Arc<AtomicBool>>,
-    progress: &mut Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)>,
+    tracker: &TransferTracker,
 ) -> (FileOperationResult, bool) {
     let destination = Path::new(&destination_path);
     let legacy_resolution = conflict_resolution
-        .as_ref()
-        .map(|value| ConflictResolution::from_str(value.as_str()));
-
+        .as_deref()
+        .map(ConflictResolution::from_str);
     let merge_map = per_path_resolutions.map(MergePlan::new);
 
-    if !destination.exists() {
-        return (
-            FileOperationResult {
-                success: false,
-                error: Some(format!(
-                    "Destination path does not exist: {}",
-                    destination_path
-                )),
-                copied_count: None,
-                failed_count: None,
-                skipped_count: None,
-                moved_paths: Vec::new(),
-            },
-            false,
-        );
+    if let Err(rejected) = check_destination_folder(destination) {
+        return (rejected, false);
     }
 
-    if !destination.is_dir() {
-        return (
-            FileOperationResult {
-                success: false,
-                error: Some(format!(
-                    "Destination is not a directory: {}",
-                    destination_path
-                )),
-                copied_count: None,
-                failed_count: None,
-                skipped_count: None,
-                moved_paths: Vec::new(),
-            },
-            false,
-        );
-    }
-
-    let mut copied_count: u32 = 0;
-    let mut failed_count: u32 = 0;
-    let mut skipped_count: u32 = 0;
-    let mut last_error: Option<String> = None;
-    let mut cancelled = false;
-    let total = source_paths.len().max(1) as u32;
-
+    let mut counts = TransferCounts {
+        done: 0,
+        skipped: 0,
+    };
     let mut transfer_names = TransferNames::new(&source_paths);
 
-    for (index, source_path_str) in source_paths.iter().enumerate() {
-        if let Some(cancel_flag) = cancel {
-            if cancel_flag.load(Ordering::Relaxed) {
-                cancelled = true;
-                break;
-            }
+    for source_path_str in &source_paths {
+        if tracker.is_cancelled() {
+            break;
         }
 
         let source = Path::new(source_path_str);
-        let source_name = transfer_name(source);
-        let detail = source_name.as_deref().unwrap_or(source_path_str);
-        if merge_map.is_some() || progress.is_none() {
-            report_progress_for_item(progress, index, total, detail, true);
-        }
 
         if !path_entry_exists(source) {
-            failed_count += 1;
-            last_error = Some(format!("Source path does not exist: {}", source_path_str));
-            report_progress_for_item(progress, index, total, detail, false);
+            tracker.fail(
+                source,
+                None,
+                format!("Source path does not exist: {source_path_str}"),
+            );
             continue;
         }
 
-        let is_same_directory = source_and_destination_same_directory(source, destination);
-
-        let file_name = match source_name.as_deref() {
-            Some(name) => name,
-            None => {
-                failed_count += 1;
-                last_error = Some(format!("Invalid source path: {}", source_path_str));
-                report_progress_for_item(progress, index, total, detail, false);
-                continue;
-            }
+        let Some(file_name) = transfer_name(source) else {
+            tracker.fail(
+                source,
+                None,
+                format!("Invalid source path: {source_path_str}"),
+            );
+            continue;
         };
 
-        if let Some(ref map) = merge_map {
-            let dest_path = transfer_names.destination_path(source, destination, file_name);
+        if let Some(map) = &merge_map {
+            let dest_path = transfer_names.destination_path(source, destination, &file_name);
             let mut outcome = CopyMergeResult::default();
-            let result = copy_merge(cancel, source, &dest_path, map, &mut outcome);
-            skipped_count += outcome.skipped;
-            copied_count += u32::from(outcome.changed);
+            let result = copy_merge(tracker, source, &dest_path, map, &mut outcome);
+            counts.skipped += outcome.skipped;
+            counts.done += u32::from(outcome.changed);
             if outcome.changed {
-                transfer_names.mark_used(file_name);
+                transfer_names.mark_used(&file_name);
             }
-            match result {
-                Ok(()) => {}
-                Err(error) if error == CANCELLED_MESSAGE => {
-                    cancelled = true;
-                }
-                Err(error) => {
-                    failed_count += 1;
-                    last_error = Some(error);
-                }
+            if let Err(error) = result {
+                tracker.record_failure(FailedEntry {
+                    source: source.to_owned(),
+                    replaced_version: map.reviewed_version(&dest_path),
+                    target: Some(dest_path),
+                    error,
+                });
             }
-            report_progress_for_item(progress, index, total, detail, false);
             continue;
         }
 
-        let dest_path = if is_same_directory {
-            get_unique_destination_path(destination, file_name)
+        let dest_path = if source_and_destination_same_directory(source, destination) {
+            get_unique_destination_path(destination, &file_name)
         } else {
-            let initial_dest = transfer_names.destination_path(source, destination, file_name);
-            if path_entry_exists(&initial_dest) {
-                let resolution = legacy_resolution.unwrap_or(ConflictResolution::AutoRename);
-                match resolution {
+            let initial_dest = transfer_names.destination_path(source, destination, &file_name);
+            if !path_entry_exists(&initial_dest) {
+                initial_dest
+            } else {
+                match legacy_resolution.unwrap_or(ConflictResolution::AutoRename) {
                     ConflictResolution::Skip => {
-                        skipped_count += 1;
-                        report_progress_for_item(progress, index, total, detail, false);
+                        counts.skipped += 1;
                         continue;
                     }
                     ConflictResolution::Replace => {
-                        match check_copy_destination(source, &initial_dest).and_then(|_| {
-                            let installed = transfer::replace_copy(
-                                cancel,
-                                source,
-                                &initial_dest,
-                                &transfer::review_with_cancel(cancel, &initial_dest)?,
-                            )?;
-                            copied_count += 1;
-                            transfer_names.mark_used(file_name);
-                            installed.cleanup
-                        }) {
-                            Ok(()) => {}
-                            Err(error) if error == CANCELLED_MESSAGE => cancelled = true,
-                            Err(error) => {
-                                failed_count += 1;
-                                last_error = Some(error);
-                            }
+                        let replaced =
+                            check_replacement(tracker, source, &initial_dest).and_then(|version| {
+                                let installed = transfer::replace_copy(
+                                    tracker,
+                                    source,
+                                    &initial_dest,
+                                    &version,
+                                )?;
+                                counts.done += 1;
+                                transfer_names.mark_used(&file_name);
+                                installed.cleanup
+                            });
+                        if let Err(error) = replaced {
+                            tracker.fail(source, Some(&initial_dest), error);
                         }
-                        report_progress_for_item(progress, index, total, detail, false);
                         continue;
                     }
                     ConflictResolution::AutoRename => {
-                        get_unique_destination_path(destination, file_name)
+                        get_unique_destination_path(destination, &file_name)
                     }
                 }
-            } else {
-                initial_dest
             }
         };
 
-        if let Err(error) = check_copy_destination(source, &dest_path) {
-            failed_count += 1;
-            last_error = Some(error);
-            report_progress_for_item(progress, index, total, detail, false);
-            continue;
-        }
-        let use_weighted_progress = progress.is_some();
+        let copied = check_copy_destination(source, &dest_path)
+            .map_err(TransferError::from)
+            .and_then(|()| copy_new_item(tracker, source, &dest_path));
 
-        let mut weighted_local_total = 1u64;
-        if use_weighted_progress && entry_kind(source) == EntryKind::Dir {
-            if let Some(pfn) = progress.as_mut() {
-                pfn(0, format!("{} · Preparing", detail), Some(0), None);
-            }
-            let mut scanned = 0u64;
-            let mut last_emit_at = 0u64;
-            match count_copy_units_with_progress(
-                source,
-                cancel,
-                progress,
-                detail,
-                &mut scanned,
-                &mut last_emit_at,
-            ) {
-                Ok(total) => weighted_local_total = total,
-                Err(error) => {
-                    if error == CANCELLED_MESSAGE {
-                        cancelled = true;
-                    } else {
-                        failed_count += 1;
-                        last_error = Some(error);
-                    }
-                    report_progress_for_item(progress, index, total, detail, false);
-                    continue;
-                }
-            }
-        }
-
-        let mut inner_failed: u32 = 0;
-        let mut inner_last_error: Option<String> = None;
-
-        let copy_result = if use_weighted_progress {
-            let local_total = weighted_local_total;
-            let mut local_done = 0u64;
-            let mut last_emitted_pct = 0u32;
-            emit_item_progress(
-                progress,
-                index,
-                total,
-                0,
-                local_total,
-                detail,
-                "",
-                &mut last_emitted_pct,
-                true,
-            );
-            let result = if entry_kind(source) == EntryKind::Dir {
-                copy_dir_recursive_with_progress(
-                    source,
-                    &dest_path,
-                    cancel,
-                    progress,
-                    index,
-                    total,
-                    &mut local_done,
-                    local_total,
-                    detail,
-                    &mut last_emitted_pct,
-                    "",
-                    &mut inner_failed,
-                    &mut inner_last_error,
-                )
-            } else {
-                let file_label = source
-                    .file_name()
-                    .map(|name| name.to_string_lossy().to_string())
-                    .unwrap_or_default();
-                match copy_leaf(cancel, source, &dest_path) {
-                    Ok(()) => {
-                        local_done += 1;
-                        emit_item_progress(
-                            progress,
-                            index,
-                            total,
-                            local_done,
-                            local_total,
-                            detail,
-                            &file_label,
-                            &mut last_emitted_pct,
-                            true,
-                        );
-                        Ok(())
-                    }
-                    Err(error) => Err(error),
-                }
-            };
-            if result.is_ok() {
-                emit_item_progress(
-                    progress,
-                    index,
-                    total,
-                    local_total,
-                    local_total,
-                    detail,
-                    "",
-                    &mut last_emitted_pct,
-                    true,
-                );
-            }
-            result
-        } else if entry_kind(source) == EntryKind::Dir {
-            let mut progress_none: Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)> =
-                None;
-            let mut local_done = 0u64;
-            let mut last_emitted_pct = 0u32;
-            copy_dir_recursive_with_progress(
-                source,
-                &dest_path,
-                cancel,
-                &mut progress_none,
-                0,
-                1,
-                &mut local_done,
-                1,
-                detail,
-                &mut last_emitted_pct,
-                "",
-                &mut inner_failed,
-                &mut inner_last_error,
-            )
-        } else {
-            copy_leaf(cancel, source, &dest_path)
-        };
-
-        let copy_failed = copy_result.is_err();
-
-        match copy_result {
+        match copied {
             Ok(()) => {
-                copied_count += 1;
-                transfer_names.mark_used(file_name);
-                failed_count += inner_failed;
-                if inner_last_error.is_some() {
-                    last_error = inner_last_error;
-                }
+                counts.done += 1;
+                transfer_names.mark_used(&file_name);
             }
-            Err(error) => {
-                if error == CANCELLED_MESSAGE {
-                    cancelled = true;
-                } else {
-                    failed_count += 1 + inner_failed;
-                    last_error = Some(error);
-                }
-            }
-        }
-        if merge_map.is_some() || progress.is_none() || copy_failed {
-            report_progress_for_item(progress, index, total, detail, false);
+            Err(error) => tracker.fail(source, Some(&dest_path), error),
         }
     }
 
-    let error = if cancelled {
-        None
-    } else {
-        file_operation_error_from_counts(failed_count, last_error)
-    };
-    let success = !cancelled && failed_count == 0;
-    (
-        FileOperationResult {
-            success,
-            error,
-            copied_count: Some(copied_count),
-            failed_count: Some(failed_count),
-            skipped_count: Some(skipped_count),
-            moved_paths: Vec::new(),
-        },
-        cancelled,
-    )
+    finish_transfer(tracker, counts, Vec::new())
+}
+
+/// The version of the item that a "replace all" answer covers.
+fn check_replacement(
+    tracker: &TransferTracker,
+    source: &Path,
+    dest: &Path,
+) -> Result<String, TransferError> {
+    check_copy_destination(source, dest)?;
+    transfer::review_with_cancel(tracker, dest)
 }
 
 /// The folders a copy or move changes, kept before the operation takes its arguments.
@@ -1685,19 +983,25 @@ pub fn copy_items(
     conflict_resolution: Option<String>,
     per_path_resolutions: Option<Vec<PathResolution>>,
 ) -> FileOperationResult {
-    let mut progress_none: Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)> = None;
     let search_index_update = TransferredPaths::new(&source_paths, &destination_path, false);
     let result = copy_items_impl(
         source_paths,
         destination_path,
         conflict_resolution,
         per_path_resolutions,
-        None,
-        &mut progress_none,
+        &TransferTracker::default(),
     )
     .0;
     search_index_update.queue_search_index_update();
     result
+}
+
+/// What a move leaves behind besides its result.
+#[derive(Default)]
+pub(crate) struct MoveReport {
+    pub retained_copies: u32,
+    pub steps: Vec<MovedPathPair>,
+    pub removed_folders: Vec<PathBuf>,
 }
 
 pub(crate) fn move_items_impl(
@@ -1705,245 +1009,127 @@ pub(crate) fn move_items_impl(
     destination_path: String,
     conflict_resolution: Option<String>,
     per_path_resolutions: Option<Vec<PathResolution>>,
-    expected_sources: Option<&HashMap<String, String>>,
-    retained_copies: &mut u32,
-    cancel: Option<&Arc<AtomicBool>>,
-    progress: &mut Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)>,
+    report: &mut MoveReport,
+    tracker: &TransferTracker,
 ) -> (FileOperationResult, bool) {
     let destination = Path::new(&destination_path);
     let legacy_resolution = conflict_resolution
-        .as_ref()
-        .map(|value| ConflictResolution::from_str(value.as_str()));
-
+        .as_deref()
+        .map(ConflictResolution::from_str);
     let merge_map = per_path_resolutions.map(MergePlan::new);
 
-    if !destination.exists() {
-        return (
-            FileOperationResult {
-                success: false,
-                error: Some(format!(
-                    "Destination path does not exist: {}",
-                    destination_path
-                )),
-                copied_count: None,
-                failed_count: None,
-                skipped_count: None,
-                moved_paths: Vec::new(),
-            },
-            false,
-        );
+    if let Err(rejected) = check_destination_folder(destination) {
+        return (rejected, false);
     }
 
-    if !destination.is_dir() {
-        return (
-            FileOperationResult {
-                success: false,
-                error: Some(format!(
-                    "Destination is not a directory: {}",
-                    destination_path
-                )),
-                copied_count: None,
-                failed_count: None,
-                skipped_count: None,
-                moved_paths: Vec::new(),
-            },
-            false,
-        );
-    }
-
-    let mut moved_count: u32 = 0;
-    let mut failed_count: u32 = 0;
-    let mut skipped_count: u32 = 0;
+    let mut counts = TransferCounts {
+        done: 0,
+        skipped: 0,
+    };
     let mut moved = transfer::MoveLog::default();
-    let mut last_error: Option<String> = None;
-    let mut cancelled = false;
-    let total = source_paths.len().max(1) as u32;
-
     let mut transfer_names = TransferNames::new(&source_paths);
 
-    for (index, source_path_str) in source_paths.iter().enumerate() {
-        if let Some(cancel_flag) = cancel {
-            if cancel_flag.load(Ordering::Relaxed) {
-                cancelled = true;
-                break;
-            }
+    for source_path_str in &source_paths {
+        if tracker.is_cancelled() {
+            break;
         }
 
         let source = Path::new(source_path_str);
-        let source_name = transfer_name(source);
-        let detail = source_name.as_deref().unwrap_or(source_path_str);
-        if merge_map.is_some() || progress.is_none() {
-            report_progress_for_item(progress, index, total, detail, true);
-        }
 
         if !path_entry_exists(source) {
-            failed_count += 1;
-            last_error = Some(format!("Source path does not exist: {}", source_path_str));
-            report_progress_for_item(progress, index, total, detail, false);
+            tracker.fail(
+                source,
+                None,
+                format!("Source path does not exist: {source_path_str}"),
+            );
             continue;
         }
 
-        if let Some(expected) = expected_sources {
-            if !matches!((expected.get(source_path_str),transfer::item_version(source)),(Some(version), Ok(actual)) if *version==actual)
-            {
-                failed_count += 1;
-                last_error = Some(format!(
-                    "Item changed. Cannot undo move of {}",
-                    source.display()
-                ));
-                continue;
-            }
-        }
-        let is_same_directory = source_and_destination_same_directory(source, destination);
-
-        if is_same_directory {
-            report_progress_for_item(progress, index, total, detail, false);
+        if source_and_destination_same_directory(source, destination) {
             continue;
         }
 
-        let file_name = match source_name.as_deref() {
-            Some(name) => name,
-            None => {
-                failed_count += 1;
-                last_error = Some(format!("Invalid source path: {}", source_path_str));
-                report_progress_for_item(progress, index, total, detail, false);
-                continue;
-            }
+        let Some(file_name) = transfer_name(source) else {
+            tracker.fail(
+                source,
+                None,
+                format!("Invalid source path: {source_path_str}"),
+            );
+            continue;
         };
+        let dest_path = transfer_names.destination_path(source, destination, &file_name);
+        let start = moved.paths.len();
 
-        if let Some(ref map) = merge_map {
-            let dest_path = transfer_names.destination_path(source, destination, file_name);
-            let start = moved.paths.len();
-            match move_merge(
-                cancel,
+        if let Some(map) = &merge_map {
+            let result = move_merge(
+                tracker,
                 source,
                 &dest_path,
                 map,
-                &mut skipped_count,
+                &mut counts.skipped,
                 &mut moved,
-            ) {
-                Ok(()) => {
-                    if moved.paths.len() > start {
-                        moved_count += 1;
-                        transfer_names.mark_used(file_name);
-                    }
-                }
-                Err(error) if error == CANCELLED_MESSAGE => {
-                    cancelled = true;
-                }
-                Err(error) => {
-                    failed_count += 1;
-                    last_error = Some(error);
-                }
-            }
-            report_progress_for_item(progress, index, total, detail, false);
-            continue;
-        }
-
-        let dest_path = transfer_names.destination_path(source, destination, file_name);
-
-        let (final_dest_path, replace) = if path_entry_exists(&dest_path) {
-            match legacy_resolution.unwrap_or(ConflictResolution::Skip) {
-                ConflictResolution::Skip => {
-                    skipped_count += 1;
-                    report_progress_for_item(progress, index, total, detail, false);
-                    continue;
-                }
-                ConflictResolution::Replace => (dest_path, true),
-                ConflictResolution::AutoRename => {
-                    (get_unique_destination_path(destination, file_name), false)
-                }
+            );
+            if let Err(error) = result {
+                tracker.record_failure(FailedEntry {
+                    source: source.to_owned(),
+                    replaced_version: map.reviewed_version(&dest_path),
+                    target: Some(dest_path),
+                    error,
+                });
             }
         } else {
-            (dest_path, false)
-        };
-
-        let mut done = 0u64;
-        let mut units = 1;
-        let mut last_pct = 0;
-        let result = check_copy_destination(source, &final_dest_path).and_then(|_| {
-            let expected = replace
-                .then(|| transfer::review_with_cancel(cancel, &final_dest_path))
-                .transpose()?;
-            transfer::move_entry(
-                cancel,
-                source,
-                &final_dest_path,
-                expected.as_deref(),
-                &mut moved,
-                &mut |path, cleanup| {
-                    if progress.is_none() {
-                        return Ok(());
+            let (final_dest_path, replace) = if path_entry_exists(&dest_path) {
+                match legacy_resolution.unwrap_or(ConflictResolution::Skip) {
+                    ConflictResolution::Skip => {
+                        counts.skipped += 1;
+                        continue;
                     }
-                    if done == 0 && entry_kind(source) == EntryKind::Dir {
-                        units = count_copy_units_with_progress(
-                            source, cancel, progress, detail, &mut 0, &mut 0,
-                        )?;
+                    ConflictResolution::Replace => (dest_path, true),
+                    ConflictResolution::AutoRename => {
+                        (get_unique_destination_path(destination, &file_name), false)
                     }
-                    done += 1;
-                    let relative = path.strip_prefix(source).unwrap_or(path).to_string_lossy();
-                    let phase_done = if cleanup {
-                        done.saturating_sub(units)
-                    } else {
-                        done
-                    };
-                    let percent = ((done * 100) / (2 * units.max(1))).min(99) as u32;
-                    if percent > last_pct || phase_done == 1 {
-                        last_pct = percent;
-                        if let Some(notify) = progress.as_mut() {
-                            let phase = if cleanup {
-                                "Removing sources"
-                            } else {
-                                "Copying"
-                            };
-                            notify(
-                                (index as u32 * 100 + percent) / total,
-                                format!("{detail} · {relative} · {phase}"),
-                                Some(phase_done),
-                                Some(units),
-                            );
-                        }
-                    }
-                    Ok(())
-                },
-            )
-        });
-        match result {
-            Ok(()) => {
-                moved_count += 1;
-                transfer_names.mark_used(file_name);
+                }
+            } else {
+                (dest_path, false)
+            };
+            let result = if replace {
+                check_replacement(tracker, source, &final_dest_path).map(Some)
+            } else {
+                check_copy_destination(source, &final_dest_path)
+                    .map(|()| None)
+                    .map_err(TransferError::from)
             }
-            Err(error) if error == CANCELLED_MESSAGE => cancelled = true,
-            Err(error) => {
-                failed_count += 1;
-                last_error = Some(error);
+            .and_then(|expected| {
+                transfer::move_entry(
+                    tracker,
+                    source,
+                    &final_dest_path,
+                    expected.as_deref(),
+                    &mut moved,
+                )
+            });
+            if let Err(error) = result {
+                tracker.fail(source, Some(&final_dest_path), error);
             }
         }
-        report_progress_for_item(progress, index, total, detail, false);
+
+        if moved.paths.len() > start {
+            counts.done += 1;
+            transfer_names.mark_used(&file_name);
+        }
     }
 
-    *retained_copies = moved.retained_copies;
-    if cancelled || failed_count > 0 {
-        moved_count = moved.paths.len() as u32;
+    if tracker.is_cancelled() || tracker.failed_count() > 0 {
+        counts.done = moved.paths.len() as u32;
     }
     release_moved_items(&mut moved.paths, &transfer_names.bin_sources);
-    let error = if cancelled {
-        None
-    } else {
-        file_operation_error_from_counts(failed_count, last_error)
+    release_moved_items(&mut moved.steps, &transfer_names.bin_sources);
+    *report = MoveReport {
+        retained_copies: moved.retained_copies,
+        steps: moved.steps,
+        removed_folders: moved.removed_folders,
     };
-    let success = !cancelled && failed_count == 0;
-    (
-        FileOperationResult {
-            success,
-            error,
-            copied_count: Some(moved_count),
-            failed_count: Some(failed_count),
-            skipped_count: Some(skipped_count),
-            moved_paths: moved.paths,
-        },
-        cancelled,
-    )
+    finish_transfer(tracker, counts, moved.paths)
 }
 
 #[tauri::command]
@@ -1953,17 +1139,14 @@ pub fn move_items(
     conflict_resolution: Option<String>,
     per_path_resolutions: Option<Vec<PathResolution>>,
 ) -> FileOperationResult {
-    let mut progress_none: Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)> = None;
     let search_index_update = TransferredPaths::new(&source_paths, &destination_path, true);
     let result = move_items_impl(
         source_paths,
         destination_path,
         conflict_resolution,
         per_path_resolutions,
-        None,
-        &mut 0,
-        None,
-        &mut progress_none,
+        &mut MoveReport::default(),
+        &TransferTracker::default(),
     )
     .0;
     search_index_update.queue_search_index_update();
@@ -2130,17 +1313,6 @@ fn case_only_rename_needs_intermediate(
     }
 }
 
-fn rename_rejected(error: String) -> FileOperationResult {
-    FileOperationResult {
-        success: false,
-        error: Some(error),
-        copied_count: None,
-        failed_count: None,
-        skipped_count: None,
-        moved_paths: Vec::new(),
-    }
-}
-
 fn rename_failed(error: String) -> FileOperationResult {
     FileOperationResult {
         success: false,
@@ -2164,7 +1336,7 @@ fn rename_succeeded() -> FileOperationResult {
 }
 
 fn rename_name_already_exists(new_name: &str) -> FileOperationResult {
-    rename_rejected(format!(
+    transfer_rejected(format!(
         "A file or folder with the name '{new_name}' already exists"
     ))
 }
@@ -2646,25 +1818,34 @@ fn validate_item_name(name: &str) -> Result<(), String> {
     }
 }
 
+/// The result of an operation that can be undone with the record of this id.
+#[derive(Serialize)]
+pub struct RecordedResult {
+    #[serde(flatten)]
+    result: FileOperationResult,
+    undo_id: Option<u32>,
+}
+
 #[tauri::command]
-pub fn rename_item(
-    source_path: String,
-    new_name: String,
-    expected_version: Option<String>,
-) -> FileOperationResult {
+pub fn rename_item(source_path: String, new_name: String) -> RecordedResult {
+    let result = rename_and_index(source_path, new_name);
+    let undo_id = result
+        .moved_paths
+        .first()
+        .filter(|pair| result.success && pair.version.is_some())
+        .and_then(|pair| UndoRecord::of_rename(pair.clone()).keep());
+    RecordedResult { result, undo_id }
+}
+
+fn rename_and_index(source_path: String, new_name: String) -> FileOperationResult {
     let source = Path::new(&source_path);
-    let version = transfer::item_version(source).ok();
-    if expected_version.is_some() && version != expected_version {
-        return rename_rejected(format!("Item changed. Cannot undo rename of {source_path}"));
-    }
+    let before = transfer::Stamp::read(source).ok();
     let dest = source.with_file_name(&new_name);
     let mut result = rename_item_on_disk(source_path.clone(), new_name);
     if result.success {
         let mut pair = moved_path_pair(source, &dest);
-        pair.version = version;
+        pair.version = before.map(|stamp| stamp.token_after_rename(&dest));
         result.moved_paths.push(pair);
-    }
-    if result.success {
         crate::global_search::queue_parent_folder_sync([&source_path]);
     }
     result
@@ -2674,18 +1855,18 @@ fn rename_item_on_disk(source_path: String, new_name: String) -> FileOperationRe
     let source = Path::new(&source_path);
 
     if let Err(error) = validate_item_name(&new_name) {
-        return rename_rejected(error);
+        return transfer_rejected(error);
     }
 
     if !path_entry_exists(source) {
-        return rename_rejected(format!("Source path does not exist: {source_path}"));
+        return transfer_rejected(format!("Source path does not exist: {source_path}"));
     }
 
     let Some(parent) = source.parent() else {
-        return rename_rejected("Cannot determine parent directory".to_string());
+        return transfer_rejected("Cannot determine parent directory".to_string());
     };
     let Some(source_name) = source.file_name() else {
-        return rename_rejected("Cannot determine parent directory".to_string());
+        return transfer_rejected("Cannot determine parent directory".to_string());
     };
 
     let dest_path = parent.join(&new_name);
@@ -2739,17 +1920,45 @@ pub fn ensure_directory(directory_path: String) -> FileOperationResult {
     }
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreatedItems {
+    created_paths: Vec<String>,
+    error: Option<String>,
+    undo_id: Option<u32>,
+}
+
+/// Creates an item with this name in each folder. One undo removes all of them.
 #[tauri::command]
-pub fn create_item(
-    directory_path: String,
+pub fn create_items(
+    directory_paths: Vec<String>,
     name: String,
     is_directory: bool,
-) -> FileOperationResult {
-    let result = create_item_on_disk(directory_path.clone(), name, is_directory);
-    if result.success {
-        crate::global_search::queue_folder_sync([&directory_path]);
+) -> CreatedItems {
+    let mut created_folders = Vec::new();
+    let mut error = None;
+    for directory_path in directory_paths {
+        let result = create_item_on_disk(directory_path.clone(), name.clone(), is_directory);
+        if result.success {
+            created_folders.push(directory_path);
+        } else {
+            error = result.error;
+        }
     }
-    result
+    let paths: Vec<PathBuf> = created_folders
+        .iter()
+        .map(|folder| Path::new(folder).join(name.trim()))
+        .collect();
+    crate::global_search::queue_folder_sync(&created_folders);
+
+    CreatedItems {
+        undo_id: UndoRecord::of_created_paths(paths.iter().map(PathBuf::as_path)).keep(),
+        created_paths: paths
+            .iter()
+            .map(|path| normalize_path(&path.to_string_lossy()))
+            .collect(),
+        error,
+    }
 }
 
 fn create_item_on_disk(
@@ -2843,7 +2052,26 @@ pub(crate) mod tests {
     use super::*;
     use std::fs::File;
     use std::io::Write;
+    use std::sync::atomic::AtomicBool;
+    use std::sync::Arc;
     use tempfile::tempdir;
+
+    pub(crate) fn set_folder_modified(folder: &Path, modified: SystemTime) {
+        let mut options = fs::OpenOptions::new();
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            // FILE_WRITE_ATTRIBUTES and FILE_FLAG_BACKUP_SEMANTICS
+            options.access_mode(0x100).custom_flags(0x0200_0000);
+        }
+        #[cfg(not(windows))]
+        options.read(true);
+        options
+            .open(folder)
+            .unwrap()
+            .set_modified(modified)
+            .unwrap();
+    }
 
     fn write_file(path: &Path, contents: &[u8]) {
         if let Some(parent) = path.parent() {
@@ -3085,26 +2313,6 @@ pub(crate) mod tests {
             assert_eq!(read_file(&conflict), b"target");
             assert!(src.join("existing").exists());
         }
-    }
-
-    #[test]
-    fn rename_undo_rejects_a_different_occupant() {
-        let root = tempdir().unwrap();
-        let original = root.path().join("original");
-        let renamed = root.path().join("renamed");
-        write_file(&original, b"old");
-        let result = rename_item(original.display().to_string(), "renamed".into(), None);
-        let token = result.moved_paths[0].version.clone().unwrap();
-        fs::rename(&renamed, root.path().join("moved")).unwrap();
-        write_file(&renamed, b"new");
-        let undo = rename_item(
-            renamed.display().to_string(),
-            "original".into(),
-            Some(token),
-        );
-        assert!(!undo.success);
-        assert_eq!(read_file(&renamed), b"new");
-        assert!(!original.exists());
     }
 
     fn nested_same_name_file(temp: &Path) -> (PathBuf, PathBuf, PathBuf) {
@@ -3431,37 +2639,6 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn cancelled_file_copy_leaves_no_partial_file() {
-        let temp = tempdir().unwrap();
-        let source = temp.path().join("big.bin");
-        let dest = temp.path().join("copy.bin");
-        write_file(&source, &vec![7u8; 4 * 1024 * 1024]);
-        let cancel = Arc::new(AtomicBool::new(true));
-
-        let error = copy_file_cancellable(&source, &dest, &cancel).unwrap_err();
-
-        assert!(is_cancelled_io_error(&error));
-        assert!(!path_entry_exists(&dest));
-    }
-
-    #[test]
-    fn uncancelled_file_copy_copies_the_whole_file() {
-        let temp = tempdir().unwrap();
-        let source = temp.path().join("big.bin");
-        let dest = temp.path().join("copy.bin");
-        let contents: Vec<u8> = (0..3 * 1024 * 1024)
-            .map(|index| (index % 251) as u8)
-            .collect();
-        write_file(&source, &contents);
-        let cancel = Arc::new(AtomicBool::new(false));
-
-        let copied_bytes = copy_file_cancellable(&source, &dest, &cancel).unwrap();
-
-        assert_eq!(copied_bytes, contents.len() as u64);
-        assert_eq!(read_file(&dest), contents);
-    }
-
-    #[test]
     fn cancelled_merge_reports_cancel_and_copies_nothing() {
         let temp = tempdir().unwrap();
         let source_folder = temp.path().join("source").join("project");
@@ -3470,16 +2647,14 @@ pub(crate) mod tests {
             write_file(&source_folder.join(format!("{index}.txt")), b"source");
         }
         write_file(&dest_root.join("project").join("existing.txt"), b"existing");
-        let cancel = Arc::new(AtomicBool::new(true));
-        let mut progress_none: Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)> = None;
+        let tracker = TransferTracker::new(Arc::new(AtomicBool::new(true)));
 
         let (result, cancelled) = copy_items_impl(
             vec![source_folder.to_string_lossy().to_string()],
             dest_root.to_string_lossy().to_string(),
             None,
             empty_merge(),
-            Some(&cancel),
-            &mut progress_none,
+            &tracker,
         );
 
         assert!(cancelled);
@@ -3496,21 +2671,17 @@ pub(crate) mod tests {
             write_file(&source_folder.join(format!("{index}.txt")), b"source");
         }
         write_file(&dest_root.join("project").join("existing.txt"), b"existing");
-        let cancel = Arc::new(AtomicBool::new(false));
-        let cancel_flag = Some(&cancel);
-        let mut skipped_count = CopyMergeResult::default();
-        let resolutions = MergePlan::new(vec![]);
-        cancel.store(true, Ordering::Relaxed);
+        let tracker = TransferTracker::new(Arc::new(AtomicBool::new(true)));
 
         let result = copy_merge_children(
-            cancel_flag,
+            &tracker,
             &source_folder,
             &dest_root.join("project"),
-            &resolutions,
-            &mut skipped_count,
+            &MergePlan::new(vec![]),
+            &mut CopyMergeResult::default(),
         );
 
-        assert_eq!(result, Err(CANCELLED_MESSAGE.to_string()));
+        assert_eq!(result, Err(TransferError::Cancelled));
         assert_eq!(fs::read_dir(dest_root.join("project")).unwrap().count(), 1);
     }
 

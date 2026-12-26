@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   formatDateTimeDisplay,
   formatDuration,
+  formatRemainingTime,
   formatTimeOnly,
   isPreviousLocalCalendarDay,
   isSameLocalCalendarDay,
@@ -296,6 +297,20 @@ describe('formatTimeOnly', () => {
   });
 });
 
+describe('formatRemainingTime', () => {
+  it.each([
+    [0, '5 sec'],
+    [31, '35 sec'],
+    [56, '1 min'],
+    [61, '2 min'],
+    [3599, '1 hr'],
+    [3601, '1 hr 5 min'],
+    [37_000, '11 hr'],
+  ])('rounds %i s up to %s', (seconds, expected) => {
+    expect(formatRemainingTime(seconds, 'en')).toBe(expected);
+  });
+});
+
 describe('formatDuration', () => {
   it.each([
     [400, 'en', '1 sec'],
@@ -303,6 +318,8 @@ describe('formatDuration', () => {
     [270_000, 'en', '4 min 30 sec'],
     [240_000, 'en', '4 min'],
     [89_600, 'en', '1 min 30 sec'],
+    [3_600_000, 'en', '1 hr'],
+    [5_430_000, 'en', '1 hr 30 min'],
     [270_000, 'ru', '4 мин 30 с'],
     [270_000, 'fa', '4 دقیقه 30 ثانیه'],
   ])('formats %i ms in %s as %s', (durationMs, locale, expected) => {

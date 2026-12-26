@@ -18,6 +18,7 @@ mod device_removal;
 mod dir_reader;
 mod dir_size;
 mod dir_watcher;
+mod disk_space;
 mod elevated_process;
 mod extensions;
 mod file_dialog;
@@ -26,6 +27,7 @@ mod file_unlock;
 mod global_search;
 mod image_thumbnails;
 mod input_simulation;
+mod keep_awake;
 mod lan_share;
 mod link_operations;
 mod main_window;
@@ -52,6 +54,7 @@ mod user_storage_files_config;
 pub mod utils;
 #[cfg(windows)]
 mod virtual_files;
+mod web_mark;
 mod webview_compositing;
 mod windows_installation;
 #[cfg(windows)]
@@ -467,7 +470,7 @@ pub fn run() {
             file_operations::ensure_directory,
             file_operations::move_items,
             file_operations::rename_item,
-            file_operations::create_item,
+            file_operations::create_items,
             file_unlock::find_locking_processes,
             file_unlock::end_locking_processes,
             file_unlock::close_locking_handles,
@@ -477,6 +480,7 @@ pub fn run() {
             archive::jobs::check_extract_conflicts,
             archive::encoding::check_archive,
             copy_move_job::start_copy_move_job,
+            copy_move_job::undo_file_operation,
             copy_move_job::cancel_copy_move_job,
             delete_job::recycle_bin_unavailable_paths,
             delete_job::start_delete_job,
@@ -484,7 +488,6 @@ pub fn run() {
             recycle_bin::commands::read_recycle_bin,
             recycle_bin::commands::is_recycle_bin_empty,
             recycle_bin::commands::restore_recycle_bin_items,
-            recycle_bin::commands::restore_trashed_items,
             recycle_bin::commands::start_recycle_bin_delete_job,
             global_search::global_search_init,
             global_search::global_search_get_status,

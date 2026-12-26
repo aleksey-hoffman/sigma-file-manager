@@ -9,6 +9,7 @@ use zip::result::ZipError;
 use zip::ZipArchive;
 
 use crate::file_operations::ConflictItem;
+use crate::web_mark::WebMark;
 
 use super::encoding::decode_zip_entry_path_str;
 use super::extract_output::{
@@ -253,6 +254,8 @@ pub fn extract_zip_to_directory_with_options(
         conflict_resolutions,
         sink,
     } = options;
+    let web_mark = WebMark::read(zip_path)
+        .map_err(|error| format!("Failed to check where the archive came from: {}", error))?;
     let mut archive = open_archive(zip_path)?;
     let entries = plan_entries(&mut archive, encoding, root_folder)?;
 
@@ -265,6 +268,7 @@ pub fn extract_zip_to_directory_with_options(
     let canonical_dest_dir = dest_dir
         .canonicalize()
         .map_err(|error| format!("Failed to resolve destination: {}", error))?;
+    let web_mark = web_mark.filter(|_| WebMark::fits(dest_dir));
     let mut resolver = OutputResolver::new(
         zip_path,
         dest_dir,
@@ -289,7 +293,14 @@ pub fn extract_zip_to_directory_with_options(
             continue;
         };
         let mut file = read_entry(&mut archive, entry.archive_index, password)?;
-        write_entry(&mut file, &outpath, password, sink, &mut rollback)?;
+        write_entry(
+            &mut file,
+            &outpath,
+            password,
+            web_mark.as_ref(),
+            sink,
+            &mut rollback,
+        )?;
     }
 
     rollback.commit();
@@ -300,6 +311,7 @@ fn write_entry<R: Read + ?Sized>(
     file: &mut zip::read::ZipFile<'_, R>,
     outpath: &Path,
     password: Option<&[u8]>,
+    web_mark: Option<&WebMark>,
     sink: Option<&ProgressSink>,
     rollback: &mut ExtractionRollback,
 ) -> Result<(), String> {
@@ -323,6 +335,11 @@ fn write_entry<R: Read + ?Sized>(
             }
         })?;
     rollback.track_file(outpath);
+
+    if let Some(mark) = web_mark {
+        mark.write_to(outpath)
+            .map_err(|error| format!("Failed to mark a downloaded file: {}", error))?;
+    }
 
     copy_with_periodic_cancel(file, &mut outfile, sink).map_err(|message| {
         if message != ARCHIVE_JOB_CANCELLED && password.is_some() && entry_is_encrypted {
@@ -368,6 +385,31 @@ mod tests {
     fn accepts_simple_relative_paths() {
         assert!(is_safe_archive_relative_path(Path::new("a/b")));
         assert!(is_safe_archive_relative_path(Path::new("./a")));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn extracted_files_keep_the_internet_mark_of_the_archive() {
+        let temp = tempfile::tempdir().unwrap();
+        let zip_path = temp.path().join("download.zip");
+        let mark = "[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=https://example.com/download.zip\r\n";
+        let mark_of = |file: &str| {
+            let mut stream = temp.path().join(file).into_os_string();
+            stream.push(":Zone.Identifier");
+            fs::read_to_string(stream)
+        };
+        write_zip_with_files(&zip_path, &["setup.exe", "docs/readme.txt"]);
+
+        extract_zip_to_directory(&zip_path, &temp.path().join("local"), None, None).unwrap();
+        assert!(mark_of("local/setup.exe").is_err());
+
+        let mut zip_stream = zip_path.clone().into_os_string();
+        zip_stream.push(":Zone.Identifier");
+        fs::write(zip_stream, mark).unwrap();
+        extract_zip_to_directory(&zip_path, &temp.path().join("marked"), None, None).unwrap();
+
+        assert_eq!(mark_of("marked/setup.exe").unwrap(), mark);
+        assert_eq!(mark_of("marked/docs/readme.txt").unwrap(), mark);
     }
 
     #[test]

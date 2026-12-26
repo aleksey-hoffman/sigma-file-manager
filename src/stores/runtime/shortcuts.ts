@@ -469,6 +469,38 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     isReadOnly: false,
   },
   {
+    id: 'redo',
+    bindingSlot: 0,
+    labelKey: 'shortcuts.redoLastFileOperation',
+    defaultKeys: {
+      ctrl: true,
+      key: 'y',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'redo',
+    bindingSlot: 1,
+    alternateChordRow: true,
+    labelKey: 'shortcuts.redoLastFileOperation',
+    defaultKeys: {
+      ctrl: true,
+      shift: true,
+      key: 'z',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
     id: 'rename',
     labelKey: 'shortcuts.renameSelectedItems',
     defaultKeys: {

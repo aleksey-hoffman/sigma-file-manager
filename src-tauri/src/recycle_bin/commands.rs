@@ -2,9 +2,10 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-use super::{RestoreOutcome, RestoreReport};
+use super::RestoreReport;
 use crate::delete_job::{spawn_delete_job, DeleteOutcome};
 use crate::dir_reader::DirContents;
+use std::path::Path;
 use tauri::AppHandle;
 
 async fn run_blocking<T: Send + 'static>(
@@ -37,16 +38,6 @@ pub async fn restore_recycle_bin_items(item_ids: Vec<String>) -> Result<RestoreR
     .await
 }
 
-#[tauri::command]
-pub async fn restore_trashed_items(paths: Vec<String>) -> Result<RestoreOutcome, String> {
-    run_blocking(move || {
-        let result = super::restore_original_paths(&paths);
-        crate::global_search::queue_parent_folder_sync(&paths);
-        result
-    })
-    .await
-}
-
 /// Deletes the given items for good, or empties the bin when `item_ids` is missing.
 #[tauri::command]
 pub async fn start_recycle_bin_delete_job(
@@ -61,10 +52,9 @@ pub async fn start_recycle_bin_delete_job(
             Ok(report) => {
                 outcome.deleted_paths = report.deleted_paths;
                 outcome.cancelled = report.cancelled;
-                outcome.failed_count = report.failed_count;
-                outcome.last_error = report.last_error;
+                outcome.failures = report.failures;
             }
-            Err(error) => outcome.record_failure(error),
+            Err(error) => outcome.record_failure(Path::new(""), error),
         }
 
         outcome
