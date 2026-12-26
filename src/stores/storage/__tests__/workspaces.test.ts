@@ -471,6 +471,7 @@ describe('workspaces storage duplicate tabs', () => {
     expect(toastCustomMock).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({
       componentProps: {
         data: {
+          icon: expect.anything(),
           title: 'tabs.closedTabRestored',
           description: 'C:/Users/aleks/Second',
         },

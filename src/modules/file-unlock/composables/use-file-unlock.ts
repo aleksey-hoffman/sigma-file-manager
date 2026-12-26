@@ -5,7 +5,7 @@
 import { computed, markRaw, ref, type Ref } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import { useI18n } from 'vue-i18n';
-import { toast, ToastStatic } from '@/components/ui/toaster';
+import { toast, ToastStatic, type ToastType } from '@/components/ui/toaster';
 import type {
   LockingProcess,
   LockScanResult,
@@ -32,10 +32,11 @@ export function useFileUnlock(paths: Ref<string[]>) {
 
   const isBusy = computed(() => busyActions.value.size > 0);
 
-  function showToast(title: string, description = '') {
+  function showToast(title: string, description = '', type: ToastType = 'warning') {
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
+          type,
           title,
           description,
         },
@@ -98,6 +99,7 @@ export function useFileUnlock(paths: Ref<string[]>) {
             ? t('fileUnlock.endFailed', { name })
             : t('fileUnlock.closeHandlesFailed', { name }),
           outcome.message ?? '',
+          'error',
         );
     }
   }
@@ -139,7 +141,7 @@ export function useFileUnlock(paths: Ref<string[]>) {
       }
     }
     catch (error) {
-      showToast(t('fileUnlock.endFailed', { name: processes.map(process => process.name).join(', ') }), String(error));
+      showToast(t('fileUnlock.endFailed', { name: processes.map(process => process.name).join(', ') }), String(error), 'error');
     }
     finally {
       setBusy(processes, null);
@@ -159,7 +161,7 @@ export function useFileUnlock(paths: Ref<string[]>) {
       reportOutcome(outcome, process, 'close-handles');
     }
     catch (error) {
-      showToast(t('fileUnlock.closeHandlesFailed', { name: process.name }), String(error));
+      showToast(t('fileUnlock.closeHandlesFailed', { name: process.name }), String(error), 'error');
     }
     finally {
       setBusy([process], null);

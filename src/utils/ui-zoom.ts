@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { markRaw } from 'vue';
+import { ZoomInIcon } from '@lucide/vue';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
@@ -27,6 +28,7 @@ function showCurrentUiZoomToast(zoomLevel: number): void {
     id: UI_ZOOM_TOAST_ID,
     componentProps: {
       data: {
+        icon: ZoomInIcon,
         title,
         description: formatUiZoomPercent(zoomLevel),
       },

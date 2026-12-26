@@ -4,13 +4,11 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script lang="ts" setup>
-import { computed } from 'vue';
+import { computed, type Component } from 'vue';
+import { DownloadIcon } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
-import { CopyIcon, FolderInputIcon, Trash2Icon } from '@lucide/vue';
 import ToastCard from './toast-card.vue';
-import ToastHeader from './toast-header.vue';
-
-export type OperationType = 'copy' | 'move' | 'delete' | '';
+import type { ToastType } from './types';
 
 export type ToastItem = {
   data: {
@@ -21,9 +19,10 @@ export type ToastItem = {
     downloadSize?: string;
     progress: number;
     timer: number;
+    type?: ToastType;
+    icon?: Component;
     actionText?: string;
     cleanup: () => void;
-    operationType?: OperationType;
     itemCount?: number;
     extensionId?: string;
     extensionIconPath?: string;
@@ -32,85 +31,34 @@ export type ToastItem = {
 
 const props = defineProps<ToastItem>();
 
-const operationIcon = computed(() => {
-  switch (props.data.operationType) {
-    case 'copy':
-      return CopyIcon;
-    case 'move':
-      return FolderInputIcon;
-    case 'delete':
-      return Trash2Icon;
-    default:
-      return null;
-  }
-});
-
-const operationClass = computed(() => {
-  if (props.data.operationType === 'delete') {
-    return 'sigma-ui-toast-progress--delete';
-  }
-
-  return '';
-});
-
-const descriptionText = computed(() => {
-  if (props.data.description && props.data.downloadSize) {
-    return `${props.data.description} • ${props.data.downloadSize}`;
-  }
-
-  return props.data.downloadSize || props.data.description || '';
-});
+const isInProgress = computed(() => props.data.progress > 0 && props.data.progress < 100);
+const icon = computed(() => props.data.icon ?? (props.data.type ? undefined : DownloadIcon));
+const descriptionText = computed(() => (
+  [props.data.description, props.data.downloadSize].filter(Boolean).join(' • ')
+));
 </script>
 
 <template>
   <ToastCard
     class="sigma-ui-toast-progress"
-    :class="operationClass"
+    :title="props.data.title"
+    :subtitle="props.data.subtitle"
+    :type="props.data.type"
+    :icon="icon"
+    :item-count="props.data.itemCount"
+    :extension-id="props.data.extensionId"
+    :extension-icon-path="props.data.extensionIconPath"
   >
-    <ToastHeader
-      :title="props.data.title"
-      :subtitle="props.data.subtitle"
-      :item-count="props.data.itemCount"
-      :extension-id="props.data.extensionId"
-      :extension-icon-path="props.data.extensionIconPath"
-    >
-      <template
-        v-if="operationIcon"
-        #leading
-      >
-        <component
-          :is="operationIcon"
-          :size="16"
-          class="sigma-ui-toast-progress__icon"
-        />
-      </template>
-      <template
-        v-if="props.data.progress && props.data.progress < 100"
-        #trailing
-      >
-        <div class="sigma-ui-toast-progress__percentage">
-          {{ props.data.progress }}%
-        </div>
-      </template>
-    </ToastHeader>
     <div
-      v-if="props.data.description || props.data.downloadSize"
+      v-if="descriptionText"
       class="sigma-ui-toast-progress__description"
+      :class="{ 'sigma-ui-toast-progress__description--wrapped': props.data.type }"
     >
       {{ descriptionText }}
     </div>
-    <div
-      v-if="props.data.progress > 0 && props.data.progress < 100"
-      class="sigma-ui-toast-progress__bar"
-    >
-      <div
-        class="sigma-ui-toast-progress__bar-fill"
-        :style="{ width: `${props.data.progress}%` }"
-      />
-    </div>
-    <div
+    <template
       v-if="props.data.actionText"
-      class="sigma-ui-toast-progress__toolbar"
+      #actions
     >
       <Button
         size="sm"
@@ -119,55 +67,67 @@ const descriptionText = computed(() => {
       >
         {{ props.data.actionText }}
       </Button>
-    </div>
+    </template>
+    <template
+      v-if="isInProgress"
+      #details
+    >
+      <div class="sigma-ui-toast-progress__status">
+        <div class="sigma-ui-toast-progress__bar">
+          <div
+            class="sigma-ui-toast-progress__bar-fill"
+            :style="{ width: `${props.data.progress}%` }"
+          />
+        </div>
+        <div class="sigma-ui-toast-progress__percentage">
+          {{ props.data.progress }}%
+        </div>
+      </div>
+    </template>
   </ToastCard>
 </template>
 
 <style>
-.sigma-ui-toast-progress--delete .sigma-ui-toast-progress__icon {
-  color: hsl(var(--dangerous));
-}
-
-.sigma-ui-toast-progress__toolbar {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  padding-top: 0.25rem;
-}
-
-.sigma-ui-toast-progress__icon {
-  flex-shrink: 0;
-  color: hsl(var(--primary));
-}
-
-.sigma-ui-toast-progress__percentage {
-  display: inline-flex;
-  flex-shrink: 0;
-  margin-left: auto;
-  color: hsl(var(--muted-foreground));
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-
 .sigma-ui-toast-progress__description {
   overflow: hidden;
-  color: hsl(var(--foreground) / 45%);
-  font-size: 0.875rem;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.8125rem;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.sigma-ui-toast-progress__description--wrapped {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.sigma-ui-toast-progress__status {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.sigma-ui-toast-progress__percentage {
+  min-width: 2rem;
+  flex-shrink: 0;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
 .sigma-ui-toast-progress__bar {
-  width: 100%;
-  height: 2px;
-  border-radius: var(--rounded-full);
-  background-color: hsl(var(--primary) / 10%);
-  font-size: 0.875rem;
+  overflow: hidden;
+  height: 4px;
+  flex: 1;
+  border-radius: var(--radius-full);
+  background-color: hsl(var(--foreground) / 10%);
 }
 
 .sigma-ui-toast-progress__bar-fill {
-  height: 2px;
-  border-radius: var(--rounded-full);
+  height: 100%;
+  border-radius: inherit;
   background-color: hsl(var(--primary));
   transition: width var(--motion-layout) var(--motion-ease);
 }

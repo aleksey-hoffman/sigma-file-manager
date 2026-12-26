@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { invoke } from '@tauri-apps/api/core';
+import { HistoryIcon } from '@lucide/vue';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { LazyStore } from '@tauri-apps/plugin-store';
 import { defineStore } from 'pinia';
@@ -270,6 +271,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
+          icon: HistoryIcon,
           title: t('tabs.closedTabRestored'),
           description: path,
         },

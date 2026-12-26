@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { defineStore } from 'pinia';
+import { Trash2Icon } from '@lucide/vue';
 import { shallowRef } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
@@ -64,6 +65,7 @@ function toastDeleteSuccess(
     : 'notifications.deletedNItems';
 
   showOperationToast({
+    icon: Trash2Icon,
     title: i18n.global.t(titleKey, deletedCount),
     paths: { sources: payload.deletedPaths },
     duration: 2500,

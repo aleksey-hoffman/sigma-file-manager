@@ -8,6 +8,7 @@ import { toast as sonnerToast } from 'vue-sonner';
 import type { ExternalToast } from 'vue-sonner';
 import ToastStatic from './toast-static.vue';
 import ToastProgress from './toast-progress.vue';
+import type { ToastType } from './types';
 
 const allowedCustomComponents = new Set<Component>([ToastStatic, ToastProgress]);
 
@@ -24,7 +25,7 @@ function staticDescription(data?: ExternalToast): string {
   return typeof data.description === 'string' ? data.description : '';
 }
 
-function showStaticToast(title: string, data?: ExternalToast) {
+function showStaticToast(title: string, data?: ExternalToast, type?: ToastType) {
   const rest: Record<string, unknown> = data ? { ...data } : {};
   delete rest.description;
   delete rest.componentProps;
@@ -35,6 +36,7 @@ function showStaticToast(title: string, data?: ExternalToast) {
       data: {
         title,
         description: staticDescription(data),
+        type,
       },
     },
   });
@@ -56,9 +58,9 @@ export const toast = Object.assign(
     promise: sonnerToast.promise.bind(sonnerToast),
     getHistory: sonnerToast.getHistory.bind(sonnerToast),
     getToasts: sonnerToast.getToasts.bind(sonnerToast),
-    error: (title: string, data?: ExternalToast) => showStaticToast(title, data),
-    success: (title: string, data?: ExternalToast) => showStaticToast(title, data),
-    warning: (title: string, data?: ExternalToast) => showStaticToast(title, data),
+    error: (title: string, data?: ExternalToast) => showStaticToast(title, data, 'error'),
+    success: (title: string, data?: ExternalToast) => showStaticToast(title, data, 'success'),
+    warning: (title: string, data?: ExternalToast) => showStaticToast(title, data, 'warning'),
     info: (title: string, data?: ExternalToast) => showStaticToast(title, data),
     loading: (title: string, data?: ExternalToast) => showStaticToast(title, data),
     message: (title: string, data?: ExternalToast) => showStaticToast(title, data),

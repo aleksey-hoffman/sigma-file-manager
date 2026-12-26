@@ -180,6 +180,7 @@ function showMountedToast(title: string, mountPoint: string) {
   const toastId = toast.custom(markRaw(ToastStatic), {
     componentProps: {
       data: {
+        icon: HardDriveIcon,
         title,
         description: mountPoint,
         ...(mountPoint && {
@@ -199,6 +200,7 @@ function showErrorToast(title: string, description?: string) {
   toast.custom(markRaw(ToastStatic), {
     componentProps: {
       data: {
+        type: 'error',
         title,
         description,
       },

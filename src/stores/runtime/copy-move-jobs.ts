@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { defineStore } from 'pinia';
+import { CopyIcon, FolderInputIcon, SkipForwardIcon } from '@lucide/vue';
 import { markRaw, shallowRef } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
@@ -124,6 +125,7 @@ function toastCopyMoveSuccess(
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
+          icon: SkipForwardIcon,
           title: i18n.global.t('notifications.skippedAll'),
           description: '',
         },
@@ -141,6 +143,7 @@ function toastCopyMoveSuccess(
       : '';
 
   showOperationToast({
+    icon: isMove ? FolderInputIcon : CopyIcon,
     title,
     description,
     paths: isMove ? getMovedPathsForToast(payload.movedPaths ?? []) : undefined,

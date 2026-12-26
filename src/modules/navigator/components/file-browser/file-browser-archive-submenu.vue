@@ -180,6 +180,7 @@ async function startArchiveJob(
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
+          type: 'error',
           title: t('archive.operationErrorTitle'),
           description,
         },
@@ -224,6 +225,7 @@ async function resolveArchiveOptions(archivePath: string): Promise<{
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
+          type: 'error',
           title: t('archive.operationErrorTitle'),
           description: translateArchiveErrorMessage(rawMessage),
         },

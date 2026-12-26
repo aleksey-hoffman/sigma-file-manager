@@ -2,7 +2,8 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { markRaw } from 'vue';
+import { markRaw, type Component } from 'vue';
+import { Undo2Icon } from '@lucide/vue';
 import { invoke } from '@tauri-apps/api/core';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
@@ -42,6 +43,7 @@ async function runUndo(undo: UndoAction) {
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
+          type: 'error',
           title: i18n.global.t('notifications.undoFailed'),
           description: error instanceof Error ? error.message : String(error),
         },
@@ -67,6 +69,7 @@ export function undoLastOperation(): boolean {
 
 export function showOperationToast(options: {
   title: string;
+  icon?: Component;
   description?: string;
   paths?: OperationToastPaths;
   duration?: number;
@@ -76,15 +79,17 @@ export function showOperationToast(options: {
     run: () => void;
   };
 }) {
-  const { title, description = '', paths, undo, action } = options;
+  const { title, icon, description = '', paths, undo, action } = options;
 
   const toastId = toast.custom(markRaw(ToastStatic), {
     componentProps: {
       data: {
+        icon,
         title,
         description,
         paths,
         ...(undo && {
+          actionIcon: Undo2Icon,
           actionText: i18n.global.t('notifications.undo'),
           onAction: () => {
             toast.dismiss(toastId);
@@ -158,6 +163,7 @@ function showErrorToast(options: OperationErrorToastOptions, canUnlock: boolean)
   const toastId = toast.custom(markRaw(ToastStatic), {
     componentProps: {
       data: {
+        type: 'error',
         title,
         description: error ?? '',
         ...(canUnlock && {

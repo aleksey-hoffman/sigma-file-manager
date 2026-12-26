@@ -30,6 +30,7 @@ export async function disconnectDrive(target: DisconnectDriveTarget): Promise<Di
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
+          type: 'error',
           title: i18n.global.t('mountDialog.disconnectFailed', {
             name: getPathDisplayValue(target.mountPoint),
           }),

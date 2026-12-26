@@ -71,7 +71,7 @@ describe('Toaster over a modal dialog', () => {
     await nextTick();
     await vi.advanceTimersByTimeAsync(50);
 
-    const actionButton = document.querySelector('.sigma-ui-toast-static__toolbar button');
+    const actionButton = document.querySelector('.sigma-ui-toast-card__actions button');
     expect(actionButton).not.toBeNull();
 
     await pressOn(actionButton!);
@@ -80,6 +80,34 @@ describe('Toaster over a modal dialog', () => {
     await pressOn(document.body);
     expect(wrapper.emitted('update:open')).toEqual([[false]]);
 
+    wrapper.unmount();
+  });
+});
+
+describe('ToastStatic', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    toast.dismiss();
+    vi.useRealTimers();
+    document.body.innerHTML = '';
+  });
+
+  it('is removed by its close button', async () => {
+    const wrapper = mount(Toaster, {
+      attachTo: document.body,
+      global: { plugins: [i18n] },
+    });
+    toast.error('Failed', { duration: Infinity });
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(50);
+
+    document.querySelector<HTMLElement>('.sigma-ui-toast-card__close')!.click();
+    await vi.advanceTimersByTimeAsync(500);
+
+    expect(document.querySelector('.sigma-ui-toast-card')).toBeNull();
     wrapper.unmount();
   });
 });

@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { markRaw } from 'vue';
+import { FilePlusIcon, FolderPlusIcon, StarIcon } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { invoke } from '@tauri-apps/api/core';
@@ -183,6 +184,7 @@ export function useDirEntryActions() {
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {
+            type: 'error',
             title: t('notifications.failedToRenameItem'),
             description: conflictError,
           },
@@ -255,6 +257,7 @@ export function useDirEntryActions() {
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {
+            icon: itemType === 'directory' ? FolderPlusIcon : FilePlusIcon,
             title: itemType === 'directory'
               ? t('fileBrowser.newItem.directoryCreated')
               : t('fileBrowser.newItem.fileCreated'),
@@ -269,6 +272,7 @@ export function useDirEntryActions() {
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
+          type: 'error',
           title: itemType === 'directory'
             ? t('fileBrowser.newItem.createDirectoryFailed')
             : t('fileBrowser.newItem.createFileFailed'),
@@ -291,6 +295,7 @@ export function useDirEntryActions() {
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
+          icon: StarIcon,
           title: message,
           description: '',
         },
@@ -332,6 +337,7 @@ export function useDirEntryActions() {
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {
+            type: 'error',
             title: t('fileBrowser.actions.propertiesFailed'),
             description: result.error || '',
           },

@@ -12,13 +12,13 @@ export async function showStartupStorageRecoveryNotice() {
   const recovery = await getStartupStorageRecovery();
 
   if (recovery === 'restoredFromBackup') {
-    toast(i18n.global.t('notifications.storageRestoredFromBackup'), {
+    toast.warning(i18n.global.t('notifications.storageRestoredFromBackup'), {
       description: i18n.global.t('notifications.storageRestoredFromBackupDescription'),
       duration: STORAGE_RECOVERY_NOTICE_DURATION_MS,
     });
   }
   else if (recovery === 'resetToDefaults') {
-    toast(i18n.global.t('notifications.storageResetToDefaults'), {
+    toast.warning(i18n.global.t('notifications.storageResetToDefaults'), {
       description: i18n.global.t('notifications.storageResetToDefaultsDescription'),
       duration: STORAGE_RECOVERY_NOTICE_DURATION_MS,
     });
