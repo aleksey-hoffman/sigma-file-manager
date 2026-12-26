@@ -14,6 +14,11 @@ mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 
+#[cfg(target_os = "windows")]
+pub(crate) use utils::prepare_shell_path as shell_path;
+#[cfg(target_os = "windows")]
+pub(crate) use windows::hbitmap_to_rgba;
+
 pub use types::{GetAssociatedProgramsResult, GetShellContextMenuResult, OpenWithResult};
 
 use std::path::Path;
@@ -23,11 +28,36 @@ use utils::canonicalize_path;
 #[cfg(windows)]
 use utils::{path_for_selection, prepare_shell_path};
 
-#[tauri::command]
+/// Shell extensions can take long or show dialogs, so their menu commands must not run on the main
+/// thread.
+#[cfg(target_os = "windows")]
+async fn run_shell_command(
+    command: impl FnOnce() -> OpenWithResult + Send + 'static,
+) -> OpenWithResult {
+    tauri::async_runtime::spawn_blocking(move || {
+        windows::COMMAND_THREADS
+            .run_command(command)
+            .unwrap_or_else(|error| failed_result(error.to_string()))
+    })
+    .await
+    .unwrap_or_else(|error| failed_result(error.to_string()))
+}
+
+#[tauri::command(async)]
 pub fn get_associated_programs(file_path: String) -> GetAssociatedProgramsResult {
     #[cfg(target_os = "windows")]
     {
-        windows::get_associated_programs_impl(&file_path)
+        windows::MENU_THREADS
+            .run(windows::MENU_TIME_LIMITS.first_attempt, move || {
+                windows::get_associated_programs_impl(&file_path)
+            })
+            .unwrap_or_else(|error| GetAssociatedProgramsResult {
+                success: false,
+                recommended_programs: vec![],
+                other_programs: vec![],
+                default_program: None,
+                error: Some(error.to_string()),
+            })
     }
     #[cfg(target_os = "linux")]
     {
@@ -247,10 +277,26 @@ pub fn open_native_open_with_dialog(file_path: String) -> OpenWithResult {
 }
 
 #[tauri::command]
-pub fn get_shell_context_menu(file_paths: Vec<String>) -> GetShellContextMenuResult {
+pub async fn get_shell_context_menu(file_paths: Vec<String>) -> GetShellContextMenuResult {
     #[cfg(target_os = "windows")]
     {
-        windows::get_shell_context_menu_impl(&file_paths)
+        match tauri::async_runtime::spawn_blocking(move || {
+            windows::menu_without_stuck_extensions(
+                file_paths,
+                windows::MENU_TIME_LIMITS,
+                windows::get_shell_context_menu_impl,
+            )
+        })
+        .await
+        {
+            Ok(menu) => menu,
+            Err(error) => GetShellContextMenuResult {
+                success: false,
+                items: vec![],
+                error: Some(error.to_string()),
+                stuck_extensions: vec![],
+            },
+        }
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -259,19 +305,23 @@ pub fn get_shell_context_menu(file_paths: Vec<String>) -> GetShellContextMenuRes
             success: false,
             items: vec![],
             error: Some("Shell context menu is only supported on Windows".to_string()),
+            stuck_extensions: vec![],
         }
     }
 }
 
 #[tauri::command]
-pub fn invoke_shell_context_menu_item(
+pub async fn invoke_shell_context_menu_item(
     file_paths: Vec<String>,
     command_path: Vec<String>,
     command_verb: Option<String>,
 ) -> OpenWithResult {
     #[cfg(target_os = "windows")]
     {
-        windows::invoke_shell_command(&file_paths, &command_path, command_verb.as_deref())
+        run_shell_command(move || {
+            windows::invoke_shell_command(&file_paths, &command_path, command_verb.as_deref())
+        })
+        .await
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -284,10 +334,22 @@ pub fn invoke_shell_context_menu_item(
 }
 
 #[tauri::command]
-pub fn get_modern_context_menu(file_paths: Vec<String>) -> GetShellContextMenuResult {
+pub async fn get_modern_context_menu(file_paths: Vec<String>) -> GetShellContextMenuResult {
     #[cfg(target_os = "windows")]
     {
-        windows::get_modern_context_menu_impl(&file_paths)
+        match tauri::async_runtime::spawn_blocking(move || {
+            windows::get_modern_context_menu_impl(file_paths)
+        })
+        .await
+        {
+            Ok(menu) => menu,
+            Err(error) => GetShellContextMenuResult {
+                success: false,
+                items: vec![],
+                error: Some(error.to_string()),
+                stuck_extensions: vec![],
+            },
+        }
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -296,15 +358,16 @@ pub fn get_modern_context_menu(file_paths: Vec<String>) -> GetShellContextMenuRe
             success: false,
             items: vec![],
             error: Some("Modern context menu is only supported on Windows".to_string()),
+            stuck_extensions: vec![],
         }
     }
 }
 
 #[tauri::command]
-pub fn open_native_properties(file_paths: Vec<String>) -> OpenWithResult {
+pub async fn open_native_properties(file_paths: Vec<String>) -> OpenWithResult {
     #[cfg(target_os = "windows")]
     {
-        windows::open_native_properties_impl(&file_paths)
+        run_shell_command(move || windows::open_native_properties_impl(&file_paths)).await
     }
     #[cfg(not(target_os = "windows"))]
     {
@@ -317,17 +380,31 @@ pub fn open_native_properties(file_paths: Vec<String>) -> OpenWithResult {
 }
 
 #[tauri::command]
-pub fn invoke_modern_context_menu_item(file_paths: Vec<String>, command_id: u32) -> OpenWithResult {
+pub async fn invoke_modern_context_menu_item(
+    file_paths: Vec<String>,
+    command_verb: String,
+) -> OpenWithResult {
     #[cfg(target_os = "windows")]
     {
-        windows::invoke_modern_context_menu_item_impl(&file_paths, command_id)
+        run_shell_command(move || {
+            windows::invoke_modern_context_menu_item_impl(&file_paths, &command_verb)
+        })
+        .await
     }
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = (file_paths, command_id);
+        let _ = (file_paths, command_verb);
         OpenWithResult {
             success: false,
             error: Some("Modern context menu is only supported on Windows".to_string()),
         }
     }
+}
+
+#[tauri::command]
+pub fn set_skipped_shell_extensions(extension_ids: Vec<String>) {
+    #[cfg(target_os = "windows")]
+    windows::set_skipped_extensions(&extension_ids);
+    #[cfg(not(target_os = "windows"))]
+    let _ = extension_ids;
 }

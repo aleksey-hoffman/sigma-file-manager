@@ -7,6 +7,7 @@ use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::Engine;
 use image::codecs::png::PngEncoder;
 use image::ImageEncoder;
+use windows::core::GUID;
 
 pub fn expand_environment_strings(input: &str) -> Option<String> {
     use std::os::windows::ffi::OsStrExt;
@@ -412,4 +413,20 @@ pub unsafe fn pwstr_to_string_and_free(pwstr: windows::core::PWSTR) -> Option<St
     windows::Win32::System::Com::CoTaskMemFree(Some(pwstr.0 as *const _));
 
     os_string.into_string().ok()
+}
+
+pub fn parse_clsid(value: &str) -> Option<GUID> {
+    let cleaned: String = value
+        .trim()
+        .trim_start_matches('{')
+        .trim_end_matches('}')
+        .chars()
+        .filter(|character| *character != '-')
+        .collect();
+
+    if cleaned.len() != 32 {
+        return None;
+    }
+
+    u128::from_str_radix(&cleaned, 16).ok().map(GUID::from_u128)
 }

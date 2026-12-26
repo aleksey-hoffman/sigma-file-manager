@@ -301,6 +301,7 @@
     "fillColumnWidth": "Remplir la largeur disponible",
     "setMinimumColumnWidths": "Définir les largeurs minimales",
     "otherFiles": "Autres fichiers",
+    "onlineOnly": "En ligne uniquement",
     "itemCountWithHidden": "0 élément (masqués : {hidden}) | 1 élément (masqués : {hidden}) | {count} éléments (masqués : {hidden}) | {count} éléments (masqués : {hidden})",
     "currentDirectory": "Dossier actuel",
     "selectAll": "Tout sélectionner",
@@ -466,6 +467,7 @@
       "load": "Charger l'aperçu",
       "disabled": "L'aperçu automatique est désactivé pour ce type de fichier",
       "tooLarge": "Fichier volumineux ({size}). L'aperçu n'est pas chargé automatiquement",
+      "onlineOnly": "Ce fichier est uniquement en ligne. Le chargement de l'aperçu le télécharge",
       "quickViewHint": "Ou appuyez sur {shortcut} pour l'ouvrir dans l'aperçu rapide"
     }
   },
@@ -589,7 +591,8 @@
     "loading": "Chargement des options…",
     "shellExtensions": "Extensions du shell",
     "noOptionsAvailable": "Aucune option supplémentaire disponible",
-    "failedToLoad": "Échec du chargement des options"
+    "failedToLoad": "Échec du chargement des options",
+    "extensionLeftOut": "{name} ne répond pas et a été ignoré"
   },
   "terminal": {
     "openInTerminal": "Ouvrir dans le terminal",
@@ -1015,7 +1018,13 @@
         "commandInvalid": "La commande du terminal n'est pas valide.",
         "argumentsInvalid": "Les arguments ont un guillemet non fermé."
       },
-      "fullScreen": "Plein écran"
+      "fullScreen": "Plein écran",
+      "shellExtensions": {
+        "title": "Extensions shell ignorées",
+        "description": "Extensions d'autres applications qui n'ont pas répondu à l'ouverture du menu contextuel. Elles sont absentes du menu tant que vous ne les réutilisez pas.",
+        "empty": "Aucune extension ignorée",
+        "useAgain": "Réutiliser"
+      }
     },
     "actions": {
       "appDirectories": "Dossiers de l'application",
@@ -1277,6 +1286,7 @@
       "performance": "performances, mémoire, aperçu rapide, impression, fenêtre, lancement, préchargement",
       "fileView": "vue fichiers, cadre, sélection, glisser, liste, grille, espacements, remplissage, miniature, rogner, ajuster, proportions, format d'image",
       "defaultTerminal": "terminal, console, shell, commande, défaut, ouvrir dans un terminal",
+      "shellExtensions": "extensions shell, menu contextuel, clic droit, bloqué, ne répond pas",
       "extensions": "extensions, plugins, modules complémentaires, configuration, paramètres"
     },
     "shortcuts": {

@@ -17,6 +17,7 @@ import { useItemCountsStore } from '@/stores/runtime/item-counts';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import FileBrowserEntryIcon from './file-browser-entry-icon.vue';
+import FileBrowserOnlineOnlyIcon from './file-browser-online-only-icon.vue';
 import { useRelativeDateDisplayClock } from '@/composables/use-relative-date-display';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { useFileBrowserTags } from './composables/use-file-browser-tags';
@@ -399,6 +400,7 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
     entry.path,
     entry.is_dir ? 'dir' : 'file',
     entry.is_hidden ? 'hidden' : '',
+    entry.is_online_only ? 'online-only' : '',
     entry.link_target ?? '',
     linkTargetKindLabel,
     entry.link_status ?? '',
@@ -566,6 +568,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
               <div class="file-browser-list-view__entry-name-content">
                 <div class="file-browser-list-view__entry-name-row">
                   <span class="file-browser-list-view__entry-text"><bdi>{{ row.entry.name }}</bdi></span>
+                  <FileBrowserOnlineOnlyIcon v-if="row.entry.is_online_only" />
                   <span
                     v-if="columnVisibility.linkTarget && row.entry.link_target"
                     class="file-browser-list-view__entry-link-target"

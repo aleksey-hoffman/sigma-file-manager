@@ -9,6 +9,7 @@ use crate::open_with::utils::{
     prepare_shell_path, shell_path_candidates,
 };
 use crate::open_with::windows::icon_utils::hbitmap_to_base64_png;
+use crate::open_with::windows::stuck_extensions::{failed_menu, SkippedExtensionsGuard};
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
@@ -525,6 +526,7 @@ fn with_shell_context_menu<T>(
 ) -> Result<T, String> {
     unsafe {
         let needs_uninit = CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok();
+        let skipped_extensions = SkippedExtensionsGuard::new();
         let result = (|| {
             let context = match file_paths {
                 [] => return Err("No paths provided".to_string()),
@@ -541,6 +543,7 @@ fn with_shell_context_menu<T>(
                 .map_err(|error| format!("Failed to query context menu: {error}"))?;
             action(&context.menu, popup.0)
         })();
+        drop(skipped_extensions);
 
         if needs_uninit {
             CoUninitialize();
@@ -557,12 +560,9 @@ pub fn get_shell_context_menu_impl(file_paths: &[String]) -> GetShellContextMenu
             success: true,
             items,
             error: None,
+            stuck_extensions: vec![],
         },
-        Err(error) => GetShellContextMenuResult {
-            success: false,
-            items: vec![],
-            error: Some(error),
-        },
+        Err(error) => failed_menu(error, vec![]),
     }
 }
 
@@ -788,6 +788,7 @@ pub fn open_native_properties_impl(file_paths: &[String]) -> OpenWithResult {
         let coinit_result = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let needs_uninit = coinit_result.is_ok();
 
+        let skipped_extensions = SkippedExtensionsGuard::new();
         let result = if file_paths.len() == 1 {
             open_single_item_properties(&file_paths[0])
         } else {
@@ -801,6 +802,7 @@ pub fn open_native_properties_impl(file_paths: &[String]) -> OpenWithResult {
                 },
             }
         };
+        drop(skipped_extensions);
 
         if needs_uninit {
             CoUninitialize();
@@ -855,10 +857,10 @@ unsafe fn invoke_context_menu_command_by_id(
     menu.InvokeCommand(&invoke_info as *const _ as *const _)
 }
 
-struct PopupMenu(HMENU);
+pub(super) struct PopupMenu(pub(super) HMENU);
 
 impl PopupMenu {
-    unsafe fn create() -> Result<Self, String> {
+    pub(super) unsafe fn create() -> Result<Self, String> {
         CreatePopupMenu()
             .map(PopupMenu)
             .map_err(|menu_error| format!("Failed to create popup menu: {}", menu_error))
@@ -890,6 +892,7 @@ pub(super) unsafe fn open_paths_with_default_command(file_paths: &[String]) -> R
         .first()
         .ok_or_else(|| "No paths provided".to_string())?;
 
+    let _skipped_extensions = SkippedExtensionsGuard::new();
     let selection_menu = create_shell_context_menu_for_paths(file_paths)?;
     let selection_popup_menu = PopupMenu::create()?;
     let selection_command_id = default_command_id(&selection_menu.menu, &selection_popup_menu)?;

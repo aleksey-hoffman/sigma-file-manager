@@ -61,6 +61,7 @@ export function useInfoPanelPreviewGate(selectedEntry: MaybeRefOrGetter<DirEntry
     return resolveInfoPanelPreviewBlockReason({
       fileType,
       fileSizeBytes: entry.size,
+      isOnlineOnly: entry.is_online_only,
       autoPreviewFileTypes: userSettingsStore.userSettings.navigator.infoPanel.autoPreviewFileTypes,
       autoPreviewMaxSizeMb: autoPreviewMaxSizeMb.value,
       imageUsesOriginalFile: !shouldUseImageThumbnail(

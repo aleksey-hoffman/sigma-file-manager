@@ -9,18 +9,24 @@
 // handled by `shell_menu.rs`, so this is a dedicated discovery + invocation
 // pipeline.
 
-use crate::open_with::types::{GetShellContextMenuResult, OpenWithResult, ShellContextMenuItem};
+use crate::open_with::types::{
+    GetShellContextMenuResult, OpenWithResult, ShellContextMenuItem, ShellExtension,
+};
 use crate::open_with::utils::shell_path_candidates;
 use crate::open_with::windows::icon_utils::icon_location_to_data_uri;
+use crate::open_with::windows::stuck_extensions::{
+    failed_menu, format_clsid, is_extension_skipped, skip_extension, MENU_THREADS, MENU_TIME_LIMITS,
+};
+use crate::open_with::windows::utils::parse_clsid;
+use crate::shell_threads::ShellCallError;
 use std::collections::HashMap;
 use std::path::Path;
-use std::sync::OnceLock;
+use std::sync::{Arc, Mutex, OnceLock};
 use windows::core::{Interface, GUID, HSTRING, PWSTR};
 use windows::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, ERROR_SUCCESS, FALSE};
 use windows::Win32::Storage::Packaging::Appx::GetPackagePathByFullName;
 use windows::Win32::System::Com::{
-    CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_INPROC_SERVER,
-    CLSCTX_LOCAL_SERVER, COINIT_APARTMENTTHREADED,
+    CoCreateInstance, CoTaskMemFree, CLSCTX_INPROC_SERVER, CLSCTX_LOCAL_SERVER,
 };
 use windows::Win32::UI::Shell::Common::ITEMIDLIST;
 use windows::Win32::UI::Shell::{
@@ -28,17 +34,13 @@ use windows::Win32::UI::Shell::{
     SHParseDisplayName, ECF_HASSUBCOMMANDS, ECS_HIDDEN,
 };
 
-struct InvokeTarget {
-    clsid: GUID,
-    sub_index: Option<u32>,
-}
-
 // A modern context-menu handler discovered from a package manifest, together
 // with the file-system item types (`*`, `Directory`, `.jpg`, etc.) it was
 // registered for. The item types let us hide handlers that do not apply to the
 // current selection, e.g. "Edit with Photos" on a folder.
 struct HandlerRegistration {
     clsid: GUID,
+    package_name: String,
     item_types: Vec<String>,
 }
 
@@ -49,105 +51,120 @@ struct SelectionItem {
     extension: Option<String>,
 }
 
-pub fn get_modern_context_menu_impl(file_paths: &[String]) -> GetShellContextMenuResult {
-    if file_paths.is_empty() {
-        return GetShellContextMenuResult {
-            success: false,
-            items: vec![],
-            error: Some("No paths provided".to_string()),
-        };
-    }
+const MAX_STUCK_EXTENSIONS_PER_MENU: usize = 3;
 
-    unsafe {
-        let coinit_result = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-        let needs_uninit = coinit_result.is_ok();
+pub fn get_modern_context_menu_impl(file_paths: Vec<String>) -> GetShellContextMenuResult {
+    let mut stuck_extensions = Vec::new();
 
-        let result = match create_shell_item_array(file_paths) {
-            Ok(array) => {
-                let selection = selection_items(file_paths);
-                let (items, _) = build_menu(&array, &selection, true);
-                GetShellContextMenuResult {
+    loop {
+        let loading_extension = Arc::new(Mutex::new(None));
+        let thread_loading_extension = loading_extension.clone();
+        let thread_file_paths = file_paths.clone();
+        let result = MENU_THREADS.run(MENU_TIME_LIMITS.first_attempt, move || unsafe {
+            let selection = create_shell_item_array(&thread_file_paths)?;
+            Ok::<_, String>(build_menu(
+                &selection,
+                &selection_items(&thread_file_paths),
+                &thread_loading_extension,
+            ))
+        });
+
+        match result {
+            Ok(Ok(items)) => {
+                return GetShellContextMenuResult {
                     success: true,
                     items,
                     error: None,
+                    stuck_extensions,
                 }
             }
-            Err(error_message) => GetShellContextMenuResult {
-                success: false,
-                items: vec![],
-                error: Some(error_message),
-            },
-        };
+            Ok(Err(error)) => return failed_menu(error, stuck_extensions),
+            Err(error) => {
+                let stuck_extension = loading_extension
+                    .lock()
+                    .ok()
+                    .and_then(|loading_extension| loading_extension.clone());
 
-        if needs_uninit {
-            CoUninitialize();
+                let Some((clsid, name)) =
+                    stuck_extension.filter(|_| error == ShellCallError::TimedOut)
+                else {
+                    return failed_menu(error.to_string(), stuck_extensions);
+                };
+
+                log::warn!("Shell extension of {name} is stuck, building the menu without it");
+                skip_extension(clsid);
+                stuck_extensions.push(ShellExtension {
+                    id: format_clsid(&clsid),
+                    name,
+                });
+
+                if stuck_extensions.len() >= MAX_STUCK_EXTENSIONS_PER_MENU {
+                    return failed_menu(error.to_string(), stuck_extensions);
+                }
+            }
         }
+    }
+}
 
-        result
+/// The verb of a modern menu item says which command to create, so running it does not need the
+/// other extensions.
+fn command_verb(clsid: &GUID, sub_index: Option<u32>) -> String {
+    match sub_index {
+        Some(sub_index) => format!("{}:{sub_index}", format_clsid(clsid)),
+        None => format_clsid(clsid),
+    }
+}
+
+fn parse_command_verb(verb: &str) -> Option<(GUID, Option<u32>)> {
+    match verb.split_once(':') {
+        Some((clsid, sub_index)) => Some((parse_clsid(clsid)?, Some(sub_index.parse().ok()?))),
+        None => Some((parse_clsid(verb)?, None)),
     }
 }
 
 pub fn invoke_modern_context_menu_item_impl(
     file_paths: &[String],
-    command_id: u32,
+    command_verb: &str,
 ) -> OpenWithResult {
-    if file_paths.is_empty() {
+    let Some((clsid, sub_index)) = parse_command_verb(command_verb) else {
         return OpenWithResult {
             success: false,
-            error: Some("No paths provided".to_string()),
+            error: Some("Command not found".to_string()),
         };
-    }
+    };
 
     unsafe {
-        let coinit_result = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-        let needs_uninit = coinit_result.is_ok();
-
-        let result = match create_shell_item_array(file_paths) {
-            Ok(array) => {
-                let selection = selection_items(file_paths);
-                let (_, targets) = build_menu(&array, &selection, false);
-                match targets.get(&command_id) {
-                    Some(target) => invoke_target(&array, target),
-                    None => OpenWithResult {
-                        success: false,
-                        error: Some("Command not found".to_string()),
-                    },
-                }
-            }
+        match create_shell_item_array(file_paths) {
+            Ok(array) => invoke_target(&array, &clsid, sub_index),
             Err(error_message) => OpenWithResult {
                 success: false,
                 error: Some(error_message),
             },
-        };
-
-        if needs_uninit {
-            CoUninitialize();
         }
-
-        result
     }
 }
 
-unsafe fn invoke_target(array: &IShellItemArray, target: &InvokeTarget) -> OpenWithResult {
-    let command: IExplorerCommand = match CoCreateInstance(
-        &target.clsid,
-        None,
-        CLSCTX_INPROC_SERVER | CLSCTX_LOCAL_SERVER,
-    ) {
-        Ok(command) => command,
-        Err(create_error) => {
-            return OpenWithResult {
-                success: false,
-                error: Some(format!("Failed to create command: {}", create_error)),
-            };
-        }
-    };
+unsafe fn invoke_target(
+    array: &IShellItemArray,
+    clsid: &GUID,
+    sub_index: Option<u32>,
+) -> OpenWithResult {
+    let command: IExplorerCommand =
+        match CoCreateInstance(clsid, None, CLSCTX_INPROC_SERVER | CLSCTX_LOCAL_SERVER) {
+            Ok(command) => command,
+            Err(create_error) => {
+                return OpenWithResult {
+                    success: false,
+                    error: Some(format!("Failed to create command: {}", create_error)),
+                };
+            }
+        };
 
     if let Ok(object_with_selection) = command.cast::<IObjectWithSelection>() {
         let _ = object_with_selection.SetSelection(array);
     }
 
-    let invoke_result = match target.sub_index {
+    let invoke_result = match sub_index {
         None => command.Invoke(array, None),
         Some(target_index) => match command.EnumSubCommands() {
             Ok(enumerator) => {
@@ -193,18 +210,24 @@ unsafe fn invoke_target(array: &IShellItemArray, target: &InvokeTarget) -> OpenW
 unsafe fn build_menu(
     array: &IShellItemArray,
     selection: &[SelectionItem],
-    with_icons: bool,
-) -> (Vec<ShellContextMenuItem>, HashMap<u32, InvokeTarget>) {
+    loading_extension: &Mutex<Option<(GUID, String)>>,
+) -> Vec<ShellContextMenuItem> {
     let mut items: Vec<ShellContextMenuItem> = Vec::new();
-    let mut targets: HashMap<u32, InvokeTarget> = HashMap::new();
     let mut next_id: u32 = 1;
 
     for registration in discover_handler_registrations() {
-        if !registration_applies_to_selection(registration, selection) {
+        let clsid = registration.clsid;
+
+        if !registration_applies_to_selection(registration, selection)
+            || is_extension_skipped(&clsid)
+        {
             continue;
         }
 
-        let clsid = registration.clsid;
+        if let Ok(mut loading_extension) = loading_extension.lock() {
+            *loading_extension = Some((clsid, registration.package_name.clone()));
+        }
+
         let command: IExplorerCommand =
             match CoCreateInstance(&clsid, None, CLSCTX_INPROC_SERVER | CLSCTX_LOCAL_SERVER) {
                 Ok(command) => command,
@@ -227,34 +250,16 @@ unsafe fn build_menu(
             continue;
         }
 
-        let icon = if with_icons {
-            read_owned_pwstr(command.GetIcon(array))
-                .as_deref()
-                .and_then(icon_location_to_data_uri)
-        } else {
-            None
-        };
+        let icon = read_owned_pwstr(command.GetIcon(array))
+            .as_deref()
+            .and_then(icon_location_to_data_uri);
 
         let item_id = next_id;
         next_id += 1;
-        targets.insert(
-            item_id,
-            InvokeTarget {
-                clsid,
-                sub_index: None,
-            },
-        );
 
         let has_sub_commands = command.GetFlags().unwrap_or(0) & ECF_HASSUBCOMMANDS.0 as u32 != 0;
         let children = if has_sub_commands {
-            collect_sub_commands(
-                &command,
-                array,
-                clsid,
-                with_icons,
-                &mut next_id,
-                &mut targets,
-            )
+            collect_sub_commands(&command, array, clsid, &mut next_id)
         } else {
             None
         };
@@ -262,22 +267,20 @@ unsafe fn build_menu(
         items.push(ShellContextMenuItem {
             id: item_id,
             name: title,
-            verb: None,
+            verb: Some(command_verb(&clsid, None)),
             icon,
             children,
         });
     }
 
-    (items, targets)
+    items
 }
 
 unsafe fn collect_sub_commands(
     command: &IExplorerCommand,
     array: &IShellItemArray,
     parent_clsid: GUID,
-    with_icons: bool,
     next_id: &mut u32,
-    targets: &mut HashMap<u32, InvokeTarget>,
 ) -> Option<Vec<ShellContextMenuItem>> {
     let enumerator = command.EnumSubCommands().ok()?;
     let mut children: Vec<ShellContextMenuItem> = Vec::new();
@@ -296,28 +299,17 @@ unsafe fn collect_sub_commands(
                     .map(|title| strip_menu_mnemonic(&title))
                     .filter(|title| !title.is_empty())
                 {
-                    let icon = if with_icons {
-                        read_owned_pwstr(sub_command.GetIcon(array))
-                            .as_deref()
-                            .and_then(icon_location_to_data_uri)
-                    } else {
-                        None
-                    };
+                    let icon = read_owned_pwstr(sub_command.GetIcon(array))
+                        .as_deref()
+                        .and_then(icon_location_to_data_uri);
 
                     let child_id = *next_id;
                     *next_id += 1;
-                    targets.insert(
-                        child_id,
-                        InvokeTarget {
-                            clsid: parent_clsid,
-                            sub_index: Some(sub_index),
-                        },
-                    );
 
                     children.push(ShellContextMenuItem {
                         id: child_id,
                         name: title,
-                        verb: None,
+                        verb: Some(command_verb(&parent_clsid, Some(sub_index))),
                         icon,
                         children: None,
                     });
@@ -430,6 +422,11 @@ fn collect_handler_registrations() -> Vec<HandlerRegistration> {
                 order.push(key);
                 HandlerRegistration {
                     clsid,
+                    package_name: package_full_name
+                        .split('_')
+                        .next()
+                        .unwrap_or_default()
+                        .to_string(),
                     item_types: Vec::new(),
                 }
             });
@@ -612,18 +609,21 @@ fn strip_menu_mnemonic(title: &str) -> String {
     result.trim().to_string()
 }
 
-fn parse_clsid(value: &str) -> Option<GUID> {
-    let cleaned: String = value
-        .trim()
-        .trim_start_matches('{')
-        .trim_end_matches('}')
-        .chars()
-        .filter(|character| *character != '-')
-        .collect();
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    if cleaned.len() != 32 {
-        return None;
+    #[test]
+    fn a_menu_command_is_found_again_by_its_verb() {
+        let clsid = GUID::from_u128(0x0440049F_D1DC_4E46_B27B_98393D79486B);
+
+        for sub_index in [None, Some(0), Some(12)] {
+            assert_eq!(
+                parse_command_verb(&command_verb(&clsid, sub_index)),
+                Some((clsid, sub_index))
+            );
+        }
+
+        assert_eq!(parse_command_verb("open"), None);
     }
-
-    u128::from_str_radix(&cleaned, 16).ok().map(GUID::from_u128)
 }

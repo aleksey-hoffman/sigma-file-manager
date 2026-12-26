@@ -37,8 +37,16 @@ pub struct ShellContextMenuItem {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+pub struct ShellExtension {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
 pub struct GetShellContextMenuResult {
     pub success: bool,
     pub items: Vec<ShellContextMenuItem>,
     pub error: Option<String>,
+    /// Extensions that did not answer in time and are left out of the menu.
+    pub stuck_extensions: Vec<ShellExtension>,
 }

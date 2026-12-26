@@ -18,6 +18,7 @@ import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useItemCountsStore } from '@/stores/runtime/item-counts';
 import { Skeleton } from '@/components/ui/skeleton';
 import FileBrowserEntryIcon from './file-browser-entry-icon.vue';
+import FileBrowserOnlineOnlyIcon from './file-browser-online-only-icon.vue';
 import FileBrowserGridFolderMeter from './file-browser-grid-folder-meter.vue';
 import { getFolderMeterFraction } from './utils/file-browser-folder-meter';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
@@ -122,7 +123,7 @@ const imagePreviewSrc = computed(() => {
   return resolveImageDisplaySrc({
     entry: props.entry,
     preferOriginal: false,
-    originalSrc: getImageSrc(props.entry),
+    originalSrc: props.entry.is_online_only ? '' : getImageSrc(props.entry),
     maxDimension: imageThumbnailMaxDimension.value,
     getThumbnail: (entry, maxDimension) => ctx.getImageThumbnail(entry, maxDimension),
   });
@@ -145,9 +146,17 @@ const videoThumbnail = computed(() => {
 
   return ctx.getVideoThumbnail(props.entry);
 });
+const shellThumbnail = computed(() => {
+  if (props.variant !== 'other' || !isPreviewInLoadRange.value) {
+    return undefined;
+  }
+
+  return ctx.getShellThumbnail(props.entry);
+});
+const fileThumbnail = computed(() => videoThumbnail.value ?? shellThumbnail.value);
 
 function shouldLoadPreviewNearViewport(): boolean {
-  return props.variant === 'image' || props.variant === 'video';
+  return props.variant !== 'dir';
 }
 
 function disconnectPreviewIntersectionObserver(): void {
@@ -273,6 +282,9 @@ function cancelPreviewThumbnail(): void {
   else if (props.variant === 'video') {
     ctx.cancelVideoThumbnail(props.entry);
   }
+  else if (props.variant === 'other') {
+    ctx.cancelShellThumbnail(props.entry);
+  }
 }
 
 function getDirSizeDisplay(entry: DirEntry): string | null {
@@ -373,10 +385,9 @@ watch(imagePreviewPlaceholderSrc, () => {
         'file-browser-grid-card--hidden': props.entry.is_hidden,
         'file-browser-grid-card--dimmed': ctx.isEntryDimmed(props.entry),
         'file-browser-grid-card--thumbnail-contain': thumbnailFit === 'contain',
-        'file-browser-grid-card--image': props.variant === 'video' && videoThumbnail,
-        'file-browser-grid-card--icon-full': props.variant === 'other'
-          || shouldShowImageFallback
-          || (props.variant === 'video' && !videoThumbnail),
+        'file-browser-grid-card--image': fileThumbnail,
+        'file-browser-grid-card--icon-full': shouldShowImageFallback
+          || ((props.variant === 'video' || props.variant === 'other') && !fileThumbnail),
         'file-browser-grid-card--folder-meter': showFolderMeter,
         'file-browser-grid-card--folder-meter-large': showFolderMeter && isFolderMeterLarge,
         'file-browser-grid-card--folder-meter-icon': showFolderMeterIcon,
@@ -442,19 +453,17 @@ watch(imagePreviewPlaceholderSrc, () => {
           class="file-browser-grid-card__icon"
         />
       </template>
-      <template v-else-if="props.variant === 'video'">
-        <img
-          v-if="videoThumbnail"
-          :src="videoThumbnail"
-          :alt="props.entry.name"
-          class="file-browser-grid-card__image animate-fade-in"
-        >
-        <FileVideoIcon
-          v-else
-          :size="48"
-          class="file-browser-grid-card__icon"
-        />
-      </template>
+      <img
+        v-else-if="fileThumbnail"
+        :src="fileThumbnail"
+        :alt="props.entry.name"
+        class="file-browser-grid-card__image animate-fade-in"
+      >
+      <FileVideoIcon
+        v-else-if="props.variant === 'video'"
+        :size="48"
+        class="file-browser-grid-card__icon"
+      />
       <FileBrowserEntryIcon
         v-else
         :entry="props.entry"
@@ -466,8 +475,8 @@ watch(imagePreviewPlaceholderSrc, () => {
     <div
       class="file-browser-grid-card__info"
       :class="{
-        'file-browser-grid-card__info--overlay': props.variant === 'image' || props.variant === 'video',
-        'file-browser-grid-card__info--bottom': props.variant === 'other',
+        'file-browser-grid-card__info--overlay': props.variant === 'image' || props.variant === 'video' || shellThumbnail,
+        'file-browser-grid-card__info--bottom': props.variant === 'other' && !shellThumbnail,
       }"
     >
       <FileBrowserEntryIcon
@@ -511,6 +520,7 @@ watch(imagePreviewPlaceholderSrc, () => {
             class="file-browser-grid-card__type"
           >{{ props.entry.ext?.toUpperCase() }}</span>
           <span class="file-browser-grid-card__size">{{ formatBytes(props.entry.size) }}</span>
+          <FileBrowserOnlineOnlyIcon v-if="props.entry.is_online_only" />
         </template>
       </div>
     </div>

@@ -301,6 +301,7 @@
     "fillColumnWidth": "Lấp đầy chiều rộng khả dụng",
     "setMinimumColumnWidths": "Đặt độ rộng tối thiểu",
     "otherFiles": "Tập tin khác",
+    "onlineOnly": "Chỉ trực tuyến",
     "itemCountWithHidden": "0 mục ({hidden} ẩn) | 1 mục ({hidden} ẩn) | {count} mục ({hidden} ẩn) | {count} mục ({hidden} ẩn)",
     "currentDirectory": "Thư mục hiện tại",
     "selectAll": "Chọn tất cả",
@@ -466,6 +467,7 @@
       "load": "Tải bản xem trước",
       "disabled": "Xem trước tự động đã tắt cho loại tệp này",
       "tooLarge": "Tệp lớn ({size}). Bản xem trước không tự động tải",
+      "onlineOnly": "Tệp này chỉ có trực tuyến. Tải bản xem trước sẽ tải tệp xuống",
       "quickViewHint": "Hoặc nhấn {shortcut} để mở trong Xem nhanh"
     }
   },
@@ -589,7 +591,8 @@
     "loading": "Đang tải tùy chọn…",
     "shellExtensions": "Tiện ích shell",
     "noOptionsAvailable": "Không có tùy chọn bổ sung",
-    "failedToLoad": "Không thể tải tùy chọn"
+    "failedToLoad": "Không thể tải tùy chọn",
+    "extensionLeftOut": "{name} không phản hồi và đã bị bỏ qua"
   },
   "terminal": {
     "openInTerminal": "Mở trong terminal",
@@ -1015,7 +1018,13 @@
         "commandInvalid": "Lệnh terminal không hợp lệ.",
         "argumentsInvalid": "Tham số có dấu nháy chưa đóng."
       },
-      "fullScreen": "Toàn màn hình"
+      "fullScreen": "Toàn màn hình",
+      "shellExtensions": {
+        "title": "Tiện ích shell bị bỏ qua",
+        "description": "Tiện ích của các ứng dụng khác không phản hồi khi mở menu ngữ cảnh. Chúng không xuất hiện trong menu cho đến khi bạn dùng lại.",
+        "empty": "Không có tiện ích nào bị bỏ qua",
+        "useAgain": "Dùng lại"
+      }
     },
     "actions": {
       "appDirectories": "Thư mục ứng dụng",
@@ -1277,6 +1286,7 @@
       "performance": "hiệu năng, bộ nhớ, xem nhanh, in, cửa sổ, khởi chạy, tải trước",
       "fileView": "chế độ xem tệp, khung kéo, chọn hộp, kéo chọn, danh sách, lưới, khoảng cách, đệm, hình thu nhỏ, cắt, vừa khung, tỷ lệ khung hình",
       "defaultTerminal": "terminal, console, shell, lệnh, mặc định, mở trong terminal",
+      "shellExtensions": "tiện ích shell, menu ngữ cảnh, chuột phải, bị treo, không phản hồi",
       "extensions": "tiện ích mở rộng, plugin, phần bổ trợ, cấu hình, cài đặt"
     },
     "shortcuts": {

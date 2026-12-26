@@ -16,7 +16,7 @@ export function useEntryImagePreview(maxDimension: number) {
 
     return imageThumbnails.getImageThumbnail(entry, maxDimension)
       ?? imageThumbnails.getImageThumbnailPlaceholder(entry, maxDimension)
-      ?? (entry.ext?.toLowerCase() === 'svg' ? getImageSrc(entry) : undefined);
+      ?? (entry.ext?.toLowerCase() === 'svg' && !entry.is_online_only ? getImageSrc(entry) : undefined);
   }
 
   function shouldShowImageFallback(entry: DirEntry): boolean {

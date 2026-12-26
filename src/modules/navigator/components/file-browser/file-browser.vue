@@ -209,6 +209,8 @@ provideFileBrowserContext({
   cancelImageThumbnail: fb.cancelImageThumbnail,
   getVideoThumbnail: fb.getVideoThumbnail,
   cancelVideoThumbnail: fb.cancelVideoThumbnail,
+  getShellThumbnail: fb.getShellThumbnail,
+  cancelShellThumbnail: fb.cancelShellThumbnail,
   setEntriesContainerRef: fb.setEntriesContainerRef,
   setScrollViewportRef: fb.setScrollViewportRef,
   handleVirtualScroll: fb.handleVirtualScroll,

@@ -452,6 +452,13 @@ export type UserSettingsNavigator = {
   increaseFileViewGaps: boolean;
   gridThumbnailFit: MediaFit;
   grouping: NavigatorGrouping;
+  skippedShellExtensions: SkippedShellExtension[];
+};
+
+export type SkippedShellExtension = {
+  id: string;
+  name: string;
+  hangCount: number;
 };
 
 export type UserSettingsNavigatorNavigationPanel = {
