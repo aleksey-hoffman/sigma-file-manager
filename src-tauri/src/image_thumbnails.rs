@@ -10,7 +10,7 @@ use std::io::{BufReader, BufWriter};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::Engine;
@@ -31,6 +31,9 @@ const MAX_IMAGE_VIEW_CACHE_SIZE_BYTES: u64 = 512 * 1024 * 1024;
 const THUMBNAIL_MAX_DIMENSION: u32 = 384;
 const MAX_THUMBNAIL_CACHE_ITEM_COUNT: usize = 5000;
 const MAX_THUMBNAIL_CACHE_SIZE_BYTES: u64 = 1024 * 1024 * 1024;
+const THUMBNAIL_CACHE_ITEM_COUNT_AFTER_CLEANUP: usize = MAX_THUMBNAIL_CACHE_ITEM_COUNT / 5 * 4;
+const THUMBNAIL_CACHE_SIZE_BYTES_AFTER_CLEANUP: u64 = MAX_THUMBNAIL_CACHE_SIZE_BYTES / 5 * 4;
+const THUMBNAIL_USED_AGAIN_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 const THUMBNAIL_CACHE_LIMIT_CHECK_INTERVAL: usize = 100;
 const MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES: u64 = 128 * 1024 * 1024;
 const MAX_THUMBNAIL_SOURCE_DIMENSION: u32 = 32_768;
@@ -48,12 +51,6 @@ static IMAGE_THUMBNAIL_CACHE_FILE_LOCK: Lazy<Mutex<()>> = Lazy::new(|| Mutex::ne
 static IMAGE_THUMBNAIL_CACHE_MAINTENANCE: Lazy<Mutex<ThumbnailCacheMaintenanceState>> =
     Lazy::new(|| Mutex::new(ThumbnailCacheMaintenanceState::default()));
 static TEMPORARY_THUMBNAIL_COUNTER: AtomicU64 = AtomicU64::new(0);
-
-#[derive(Default)]
-struct ThumbnailCacheStats {
-    item_count: usize,
-    size_bytes: u64,
-}
 
 #[derive(Default)]
 struct ThumbnailCacheMaintenanceState {
@@ -172,76 +169,39 @@ fn path_is_same_or_descendant(path: &Path, parent: &Path) -> bool {
     path == parent || path.starts_with(parent)
 }
 
-fn add_thumbnail_cache_path_stats(
-    path: &Path,
-    stats: &mut ThumbnailCacheStats,
-) -> Result<(), String> {
-    let metadata = fs::symlink_metadata(path)
-        .map_err(|error| format!("Failed to read cache item: {error}"))?;
+/// Makes room for new thumbnails by removing the ones that were not used for the longest time.
+fn enforce_thumbnail_cache_limits(cache_dir: &Path) -> Result<(), String> {
+    let mut cached_files: Vec<_> = fs::read_dir(cache_dir)
+        .map_err(|error| format!("Failed to read thumbnail cache directory: {error}"))?
+        .flatten()
+        .filter_map(|entry| {
+            let metadata = entry
+                .metadata()
+                .ok()
+                .filter(|metadata| metadata.is_file())?;
+            let used_at = metadata.modified().unwrap_or(UNIX_EPOCH);
+            Some((entry.path(), used_at, metadata.len()))
+        })
+        .collect();
+    let total_size_bytes: u64 = cached_files.iter().map(|(_, _, size)| size).sum();
 
-    stats.item_count += 1;
-
-    if metadata.is_file() {
-        stats.size_bytes = stats.size_bytes.saturating_add(metadata.len());
+    if cached_files.len() < MAX_THUMBNAIL_CACHE_ITEM_COUNT
+        && total_size_bytes <= MAX_THUMBNAIL_CACHE_SIZE_BYTES
+    {
         return Ok(());
     }
 
-    if metadata.is_dir() {
-        for entry in fs::read_dir(path)
-            .map_err(|error| format!("Failed to read thumbnail cache directory: {error}"))?
+    cached_files.sort_by_key(|(_, used_at, _)| Reverse(*used_at));
+    let mut kept_size_bytes = 0;
+
+    for (index, (cached_path, _, size_bytes)) in cached_files.iter().enumerate() {
+        kept_size_bytes += size_bytes;
+
+        if index >= THUMBNAIL_CACHE_ITEM_COUNT_AFTER_CLEANUP
+            || kept_size_bytes > THUMBNAIL_CACHE_SIZE_BYTES_AFTER_CLEANUP
         {
-            let entry =
-                entry.map_err(|error| format!("Failed to read thumbnail cache item: {error}"))?;
-            add_thumbnail_cache_path_stats(&entry.path(), stats)?;
+            let _ = fs::remove_file(cached_path);
         }
-    }
-
-    Ok(())
-}
-
-fn thumbnail_cache_stats(cache_dir: &Path) -> Result<ThumbnailCacheStats, String> {
-    let mut stats = ThumbnailCacheStats::default();
-
-    for entry in fs::read_dir(cache_dir)
-        .map_err(|error| format!("Failed to read thumbnail cache directory: {error}"))?
-    {
-        let entry =
-            entry.map_err(|error| format!("Failed to read thumbnail cache item: {error}"))?;
-        add_thumbnail_cache_path_stats(&entry.path(), &mut stats)?;
-    }
-
-    Ok(stats)
-}
-
-fn clear_thumbnail_cache_dir(cache_dir: &Path) -> Result<(), String> {
-    for entry in fs::read_dir(cache_dir)
-        .map_err(|error| format!("Failed to read thumbnail cache directory: {error}"))?
-    {
-        let entry =
-            entry.map_err(|error| format!("Failed to read thumbnail cache item: {error}"))?;
-        let path = entry.path();
-        let metadata = fs::symlink_metadata(&path)
-            .map_err(|error| format!("Failed to read thumbnail cache item: {error}"))?;
-
-        if metadata.is_dir() {
-            fs::remove_dir_all(&path)
-                .map_err(|error| format!("Failed to clear thumbnail cache directory: {error}"))?;
-        } else {
-            fs::remove_file(&path)
-                .map_err(|error| format!("Failed to clear thumbnail cache file: {error}"))?;
-        }
-    }
-
-    Ok(())
-}
-
-fn enforce_thumbnail_cache_limits(cache_dir: &Path) -> Result<(), String> {
-    let stats = thumbnail_cache_stats(cache_dir)?;
-
-    if stats.item_count >= MAX_THUMBNAIL_CACHE_ITEM_COUNT
-        || stats.size_bytes > MAX_THUMBNAIL_CACHE_SIZE_BYTES
-    {
-        clear_thumbnail_cache_dir(cache_dir)?;
     }
 
     Ok(())
@@ -435,20 +395,22 @@ fn decode_scaled_jpeg(
         .ok()?;
     let (width, height) = (u32::from(width), u32::from(height));
 
-    if (width, height) == photo_dimensions {
+    let pixel_format = decoder.info()?.pixel_format;
+    let is_supported = matches!(
+        pixel_format,
+        jpeg_decoder::PixelFormat::RGB24 | jpeg_decoder::PixelFormat::L8
+    );
+
+    if !is_supported || (width, height) == photo_dimensions {
         return None;
     }
 
     let pixels = decoder.decode().ok()?;
 
-    match decoder.info()?.pixel_format {
-        jpeg_decoder::PixelFormat::RGB24 => {
-            image::RgbImage::from_raw(width, height, pixels).map(DynamicImage::ImageRgb8)
-        }
-        jpeg_decoder::PixelFormat::L8 => {
-            image::GrayImage::from_raw(width, height, pixels).map(DynamicImage::ImageLuma8)
-        }
-        _ => None,
+    if pixel_format == jpeg_decoder::PixelFormat::L8 {
+        image::GrayImage::from_raw(width, height, pixels).map(DynamicImage::ImageLuma8)
+    } else {
+        image::RgbImage::from_raw(width, height, pixels).map(DynamicImage::ImageRgb8)
     }
 }
 
@@ -544,11 +506,7 @@ fn get_cached_video_thumbnail_file(
     let thumbnail_path =
         video_thumbnail_cache_path(&cache_dir, &path, modified_time, size, width, height);
 
-    if thumbnail_path.exists() {
-        return Ok(Some(thumbnail_path.to_string_lossy().to_string()));
-    }
-
-    Ok(None)
+    Ok(use_cached_file(&thumbnail_path))
 }
 
 fn cache_video_thumbnail_file(
@@ -596,9 +554,20 @@ fn find_cached_file(cache_dir: &Path, cached_path: &Path) -> Result<Option<Strin
         enforce_thumbnail_cache_limits(cache_dir)?;
     }
 
-    Ok(cached_path
-        .exists()
-        .then(|| cached_path.to_string_lossy().to_string()))
+    Ok(use_cached_file(cached_path))
+}
+
+fn use_cached_file(cached_path: &Path) -> Option<String> {
+    let used_at = fs::metadata(cached_path).ok()?.modified().ok();
+
+    if used_at
+        .and_then(|used_at| used_at.elapsed().ok())
+        .is_some_and(|age| age > THUMBNAIL_USED_AGAIN_INTERVAL)
+    {
+        mark_image_view_used(cached_path);
+    }
+
+    Some(cached_path.to_string_lossy().to_string())
 }
 
 fn store_cached_file(
@@ -1006,10 +975,10 @@ mod tests {
     use super::{
         enforce_thumbnail_cache_limits, generate_image_thumbnail_file,
         normalize_thumbnail_max_dimension, path_is_same_or_descendant, thumbnail_cache_key,
-        thumbnail_cache_stats, validate_image_thumbnail_source,
-        MAX_ORIGINAL_IMAGE_THUMBNAIL_SOURCE_SIZE_BYTES, MAX_THUMBNAIL_CACHE_ITEM_COUNT,
-        MAX_THUMBNAIL_CACHE_SIZE_BYTES, MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES,
-        MAX_THUMBNAIL_SOURCE_PIXELS, THUMBNAIL_MAX_DIMENSION,
+        validate_image_thumbnail_source, MAX_ORIGINAL_IMAGE_THUMBNAIL_SOURCE_SIZE_BYTES,
+        MAX_THUMBNAIL_CACHE_ITEM_COUNT, MAX_THUMBNAIL_CACHE_SIZE_BYTES,
+        MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES, MAX_THUMBNAIL_SOURCE_PIXELS,
+        THUMBNAIL_CACHE_ITEM_COUNT_AFTER_CLEANUP, THUMBNAIL_MAX_DIMENSION,
     };
     use super::{
         generate_image_view_file, mark_image_view_used, remove_least_recently_used_image_views,
@@ -1353,7 +1322,7 @@ mod tests {
             result,
             source_path.canonicalize().unwrap().to_string_lossy()
         );
-        assert_eq!(thumbnail_cache_stats(&cache_dir).unwrap().item_count, 0);
+        assert_eq!(cached_file_count(&cache_dir), 0);
     }
 
     #[test]
@@ -1377,7 +1346,7 @@ mod tests {
             source_path.canonicalize().unwrap().to_string_lossy()
         );
         assert!(result.ends_with(".png"));
-        assert_eq!(thumbnail_cache_stats(&cache_dir).unwrap().item_count, 1);
+        assert_eq!(cached_file_count(&cache_dir), 1);
     }
 
     #[test]
@@ -1404,7 +1373,7 @@ mod tests {
             source_path.canonicalize().unwrap().to_string_lossy()
         );
         assert!(result.ends_with(".png"));
-        assert_eq!(thumbnail_cache_stats(&cache_dir).unwrap().item_count, 1);
+        assert_eq!(cached_file_count(&cache_dir), 1);
     }
 
     #[test]
@@ -1431,7 +1400,7 @@ mod tests {
             source_path.canonicalize().unwrap().to_string_lossy()
         );
         assert!(result.ends_with(".png"));
-        assert_eq!(thumbnail_cache_stats(&cache_dir).unwrap().item_count, 1);
+        assert_eq!(cached_file_count(&cache_dir), 1);
     }
 
     #[test]
@@ -1450,31 +1419,37 @@ mod tests {
         assert!(result.is_err());
     }
 
+    fn cached_file_count(cache_dir: &Path) -> usize {
+        fs::read_dir(cache_dir).unwrap().count()
+    }
+
     #[test]
-    fn thumbnail_cache_is_cleared_at_item_limit() {
+    fn oldest_thumbnails_are_removed_at_item_limit() {
         let temp_dir = tempfile::tempdir().unwrap();
+        let now = SystemTime::now();
 
         for item_index in 0..MAX_THUMBNAIL_CACHE_ITEM_COUNT {
-            fs::write(temp_dir.path().join(format!("{item_index}.png")), b"thumb").unwrap();
+            let file = File::create(temp_dir.path().join(format!("{item_index}.png"))).unwrap();
+            file.set_modified(now - Duration::from_secs(item_index as u64))
+                .unwrap();
         }
 
         enforce_thumbnail_cache_limits(temp_dir.path()).unwrap();
 
-        let stats = thumbnail_cache_stats(temp_dir.path()).unwrap();
-        assert_eq!(stats.item_count, 0);
-        assert_eq!(stats.size_bytes, 0);
+        let last_kept = THUMBNAIL_CACHE_ITEM_COUNT_AFTER_CLEANUP - 1;
+        assert_eq!(cached_file_count(temp_dir.path()), last_kept + 1);
+        assert!(temp_dir.path().join("0.png").exists());
+        assert!(temp_dir.path().join(format!("{last_kept}.png")).exists());
     }
 
     #[test]
-    fn thumbnail_cache_is_cleared_above_size_limit() {
+    fn thumbnail_cache_shrinks_above_size_limit() {
         let temp_dir = tempfile::tempdir().unwrap();
         let file = File::create(temp_dir.path().join("large.png")).unwrap();
         file.set_len(MAX_THUMBNAIL_CACHE_SIZE_BYTES + 1).unwrap();
 
         enforce_thumbnail_cache_limits(temp_dir.path()).unwrap();
 
-        let stats = thumbnail_cache_stats(temp_dir.path()).unwrap();
-        assert_eq!(stats.item_count, 0);
-        assert_eq!(stats.size_bytes, 0);
+        assert_eq!(cached_file_count(temp_dir.path()), 0);
     }
 }
