@@ -644,6 +644,11 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     }
   }
 
+  function wasMeasuredRecently(path: string): boolean {
+    const info = sizes.value.get(path);
+    return info?.status === 'Complete' && Date.now() - info.calculatedAt <= STALE_SIZE_RECHECK_MS;
+  }
+
   function markStaleSizes(paths: string[], modifiedTimes: ReadonlyMap<string, number>) {
     const now = Date.now();
 
@@ -760,8 +765,13 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
           markStaleSizes(nextPaths, options.modifiedTimes);
         }
 
-        if (nextPaths.length > 0) {
-          requestSizesBatch(nextPaths, { requirePin: true }).catch((error: unknown) => {
+        // A folder that keeps changing while it stays in view is not measured at every change.
+        const addedPathSet = new Set(added);
+        const requestedPaths = nextPaths.filter(path =>
+          addedPathSet.has(path) || !wasMeasuredRecently(path));
+
+        if (requestedPaths.length > 0) {
+          requestSizesBatch(requestedPaths, { requirePin: true }).catch((error: unknown) => {
             console.error('Failed to get directory sizes batch:', error);
           });
         }

@@ -680,6 +680,24 @@ describe('useDirSizesStore directory size watch', () => {
     watch.stop();
   });
 
+  it('does not measure a folder in view at every change inside it', async () => {
+    const dirSizesStore = useDirSizesStore();
+    const watch = dirSizesStore.createDirectorySizeWatch();
+    watch.sync(['/drive/work']);
+    await waitFor(() => batches.length === 1);
+    batches[0]?.resolve([folderResult('/drive/work')]);
+    await settle();
+
+    listeners.get('dir-change')?.({ payload: { watchedPath: '/drive/work/project' } });
+    watch.sync(['/drive/work', '/drive/new']);
+    await waitFor(() => batches.length === 2);
+
+    const batchCalls = calls.filter(call => call.command === 'get_dir_sizes_batch');
+    expect(batchCalls[1]?.paths).toEqual(['/drive/new']);
+    expect(dirSizesStore.getSize('/drive/work')?.isOutdated).toBe(true);
+    watch.stop();
+  });
+
   it('does not re-check a changed folder again within the recheck interval', async () => {
     const dirSizesStore = useDirSizesStore();
     dirSizesStore.sizes.set('/drive/busy', {
