@@ -850,7 +850,10 @@ fn sync_folders(folders: &BTreeMap<String, SyncReach>) -> Result<FolderSyncOutco
 mod tests {
     use super::*;
     use crate::file_operations::tests::try_symlink_dir;
-    use crate::global_search::types::GlobalSearchScanReason;
+    use crate::global_search::query::{
+        global_search_query_blocking, global_search_query_paths_blocking,
+    };
+    use crate::global_search::types::{GlobalSearchQueryOptions, GlobalSearchScanReason};
     use once_cell::sync::Lazy;
     use std::sync::{Arc, Mutex as StdMutex};
     use tempfile::TempDir;
@@ -1390,6 +1393,151 @@ mod tests {
         crate::global_search::watch::global_search_watch_folders(vec![]).unwrap();
 
         assert_eq!(indexed_paths(), drive.paths_on_disk());
+    }
+
+    fn search_options(limit: usize) -> GlobalSearchQueryOptions {
+        GlobalSearchQueryOptions {
+            limit,
+            include_files: true,
+            include_directories: true,
+            exact_match: false,
+            typo_tolerance: true,
+        }
+    }
+
+    fn found_names(
+        drive: &TestDrive,
+        query: &str,
+        options: &GlobalSearchQueryOptions,
+    ) -> Vec<String> {
+        global_search_query_blocking(
+            drive.base_dir.clone(),
+            query.to_string(),
+            options.clone(),
+            Arc::new(AtomicBool::new(false)),
+        )
+        .unwrap()
+        .into_iter()
+        .map(|entry| entry.name)
+        .collect()
+    }
+
+    const HASH_NAME: &str = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08.bin";
+
+    #[test]
+    fn the_index_and_priority_folders_find_the_same_names() {
+        let _lock_guard = lock_global_search_state();
+        let drive = TestDrive::new();
+        for name in [
+            "quarterlyreport.xlsx",
+            "Whiteboard.png",
+            "季度报告最终版.docx",
+            "東京スカイツリー.jpg",
+            HASH_NAME,
+            "invoice [draft] (1).pdf",
+            "Отчёт за год.txt",
+            "unrelated.log",
+        ] {
+            drive.write_file(name, "x");
+        }
+        drive.scan(3);
+
+        for (query, expected_name) in [
+            ("quarterly", "quarterlyreport.xlsx"),
+            ("board", "Whiteboard.png"),
+            ("报告", "季度报告最终版.docx"),
+            ("版", "季度报告最终版.docx"),
+            ("スカイ", "東京スカイツリー.jpg"),
+            ("9f86d081", HASH_NAME),
+            ("15d6c15b0f00a08", HASH_NAME),
+            (HASH_NAME, HASH_NAME),
+            ("[draft]", "invoice [draft] (1).pdf"),
+            ("invoice (1)", "invoice [draft] (1).pdf"),
+            ("отчет", "Отчёт за год.txt"),
+            ("wihteboard", "Whiteboard.png"),
+        ] {
+            let options = search_options(50);
+            let priority_names: Vec<String> = global_search_query_paths_blocking(
+                vec![drive.root.clone()],
+                query.to_string(),
+                options.clone(),
+                Arc::new(AtomicBool::new(false)),
+            )
+            .unwrap()
+            .into_iter()
+            .map(|entry| entry.name)
+            .collect();
+
+            assert_eq!(
+                found_names(&drive, query, &options),
+                [expected_name],
+                "{query}"
+            );
+            assert_eq!(priority_names, [expected_name], "{query}");
+        }
+    }
+
+    #[test]
+    fn the_limit_is_spent_on_the_best_matches_of_the_wanted_kind() {
+        let _lock_guard = lock_global_search_state();
+        let drive = TestDrive::new();
+        for index in 0..20 {
+            drive.write_file(&format!("reprot{index}.txt"), "typo");
+            drive.write_file(&format!("report{index}/inner.log"), "folder");
+        }
+        drive.write_file("old report.txt", "literal");
+        drive.write_file("annualReport.txt", "literal");
+        drive.scan(3);
+
+        let files_only = GlobalSearchQueryOptions {
+            include_directories: false,
+            ..search_options(3)
+        };
+        let mut names = found_names(&drive, "report", &files_only);
+        names[..2].sort();
+
+        assert_eq!(names[..2], ["annualReport.txt", "old report.txt"]);
+        assert!(
+            names.len() == 3 && names[2].starts_with("reprot"),
+            "{names:?}"
+        );
+    }
+
+    #[test]
+    fn search_serves_the_last_commit_while_the_next_one_is_written() {
+        let _lock_guard = lock_global_search_state();
+        let drive = TestDrive::new();
+        drive.write_file("committed-note.txt", "committed");
+        drive.scan(3);
+
+        let index = GLOBAL_SEARCH_STATE.read().unwrap().index.clone().unwrap();
+        let mut writer = create_index_writer(&index).unwrap();
+        writer.delete_all_documents().unwrap();
+        writer.commit().unwrap();
+        GLOBAL_SEARCH_STATE.write().unwrap().status.is_committing = true;
+        let names = found_names(&drive, "note", &search_options(10));
+        GLOBAL_SEARCH_STATE.write().unwrap().status.is_committing = false;
+
+        assert_eq!(names, ["committed-note.txt"]);
+    }
+
+    #[test]
+    fn deleted_and_renamed_entries_leave_the_results() {
+        let _lock_guard = lock_global_search_state();
+        let drive = TestDrive::new();
+        drive.write_file("a/plan.txt", "plan");
+        drive.write_file("b/plan.txt", "plan");
+        drive.write_file("b/planner.txt", "planner");
+        drive.scan(3);
+
+        std::fs::remove_file(drive.path("a/plan.txt")).unwrap();
+        std::fs::rename(drive.path("b/planner.txt"), drive.path("b/other.txt")).unwrap();
+        drive.scan(3);
+
+        assert_eq!(
+            found_names(&drive, "plan", &search_options(10)),
+            ["plan.txt"]
+        );
     }
 
     #[cfg(windows)]

@@ -2,32 +2,30 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import type { DirEntry } from '@/types/dir-entry';
+import type { GlobalSearchResult } from '@/stores/runtime/global-search';
+import type { ListSortColumn } from '@/types/user-settings';
 import type { FileBrowserEntryRank } from '@/modules/navigator/components/file-browser/file-browser-entry-groups';
 
-const QUERY_TOKEN_SEPARATOR = /[\s._-]+/;
 const LITERAL_MATCH_RANK = 0;
-const TYPO_TOLERANT_MATCH_RANK = 1;
+const TYPO_MATCH_RANK = 5;
 
-export function createGlobalSearchMatchRank(query: string): FileBrowserEntryRank {
-  const queryTokens = query
-    .trim()
-    .toLowerCase()
-    .split(QUERY_TOKEN_SEPARATOR)
-    .filter(token => token.length > 0);
+/**
+ * Better matches go first while the list is unsorted or sorted by name. With another sort
+ * column only the matches with typos stay below the rest, so the order the user picked is kept.
+ */
+export function createGlobalSearchMatchRank(
+  results: readonly GlobalSearchResult[],
+  sortColumn: ListSortColumn | null,
+): FileBrowserEntryRank {
+  const matchRanks = new Map(results.map(result => [result.path, result.match_rank]));
 
-  return (entry: DirEntry) => {
-    const name = entry.name.toLowerCase();
-    return queryTokens.every(token => name.includes(token)) ? LITERAL_MATCH_RANK : TYPO_TOLERANT_MATCH_RANK;
+  return (entry) => {
+    const matchRank = matchRanks.get(entry.path) ?? TYPO_MATCH_RANK;
+
+    if (sortColumn === null || sortColumn === 'name' || matchRank === TYPO_MATCH_RANK) {
+      return matchRank;
+    }
+
+    return LITERAL_MATCH_RANK;
   };
-}
-
-export function getBestGlobalSearchMatchRank(
-  entries: readonly DirEntry[],
-  getEntryRank: FileBrowserEntryRank,
-): number {
-  return entries.reduce(
-    (bestRank, entry) => Math.min(bestRank, getEntryRank(entry)),
-    TYPO_TOLERANT_MATCH_RANK,
-  );
 }
