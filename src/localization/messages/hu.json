@@ -678,7 +678,6 @@
     "deletedNItems": "0 elem törölve | 1 elem törölve | {count} elem törölve | {count} elem törölve",
     "removedFromFavorites": "0 elem eltávolítva a kedvencek közül | 1 elem eltávolítva a kedvencek közül | {count} elem eltávolítva a kedvencek közül | {count} elem eltávolítva a kedvencek közül",
     "addedToFavorites": "0 elem hozzáadva a kedvencekhez | 1 elem hozzáadva a kedvencekhez | {count} elem hozzáadva a kedvencekhez | {count} elem hozzáadva a kedvencekhez",
-    "noUpdatesAvailable": "Nincsenek elérhető frissítések",
     "viewRelease": "Kiadás megtekintése",
     "downloadInstallerFailed": "A telepítő letöltése nem sikerült",
     "updateFileChanged": "A frissítési fájl hiányzik vagy megváltozott. Töltse le újra.",
@@ -1006,7 +1005,6 @@
       "projectPage": "Projektoldal",
       "requestsIssues": "Kérések és hibák",
       "discussions": "Beszélgetések",
-      "license": "Licenc",
       "copyVersionInfo": "Verzióinformációk másolása"
     },
     "visualEffects": {
@@ -1216,7 +1214,8 @@
       "storage": "Adatok és tárhely",
       "extensions": "Bővítmények",
       "stats": "Statisztika",
-      "experimental": "Kísérleti"
+      "experimental": "Kísérleti",
+      "about": "Névjegy"
     },
     "searchTags": {
       "language": "nyelv",
@@ -1280,15 +1279,15 @@
       "source": "Forrás"
     },
     "updates": {
-      "seeAllReleases": "Összes kiadás megtekintése",
       "title": "Alkalmazásfrissítések",
-      "checkNow": "Frissítések ellenőrzése most",
+      "checkForUpdates": "Frissítések keresése",
+      "upToDate": "Naprakész",
       "currentVersion": "Jelenlegi verzió"
     }
   },
   "changelog": {
     "title": "Újdonságok",
-    "settingsDescription": "Kiadási megjegyzések megtekintése és frissítési értesítések beállítása",
+    "settingsDescription": "Az egyes verziók újdonságai és hibajavításai",
     "showOnUpdate": "Változásnapló megjelenítése alkalmazásfrissítéskor",
     "viewChangelog": "Változásnapló megtekintése",
     "current": "Jelenlegi",

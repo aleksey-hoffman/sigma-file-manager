@@ -13,7 +13,6 @@ const githubUserLink = `${githubBaseUrl}/${githubUser}`;
 const githubRepoLink = `${githubBaseUrl}/${githubFullRepoName}`;
 const githubRepoApiLink = `${githubBaseApiUrl}/${githubFullRepoName}`;
 const githubRepoRawLink = `${githubRawApiUrl}/${githubFullRepoName}`;
-const githubLicenseLink = `${githubRepoLink}/blob/${githubMainBranch}/LICENSE.md`;
 const githubChangelogLink = `${githubRepoLink}/blob/${githubMainBranch}/CHANGELOG.md`;
 const githubIssuesLink = `${githubRepoLink}/issues/`;
 const githubDiscussionsLink = `${githubRepoLink}/discussions/`;
@@ -40,7 +39,6 @@ export default {
   githubRepoLink,
   githubRepoApiLink,
   githubRepoRawLink,
-  githubLicenseLink,
   githubChangelogLink,
   githubIssuesLink,
   githubDiscussionsLink,

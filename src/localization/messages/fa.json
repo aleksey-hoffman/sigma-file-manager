@@ -678,7 +678,6 @@
     "deletedNItems": "0 مورد حذف شد | 1 مورد حذف شد | {count} مورد حذف شد | {count} مورد حذف شد",
     "removedFromFavorites": "0 مورد از علاقه‌مندی‌ها حذف شد | 1 مورد از علاقه‌مندی‌ها حذف شد | {count} مورد از علاقه‌مندی‌ها حذف شد | {count} مورد از علاقه‌مندی‌ها حذف شد",
     "addedToFavorites": "0 مورد به علاقه‌مندی‌ها اضافه شد | 1 مورد به علاقه‌مندی‌ها اضافه شد | {count} مورد به علاقه‌مندی‌ها اضافه شد | {count} مورد به علاقه‌مندی‌ها اضافه شد",
-    "noUpdatesAvailable": "به‌روزرسانی‌ای موجود نیست",
     "viewRelease": "مشاهده نسخه",
     "downloadInstallerFailed": "دانلود نصب‌کننده ناموفق بود",
     "updateFileChanged": "فایل به‌روزرسانی پیدا نشد یا تغییر کرده است. آن را دوباره دانلود کنید.",
@@ -1006,7 +1005,6 @@
       "projectPage": "صفحه پروژه",
       "requestsIssues": "درخواست ها و مشکلات",
       "discussions": "بحث‌ها",
-      "license": "مجوز",
       "copyVersionInfo": "کپی اطلاعات نسخه"
     },
     "visualEffects": {
@@ -1216,7 +1214,8 @@
       "storage": "داده‌ها و ذخیره‌سازی",
       "extensions": "افزونه‌ها",
       "stats": "آمار",
-      "experimental": "آزمایشی"
+      "experimental": "آزمایشی",
+      "about": "درباره"
     },
     "searchTags": {
       "language": "زبان",
@@ -1280,15 +1279,15 @@
       "source": "منبع"
     },
     "updates": {
-      "seeAllReleases": "مشاهده همه نسخه ها",
       "title": "به‌روزرسانی‌های برنامه",
-      "checkNow": "بررسی به‌روزرسانی‌ها",
+      "checkForUpdates": "بررسی به‌روزرسانی‌ها",
+      "upToDate": "به‌روز است",
       "currentVersion": "نسخه فعلی"
     }
   },
   "changelog": {
     "title": "تازه‌ها",
-    "settingsDescription": "مشاهده یادداشت‌های نسخه و پیکربندی اعلان‌های به‌روزرسانی",
+    "settingsDescription": "ویژگی‌های جدید و رفع اشکالات هر نسخه",
     "showOnUpdate": "نمایش تغییرات هنگام به‌روزرسانی",
     "viewChangelog": "مشاهده تغییرات",
     "current": "فعلی",

@@ -13,7 +13,9 @@ import { useSettingsStore } from '@/stores/runtime/settings';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { resetSettingsItemStaggerIndex } from '@/utils/settings-item-stagger';
+import SettingsHeader from '@/modules/settings/ui/header.vue';
 
+import AboutCategory from './categories/about/index.vue';
 import AppearanceCategory from './categories/appearance/index.vue';
 import ExperimentalCategory from './categories/experimental/index.vue';
 import ExtensionsCategory from './categories/extensions/index.vue';
@@ -49,6 +51,7 @@ const currentTabLabel = computed(() => {
 });
 
 const categoryComponentMap: Record<string, unknown> = {
+  about: AboutCategory,
   general: GeneralCategory,
   appearance: AppearanceCategory,
   experimental: ExperimentalCategory,
@@ -78,7 +81,11 @@ watch(
 <template>
   <div class="settings-view">
     <div class="settings-view__header">
-      <div class="settings-view__title-section">
+      <SettingsHeader v-if="!settingsStore.search && settingsStore.currentTab === 'about'" />
+      <div
+        v-else
+        class="settings-view__title-section"
+      >
         <div>
           <h2 class="settings-view__title">
             {{ settingsStore.search ? t('globalSearch.searchResults') : currentTabLabel }}

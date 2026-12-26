@@ -678,7 +678,6 @@
     "deletedNItems": "0 Elemente gelöscht | 1 Element gelöscht | {count} Elemente gelöscht | {count} Elemente gelöscht",
     "removedFromFavorites": "0 Elemente aus den Favoriten entfernt | 1 Element aus den Favoriten entfernt | {count} Elemente aus den Favoriten entfernt | {count} Elemente aus den Favoriten entfernt",
     "addedToFavorites": "0 Elemente zu den Favoriten hinzugefügt | 1 Element zu den Favoriten hinzugefügt | {count} Elemente zu den Favoriten hinzugefügt | {count} Elemente zu den Favoriten hinzugefügt",
-    "noUpdatesAvailable": "Keine Updates verfügbar",
     "viewRelease": "Release ansehen",
     "downloadInstallerFailed": "Installer konnte nicht heruntergeladen werden",
     "updateFileChanged": "Die Update-Datei fehlt oder wurde geändert. Lade sie erneut herunter.",
@@ -1006,7 +1005,6 @@
       "projectPage": "Projektseite",
       "requestsIssues": "Anfragen & Probleme",
       "discussions": "Diskussionen",
-      "license": "Lizenz",
       "copyVersionInfo": "Versionsinformationen kopieren"
     },
     "visualEffects": {
@@ -1216,7 +1214,8 @@
       "storage": "Daten und Speicher",
       "extensions": "Erweiterungen",
       "stats": "Statistiken",
-      "experimental": "Experimentell"
+      "experimental": "Experimentell",
+      "about": "Über"
     },
     "searchTags": {
       "language": "Sprache",
@@ -1280,15 +1279,15 @@
       "source": "Quelle"
     },
     "updates": {
-      "seeAllReleases": "Alle Versionen anzeigen",
       "title": "App-Updates",
-      "checkNow": "Nach Updates suchen",
+      "checkForUpdates": "Nach Updates suchen",
+      "upToDate": "Aktuell",
       "currentVersion": "Aktuelle Version"
     }
   },
   "changelog": {
     "title": "Neuigkeiten",
-    "settingsDescription": "Versionshinweise anzeigen und Update-Benachrichtigungen konfigurieren",
+    "settingsDescription": "Neue Funktionen und Fehlerbehebungen je Version",
     "showOnUpdate": "Änderungsprotokoll bei App-Update anzeigen",
     "viewChangelog": "Änderungsprotokoll anzeigen",
     "current": "Aktuell",

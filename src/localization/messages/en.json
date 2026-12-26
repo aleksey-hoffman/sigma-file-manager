@@ -678,7 +678,6 @@
     "deletedNItems": "Deleted 0 items | Deleted 1 item | Deleted {count} items | Deleted {count} items",
     "removedFromFavorites": "Removed 0 items from favorites | Removed 1 item from favorites | Removed {count} items from favorites | Removed {count} items from favorites",
     "addedToFavorites": "Added 0 items to favorites | Added 1 item to favorites | Added {count} items to favorites | Added {count} items to favorites",
-    "noUpdatesAvailable": "No updates available",
     "viewRelease": "View release",
     "downloadInstallerFailed": "Could not download installer",
     "updateFileChanged": "The update file is missing or has changed. Download it again.",
@@ -1006,7 +1005,6 @@
       "projectPage": "Project page",
       "requestsIssues": "Requests & issues",
       "discussions": "Discussions",
-      "license": "License",
       "copyVersionInfo": "Copy version info"
     },
     "visualEffects": {
@@ -1216,7 +1214,8 @@
       "storage": "Data & storage",
       "extensions": "Extensions",
       "stats": "Stats",
-      "experimental": "Experimental"
+      "experimental": "Experimental",
+      "about": "About"
     },
     "searchTags": {
       "language": "language",
@@ -1280,16 +1279,16 @@
       "source": "Source"
     },
     "updates": {
-      "seeAllReleases": "See all releases",
       "title": "App updates",
-      "checkNow": "Check for updates now",
+      "checkForUpdates": "Check for updates",
+      "upToDate": "Up to date",
       "currentVersion": "Current version"
     }
   },
   "changelog": {
     "title": "What's new",
-    "settingsDescription": "View release notes and configure update notifications",
-    "showOnUpdate": "Show changelog on app update",
+    "settingsDescription": "New features and fixes in each release",
+    "showOnUpdate": "Show changelog after updates",
     "viewChangelog": "View changelog",
     "current": "Current",
     "selectVersion": "Select version",

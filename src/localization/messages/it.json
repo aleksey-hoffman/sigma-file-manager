@@ -678,7 +678,6 @@
     "deletedNItems": "0 elementi eliminati | 1 elemento eliminato | {count} elementi eliminati | {count} elementi eliminati",
     "removedFromFavorites": "0 elementi rimossi dai preferiti | 1 elemento rimosso dai preferiti | {count} elementi rimossi dai preferiti | {count} elementi rimossi dai preferiti",
     "addedToFavorites": "0 elementi aggiunti ai preferiti | 1 elemento aggiunto ai preferiti | {count} elementi aggiunti ai preferiti | {count} elementi aggiunti ai preferiti",
-    "noUpdatesAvailable": "Nessun aggiornamento disponibile",
     "viewRelease": "Vedi release",
     "downloadInstallerFailed": "Impossibile scaricare l'installer",
     "updateFileChanged": "Il file di aggiornamento è mancante o è stato modificato. Scaricalo di nuovo.",
@@ -1006,7 +1005,6 @@
       "projectPage": "Pagina del progetto",
       "requestsIssues": "Richieste e problemi",
       "discussions": "Discussioni",
-      "license": "Licenza",
       "copyVersionInfo": "Copia informazioni sulla versione"
     },
     "visualEffects": {
@@ -1216,7 +1214,8 @@
       "storage": "Dati & archiviazione",
       "extensions": "Estensioni",
       "stats": "Statistiche",
-      "experimental": "Sperimentale"
+      "experimental": "Sperimentale",
+      "about": "Informazioni"
     },
     "searchTags": {
       "language": "lingua",
@@ -1280,15 +1279,15 @@
       "source": "Fonte"
     },
     "updates": {
-      "seeAllReleases": "Vedi tutti i rilasci",
       "title": "Aggiornamenti dell'app",
-      "checkNow": "Controlla aggiornamenti ora",
+      "checkForUpdates": "Controlla aggiornamenti",
+      "upToDate": "Aggiornata",
       "currentVersion": "Versione attuale"
     }
   },
   "changelog": {
     "title": "Novità",
-    "settingsDescription": "Visualizza le note di rilascio e configura le notifiche di aggiornamento",
+    "settingsDescription": "Novità e correzioni di ogni versione",
     "showOnUpdate": "Mostra registro modifiche all'aggiornamento",
     "viewChangelog": "Visualizza registro modifiche",
     "current": "Attuale",

@@ -678,7 +678,6 @@
     "deletedNItems": "Đã xóa 0 mục | Đã xóa 1 mục | Đã xóa {count} mục | Đã xóa {count} mục",
     "removedFromFavorites": "Đã xóa 0 mục khỏi mục yêu thích | Đã xóa 1 mục khỏi mục yêu thích | Đã xóa {count} mục khỏi mục yêu thích | Đã xóa {count} mục khỏi mục yêu thích",
     "addedToFavorites": "Đã thêm 0 mục vào mục yêu thích | Đã thêm 1 mục vào mục yêu thích | Đã thêm {count} mục vào mục yêu thích | Đã thêm {count} mục vào mục yêu thích",
-    "noUpdatesAvailable": "Không có bản cập nhật",
     "viewRelease": "Xem bản phát hành",
     "downloadInstallerFailed": "Không thể tải trình cài đặt",
     "updateFileChanged": "Tệp cập nhật bị thiếu hoặc đã thay đổi. Hãy tải lại tệp.",
@@ -1006,7 +1005,6 @@
       "projectPage": "Trang dự án",
       "requestsIssues": "Yêu cầu & vấn đề",
       "discussions": "Thảo luận",
-      "license": "Giấy phép",
       "copyVersionInfo": "Sao chép thông tin phiên bản"
     },
     "visualEffects": {
@@ -1216,7 +1214,8 @@
       "storage": "Dữ liệu & lưu trữ",
       "extensions": "Tiện ích mở rộng",
       "stats": "Số liệu thống kê",
-      "experimental": "Thử nghiệm"
+      "experimental": "Thử nghiệm",
+      "about": "Giới thiệu"
     },
     "searchTags": {
       "language": "ngôn ngữ",
@@ -1280,15 +1279,15 @@
       "source": "Nguồn"
     },
     "updates": {
-      "seeAllReleases": "Xem tất cả các bản phát hành",
       "title": "Cập nhật ứng dụng",
-      "checkNow": "Kiểm tra cập nhật ngay bây giờ",
+      "checkForUpdates": "Kiểm tra cập nhật",
+      "upToDate": "Đã cập nhật",
       "currentVersion": "Phiên bản hiện tại"
     }
   },
   "changelog": {
     "title": "Có gì mới",
-    "settingsDescription": "Xem ghi chú phát hành và cấu hình thông báo cập nhật",
+    "settingsDescription": "Tính năng mới và các lỗi đã sửa trong từng phiên bản",
     "showOnUpdate": "Hiển thị nhật ký thay đổi khi cập nhật",
     "viewChangelog": "Xem nhật ký thay đổi",
     "current": "Hiện tại",

@@ -678,7 +678,6 @@
     "deletedNItems": "0 اشیاء حذف ہوئیں | 1 شے حذف ہوئی | {count} اشیاء حذف ہوئیں | {count} اشیاء حذف ہوئیں",
     "removedFromFavorites": "0 اشیاء پسندیدہ سے ہٹائی گئیں | 1 شے پسندیدہ سے ہٹائی گئی | {count} اشیاء پسندیدہ سے ہٹائی گئیں | {count} اشیاء پسندیدہ سے ہٹائی گئیں",
     "addedToFavorites": "0 اشیاء پسندیدہ میں شامل ہوئیں | 1 شے پسندیدہ میں شامل ہوئی | {count} اشیاء پسندیدہ میں شامل ہوئیں | {count} اشیاء پسندیدہ میں شامل ہوئیں",
-    "noUpdatesAvailable": "کوئی اپ ڈیٹ نہیں",
     "viewRelease": "ریلیز دیکھیں",
     "downloadInstallerFailed": "انسٹالر ڈاؤن لوڈ نہیں ہو سکا",
     "updateFileChanged": "اپ ڈیٹ کی فائل غائب ہے یا تبدیل ہو گئی ہے۔ اسے دوبارہ ڈاؤن لوڈ کریں۔",
@@ -1006,7 +1005,6 @@
       "projectPage": "پروجیکٹ صفحہ",
       "requestsIssues": "درخواستیں اور مسائل",
       "discussions": "بحثیں",
-      "license": "لائسنس",
       "copyVersionInfo": "ورژن کی معلومات کاپی کریں"
     },
     "visualEffects": {
@@ -1216,7 +1214,8 @@
       "storage": "ڈیٹا اور اسٹوریج",
       "extensions": "ایکسٹینشن",
       "stats": "اعداد و شمار",
-      "experimental": "تجرباتی"
+      "experimental": "تجرباتی",
+      "about": "تعارف"
     },
     "searchTags": {
       "language": "زبان, language",
@@ -1280,15 +1279,15 @@
       "source": "ماخذ"
     },
     "updates": {
-      "seeAllReleases": "تمام ریلیز دیکھیں",
       "title": "ایپ اپ ڈیٹس",
-      "checkNow": "ابھی اپ ڈیٹ چیک کریں",
+      "checkForUpdates": "اپ ڈیٹ چیک کریں",
+      "upToDate": "تازہ ترین ورژن",
       "currentVersion": "موجودہ ورژن"
     }
   },
   "changelog": {
     "title": "نیا کیا ہے",
-    "settingsDescription": "ریلیز نوٹس دیکھیں اور اپ ڈیٹ اطلاعات ترتیب دیں",
+    "settingsDescription": "ہر ریلیز میں نئی خصوصیات اور اصلاحات",
     "showOnUpdate": "اپ ڈیٹ پر تبدیلیاں دکھائیں",
     "viewChangelog": "تبدیلیاں دیکھیں",
     "current": "موجودہ",
