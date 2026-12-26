@@ -514,6 +514,19 @@
       "administrator": "Администратор"
     }
   },
+  "missingSpace": {
+    "title": "Недостаточно свободного места",
+    "description": "Нужно {required}, а в папке назначения свободно только {available}.",
+    "continueAnyway": "Все равно продолжить"
+  },
+  "failedItems": {
+    "title": "Элементы с ошибками",
+    "count": "Ошибок нет | {count} элемент с ошибкой | {count} элемента с ошибками | {count} элементов с ошибками",
+    "firstShown": "Показаны первые {count}",
+    "show": "Показать ошибки",
+    "copyList": "Скопировать список",
+    "listCopied": "Список скопирован в буфер обмена"
+  },
   "quickView": {
     "unsupportedFileType": "Этот тип файла не поддерживается для быстрого просмотра",
     "noFileSelected": "Файл не выбран",
@@ -660,7 +673,10 @@
       "pending": "Ожидание",
       "cancelling": "Отмена…"
     },
-    "toolbarActiveCount": "0 операций | {count} операция | {count} операции | {count} операций"
+    "toolbarActiveCount": "0 операций | {count} операция | {count} операции | {count} операций",
+    "removingOriginals": "Удаление исходных элементов",
+    "timeLeft": "осталось {time}",
+    "speed": "{size}/с"
   },
   "notifications": {
     "hideNotification": "Скрыть уведомление",

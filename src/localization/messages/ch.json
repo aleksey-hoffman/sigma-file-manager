@@ -514,6 +514,19 @@
       "administrator": "管理员"
     }
   },
+  "missingSpace": {
+    "title": "可用空间不足",
+    "description": "这些项目需要 {required}，但目标位置只有 {available} 可用空间。",
+    "continueAnyway": "仍然继续"
+  },
+  "failedItems": {
+    "title": "失败的项目",
+    "count": "0 项失败 | 1 项失败 | {count} 项失败 | {count} 项失败",
+    "firstShown": "显示前 {count} 项",
+    "show": "显示失败的项目",
+    "copyList": "复制列表",
+    "listCopied": "列表已复制到剪贴板"
+  },
   "quickView": {
     "unsupportedFileType": "此文件类型不支持快速查看",
     "noFileSelected": "未选择文件",
@@ -660,7 +673,10 @@
       "pending": "等待中",
       "cancelling": "正在取消…"
     },
-    "toolbarActiveCount": "0 项操作 | 1 项操作 | {count} 项操作 | {count} 项操作"
+    "toolbarActiveCount": "0 项操作 | 1 项操作 | {count} 项操作 | {count} 项操作",
+    "removingOriginals": "正在移除原文件",
+    "timeLeft": "剩余 {time}",
+    "speed": "{size}/秒"
   },
   "notifications": {
     "hideNotification": "隐藏通知",

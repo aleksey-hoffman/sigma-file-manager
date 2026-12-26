@@ -8,7 +8,13 @@ import { shallowRef } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { i18n } from '@/localization';
-import { showOperationErrorToast, showOperationToast, type UndoAction } from '@/utils/operation-toast';
+import type { FailedItem, FailedItems } from '@/stores/runtime/failed-items';
+import {
+  describeFailedItems,
+  showOperationErrorToast,
+  showOperationToast,
+  type UndoAction,
+} from '@/utils/operation-toast';
 import { listRecycleBinUnavailablePaths } from '@/utils/recycle-bin-delete';
 import uniqueId from '@/utils/unique-id';
 import { sourceDisplayNameFromPaths } from '@/utils/source-display-name';
@@ -31,6 +37,8 @@ interface DeleteJobFinishedPayload {
   useTrash: boolean;
   error: string | null;
   deletedPaths: string[];
+  failedCount: number;
+  failures: FailedItem[];
 }
 
 export interface DeleteJobResult {
@@ -159,7 +167,13 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
           const fallbackError = payload.useTrash
             ? i18n.global.t('notifications.errorTrashItems')
             : i18n.global.t('notifications.errorDeleteItems');
-          const errorText = payload.error ?? fallbackError;
+          const failedItems: FailedItems = {
+            items: payload.failures,
+            count: payload.failedCount,
+          };
+          const failureText = describeFailedItems(failedItems, payload.error);
+          const errorText = failureText || fallbackError;
+          statusCenterStore.updateOperation(payload.jobId, { failedItems });
           statusCenterStore.completeOperation(
             payload.jobId,
             'error',
@@ -167,8 +181,9 @@ export const useDeleteJobsStore = defineStore('delete-jobs', () => {
           );
           showOperationErrorToast({
             title: fallbackError,
-            error: payload.error,
+            error: failureText,
             paths: handlers.paths,
+            failedItems,
             duration: 5000,
           });
           handlers.resolve({

@@ -514,6 +514,19 @@
       "administrator": "Administrator"
     }
   },
+  "missingSpace": {
+    "title": "Not enough free space",
+    "description": "The items need {required}, but the destination has only {available} free.",
+    "continueAnyway": "Continue anyway"
+  },
+  "failedItems": {
+    "title": "Failed items",
+    "count": "0 items failed | 1 item failed | {count} items failed | {count} items failed",
+    "firstShown": "Showing the first {count}",
+    "show": "Show failed items",
+    "copyList": "Copy list",
+    "listCopied": "List was copied to clipboard"
+  },
   "quickView": {
     "unsupportedFileType": "This file type is not supported for quick view",
     "noFileSelected": "No file selected",
@@ -660,7 +673,10 @@
       "pending": "Pending",
       "cancelling": "Canceling…"
     },
-    "toolbarActiveCount": "0 operations | 1 operation | {count} operations | {count} operations"
+    "toolbarActiveCount": "0 operations | 1 operation | {count} operations | {count} operations",
+    "removingOriginals": "Removing the originals",
+    "timeLeft": "{time} left",
+    "speed": "{size}/s"
   },
   "notifications": {
     "hideNotification": "Hide notification",

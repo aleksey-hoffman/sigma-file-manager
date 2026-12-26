@@ -514,6 +514,19 @@
       "administrator": "व्यवस्थापक"
     }
   },
+  "missingSpace": {
+    "title": "पर्याप्त खाली जगह नहीं है",
+    "description": "इन आइटम को {required} चाहिए, लेकिन गंतव्य में केवल {available} खाली है।",
+    "continueAnyway": "फिर भी जारी रखें"
+  },
+  "failedItems": {
+    "title": "विफल आइटम",
+    "count": "0 आइटम विफल रहे | 1 आइटम विफल रहा | {count} आइटम विफल रहे | {count} आइटम विफल रहे",
+    "firstShown": "पहले {count} दिखाए जा रहे हैं",
+    "show": "विफल आइटम दिखाएं",
+    "copyList": "सूची कॉपी करें",
+    "listCopied": "सूची क्लिपबोर्ड पर कॉपी की गई"
+  },
   "quickView": {
     "unsupportedFileType": "यह फ़ाइल प्रकार त्वरित दृश्य के लिए समर्थित नहीं है",
     "noFileSelected": "कोई फ़ाइल चयनित नहीं",
@@ -660,7 +673,10 @@
       "pending": "लंबित",
       "cancelling": "रद्द हो रहा है…"
     },
-    "toolbarActiveCount": "0 ऑपरेशन | 1 ऑपरेशन | {count} ऑपरेशन | {count} ऑपरेशन"
+    "toolbarActiveCount": "0 ऑपरेशन | 1 ऑपरेशन | {count} ऑपरेशन | {count} ऑपरेशन",
+    "removingOriginals": "मूल आइटम हटाए जा रहे हैं",
+    "timeLeft": "{time} शेष",
+    "speed": "{size}/से"
   },
   "notifications": {
     "hideNotification": "अधिसूचना छिपाएँ",

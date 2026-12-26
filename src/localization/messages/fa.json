@@ -514,6 +514,19 @@
       "administrator": "مدیر"
     }
   },
+  "missingSpace": {
+    "title": "فضای خالی کافی نیست",
+    "description": "این موارد به {required} فضا نیاز دارند، اما مقصد فقط {available} فضای خالی دارد.",
+    "continueAnyway": "در هر حال ادامه بده"
+  },
+  "failedItems": {
+    "title": "موارد ناموفق",
+    "count": "0 مورد ناموفق بود | 1 مورد ناموفق بود | {count} مورد ناموفق بود | {count} مورد ناموفق بود",
+    "firstShown": "نمایش {count} مورد اول",
+    "show": "نمایش موارد ناموفق",
+    "copyList": "کپی فهرست",
+    "listCopied": "فهرست در کلیپ‌بورد کپی شد"
+  },
   "quickView": {
     "unsupportedFileType": "این نوع فایل برای نمایش سریع پشتیبانی نمی‌شود",
     "noFileSelected": "فایلی انتخاب نشده است",
@@ -660,7 +673,10 @@
       "pending": "در انتظار",
       "cancelling": "در حال لغو…"
     },
-    "toolbarActiveCount": "0 عملیات | 1 عملیات | {count} عملیات | {count} عملیات"
+    "toolbarActiveCount": "0 عملیات | 1 عملیات | {count} عملیات | {count} عملیات",
+    "removingOriginals": "در حال حذف موارد اصلی",
+    "timeLeft": "{time} باقی مانده",
+    "speed": "{size}/ثانیه"
   },
   "notifications": {
     "hideNotification": "پنهان کردن اعلان",

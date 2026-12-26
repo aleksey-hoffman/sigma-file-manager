@@ -3,8 +3,9 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use crate::file_operations::{
-    copy_items_impl, move_items_impl, FileOperationResult, MovedPathPair, PathResolution,
-    TransferredPaths,
+    copy_items_impl, move_items_impl, run_transfer, run_undo, FileOperationResult, ItemFailure,
+    MoveReport, MovedPathPair, PathResolution, TransferProgress, TransferScan, TransferTracker,
+    TransferredPaths, UndoHandle, UndoOutcome, UndoRecord,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -18,23 +19,30 @@ use tauri::{AppHandle, Emitter};
 pub struct CopyMoveJobRequest {
     pub kind: String,
     pub source_paths: Vec<String>,
-    pub expected_sources: Option<HashMap<String, String>>,
     pub destination_path: String,
     pub conflict_resolution: Option<String>,
     pub per_path_resolutions: Option<Vec<PathResolution>>,
     pub job_id: String,
+    /// Set after the user chose to copy although the files don't seem to fit.
+    #[serde(default)]
+    pub ignore_free_space: bool,
 }
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CopyMoveJobProgressPayload {
     pub job_id: String,
-    pub percent: u32,
-    pub detail: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub processed_count: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub total_count: Option<u64>,
+    #[serde(flatten)]
+    pub progress: TransferProgress,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MissingSpace {
+    pub required_bytes: u64,
+    pub available_bytes: u64,
+    /// Nothing was written yet, so the same transfer can run again without the check.
+    pub can_ignore: bool,
 }
 
 #[derive(Clone, Serialize)]
@@ -49,10 +57,136 @@ pub struct CopyMoveJobFinishedPayload {
     pub skipped_count: Option<u32>,
     pub moved_paths: Vec<MovedPathPair>,
     pub retained_copies: u32,
+    pub failures: Vec<ItemFailure>,
+    pub missing_space: Option<MissingSpace>,
+    pub undo: Option<UndoHandle>,
 }
 
 static COPY_MOVE_JOBS: LazyLock<Mutex<HashMap<String, Arc<AtomicBool>>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
+
+fn failed_job(job_id: String) -> CopyMoveJobFinishedPayload {
+    CopyMoveJobFinishedPayload {
+        job_id,
+        cancelled: false,
+        success: false,
+        error: None,
+        copied_count: None,
+        failed_count: None,
+        skipped_count: None,
+        moved_paths: Vec::new(),
+        retained_copies: 0,
+        failures: Vec::new(),
+        missing_space: None,
+        undo: None,
+    }
+}
+
+fn run_job(
+    request: CopyMoveJobRequest,
+    cancel: Arc<AtomicBool>,
+    on_progress: impl Fn(TransferProgress) + Send,
+) -> CopyMoveJobFinishedPayload {
+    let is_move = match request.kind.as_str() {
+        "copy" => false,
+        "move" => true,
+        _ => {
+            return CopyMoveJobFinishedPayload {
+                error: Some("Invalid operation kind".to_string()),
+                ..failed_job(request.job_id)
+            }
+        }
+    };
+    let tracker = TransferTracker::new(cancel);
+    let scan = TransferScan::new(
+        &request.source_paths,
+        &request.destination_path,
+        is_move,
+        request.conflict_resolution.as_deref(),
+        request.per_path_resolutions.as_deref(),
+        !request.ignore_free_space,
+    );
+    let mut report = MoveReport::default();
+    let (result, cancelled): (FileOperationResult, bool) =
+        run_transfer(&tracker, Some(&scan), on_progress, || {
+            if is_move {
+                move_items_impl(
+                    request.source_paths,
+                    request.destination_path,
+                    request.conflict_resolution,
+                    request.per_path_resolutions,
+                    &mut report,
+                    &tracker,
+                )
+            } else {
+                copy_items_impl(
+                    request.source_paths,
+                    request.destination_path,
+                    request.conflict_resolution,
+                    request.per_path_resolutions,
+                    &tracker,
+                )
+            }
+        });
+    let created_items = tracker.take_created_items();
+    let has_written_nothing =
+        tracker.finished_items() == 0 && result.moved_paths.is_empty() && created_items.is_empty();
+    let retained_copies = report.retained_copies;
+    let undo = if is_move {
+        UndoRecord::of_move(report)
+    } else {
+        Some(UndoRecord::Remove(created_items))
+    }
+    .and_then(|record| record.keep_for(&tracker));
+
+    CopyMoveJobFinishedPayload {
+        job_id: request.job_id,
+        cancelled,
+        success: result.success,
+        error: result.error,
+        copied_count: result.copied_count,
+        failed_count: result.failed_count,
+        skipped_count: result.skipped_count,
+        moved_paths: result.moved_paths,
+        retained_copies,
+        failures: tracker
+            .failed_entries()
+            .iter()
+            .map(ItemFailure::from)
+            .collect(),
+        missing_space: tracker.not_enough_space().map(|missing| MissingSpace {
+            required_bytes: missing.required_bytes,
+            available_bytes: missing.available_bytes,
+            can_ignore: has_written_nothing,
+        }),
+        undo,
+    }
+}
+
+fn register_job(job_id: &str) -> Result<Arc<AtomicBool>, String> {
+    let cancel = Arc::new(AtomicBool::new(false));
+    COPY_MOVE_JOBS
+        .lock()
+        .map_err(|_| "Copy/move job registry lock failed".to_string())?
+        .insert(job_id.to_owned(), cancel.clone());
+    Ok(cancel)
+}
+
+fn unregister_job(job_id: &str) {
+    if let Ok(mut guard) = COPY_MOVE_JOBS.lock() {
+        guard.remove(job_id);
+    }
+}
+
+fn progress_emitter(app: AppHandle, job_id: String) -> impl Fn(TransferProgress) + Send {
+    move |progress| {
+        let payload = CopyMoveJobProgressPayload {
+            job_id: job_id.clone(),
+            progress,
+        };
+        let _ = app.emit("copy-move-job-progress", &payload);
+    }
+}
 
 /// Returns the name of the first item, which can differ from the end of its path.
 #[tauri::command]
@@ -65,123 +199,55 @@ pub async fn start_copy_move_job(
     };
     let first_name = crate::recycle_bin::transfer_name(Path::new(first_source_path));
 
-    let cancel = Arc::new(AtomicBool::new(false));
-    {
-        let mut guard = COPY_MOVE_JOBS
-            .lock()
-            .map_err(|_| "Copy/move job registry lock failed".to_string())?;
-        guard.insert(request.job_id.clone(), cancel.clone());
-    }
-
-    let (progress_tx, mut progress_rx) =
-        tokio::sync::mpsc::unbounded_channel::<(u32, String, Option<u64>, Option<u64>)>();
-
-    let app_progress = app.clone();
-    let job_id_progress = request.job_id.clone();
-    let emit_progress = tokio::spawn(async move {
-        while let Some((percent, detail, processed_count, total_count)) = progress_rx.recv().await {
-            let payload = CopyMoveJobProgressPayload {
-                job_id: job_id_progress.clone(),
-                percent,
-                detail,
-                processed_count,
-                total_count,
-            };
-            let _ = app_progress.emit("copy-move-job-progress", &payload);
-        }
-    });
-
+    let cancel = register_job(&request.job_id)?;
     let app_done = app.clone();
     let job_id_done = request.job_id.clone();
-    let kind = request.kind;
-    let source_paths = request.source_paths;
-    let destination_path = request.destination_path;
-    let search_index_update =
-        TransferredPaths::new(&source_paths, &destination_path, kind == "move");
-    let conflict_resolution = request.conflict_resolution;
-    let per_path_resolutions = request.per_path_resolutions;
+    let search_index_update = TransferredPaths::new(
+        &request.source_paths,
+        &request.destination_path,
+        request.kind == "move",
+    );
 
     tokio::spawn(async move {
         let work_result = tokio::task::spawn_blocking(move || {
-            let mut progress_box: Box<dyn FnMut(u32, String, Option<u64>, Option<u64>)> =
-                Box::new(move |percent, detail, processed_count, total_count| {
-                    let _ = progress_tx.send((percent, detail, processed_count, total_count));
-                });
-            let mut progress_option: Option<&mut dyn FnMut(u32, String, Option<u64>, Option<u64>)> =
-                Some(&mut *progress_box);
-
-            let mut retained_copies = 0;
-            let (result, cancelled) = match kind.as_str() {
-                "copy" => copy_items_impl(
-                    source_paths,
-                    destination_path,
-                    conflict_resolution,
-                    per_path_resolutions,
-                    Some(&cancel),
-                    &mut progress_option,
-                ),
-                "move" => move_items_impl(
-                    source_paths,
-                    destination_path,
-                    conflict_resolution,
-                    per_path_resolutions,
-                    request.expected_sources.as_ref(),
-                    &mut retained_copies,
-                    Some(&cancel),
-                    &mut progress_option,
-                ),
-                _ => (
-                    FileOperationResult {
-                        success: false,
-                        error: Some("Invalid operation kind".to_string()),
-                        copied_count: None,
-                        failed_count: None,
-                        skipped_count: None,
-                        moved_paths: Vec::new(),
-                    },
-                    false,
-                ),
-            };
-            (result, cancelled, retained_copies)
+            let job_id = request.job_id.clone();
+            run_job(request, cancel, progress_emitter(app, job_id))
         })
         .await;
 
-        let _ = emit_progress.await;
         search_index_update.queue_search_index_update();
 
-        let finished = match work_result {
-            Ok((result, cancelled, retained_copies)) => CopyMoveJobFinishedPayload {
-                retained_copies,
-                job_id: job_id_done.clone(),
-                cancelled,
-                success: result.success,
-                error: result.error,
-                copied_count: result.copied_count,
-                failed_count: result.failed_count,
-                skipped_count: result.skipped_count,
-                moved_paths: result.moved_paths,
-            },
-            Err(join_error) => CopyMoveJobFinishedPayload {
-                retained_copies: 0,
-                job_id: job_id_done.clone(),
-                cancelled: false,
-                success: false,
-                error: Some(format!("Copy/move task failed: {}", join_error)),
-                copied_count: None,
-                failed_count: None,
-                skipped_count: None,
-                moved_paths: Vec::new(),
-            },
-        };
+        let finished = work_result.unwrap_or_else(|join_error| CopyMoveJobFinishedPayload {
+            error: Some(format!("Copy/move task failed: {join_error}")),
+            ..failed_job(job_id_done.clone())
+        });
 
         let _ = app_done.emit("copy-move-job-finished", &finished);
 
-        if let Ok(mut guard) = COPY_MOVE_JOBS.lock() {
-            guard.remove(&job_id_done);
-        }
+        unregister_job(&job_id_done);
     });
 
     Ok(first_name)
+}
+
+/// Reports progress and can be cancelled the same way as a copy or a move with this job id.
+#[tauri::command]
+pub async fn undo_file_operation(
+    app: AppHandle,
+    record_id: u32,
+    job_id: String,
+) -> Result<UndoOutcome, String> {
+    let cancel = register_job(&job_id)?;
+    let on_progress = progress_emitter(app, job_id.clone());
+    let result = tokio::task::spawn_blocking(move || {
+        let tracker = TransferTracker::new(cancel);
+        run_transfer(&tracker, None, on_progress, || {
+            run_undo(record_id, &tracker)
+        })
+    })
+    .await;
+    unregister_job(&job_id);
+    result.map_err(|error| error.to_string())?
 }
 
 #[tauri::command]

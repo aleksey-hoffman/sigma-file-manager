@@ -12,6 +12,7 @@ use tauri::{AppHandle, Emitter};
 use tokio::sync::mpsc::UnboundedSender;
 
 use crate::file_operations::{path_resolution_from_entries, ConflictItem, PathResolution};
+use crate::keep_awake::KeepAwake;
 use crate::utils::normalize_path;
 
 use super::compress::{create_zip_from_sources_with_sink, unique_zip_destination};
@@ -243,6 +244,7 @@ pub async fn start_archive_job(
     let job_id_done = job_id.clone();
     tokio::spawn(async move {
         let work_result = tokio::task::spawn_blocking(move || {
+            let _keep_awake = KeepAwake::hold();
             let sink = ProgressSink {
                 cancel: cancel.clone(),
                 tx: progress_tx,

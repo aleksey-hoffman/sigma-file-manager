@@ -7,8 +7,10 @@ import { Undo2Icon } from '@lucide/vue';
 import { invoke } from '@tauri-apps/api/core';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
+import { useFailedItemsStore, type FailedItems } from '@/stores/runtime/failed-items';
 import { useFileUnlockStore } from '@/stores/runtime/file-unlock';
 import { usePlatformStore } from '@/stores/runtime/platform';
+import { getPathLeafName } from '@/utils/normalize-path';
 import { isAccessDeniedError, isFileInUseError } from '@/modules/file-unlock/utils/file-in-use-error';
 
 export type UndoAction = () => Promise<void>;
@@ -24,7 +26,7 @@ type LastUndo = {
 };
 
 const UNDO_TOAST_DURATION_MS = 8000;
-const IN_USE_TOAST_DURATION_MS = 10000;
+const ACTION_TOAST_DURATION_MS = 10000;
 
 let lastUndo: LastUndo | null = null;
 let runningUndoCount = 0;
@@ -120,24 +122,31 @@ type OperationErrorToastOptions = {
   title: string;
   error?: string | null;
   paths: string[];
+  failedItems?: FailedItems;
   duration?: number;
 };
 
+type ToastAction = {
+  text: string;
+  run: () => void;
+};
+
 export function showOperationErrorToast(options: OperationErrorToastOptions) {
-  const { error, paths } = options;
+  const { error, paths, failedItems } = options;
+  const errors = failedItems?.items.length ? failedItems.items.map(item => item.reason) : [error];
 
   if (paths.length === 0) {
     showErrorToast(options, false);
     return;
   }
 
-  if (isFileInUseError(error)) {
+  if (errors.some(isFileInUseError)) {
     showErrorToast(options, true);
     return;
   }
 
   // Windows reports renaming or moving a folder with an open file inside as access denied
-  if (usePlatformStore().isWindows && isAccessDeniedError(error)) {
+  if (usePlatformStore().isWindows && errors.some(isAccessDeniedError)) {
     invoke<boolean[]>('paths_are_directories', { paths })
       .then(directoryFlags => directoryFlags.some(Boolean))
       .catch(() => false)
@@ -158,7 +167,24 @@ async function openExistingPathsInUnlockDialog(paths: string[]) {
 }
 
 function showErrorToast(options: OperationErrorToastOptions, canUnlock: boolean) {
-  const { title, error, paths } = options;
+  const { title, error, paths, failedItems } = options;
+  const actions: ToastAction[] = [];
+
+  if (failedItems && failedItems.count > 1) {
+    actions.push({
+      text: i18n.global.t('failedItems.show'),
+      run: () => useFailedItemsStore().open(failedItems),
+    });
+  }
+
+  if (canUnlock) {
+    actions.push({
+      text: i18n.global.t('fileUnlock.showProcesses'),
+      run: () => void openExistingPathsInUnlockDialog(paths),
+    });
+  }
+
+  const [action, secondaryAction] = actions;
 
   const toastId = toast.custom(markRaw(ToastStatic), {
     componentProps: {
@@ -166,15 +192,37 @@ function showErrorToast(options: OperationErrorToastOptions, canUnlock: boolean)
         type: 'error',
         title,
         description: error ?? '',
-        ...(canUnlock && {
-          actionText: i18n.global.t('fileUnlock.showProcesses'),
+        ...(action && {
+          actionText: action.text,
           onAction: () => {
             toast.dismiss(toastId);
-            void openExistingPathsInUnlockDialog(paths);
+            action.run();
+          },
+        }),
+        ...(secondaryAction && {
+          secondaryActionText: secondaryAction.text,
+          onSecondaryAction: () => {
+            toast.dismiss(toastId);
+            secondaryAction.run();
           },
         }),
       },
     },
-    duration: canUnlock ? IN_USE_TOAST_DURATION_MS : options.duration,
+    duration: action ? ACTION_TOAST_DURATION_MS : options.duration,
   });
+}
+
+/** Tells what went wrong in one line. The dialog has the whole list. */
+export function describeFailedItems(failedItems: FailedItems, error: string | null | undefined): string {
+  const [firstItem] = failedItems.items;
+
+  if (!firstItem) {
+    return error ?? '';
+  }
+
+  const firstFailure = [getPathLeafName(firstItem.path), firstItem.reason].filter(Boolean).join(': ');
+
+  return failedItems.count > 1
+    ? `${i18n.global.t('failedItems.count', failedItems.count)} · ${firstFailure}`
+    : firstFailure;
 }

@@ -2,22 +2,13 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-use super::{
-    copy_leaf, ensure_replace_keeps_source, entry_kind, is_cancel_requested, rename_exclusive,
-    should_fallback_to_copy_delete, CancelFlag, EntryKind, CANCELLED_MESSAGE,
-};
+use super::copy::{copy_leaf, create_dir_like, finish_dir, read_dir_entries};
+use super::tracker::{TransferError, TransferTracker};
+use super::{ensure_replace_keeps_source, rename_exclusive, should_fallback_to_copy_delete};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
-use std::time::SystemTime;
-
-fn check_cancel(cancel: CancelFlag<'_>) -> Result<(), String> {
-    if is_cancel_requested(cancel) {
-        return Err(CANCELLED_MESSAGE.into());
-    }
-    Ok(())
-}
 
 // A watcher can refresh the destination between copying and installation.
 // Exclude only live scratch directories. A retained backup must stay visible.
@@ -30,7 +21,7 @@ impl Drop for StageRegistration {
     fn drop(&mut self) {
         STAGES
             .lock()
-            .unwrap_or_else(|e| e.into_inner())
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .remove(&self.0);
     }
 }
@@ -45,16 +36,18 @@ pub(crate) fn is_active_stage(path: &Path) -> bool {
         .is_some_and(|name| name.as_encoded_bytes().starts_with(STAGE_PREFIX.as_bytes()))
         && STAGES
             .lock()
-            .unwrap_or_else(|e| e.into_inner())
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .contains(path)
 }
 
-fn staging_dir(dest: &Path) -> Result<Stage, String> {
-    let mut stages = STAGES.lock().unwrap_or_else(|e| e.into_inner());
+fn staging_dir(dest: &Path) -> Result<Stage, TransferError> {
+    let mut stages = STAGES
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     let directory = tempfile::Builder::new()
         .prefix(STAGE_PREFIX)
         .tempdir_in(dest.parent().ok_or("Missing destination parent")?)
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| TransferError::from_io(dest, &error))?;
     let path = directory.path().to_owned();
     stages.insert(path.clone());
     Ok(Stage {
@@ -67,17 +60,17 @@ fn staging_dir(dest: &Path) -> Result<Stage, String> {
 // for every future occupant of that path. Include descendants for type changes.
 fn reviewed_tree(
     root: &Path,
-    check: &dyn Fn() -> Result<(), String>,
-) -> Result<(String, Vec<(PathBuf, Stamp)>), String> {
+    check: &dyn Fn() -> Result<(), TransferError>,
+) -> Result<(String, Vec<(PathBuf, Stamp)>), TransferError> {
     use sha2::{Digest, Sha256};
     let mut digest = Sha256::new();
     let mut pending = vec![root.to_owned()];
     let mut entries = Vec::new();
     while let Some(path) = pending.pop() {
         check()?;
-        let version = stamp(&path)?;
-        if version.kind.is_dir() {
-            let failure = |e| format!("{}: {e}", path.display());
+        let version = Stamp::read(&path)?;
+        if version.kind == EntryType::Dir {
+            let failure = |error| TransferError::from_io(&path, &error);
             let mut children = Vec::new();
             for item in fs::read_dir(&path).map_err(failure)? {
                 check()?;
@@ -107,49 +100,46 @@ fn reviewed_tree(
 }
 
 pub(super) fn review(path: &Path) -> Result<String, String> {
-    review_with_cancel(None, path)
+    reviewed_tree(path, &|| Ok(()))
+        .map(|(version, _)| version)
+        .map_err(String::from)
 }
 
-pub(super) fn review_with_cancel(cancel: CancelFlag<'_>, path: &Path) -> Result<String, String> {
-    reviewed_tree(path, &|| check_cancel(cancel)).map(|(version, _)| version)
+pub(super) fn review_with_cancel(
+    tracker: &TransferTracker,
+    path: &Path,
+) -> Result<String, TransferError> {
+    reviewed_tree(path, &|| tracker.check_cancel()).map(|(version, _)| version)
 }
 
-pub(super) fn item_version(path: &Path) -> Result<String, String> {
-    stamp(path).map(|version| version.token())
+pub(super) fn item_version(path: &Path) -> Result<String, TransferError> {
+    Stamp::read(path).map(|version| version.token())
 }
 
-fn remove_checked(path: &Path, expected: &Stamp) -> Result<(), String> {
-    if stamp(path)? != *expected {
-        return Err(format!("Item changed, kept {}", path.display()));
+fn remove_checked(path: &Path, expected: &Stamp) -> Result<(), TransferError> {
+    if Stamp::read(path)? != *expected {
+        return Err(format!("Item changed, kept {}", path.display()).into());
     }
-    let result = if expected.kind.is_dir() {
-        fs::remove_dir(path)
-    } else if expected.kind.is_symlink() {
-        crate::utils::remove_symlink(
-            path,
-            &fs::symlink_metadata(path).map_err(|e| e.to_string())?,
-        )
-    } else {
-        fs::remove_file(path)
-    };
-    result.map_err(|e| format!("{}: {e}", path.display()))
+    crate::open_folder::remove_item(path, expected.kind == EntryType::Dir)
+        .map_err(|error| TransferError::from_io(path, &error))
 }
 
 // A successful rename is final, even if deleting the old backup fails.
 #[must_use]
 pub(super) struct Installed {
-    pub cleanup: Result<(), String>,
+    pub cleanup: Result<(), TransferError>,
 }
 
 fn install(
     from: &Path,
     dest: &Path,
     expected: Option<&str>,
-    check: impl Fn() -> Result<(), String>,
+    check: impl Fn() -> Result<(), TransferError>,
 ) -> std::io::Result<Installed> {
     use std::io::Error;
+    let other = |error: TransferError| Error::other(error.to_string());
     let Some(expected) = expected else {
-        check().map_err(Error::other)?;
+        check().map_err(other)?;
         rename_exclusive(from, dest)?;
         return Ok(Installed { cleanup: Ok(()) });
     };
@@ -159,13 +149,13 @@ fn install(
             dest.display()
         ))
     };
-    if reviewed_tree(dest, &check).map_err(Error::other)?.0 != expected {
+    if reviewed_tree(dest, &check).map_err(other)?.0 != expected {
         return Err(changed());
     }
-    check().map_err(Error::other)?;
+    check().map_err(other)?;
 
     // Never let TempDir recursively clean a displaced item on an error path.
-    let backup_dir = staging_dir(dest).map_err(Error::other)?;
+    let backup_dir = staging_dir(dest).map_err(other)?;
     let dir = backup_dir.directory.keep();
     let backup = dir.join("previous");
     if let Err(error) = rename_exclusive(dest, &backup) {
@@ -173,11 +163,11 @@ fn install(
         return Err(error);
     }
     let commit = || {
-        let (actual, entries) = reviewed_tree(&backup, &check).map_err(Error::other)?;
+        let (actual, entries) = reviewed_tree(&backup, &check).map_err(other)?;
         if actual != expected {
             return Err(changed());
         }
-        check().map_err(Error::other)?;
+        check().map_err(other)?;
         rename_exclusive(from, dest)?;
         Ok(entries)
     };
@@ -204,106 +194,177 @@ fn install(
         .into_iter()
         .rev()
         .try_for_each(|(path, version)| remove_checked(&path, &version))
-        .and_then(|()| fs::remove_dir(&dir).map_err(|e| e.to_string()))
-        .map_err(|e| {
+        .and_then(|()| fs::remove_dir(&dir).map_err(|error| TransferError::from_io(&dir, &error)))
+        .map_err(|error| {
             format!(
-                "Replacement installed. Could not remove backup {}: {e}",
+                "Replacement installed. Could not remove backup {}: {error}",
                 dir.display()
             )
+            .into()
         });
     Ok(Installed { cleanup })
 }
 
 pub(super) fn replace_copy(
-    cancel: CancelFlag<'_>,
+    tracker: &TransferTracker,
     source: &Path,
     dest: &Path,
     expected: &str,
-) -> Result<Installed, String> {
+) -> Result<Installed, TransferError> {
     ensure_replace_keeps_source(source, dest)?;
     let stage = staging_dir(dest)?;
     let output = stage.directory.path().join("incoming");
     let mut entries = Vec::new();
-    copy_tree(cancel, source, &output, &mut entries, &mut |_| Ok(()))?;
-    verify_copy(cancel, &entries)?;
-    install(&output, dest, Some(expected), || check_cancel(cancel)).map_err(|e| e.to_string())
+    copy_tree(tracker, source, &output, &mut entries, OnFailure::Stop)?;
+    verify_copy(tracker, &entries)?;
+    let installed = install(&output, dest, Some(expected), || tracker.check_cancel())
+        .map_err(|error| TransferError::from_io(dest, &error))?;
+    tracker.note_replaced_item();
+    Ok(installed)
 }
 
-#[derive(PartialEq, Eq)]
-struct Stamp {
-    identity: (u64, u64),
-    kind: fs::FileType,
-    size: u64,
-    modified: Option<SystemTime>,
-    created: Option<SystemTime>,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum EntryType {
+    File,
+    Dir,
+    Link,
+    #[cfg(unix)]
+    Other,
 }
 
 #[cfg(windows)]
-fn identity(path: &Path, _: &fs::Metadata) -> std::io::Result<(u64, u64)> {
-    use std::os::windows::{fs::OpenOptionsExt, io::AsRawHandle};
-    use windows::Win32::Foundation::HANDLE;
-    use windows::Win32::Storage::FileSystem::{
-        GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION, FILE_FLAG_BACKUP_SEMANTICS,
-        FILE_FLAG_OPEN_REPARSE_POINT,
-    };
-    let file = fs::OpenOptions::new()
-        .access_mode(0)
-        .custom_flags((FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT).0)
-        .open(path)?;
-    let mut info = BY_HANDLE_FILE_INFORMATION::default();
-    unsafe { GetFileInformationByHandle(HANDLE(file.as_raw_handle()), &mut info)? };
-    Ok((
-        info.dwVolumeSerialNumber.into(),
-        (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow),
-    ))
-}
+type FileTimestamp = u64;
+#[cfg(not(windows))]
+type FileTimestamp = std::time::SystemTime;
 
-#[cfg(unix)]
-fn identity(_: &Path, metadata: &fs::Metadata) -> std::io::Result<(u64, u64)> {
-    use std::os::unix::fs::MetadataExt;
-    Ok((metadata.dev(), metadata.ino()))
+/// What an entry looked like at one moment. The same entry has a different stamp after its content
+/// changes or after another entry takes its path.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct Stamp {
+    identity: (u64, u64),
+    pub kind: EntryType,
+    pub size: u64,
+    modified: Option<FileTimestamp>,
+    created: Option<FileTimestamp>,
 }
 
 impl Stamp {
-    fn token(&self) -> String {
+    pub(super) fn token(&self) -> String {
         format!(
             "{:?}:{}:{}:{}:{:?}:{:?}",
             self.kind, self.identity.0, self.identity.1, self.size, self.modified, self.created
         )
     }
-}
 
-fn stamp(path: &Path) -> Result<Stamp, String> {
-    let capture = || -> std::io::Result<Stamp> {
-        let meta = fs::symlink_metadata(path)?;
-        #[cfg(windows)]
-        {
-            use std::os::windows::fs::MetadataExt;
-            use windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT;
-            if meta.is_dir() && meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0 {
+    pub(super) fn read(path: &Path) -> Result<Self, TransferError> {
+        Self::capture(path).map_err(|error| match error.raw_os_error() {
+            Some(_) => TransferError::from_io(path, &error),
+            None => format!("{}: {error}", path.display()).into(),
+        })
+    }
+
+    #[cfg(windows)]
+    fn capture(path: &Path) -> std::io::Result<Self> {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows::Win32::Storage::FileSystem::{
+            FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
+        };
+
+        let file = fs::OpenOptions::new()
+            .access_mode(0)
+            .custom_flags((FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT).0)
+            .open(path)?;
+        Self::of_open_file(&file)
+    }
+
+    #[cfg(windows)]
+    pub(super) fn of_open_file(file: &fs::File) -> std::io::Result<Self> {
+        use std::os::windows::io::AsRawHandle;
+        use windows::Win32::Foundation::{FILETIME, HANDLE};
+        use windows::Win32::Storage::FileSystem::{
+            FileAttributeTagInfo, GetFileInformationByHandle, GetFileInformationByHandleEx,
+            BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT,
+            FILE_ATTRIBUTE_TAG_INFO,
+        };
+
+        const NAME_SURROGATE_TAG: u32 = 0x2000_0000;
+
+        let handle = HANDLE(file.as_raw_handle());
+        let mut info = BY_HANDLE_FILE_INFORMATION::default();
+        unsafe { GetFileInformationByHandle(handle, &mut info)? };
+        let is_directory = info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY.0 != 0;
+        let mut kind = if is_directory {
+            EntryType::Dir
+        } else {
+            EntryType::File
+        };
+
+        if info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0 {
+            let mut tag = FILE_ATTRIBUTE_TAG_INFO::default();
+            unsafe {
+                GetFileInformationByHandleEx(
+                    handle,
+                    FileAttributeTagInfo,
+                    std::ptr::from_mut(&mut tag).cast(),
+                    std::mem::size_of_val(&tag) as u32,
+                )?
+            };
+            if tag.ReparseTag & NAME_SURROGATE_TAG != 0 {
+                kind = EntryType::Link;
+            } else if is_directory {
                 return Err(std::io::Error::other(
                     "Cannot safely traverse a directory reparse point",
                 ));
             }
         }
-        Ok(Stamp {
-            identity: identity(path, &meta)?,
-            kind: meta.file_type(),
+
+        let joined = |high: u32, low: u32| (u64::from(high) << 32) | u64::from(low);
+        let ticks = |time: FILETIME| joined(time.dwHighDateTime, time.dwLowDateTime);
+
+        Ok(Self {
+            identity: (
+                info.dwVolumeSerialNumber.into(),
+                joined(info.nFileIndexHigh, info.nFileIndexLow),
+            ),
+            kind,
+            size: if kind == EntryType::Dir {
+                0
+            } else {
+                joined(info.nFileSizeHigh, info.nFileSizeLow)
+            },
+            modified: (kind != EntryType::Dir).then(|| ticks(info.ftLastWriteTime)),
             // Windows can inherit creation time from a previous occupant on rename.
-            created: if cfg!(windows) {
-                None
-            } else {
-                meta.created().ok()
-            },
-            size: if meta.is_dir() { 0 } else { meta.len() },
-            modified: if meta.is_dir() {
-                None
-            } else {
-                Some(meta.modified()?)
-            },
+            created: None,
         })
-    };
-    capture().map_err(|e| format!("{}: {e}", path.display()))
+    }
+
+    #[cfg(unix)]
+    fn capture(path: &Path) -> std::io::Result<Self> {
+        use std::os::unix::fs::MetadataExt;
+
+        let metadata = fs::symlink_metadata(path)?;
+        let kind = if metadata.is_dir() {
+            EntryType::Dir
+        } else if metadata.file_type().is_symlink() {
+            EntryType::Link
+        } else if metadata.is_file() {
+            EntryType::File
+        } else {
+            EntryType::Other
+        };
+
+        Ok(Self {
+            identity: (metadata.dev(), metadata.ino()),
+            kind,
+            size: if metadata.is_dir() { 0 } else { metadata.len() },
+            modified: if metadata.is_dir() {
+                None
+            } else {
+                Some(metadata.modified()?)
+            },
+            created: metadata.created().ok(),
+        })
+    }
 }
 
 struct CopiedEntry {
@@ -312,160 +373,228 @@ struct CopiedEntry {
     source: PathBuf,
     before: Stamp,
     output: Stamp,
+    is_source_removed: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OnFailure {
+    /// A replacement is installed as a whole, so the first failure ends it.
+    Stop,
+    /// The entry is recorded as failed and the others are still copied.
+    Continue,
+}
+
+/// Copies a tree and records what was copied, children before their folder. Returns whether
+/// everything was copied. A folder with a failed entry is left out of the journal, so its source
+/// is not removed.
 fn copy_tree(
-    cancel: CancelFlag<'_>,
+    tracker: &TransferTracker,
     source: &Path,
     dest: &Path,
     journal: &mut Vec<CopiedEntry>,
-    report: &mut dyn FnMut(&Path) -> Result<(), String>,
-) -> Result<(), String> {
-    check_cancel(cancel)?;
-    let before = stamp(source)?;
+    on_failure: OnFailure,
+) -> Result<bool, TransferError> {
+    tracker.check_cancel()?;
+    let before = Stamp::read(source)?;
     let unit;
-    if entry_kind(source) == EntryKind::Dir {
-        fs::create_dir(dest).map_err(|e| format!("{}: {e}", dest.display()))?;
-        let entries = fs::read_dir(source)
-            .and_then(|items| items.collect::<Result<Vec<_>, _>>())
-            .map_err(|e| format!("{}: {e}", source.display()))?;
+    if before.kind == EntryType::Dir {
+        create_dir_like(source, dest)?;
+        let entries = read_dir_entries(source)?;
         unit = entries.is_empty();
+        let mut is_complete = true;
         for item in entries {
-            copy_tree(
-                cancel,
-                &item.path(),
-                &dest.join(item.file_name()),
-                journal,
-                report,
-            )?;
+            let source_path = item.path();
+            let dest_path = dest.join(item.file_name());
+            match copy_tree(tracker, &source_path, &dest_path, journal, on_failure) {
+                Ok(is_child_complete) => is_complete &= is_child_complete,
+                Err(error)
+                    if on_failure == OnFailure::Continue && error != TransferError::Cancelled =>
+                {
+                    tracker.fail(&source_path, Some(&dest_path), error);
+                    is_complete = false;
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        finish_dir(source, dest);
+        if !is_complete {
+            return Ok(false);
+        }
+        if unit {
+            tracker.finish_item();
         }
     } else {
         unit = true;
         if crate::utils::path_entry_exists(dest) {
-            return Err(format!("Destination already exists: {}", dest.display()));
+            return Err(format!("Destination already exists: {}", dest.display()).into());
         }
-        copy_leaf(cancel, source, dest)?;
+        copy_leaf(tracker, source, dest, None)?;
     }
+    let output = Stamp::read(dest)?;
+    if before.kind == EntryType::File
+        && (output.kind != EntryType::File || before.size != output.size)
     {
-        let output = stamp(dest)?;
-        if before.kind.is_file() && (!output.kind.is_file() || before.size != output.size) {
-            return Err(format!("Incomplete copy of {}", source.display()));
-        }
-
-        journal.push(CopiedEntry {
-            unit,
-            target: dest.to_owned(),
-            source: source.into(),
-            before,
-            output,
-        });
-        if unit {
-            report(source)?;
-        }
+        return Err(format!("Incomplete copy of {}", source.display()).into());
     }
-    Ok(())
+
+    journal.push(CopiedEntry {
+        unit,
+        target: dest.to_owned(),
+        source: source.into(),
+        before,
+        output,
+        is_source_removed: false,
+    });
+    if unit {
+        tracker.notify_item(source, false);
+    }
+    Ok(true)
 }
 
-fn verify_copy(cancel: CancelFlag<'_>, entries: &[CopiedEntry]) -> Result<(), String> {
+fn verify_copy(tracker: &TransferTracker, entries: &[CopiedEntry]) -> Result<(), TransferError> {
     for entry in entries {
-        check_cancel(cancel)?;
-        if stamp(&entry.source)? != entry.before {
-            return Err(format!(
-                "Source changed during copy: {}",
-                entry.source.display()
-            ));
+        tracker.check_cancel()?;
+        if Stamp::read(&entry.source)? != entry.before {
+            return Err(format!("Source changed during copy: {}", entry.source.display()).into());
         }
-        if stamp(&entry.target)? != entry.output {
+        if Stamp::read(&entry.target)? != entry.output {
             return Err(format!(
                 "Destination changed during copy: {}",
                 entry.target.display()
-            ));
+            )
+            .into());
         }
     }
-    check_cancel(cancel)
+    tracker.check_cancel()
 }
 
 #[derive(Default)]
 pub(super) struct MoveLog {
+    /// What the app has to follow. A folder stands for everything that was inside it.
     pub paths: Vec<super::MovedPathPair>,
     pub retained_copies: u32,
+    /// Every item that has to go back to undo the move.
+    pub steps: Vec<super::MovedPathPair>,
+    /// The folders that were removed after their items were moved out one by one.
+    pub removed_folders: Vec<PathBuf>,
 }
 
-fn copy_then_remove(
-    cancel: CancelFlag<'_>,
+pub(super) fn copy_then_remove(
+    tracker: &TransferTracker,
     source: &Path,
     dest: &Path,
     expected: Option<&str>,
     moved: &mut MoveLog,
-    report: &mut dyn FnMut(&Path, bool) -> Result<(), String>,
-) -> Result<(), String> {
+) -> Result<(), TransferError> {
     let stage = expected.map(|_| staging_dir(dest)).transpose()?;
     let output = stage
         .as_ref()
         .map(|dir| dir.directory.path().join("incoming"));
     let mut entries = Vec::new();
     let copy = copy_tree(
-        cancel,
+        tracker,
         source,
         output.as_deref().unwrap_or(dest),
         &mut entries,
-        &mut |path| report(path, false),
+        if output.is_some() {
+            OnFailure::Stop
+        } else {
+            OnFailure::Continue
+        },
     );
     let start = moved.paths.len();
-    let verified = copy.and_then(|()| verify_copy(cancel, &entries));
+    let verified = copy.and_then(|is_complete| {
+        verify_copy(tracker, &entries)?;
+        Ok(is_complete)
+    });
     let installed = if let Some(output) = output {
         // A failed staged copy leaves no public outputs to count.
         verified?;
-        let installed =
-            install(&output, dest, expected, || check_cancel(cancel)).map_err(|e| e.to_string())?;
+        let installed = install(&output, dest, expected, || tracker.check_cancel())
+            .map_err(|error| TransferError::from_io(dest, &error))?;
+        tracker.note_replaced_item();
         for entry in &mut entries {
             let relative = entry
                 .target
                 .strip_prefix(&output)
-                .map_err(|e| e.to_string())?;
+                .map_err(|error| error.to_string())?;
             entry.target = if relative.as_os_str().is_empty() {
                 dest.to_owned()
             } else {
                 dest.join(relative)
             };
         }
-        installed.cleanup
+        installed.cleanup.map(|()| true)
     } else {
         verified
     };
-    let result = installed.and_then(|()| remove_sources(cancel, &entries, moved, report));
-    if let Err(error) = result {
-        // Completed removals form a prefix of this journal. Only report surviving
-        // copies for the remainder, including partial, non-staged copies.
-        let removed = moved.paths.len() - start;
-        moved.retained_copies += entries[removed..]
-            .iter()
-            .filter(|entry| entry.unit && stamp(&entry.target).is_ok_and(|s| s == entry.output))
-            .count() as u32;
-        return Err(error);
+    tracker.set_removing_sources(true);
+    let result = installed.and_then(|is_complete| {
+        remove_sources(tracker, &mut entries, moved).map(|are_removed| is_complete && are_removed)
+    });
+    tracker.set_removing_sources(false);
+
+    if let Ok(true) = result {
+        // A fully moved tree can be remapped using the root alone.
+        let root = moved.paths.pop().expect("copy_tree records its root");
+        moved.paths.truncate(start);
+        moved.steps.push(root.clone());
+        moved.paths.push(root);
+        return Ok(());
     }
-    // A fully moved tree can be remapped using the root alone.
-    let root = moved.paths.pop().expect("copy_tree records its root");
-    moved.paths.truncate(start);
-    moved.paths.push(root);
-    Ok(())
+
+    let removed_entries = entries.iter().filter(|entry| entry.is_source_removed);
+    for (entry, pair) in removed_entries.zip(&moved.paths[start..]) {
+        if entry.unit {
+            moved.steps.push(pair.clone());
+        } else {
+            moved.removed_folders.push(entry.source.clone());
+        }
+    }
+    // Only report surviving copies for the rest, including partial, non-staged copies.
+    moved.retained_copies += entries
+        .iter()
+        .filter(|entry| {
+            entry.unit
+                && !entry.is_source_removed
+                && Stamp::read(&entry.target).is_ok_and(|stamp| stamp == entry.output)
+        })
+        .count() as u32;
+    result.map(|_| ())
 }
 
+/// Returns whether every source was removed. One that can't be is recorded as failed.
 fn remove_sources(
-    cancel: CancelFlag<'_>,
-    entries: &[CopiedEntry],
+    tracker: &TransferTracker,
+    entries: &mut [CopiedEntry],
     moved: &mut MoveLog,
-    report: &mut dyn FnMut(&Path, bool) -> Result<(), String>,
-) -> Result<(), String> {
+) -> Result<bool, TransferError> {
+    let mut kept_folders: HashSet<PathBuf> = HashSet::new();
+
     for entry in entries {
-        check_cancel(cancel)?;
-        let path = &entry.source;
+        tracker.check_cancel()?;
+        let path = entry.source.as_path();
         let target = &entry.target;
-        if stamp(target)? != entry.output {
-            return Err(format!("File changed during move, kept {}", path.display()));
+        let removed = if kept_folders.contains(path) {
+            None
+        } else if Stamp::read(target).ok().as_ref() != Some(&entry.output) {
+            Some(Err(format!(
+                "File changed during move, kept {}",
+                path.display()
+            )
+            .into()))
+        } else {
+            Some(remove_checked(path, &entry.before))
+        };
+
+        if !matches!(removed, Some(Ok(()))) {
+            if let Some(Err(error)) = removed {
+                tracker.fail(path, None, error.with_context("Copied, but not removed"));
+            }
+            kept_folders.extend(path.parent().map(Path::to_owned));
+            continue;
         }
-        remove_checked(path, &entry.before)
-            .map_err(|e| format!("Copy completed, could not remove {e}"))?;
+
         moved.paths.push(super::MovedPathPair {
             from: crate::utils::normalize_path(&path.to_string_lossy()),
             to: crate::utils::normalize_path(&target.to_string_lossy()),
@@ -473,36 +602,42 @@ fn remove_sources(
             display_from: None,
         });
         if entry.unit {
-            report(path, true)?;
+            tracker.notify_item(path, true);
         }
+        entry.is_source_removed = true;
     }
-    Ok(())
+    Ok(kept_folders.is_empty())
 }
 
 pub(super) fn move_entry(
-    cancel: CancelFlag<'_>,
+    tracker: &TransferTracker,
     source: &Path,
     dest: &Path,
     expected: Option<&str>,
     moved: &mut MoveLog,
-    report: &mut dyn FnMut(&Path, bool) -> Result<(), String>,
-) -> Result<(), String> {
-    check_cancel(cancel)?;
+) -> Result<(), TransferError> {
+    tracker.check_cancel()?;
     if expected.is_some() {
         ensure_replace_keeps_source(source, dest)?;
     }
     let version = item_version(source).ok();
-    match install(source, dest, expected, || check_cancel(cancel)) {
+    match install(source, dest, expected, || tracker.check_cancel()) {
         Ok(installed) => {
+            if expected.is_some() {
+                tracker.note_replaced_item();
+            }
             let mut pair = super::moved_path_pair(source, dest);
             pair.version = version;
+            moved.steps.push(pair.clone());
             moved.paths.push(pair);
+            tracker.set_current_item(source);
+            tracker.finish_item();
             installed.cleanup
         }
         Err(error) if should_fallback_to_copy_delete(&error, source, dest) => {
-            copy_then_remove(cancel, source, dest, expected, moved, report)
+            copy_then_remove(tracker, source, dest, expected, moved)
         }
-        Err(error) => Err(error.to_string()),
+        Err(error) => Err(TransferError::from_io(source, &error)),
     }
 }
 
@@ -512,6 +647,12 @@ mod tests {
 
     thread_local! {
         pub(super) static AFTER_INSTALL: std::cell::Cell<Option<fn(&Path)>> = const { std::cell::Cell::new(None) };
+    }
+
+    fn tracker_with_hook(on_item: impl Fn(&Path, bool) + Send + Sync + 'static) -> TransferTracker {
+        let mut tracker = TransferTracker::default();
+        tracker.on_item = Some(Box::new(on_item));
+        tracker
     }
 
     #[tokio::test]
@@ -541,26 +682,27 @@ mod tests {
         fs::write(&source, b"original").unwrap();
         fs::write(&dest, b"reviewed").unwrap();
         let version = review(&dest).unwrap();
+        let (changed_dest, old) = (dest.clone(), temp.path().join("old"));
+        let tracker = tracker_with_hook(move |_, _| {
+            fs::rename(&changed_dest, &old).unwrap();
+            fs::create_dir(&changed_dest).unwrap();
+            fs::write(changed_dest.join("new"), b"keep").unwrap();
+        });
         assert!(copy_then_remove(
-            None,
+            &tracker,
             &source,
             &dest,
             Some(&version),
             &mut MoveLog::default(),
-            &mut |_, _| {
-                fs::rename(&dest, temp.path().join("old")).unwrap();
-                fs::create_dir(&dest).unwrap();
-                fs::write(dest.join("new"), b"keep").unwrap();
-                Ok(())
-            }
         )
         .is_err());
+        let tracker = TransferTracker::default();
         let reviewed_folder = review(&dest).unwrap();
         fs::write(dest.join("new"), b"newer").unwrap();
-        assert!(replace_copy(None, &source, &dest, &reviewed_folder).is_err());
+        assert!(replace_copy(&tracker, &source, &dest, &reviewed_folder).is_err());
         assert_eq!(fs::read(dest.join("new")).unwrap(), b"newer");
         assert_eq!(fs::read(&source).unwrap(), b"original");
-        replace_copy(None, &source, &dest, &review(&dest).unwrap())
+        replace_copy(&tracker, &source, &dest, &review(&dest).unwrap())
             .unwrap()
             .cleanup
             .unwrap();
@@ -578,21 +720,17 @@ mod tests {
         }
         let mut moved = MoveLog::default();
         let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let result = copy_then_remove(
-            Some(&cancel),
-            &source,
-            &dest,
-            None,
-            &mut moved,
-            &mut |_, cleanup| {
-                if cleanup {
-                    cancel.store(true, std::sync::atomic::Ordering::Relaxed);
-                }
-                Ok(())
-            },
-        );
-        assert_eq!(result, Err(CANCELLED_MESSAGE.into()));
+        let hook_cancel = cancel.clone();
+        let mut tracker = TransferTracker::new(cancel);
+        tracker.on_item = Some(Box::new(move |_, is_removed| {
+            if is_removed {
+                hook_cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+        }));
+        let result = copy_then_remove(&tracker, &source, &dest, None, &mut moved);
+        assert_eq!(result, Err(TransferError::Cancelled));
         assert_eq!(moved.paths.len(), 1);
+        assert_eq!(moved.steps.len(), 1);
         assert_eq!(moved.retained_copies, 1);
         assert!(!Path::new(&moved.paths[0].from).exists());
         assert!(Path::new(&moved.paths[0].to).exists());
@@ -607,18 +745,16 @@ mod tests {
         let dest = temp.path().join("output");
         fs::create_dir(&source).unwrap();
         fs::write(source.join("original"), b"original").unwrap();
-        let result = copy_then_remove(
-            None,
-            &source,
-            &dest,
-            None,
-            &mut MoveLog::default(),
-            &mut |_, _| {
-                fs::write(source.join("arrived"), b"new").unwrap();
-                Ok(())
-            },
+        let arrived = source.join("arrived");
+        let tracker = tracker_with_hook(move |_, _| fs::write(&arrived, b"new").unwrap());
+        let mut moved = MoveLog::default();
+        copy_then_remove(&tracker, &source, &dest, None, &mut moved).unwrap();
+        assert_eq!(tracker.failed_count(), 1);
+        assert_eq!(moved.paths.len(), 1);
+        assert_eq!(
+            Path::new(&moved.paths[0].from).file_name().unwrap(),
+            "original"
         );
-        assert!(result.is_err());
         assert_eq!(fs::read(source.join("arrived")).unwrap(), b"new");
         assert_eq!(fs::read(dest.join("original")).unwrap(), b"original");
         assert!(!source.join("original").exists());
@@ -631,27 +767,25 @@ mod tests {
         let dest = temp.path().join("output");
         fs::write(&source, b"first").unwrap();
         fs::write(&dest, b"previous").unwrap();
+        let changed_source = source.clone();
+        let tracker =
+            tracker_with_hook(move |_, _| fs::write(&changed_source, b"second version").unwrap());
         assert!(copy_then_remove(
-            None,
+            &tracker,
             &source,
             &dest,
             Some(&review(&dest).unwrap()),
             &mut MoveLog::default(),
-            &mut |_, _| {
-                fs::write(&source, b"second version").unwrap();
-                Ok(())
-            }
         )
         .is_err());
         assert_eq!(fs::read(&source).unwrap(), b"second version");
         assert_eq!(fs::read(&dest).unwrap(), b"previous");
         copy_then_remove(
-            None,
+            &TransferTracker::default(),
             &source,
             &dest,
             Some(&review(&dest).unwrap()),
             &mut MoveLog::default(),
-            &mut |_, _| Ok(()),
         )
         .unwrap();
         assert!(!source.exists());
@@ -666,13 +800,9 @@ mod tests {
         let dest = temp.path().join("output");
         fs::write(&source, b"original").unwrap();
         let mut moved = MoveLog::default();
-        assert!(
-            copy_then_remove(None, &source, &dest, None, &mut moved, &mut |_, _| {
-                fs::remove_file(&dest).unwrap();
-                Ok(())
-            })
-            .is_err()
-        );
+        let removed_copy = dest.clone();
+        let tracker = tracker_with_hook(move |_, _| fs::remove_file(&removed_copy).unwrap());
+        assert!(copy_then_remove(&tracker, &source, &dest, None, &mut moved).is_err());
         assert_eq!(moved.retained_copies, 0);
         assert_eq!(fs::read(&source).unwrap(), b"original");
     }
@@ -690,10 +820,13 @@ mod tests {
             if dest.exists() {
                 Ok(())
             } else {
-                Err(CANCELLED_MESSAGE.into())
+                Err(TransferError::Cancelled)
             }
         });
-        assert_eq!(result.err().unwrap().to_string(), CANCELLED_MESSAGE);
+        assert_eq!(
+            result.err().unwrap().to_string(),
+            TransferError::Cancelled.to_string()
+        );
         assert_eq!(fs::read(dest.join("child")).unwrap(), b"keep");
         assert_eq!(fs::read(&source).unwrap(), b"incoming");
         assert_eq!(fs::read_dir(temp.path()).unwrap().count(), 2);
@@ -714,15 +847,10 @@ mod tests {
                 fs::write(backup.join("late"), b"keep").unwrap()
             }));
             let transfer = if staged { copy_then_remove } else { move_entry };
-            let error = transfer(
-                None,
-                &source,
-                &dest,
-                Some(&expected),
-                &mut moved,
-                &mut |_, _| Ok(()),
-            )
-            .unwrap_err();
+            let tracker = TransferTracker::default();
+            let error = transfer(&tracker, &source, &dest, Some(&expected), &mut moved)
+                .unwrap_err()
+                .to_string();
             assert!(error.contains("Could not remove backup"), "{error}");
             let backup = fs::read_dir(temp.path())
                 .unwrap()
@@ -757,11 +885,51 @@ mod tests {
         assert_eq!(fs::read(dest.join("child")).unwrap(), b"keep");
         let source = temp.path().join("incoming");
         fs::write(&source, b"replace").unwrap();
-        replace_copy(None, &source, &dest, &review(&dest).unwrap())
+        let tracker = TransferTracker::default();
+        replace_copy(&tracker, &source, &dest, &review(&dest).unwrap())
             .unwrap()
             .cleanup
             .unwrap();
         assert_eq!(fs::read(&dest).unwrap(), b"replace");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn one_locked_file_does_not_stop_the_rest_of_a_move() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("source");
+        let dest = temp.path().join("output");
+        fs::create_dir_all(source.join("locked folder")).unwrap();
+        fs::create_dir_all(source.join("free folder")).unwrap();
+        for name in [
+            "locked folder/locked",
+            "locked folder/free",
+            "free folder/free",
+        ] {
+            fs::write(source.join(name), name).unwrap();
+        }
+        let locked = source.join("locked folder/locked");
+        let lock = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(&locked)
+            .unwrap();
+        let tracker = TransferTracker::default();
+        let mut moved = MoveLog::default();
+        copy_then_remove(&tracker, &source, &dest, None, &mut moved).unwrap();
+        drop(lock);
+        assert_eq!(tracker.failed_count(), 1);
+        assert_eq!(tracker.failed_entries()[0].source, locked);
+        assert!(locked.exists());
+        assert!(!source.join("locked folder/free").exists());
+        assert!(!source.join("free folder").exists());
+        assert!(dest.join("free folder/free").exists());
+        assert!(dest.join("locked folder/free").exists());
+        assert!(!dest.join("locked folder/locked").exists());
+        assert_eq!(moved.steps.len(), 2);
+        assert_eq!(moved.removed_folders, [source.join("free folder")]);
+        assert_eq!(moved.retained_copies, 0);
     }
 
     #[cfg(windows)]
@@ -778,25 +946,24 @@ mod tests {
             .share_mode(1)
             .open(&source)
             .unwrap();
+        let tracker = TransferTracker::default();
         assert!(move_entry(
-            None,
+            &tracker,
             &source,
             &dest,
             Some(&review(&dest).unwrap()),
             &mut MoveLog::default(),
-            &mut |_, _| Ok(())
         )
         .is_err());
         assert_eq!(fs::read(&source).unwrap(), b"new");
         assert_eq!(fs::read(&dest).unwrap(), b"old");
         drop(lock);
         move_entry(
-            None,
+            &tracker,
             &source,
             &dest,
             Some(&review(&dest).unwrap()),
             &mut MoveLog::default(),
-            &mut |_, _| Ok(()),
         )
         .unwrap();
         assert!(!source.exists());

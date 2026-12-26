@@ -514,6 +514,19 @@
       "administrator": "管理者"
     }
   },
+  "missingSpace": {
+    "title": "空き容量が足りません",
+    "description": "アイテムには {required} 必要ですが、コピー先の空き容量は {available} しかありません。",
+    "continueAnyway": "このまま続行"
+  },
+  "failedItems": {
+    "title": "失敗したアイテム",
+    "count": "0 個のアイテムが失敗しました | 1 個のアイテムが失敗しました | {count} 個のアイテムが失敗しました | {count} 個のアイテムが失敗しました",
+    "firstShown": "最初の {count} 個を表示しています",
+    "show": "失敗したアイテムを表示",
+    "copyList": "リストをコピー",
+    "listCopied": "リストをクリップボードにコピーしました"
+  },
   "quickView": {
     "unsupportedFileType": "このファイル形式はクイックビューでサポートされていません",
     "noFileSelected": "ファイルが選択されていません",
@@ -660,7 +673,10 @@
       "pending": "保留中",
       "cancelling": "キャンセル中…"
     },
-    "toolbarActiveCount": "0 件の処理 | 1 件の処理 | {count} 件の処理 | {count} 件の処理"
+    "toolbarActiveCount": "0 件の処理 | 1 件の処理 | {count} 件の処理 | {count} 件の処理",
+    "removingOriginals": "元のアイテムを削除しています",
+    "timeLeft": "残り {time}",
+    "speed": "{size}/秒"
   },
   "notifications": {
     "hideNotification": "通知を非表示",

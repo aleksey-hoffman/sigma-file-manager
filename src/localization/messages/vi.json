@@ -514,6 +514,19 @@
       "administrator": "Quản trị viên"
     }
   },
+  "missingSpace": {
+    "title": "Không đủ dung lượng trống",
+    "description": "Các mục cần {required}, nhưng đích chỉ còn trống {available}.",
+    "continueAnyway": "Vẫn tiếp tục"
+  },
+  "failedItems": {
+    "title": "Các mục bị lỗi",
+    "count": "0 mục bị lỗi | 1 mục bị lỗi | {count} mục bị lỗi | {count} mục bị lỗi",
+    "firstShown": "Hiển thị {count} mục đầu tiên",
+    "show": "Hiện các mục bị lỗi",
+    "copyList": "Sao chép danh sách",
+    "listCopied": "Đã sao chép danh sách vào bảng nhớ tạm"
+  },
   "quickView": {
     "unsupportedFileType": "Loại tệp này không được hỗ trợ trong Xem nhanh",
     "noFileSelected": "Chưa chọn tệp",
@@ -660,7 +673,10 @@
       "pending": "Đang chờ",
       "cancelling": "Đang hủy…"
     },
-    "toolbarActiveCount": "0 thao tác | 1 thao tác | {count} thao tác | {count} thao tác"
+    "toolbarActiveCount": "0 thao tác | 1 thao tác | {count} thao tác | {count} thao tác",
+    "removingOriginals": "Đang xóa các mục gốc",
+    "timeLeft": "còn {time}",
+    "speed": "{size}/giây"
   },
   "notifications": {
     "hideNotification": "Ẩn thông báo",

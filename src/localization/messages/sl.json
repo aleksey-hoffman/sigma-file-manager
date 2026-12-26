@@ -514,6 +514,19 @@
       "administrator": "Skrbnik"
     }
   },
+  "missingSpace": {
+    "title": "Ni dovolj prostega prostora",
+    "description": "Predmeti potrebujejo {required}, na cilju pa je prostih le {available}.",
+    "continueAnyway": "Vseeno nadaljuj"
+  },
+  "failedItems": {
+    "title": "Neuspeli predmeti",
+    "count": "0 neuspelih predmetov | {count} neuspel predmet | {count} neuspela predmeta | {count} neuspeli predmeti | {count} neuspelih predmetov",
+    "firstShown": "Prikazanih je prvih {count}",
+    "show": "Pokaži neuspele predmete",
+    "copyList": "Kopiraj seznam",
+    "listCopied": "Seznam je kopiran v odložišče"
+  },
   "quickView": {
     "unsupportedFileType": "Ta vrsta datoteke ni podprta za hitri ogled",
     "noFileSelected": "Ni izbrane datoteke",
@@ -660,7 +673,10 @@
       "pending": "V čakanju",
       "cancelling": "Preklic…"
     },
-    "toolbarActiveCount": "0 opravil | {count} opravilo | {count} opravili | {count} opravila | {count} opravil"
+    "toolbarActiveCount": "0 opravil | {count} opravilo | {count} opravili | {count} opravila | {count} opravil",
+    "removingOriginals": "Odstranjevanje izvirnikov",
+    "timeLeft": "še {time}",
+    "speed": "{size}/s"
   },
   "notifications": {
     "hideNotification": "Skrij obvestilo",

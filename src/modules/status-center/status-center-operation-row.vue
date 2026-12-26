@@ -16,7 +16,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { useStatusCenterStore, type Operation, type OperationStatus, type OperationType } from '@/stores/runtime/status-center';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
+import { useFailedItemsStore } from '@/stores/runtime/failed-items';
 import { formatBytes } from '@/modules/navigator/components/file-browser/utils';
+import { formatRemainingTime } from '@/utils/date-time';
 import { useCancelOperation } from './use-cancel-operation';
 
 interface Props {
@@ -25,9 +27,10 @@ interface Props {
 
 const props = defineProps<Props>();
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const statusCenterStore = useStatusCenterStore();
 const dirSizesStore = useDirSizesStore();
+const failedItemsStore = useFailedItemsStore();
 const { cancelOperation } = useCancelOperation();
 
 const isActive = computed(() =>
@@ -157,19 +160,54 @@ function formatItemCountLine(processed: number | undefined, total: number | unde
   return null;
 }
 
-function parseCopyMoveInnerMessage(message: string | undefined): string {
-  if (!message) {
+function transferProgressSegments(operation: Operation): string[] {
+  const segments: string[] = [];
+  const itemCountLine = formatItemCountLine(operation.processedCount, operation.totalCount);
+
+  if (operation.progress != null) {
+    segments.push(`${operation.progress}%`);
+  }
+
+  if (operation.totalBytes) {
+    segments.push(`${formatBytes(operation.processedBytes ?? 0)} / ${formatBytes(operation.totalBytes)}`);
+  }
+  else if (operation.processedBytes) {
+    segments.push(formatBytes(operation.processedBytes));
+  }
+
+  if (operation.bytesPerSecond) {
+    segments.push(t('statusCenter.speed', { size: formatBytes(operation.bytesPerSecond) }));
+  }
+
+  if (itemCountLine && operation.totalCount !== 1) {
+    segments.push(itemCountLine);
+  }
+
+  return segments;
+}
+
+const secondaryDetails = computed(() => {
+  const { operation } = props;
+
+  if (!isActive.value || (operation.type !== 'copy' && operation.type !== 'move')) {
     return '';
   }
 
-  const separator = ' · ';
-  const separatorIndex = message.indexOf(separator);
+  return [
+    operation.remainingSeconds == null
+      ? ''
+      : t('statusCenter.timeLeft', { time: formatRemainingTime(operation.remainingSeconds, locale.value) }),
+    operation.message === operation.sourceDisplayName ? '' : operation.message,
+  ].filter(Boolean).join(' · ');
+});
 
-  if (separatorIndex === -1) {
-    return message;
+const canShowFailedItems = computed(() => (props.operation.failedItems?.count ?? 0) > 1);
+
+function showFailedItems() {
+  if (props.operation.failedItems) {
+    statusCenterStore.close();
+    failedItemsStore.open(props.operation.failedItems);
   }
-
-  return message.slice(separatorIndex + separator.length).trim();
 }
 
 function isRedundantDeleteProgressMessage(
@@ -223,27 +261,7 @@ function buildOperationDetails(operation: Operation): string {
       || operation.status === 'pending'
       || operation.status === 'cancelling'
     ) {
-      const segments: string[] = [];
-
-      if (operation.progress != null) {
-        segments.push(`${operation.progress}%`);
-      }
-
-      const itemCountLine = formatItemCountLine(operation.processedCount, operation.totalCount);
-
-      if (itemCountLine) {
-        segments.push(itemCountLine);
-      }
-
-      let inner = parseCopyMoveInnerMessage(operation.message);
-
-      if (inner === 'Preparing') {
-        inner = t('statusCenter.preparing');
-      }
-
-      if (inner) {
-        segments.push(inner);
-      }
+      const segments = transferProgressSegments(operation);
 
       if (segments.length > 0) {
         return segments.join(' · ');
@@ -395,6 +413,12 @@ function handleDismiss() {
       >
         {{ operationDetails }}
       </span>
+      <span
+        v-if="secondaryDetails"
+        class="status-center-operation-row__details"
+      >
+        {{ secondaryDetails }}
+      </span>
 
       <span
         v-if="(operation.status === 'error' || operation.status === 'cancelled') && operation.message"
@@ -402,6 +426,14 @@ function handleDismiss() {
       >
         {{ operation.message }}
       </span>
+      <Button
+        v-if="canShowFailedItems"
+        variant="link"
+        class="status-center-operation-row__failed-items"
+        @click="showFailedItems"
+      >
+        {{ t('failedItems.show') }}
+      </Button>
     </div>
 
     <Button
@@ -545,6 +577,13 @@ function handleDismiss() {
   font-size: 10px;
   line-height: 1.4;
   overflow-wrap: anywhere;
+}
+
+.status-center-operation-row__failed-items {
+  height: auto;
+  align-self: flex-start;
+  padding: 0;
+  font-size: 11px;
 }
 
 .status-center-operation-row__action {

@@ -514,6 +514,19 @@
       "administrator": "מנהל"
     }
   },
+  "missingSpace": {
+    "title": "אין מספיק מקום פנוי",
+    "description": "הפריטים דורשים {required}, אבל ביעד פנויים רק {available}.",
+    "continueAnyway": "להמשיך בכל זאת"
+  },
+  "failedItems": {
+    "title": "פריטים שנכשלו",
+    "count": "0 פריטים נכשלו | פריט אחד נכשל | {count} פריטים נכשלו | {count} פריטים נכשלו",
+    "firstShown": "מוצגים {count} הראשונים",
+    "show": "הצגת הפריטים שנכשלו",
+    "copyList": "העתקת הרשימה",
+    "listCopied": "הרשימה הועתקה ללוח"
+  },
   "quickView": {
     "unsupportedFileType": "סוג קובץ זה אינו נתמך בתצוגה מהירה",
     "noFileSelected": "לא נבחר קובץ",
@@ -660,7 +673,10 @@
       "pending": "ממתין",
       "cancelling": "מבטל…"
     },
-    "toolbarActiveCount": "0 פעולות | פעולה אחת | {count} פעולות | {count} פעולות"
+    "toolbarActiveCount": "0 פעולות | פעולה אחת | {count} פעולות | {count} פעולות",
+    "removingOriginals": "מסיר את פריטי המקור",
+    "timeLeft": "נותרו {time}",
+    "speed": "{size}/שנ׳"
   },
   "notifications": {
     "hideNotification": "הסתר התראה",

@@ -514,6 +514,19 @@
       "administrator": "Ադմինիստրատոր"
     }
   },
+  "missingSpace": {
+    "title": "Բավարար ազատ տարածք չկա",
+    "description": "Իրերին անհրաժեշտ է {required}, սակայն նպատակակետում ազատ է միայն {available}։",
+    "continueAnyway": "Շարունակել այնուամենայնիվ"
+  },
+  "failedItems": {
+    "title": "Ձախողված իրեր",
+    "count": "Ձախողվեց 0 իր | Ձախողվեց 1 իր | Ձախողվեց {count} իր | Ձախողվեց {count} իր",
+    "firstShown": "Ցուցադրվում են առաջին {count}-ը",
+    "show": "Ցույց տալ ձախողված իրերը",
+    "copyList": "Պատճենել ցանկը",
+    "listCopied": "Ցանկը պատճենվեց սեղմատախտակին"
+  },
   "quickView": {
     "unsupportedFileType": "Այս ֆայլի տեսակը չի աջակցվում արագ դիտման համար",
     "noFileSelected": "Ֆայլ ընտրված չէ",
@@ -660,7 +673,10 @@
       "pending": "Սպասող",
       "cancelling": "Չեղարկում…"
     },
-    "toolbarActiveCount": "0 գործողություն | 1 գործողություն | {count} գործողություն | {count} գործողություն"
+    "toolbarActiveCount": "0 գործողություն | 1 գործողություն | {count} գործողություն | {count} գործողություն",
+    "removingOriginals": "Բնօրինակների հեռացում",
+    "timeLeft": "մնաց {time}",
+    "speed": "{size}/վրկ"
   },
   "notifications": {
     "hideNotification": "Թաքցնել ծանուցում",

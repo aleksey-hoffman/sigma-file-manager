@@ -514,6 +514,19 @@
       "administrator": "Rendszergazda"
     }
   },
+  "missingSpace": {
+    "title": "Nincs elég szabad hely",
+    "description": "Az elemekhez {required} szükséges, de a célhelyen csak {available} szabad.",
+    "continueAnyway": "Folytatás mindenképp"
+  },
+  "failedItems": {
+    "title": "Sikertelen elemek",
+    "count": "0 elem sikertelen | 1 elem sikertelen | {count} elem sikertelen | {count} elem sikertelen",
+    "firstShown": "Az első {count} látható",
+    "show": "Sikertelen elemek megjelenítése",
+    "copyList": "Lista másolása",
+    "listCopied": "A lista a vágólapra másolva"
+  },
   "quickView": {
     "unsupportedFileType": "Ez a fájltípus nem támogatott a gyorsnézetben",
     "noFileSelected": "Nincs kijelölt fájl",
@@ -660,7 +673,10 @@
       "pending": "Függőben",
       "cancelling": "Megszakítás…"
     },
-    "toolbarActiveCount": "0 művelet | 1 művelet | {count} művelet | {count} művelet"
+    "toolbarActiveCount": "0 művelet | 1 művelet | {count} művelet | {count} művelet",
+    "removingOriginals": "Az eredetiek eltávolítása",
+    "timeLeft": "{time} van hátra",
+    "speed": "{size}/s"
   },
   "notifications": {
     "hideNotification": "Értesítés elrejtése",

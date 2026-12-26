@@ -514,6 +514,19 @@
       "administrator": "Administrator"
     }
   },
+  "missingSpace": {
+    "title": "Nicht genug freier Speicherplatz",
+    "description": "Die Elemente benötigen {required}, am Ziel sind aber nur {available} frei.",
+    "continueAnyway": "Trotzdem fortfahren"
+  },
+  "failedItems": {
+    "title": "Fehlgeschlagene Elemente",
+    "count": "0 Elemente fehlgeschlagen | 1 Element fehlgeschlagen | {count} Elemente fehlgeschlagen | {count} Elemente fehlgeschlagen",
+    "firstShown": "Die ersten {count} werden angezeigt",
+    "show": "Fehlgeschlagene Elemente anzeigen",
+    "copyList": "Liste kopieren",
+    "listCopied": "Liste wurde in die Zwischenablage kopiert"
+  },
   "quickView": {
     "unsupportedFileType": "Dieser Dateityp wird für die Schnellansicht nicht unterstützt",
     "noFileSelected": "Keine Datei ausgewählt",
@@ -660,7 +673,10 @@
       "pending": "Ausstehend",
       "cancelling": "Wird abgebrochen…"
     },
-    "toolbarActiveCount": "0 Vorgänge | 1 Vorgang | {count} Vorgänge | {count} Vorgänge"
+    "toolbarActiveCount": "0 Vorgänge | 1 Vorgang | {count} Vorgänge | {count} Vorgänge",
+    "removingOriginals": "Originale werden entfernt",
+    "timeLeft": "noch {time}",
+    "speed": "{size}/s"
   },
   "notifications": {
     "hideNotification": "Benachrichtigung verbergen",

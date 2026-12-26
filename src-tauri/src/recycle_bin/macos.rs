@@ -280,7 +280,7 @@ mod tests {
     }
 
     fn restore(path: &Path) -> Result<(), String> {
-        let outcome = restore_original_paths(&[path.to_string_lossy().into_owned()])?;
+        let outcome = restore_original_paths(&[path.to_string_lossy().into_owned()], 0..=u64::MAX)?;
         outcome.error.map_or(Ok(()), Err)
     }
 

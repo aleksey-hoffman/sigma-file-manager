@@ -514,6 +514,19 @@
       "administrator": "Administrador"
     }
   },
+  "missingSpace": {
+    "title": "Espaço livre insuficiente",
+    "description": "Os itens precisam de {required}, mas o destino tem apenas {available} livres.",
+    "continueAnyway": "Continuar mesmo assim"
+  },
+  "failedItems": {
+    "title": "Itens com falha",
+    "count": "0 itens com falha | 1 item com falha | {count} itens com falha | {count} itens com falha",
+    "firstShown": "Mostrando os primeiros {count}",
+    "show": "Mostrar itens com falha",
+    "copyList": "Copiar lista",
+    "listCopied": "A lista foi copiada para a área de transferência"
+  },
   "quickView": {
     "unsupportedFileType": "Este tipo de arquivo não é suportado para visualização rápida",
     "noFileSelected": "Nenhum arquivo selecionado",
@@ -660,7 +673,10 @@
       "pending": "Pendente",
       "cancelling": "A cancelar…"
     },
-    "toolbarActiveCount": "0 operações | 1 operação | {count} operações | {count} operações"
+    "toolbarActiveCount": "0 operações | 1 operação | {count} operações | {count} operações",
+    "removingOriginals": "Removendo os originais",
+    "timeLeft": "{time} restantes",
+    "speed": "{size}/s"
   },
   "notifications": {
     "hideNotification": "Ocultar notificação",

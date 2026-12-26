@@ -514,6 +514,19 @@
       "administrator": "Yönetici"
     }
   },
+  "missingSpace": {
+    "title": "Yeterli boş alan yok",
+    "description": "Öğeler için {required} gerekiyor, ancak hedefte yalnızca {available} boş alan var.",
+    "continueAnyway": "Yine de devam et"
+  },
+  "failedItems": {
+    "title": "Başarısız öğeler",
+    "count": "0 öğe başarısız oldu | 1 öğe başarısız oldu | {count} öğe başarısız oldu | {count} öğe başarısız oldu",
+    "firstShown": "İlk {count} gösteriliyor",
+    "show": "Başarısız öğeleri göster",
+    "copyList": "Listeyi kopyala",
+    "listCopied": "Liste panoya kopyalandı"
+  },
   "quickView": {
     "unsupportedFileType": "Bu dosya türü hızlı görüntüleme için desteklenmiyor",
     "noFileSelected": "Dosya seçilmedi",
@@ -660,7 +673,10 @@
       "pending": "Beklemede",
       "cancelling": "İptal ediliyor…"
     },
-    "toolbarActiveCount": "0 işlem | 1 işlem | {count} işlem | {count} işlem"
+    "toolbarActiveCount": "0 işlem | 1 işlem | {count} işlem | {count} işlem",
+    "removingOriginals": "Özgün öğeler kaldırılıyor",
+    "timeLeft": "{time} kaldı",
+    "speed": "{size}/sn"
   },
   "notifications": {
     "hideNotification": "Bildirimi gizle",

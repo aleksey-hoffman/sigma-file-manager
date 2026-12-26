@@ -12,6 +12,9 @@ type ToastOptions = {
       title: string;
       actionText?: string;
       onAction?: () => void;
+      secondaryActionText?: string;
+      onSecondaryAction?: () => void;
+      description?: string;
     };
   };
 };
@@ -21,12 +24,15 @@ const mocks = vi.hoisted(() => ({
   dismiss: vi.fn(),
   invoke: vi.fn(),
   openUnlock: vi.fn(),
+  openFailedItems: vi.fn(),
   platform: { isWindows: true },
 }));
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }));
 vi.mock('@/stores/runtime/platform', () => ({ usePlatformStore: () => mocks.platform }));
 vi.mock('@/stores/runtime/file-unlock', () => ({ useFileUnlockStore: () => ({ open: mocks.openUnlock }) }));
+
+vi.mock('@/stores/runtime/failed-items', () => ({ useFailedItemsStore: () => ({ open: mocks.openFailedItems }) }));
 
 vi.mock('@/components/ui/toaster', () => ({
   ToastStatic: {},
@@ -193,6 +199,36 @@ describe('undoLastOperation', () => {
 });
 
 describe('showOperationErrorToast', () => {
+  it('offers the whole list when several items failed, next to what holds one of them', async () => {
+    const { showOperationErrorToast } = await loadOperationToast();
+    const failedItems = {
+      items: [
+        {
+          path: 'C:/data/secret.txt',
+          reason: 'Not enough quota. (os error 1816)',
+        },
+        {
+          path: 'C:/data/report.docx',
+          reason: 'The file is being used by another process. (os error 32)',
+        },
+      ],
+      count: 2,
+    };
+
+    showOperationErrorToast({
+      title: 'Copy failed',
+      error: 'text without codes',
+      paths: ['C:/data'],
+      failedItems,
+    });
+
+    const data = mocks.shownToasts[0].componentProps.data;
+    expect(data.actionText).toBe('failedItems.show');
+    data.onAction?.();
+    expect(mocks.openFailedItems).toHaveBeenCalledWith(failedItems);
+    expect(data.secondaryActionText).toBe('fileUnlock.showProcesses');
+  });
+
   it('offers to show what holds the items and opens the ones that still exist', async () => {
     const { showOperationErrorToast } = await loadOperationToast();
     mocks.invoke.mockImplementation((_command: string, args: { path: string }) => Promise.resolve(args.path !== 'C:/data/deleted.txt'));

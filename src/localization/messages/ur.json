@@ -514,6 +514,19 @@
       "administrator": "منتظم"
     }
   },
+  "missingSpace": {
+    "title": "کافی خالی جگہ نہیں ہے",
+    "description": "اشیاء کو {required} درکار ہے، لیکن منزل پر صرف {available} خالی ہے۔",
+    "continueAnyway": "پھر بھی جاری رکھیں"
+  },
+  "failedItems": {
+    "title": "ناکام اشیاء",
+    "count": "0 اشیاء ناکام ہوئیں | 1 شے ناکام ہوئی | {count} اشیاء ناکام ہوئیں | {count} اشیاء ناکام ہوئیں",
+    "firstShown": "پہلی {count} دکھائی جا رہی ہیں",
+    "show": "ناکام اشیاء دکھائیں",
+    "copyList": "فہرست کاپی کریں",
+    "listCopied": "فہرست کلپ بورڈ پر کاپی ہو گئی"
+  },
   "quickView": {
     "unsupportedFileType": "فوری نظارے کے لیے یہ فائل قسم معاون نہیں",
     "noFileSelected": "کوئی فائل منتخب نہیں",
@@ -660,7 +673,10 @@
       "pending": "منتظر",
       "cancelling": "منسوخ ہو رہا ہے…"
     },
-    "toolbarActiveCount": "0 آپریشنز | 1 آپریشن | {count} آپریشنز | {count} آپریشنز"
+    "toolbarActiveCount": "0 آپریشنز | 1 آپریشن | {count} آپریشنز | {count} آپریشنز",
+    "removingOriginals": "اصل اشیاء ہٹائی جا رہی ہیں",
+    "timeLeft": "{time} باقی",
+    "speed": "{size}/سیکنڈ"
   },
   "notifications": {
     "hideNotification": "نوٹیفیکیشن چھپائیں",
