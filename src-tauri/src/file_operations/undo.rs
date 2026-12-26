@@ -487,6 +487,8 @@ fn remove_items(
         }
     }
 
+    outcome.removed_paths.reverse();
+    trashed_paths.reverse();
     (
         Some(UndoRecord::of_trashed(trashed_paths, started)),
         Some(UndoRecord::Remove(remaining)),

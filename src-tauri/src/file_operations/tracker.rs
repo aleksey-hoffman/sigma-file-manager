@@ -128,17 +128,17 @@ pub struct ItemFailure {
     pub kind: Option<FailureKind>,
 }
 
+fn without_path<'message>(message: &'message str, path: &Path) -> Option<&'message str> {
+    message
+        .strip_prefix(&path.display().to_string())?
+        .strip_prefix(": ")
+}
+
 impl ItemFailure {
     pub fn new(path: &Path, message: &str) -> Self {
-        let without_path = |shown_path: &Path| {
-            message
-                .strip_prefix(&shown_path.display().to_string())
-                .and_then(|rest| rest.strip_prefix(": "))
-        };
-
         Self {
             path: crate::utils::normalize_path(&path.to_string_lossy()),
-            reason: without_path(path).unwrap_or(message).to_owned(),
+            reason: without_path(message, path).unwrap_or(message).to_owned(),
             kind: None,
         }
     }
@@ -167,12 +167,16 @@ impl ItemFailure {
 
 impl From<&FailedEntry> for ItemFailure {
     fn from(failed: &FailedEntry) -> Self {
+        let message = failed.error.message();
+        let target = failed.target.as_deref();
+        let reason = target.and_then(|target| without_path(message, target));
+
         Self {
             kind: match failed.error {
                 TransferError::Kept(kind) => Some(kind),
                 _ => None,
             },
-            ..Self::new(&failed.source, failed.error.message())
+            ..Self::new(&failed.source, reason.unwrap_or(message))
         }
     }
 }
@@ -588,5 +592,15 @@ mod tests {
         let path = Path::new("folder").join("file.txt");
         let failure = ItemFailure::new(&path, &format!("{}: in use", path.display()));
         assert_eq!(failure.reason, "in use");
+
+        let target = Path::new("backup").join("file.txt");
+        let failure = ItemFailure::from(&FailedEntry {
+            source: path,
+            error: TransferError::Failed(format!("{}: disk is full", target.display())),
+            target: Some(target),
+            replaced_version: None,
+        });
+        assert_eq!(failure.path, "folder/file.txt");
+        assert_eq!(failure.reason, "disk is full");
     }
 }
