@@ -376,7 +376,12 @@ impl Stamp {
             } else {
                 Some(metadata.modified()?)
             },
-            created: metadata.created().ok(),
+            // macOS moves the creation time of a folder back when it gets an older modified time.
+            created: if cfg!(target_os = "macos") && metadata.is_dir() {
+                None
+            } else {
+                metadata.created().ok()
+            },
         })
     }
 }
