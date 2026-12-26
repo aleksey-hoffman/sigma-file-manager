@@ -532,11 +532,14 @@
     "show": "Mostra elementi non riusciti",
     "copyList": "Copia elenco",
     "listCopied": "Elenco copiato negli appunti",
+    "retryAsAdministrator": "Riprova come amministratore",
+    "waitingForAdministrator": "In attesa dell'autorizzazione di amministratore",
     "reasons": {
       "changed": "Modificato dopo l'operazione, quindi è stato mantenuto",
       "missing": "Non è più presente",
       "placeTaken": "Un altro elemento ha ora il suo nome e la sua posizione originali",
-      "noRecycleBin": "Questa unità non ha un cestino e l'originale non esiste più, quindi è stato mantenuto"
+      "noRecycleBin": "Questa unità non ha un cestino e l'originale non esiste più, quindi è stato mantenuto",
+      "throughLink": "Il percorso passa per un collegamento, quindi non è stato modificato come amministratore"
     }
   },
   "quickView": {

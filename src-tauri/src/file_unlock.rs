@@ -22,6 +22,7 @@ use platform_unix as platform;
 use platform_windows as platform;
 
 pub use commands::*;
+pub use elevation::is_available as can_elevate;
 #[cfg(windows)]
 pub use elevation::run_helper_if_requested;
 

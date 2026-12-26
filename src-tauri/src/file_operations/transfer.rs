@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use super::copy::{copy_leaf, create_dir_like, finish_dir, read_dir_entries};
-use super::tracker::{TransferError, TransferTracker};
+use super::tracker::{CopyVersions, FailedEntry, KeptFolder, TransferError, TransferTracker};
 use super::{ensure_replace_keeps_source, rename_exclusive, should_fallback_to_copy_delete};
 use std::collections::HashSet;
 use std::fs;
@@ -29,6 +29,8 @@ impl Drop for StageRegistration {
 struct Stage {
     directory: tempfile::TempDir,
     _registration: StageRegistration,
+    #[cfg(windows)]
+    _pinned_folder: Option<crate::guarded_path::Pin>,
 }
 
 pub(crate) fn is_active_stage(path: &Path) -> bool {
@@ -41,6 +43,9 @@ pub(crate) fn is_active_stage(path: &Path) -> bool {
 }
 
 fn staging_dir(dest: &Path) -> Result<Stage, TransferError> {
+    #[cfg(windows)]
+    let pinned_folder = crate::guarded_path::pin_folder_of(dest)
+        .map_err(|error| TransferError::from_io(dest, &error))?;
     let mut stages = STAGES
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -53,6 +58,8 @@ fn staging_dir(dest: &Path) -> Result<Stage, TransferError> {
     Ok(Stage {
         directory,
         _registration: StageRegistration(path),
+        #[cfg(windows)]
+        _pinned_folder: pinned_folder,
     })
 }
 
@@ -393,6 +400,15 @@ struct CopiedEntry {
     is_source_removed: bool,
 }
 
+impl CopiedEntry {
+    fn versions(&self) -> CopyVersions {
+        CopyVersions {
+            source: self.before.token(),
+            target: self.output.token(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum OnFailure {
     /// A replacement is installed as a whole, so the first failure ends it.
@@ -606,7 +622,19 @@ fn remove_sources(
 
         if !matches!(removed, Some(Ok(()))) {
             if let Some(Err(error)) = removed {
-                tracker.fail(path, None, error.with_context("Copied, but not removed"));
+                tracker.record_failure(FailedEntry {
+                    source: path.to_owned(),
+                    target: Some(target.clone()),
+                    replaced_version: None,
+                    copied: Some(entry.versions()),
+                    error: error.with_context("Copied, but not removed"),
+                });
+            } else {
+                tracker.note_kept_folder(KeptFolder {
+                    source: path.to_owned(),
+                    target: target.clone(),
+                    versions: entry.versions(),
+                });
             }
             kept_folders.extend(path.parent().map(Path::to_owned));
             continue;

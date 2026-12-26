@@ -126,6 +126,13 @@ function showErrorToast(options: OperationErrorToastOptions, canUnlock: boolean)
   const { title, error, paths, failedItems } = options;
   const actions: ToastAction[] = [];
 
+  if (failedItems?.retryAsAdministrator) {
+    actions.push({
+      text: i18n.global.t('failedItems.retryAsAdministrator'),
+      run: failedItems.retryAsAdministrator,
+    });
+  }
+
   if (failedItems && failedItems.count > 1) {
     actions.push({
       text: i18n.global.t('failedItems.show'),
@@ -140,6 +147,7 @@ function showErrorToast(options: OperationErrorToastOptions, canUnlock: boolean)
     });
   }
 
+  // The toast has room for two. The dialog of the failed items can also retry.
   const [action, secondaryAction] = actions;
 
   const toastId = toast.custom(markRaw(ToastStatic), {
