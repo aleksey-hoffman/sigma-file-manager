@@ -52,6 +52,11 @@ type GlobalSearchStatus = {
   total_drives_count: number;
 };
 
+export type GlobalSearchResult = DirEntry & {
+  score: number;
+  match_rank: number;
+};
+
 type CancelScanOptions = {
   suppressAutoReindex?: boolean;
 };
@@ -81,7 +86,7 @@ export function getDefaultSearchDriveRoots(
 export const useGlobalSearchStore = defineStore('globalSearch', () => {
   const isOpen = ref(false);
   const query = ref('');
-  const results = ref<DirEntry[]>([]);
+  const results = ref<GlobalSearchResult[]>([]);
   const resultsQuery = ref('');
   const isSearching = ref(false);
   const isScanInProgress = ref(false);
@@ -420,20 +425,19 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
       const settings = userSettingsStore.userSettings.globalSearch;
       const queryOptions = {
         limit: settings.resultLimit ?? SEARCH_CONSTANTS.DEFAULT_RESULT_LIMIT,
-        include_files: true,
-        include_directories: true,
+        include_files: settings.includeFiles ?? true,
+        include_directories: settings.includeDirectories ?? true,
         exact_match: settings.exactMatch ?? false,
         typo_tolerance: settings.typoTolerance ?? true,
-        min_score_threshold: null,
       };
 
       const priorityPaths = getAllPriorityPaths();
 
-      const searchPromises: Promise<Array<DirEntry & { score?: number }>>[] = [];
+      const searchPromises: Promise<GlobalSearchResult[]>[] = [];
 
       if (indexedItemCount.value > 0) {
         searchPromises.push(
-          invoke<Array<DirEntry & { score?: number }>>('global_search_query', {
+          invoke<GlobalSearchResult[]>('global_search_query', {
             query: trimmedSearchQuery,
             options: queryOptions,
           }),
@@ -445,7 +449,7 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
 
       if (priorityPaths.length > 0) {
         searchPromises.push(
-          invoke<Array<DirEntry & { score?: number }>>('global_search_query_paths', {
+          invoke<GlobalSearchResult[]>('global_search_query_paths', {
             paths: priorityPaths,
             query: trimmedSearchQuery,
             options: queryOptions,
@@ -456,9 +460,8 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
         searchPromises.push(Promise.resolve([]));
       }
 
-      type SearchEntries = Array<DirEntry & { score?: number }>;
-      let indexedResults: SearchEntries = [];
-      let priorityResults: SearchEntries = [];
+      let indexedResults: GlobalSearchResult[] = [];
+      let priorityResults: GlobalSearchResult[] = [];
 
       function publishResults() {
         if (abortController.signal.aborted || requestSequence !== searchRequestSequence) {
@@ -482,6 +485,8 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
           is_dir: Boolean(item.is_dir),
           is_symlink: Boolean(item.is_symlink),
           is_hidden: Boolean(item.is_hidden),
+          score: item.score ?? 0,
+          match_rank: item.match_rank ?? 0,
         }));
 
         lastError.value = null;
@@ -521,10 +526,10 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
   }
 
   function mergeAndDeduplicateResults(
-    indexedResults: Array<DirEntry & { score?: number }>,
-    priorityResults: Array<DirEntry & { score?: number }>,
-  ): Array<DirEntry & { score?: number }> {
-    const seenPaths = new Map<string, DirEntry & { score?: number }>();
+    indexedResults: GlobalSearchResult[],
+    priorityResults: GlobalSearchResult[],
+  ): GlobalSearchResult[] {
+    const seenPaths = new Map<string, GlobalSearchResult>();
 
     for (const item of priorityResults) {
       const normalizedPath = normalizePathForComparison(item.path);
@@ -541,11 +546,7 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
 
     const merged = Array.from(seenPaths.values());
 
-    merged.sort((itemA, itemB) => {
-      const scoreA = itemA.score ?? 0;
-      const scoreB = itemB.score ?? 0;
-      return scoreB - scoreA;
-    });
+    merged.sort((itemA, itemB) => itemB.score - itemA.score || itemB.modified_time - itemA.modified_time);
 
     return merged;
   }
@@ -724,6 +725,15 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
 
   watch(query, () => {
     search();
+  });
+
+  watch([isScanInProgress, () => indexedItemCount.value > 0], ([isScanning, hasEntries], [wasScanning, hadEntries]) => {
+    const didScanFinish = wasScanning && !isScanning;
+    const didIndexBecomeUsable = hasEntries && !hadEntries;
+
+    if (isOpen.value && query.value.trim() && (didScanFinish || didIndexBecomeUsable)) {
+      search();
+    }
   });
 
   watch(sharedDrives, () => {

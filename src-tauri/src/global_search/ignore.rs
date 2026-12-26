@@ -232,23 +232,6 @@ fn contains_folder(path: &str, folder: &str) -> bool {
     path.contains(&format!("{folder}/")) || path.ends_with(folder)
 }
 
-pub(super) fn get_drive_root(path: &str) -> String {
-    #[cfg(windows)]
-    {
-        if path.len() >= 3 && path.chars().nth(1) == Some(':') {
-            return path[..3].to_uppercase();
-        }
-    }
-    #[cfg(not(windows))]
-    {
-        let parts: Vec<&str> = path.split('/').collect();
-        if parts.len() >= 2 && parts[0].is_empty() {
-            return format!("/{}", parts[1]);
-        }
-    }
-    "/".to_string()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
