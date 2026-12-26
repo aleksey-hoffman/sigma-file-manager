@@ -5,6 +5,9 @@
 import {
   computed, ref, markRaw, nextTick, watch, type Ref,
 } from 'vue';
+import {
+  CopyIcon, FilePlusIcon, FolderPlusIcon, Link2Icon, StarIcon,
+} from '@lucide/vue';
 import { onPathsMoved } from '@/composables/record-moved-paths';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -19,7 +22,7 @@ import {
 } from '@/stores/runtime/clipboard';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
-import { toast, ToastProgress, ToastStatic } from '@/components/ui/toaster';
+import { toast, ToastProgress, ToastStatic, type ToastType } from '@/components/ui/toaster';
 import { renameEntry } from '@/composables/rename-entry';
 import { showOperationErrorToast } from '@/utils/operation-toast';
 import { useFileUnlockStore } from '@/stores/runtime/file-unlock';
@@ -466,6 +469,7 @@ export function useFileBrowserSelection(
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {
+            type: 'error',
             title: t('fileBrowser.createLinkFailed'),
             description: t('fileBrowser.cannotCreateLinkInsideItself'),
           },
@@ -522,6 +526,7 @@ export function useFileBrowserSelection(
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {
+            icon: Link2Icon,
             title: t('notifications.createdNLinks', result.createdPaths.length),
             description: '',
           },
@@ -536,6 +541,7 @@ export function useFileBrowserSelection(
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {
+            type: 'warning',
             title: t('notifications.createdNOfNLinks', {
               created: result.createdPaths.length,
               count: result.createdPaths.length + result.failedItems.length,
@@ -555,6 +561,7 @@ export function useFileBrowserSelection(
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
+          type: 'error',
           title: t('fileBrowser.createLinkFailed'),
           description: firstError,
         },
@@ -736,7 +743,8 @@ export function useFileBrowserSelection(
       timer: 0,
       actionText: t('common.cancel'),
       cleanup: () => {},
-      operationType: 'copy' as 'copy' | 'move' | 'delete' | '',
+      icon: CopyIcon,
+      type: undefined as ToastType | undefined,
       itemCount: urls.length,
     });
 
@@ -809,7 +817,11 @@ export function useFileBrowserSelection(
       toastData.value.title = t('notifications.copied');
       toastData.value.itemCount = downloadedPaths.length;
       toastData.value.actionText = '';
-      toastData.value.description = downloadedPaths.length < urls.length ? lastDownloadError : '';
+
+      if (downloadedPaths.length < urls.length) {
+        toastData.value.type = 'warning';
+        toastData.value.description = lastDownloadError;
+      }
 
       dirSizesStore.invalidate([targetPath, currentPathRef.value]);
 
@@ -831,6 +843,7 @@ export function useFileBrowserSelection(
     }
     catch (error) {
       toastData.value.cleanup();
+      toastData.value.type = 'error';
       toastData.value.title = t('fileBrowser.copyFailed');
       toastData.value.description = String(error);
       toastData.value.actionText = '';
@@ -888,6 +901,7 @@ export function useFileBrowserSelection(
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {
+            type: 'error',
             title: t('notifications.failedToRenameItem'),
             description: conflictError,
           },
@@ -977,6 +991,7 @@ export function useFileBrowserSelection(
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {
+            icon: itemType === 'directory' ? FolderPlusIcon : FilePlusIcon,
             title: itemType === 'directory'
               ? t('fileBrowser.newItem.directoryCreated')
               : t('fileBrowser.newItem.fileCreated'),
@@ -991,6 +1006,7 @@ export function useFileBrowserSelection(
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
+          type: 'error',
           title: itemType === 'directory'
             ? t('fileBrowser.newItem.createDirectoryFailed')
             : t('fileBrowser.newItem.createFileFailed'),
@@ -1120,6 +1136,7 @@ export function useFileBrowserSelection(
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
+          icon: StarIcon,
           title: message,
           description: '',
         },

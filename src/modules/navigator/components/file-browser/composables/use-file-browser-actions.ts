@@ -62,6 +62,7 @@ export function useFileBrowserActions(options: {
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {
+            type: 'error',
             title: t('fileBrowser.actions.propertiesFailed'),
             description: result.error || '',
           },

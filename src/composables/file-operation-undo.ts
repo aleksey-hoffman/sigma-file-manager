@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { invoke } from '@tauri-apps/api/core';
+import { PencilLineIcon } from '@lucide/vue';
 import { recordMovedPaths } from '@/composables/record-moved-paths';
 import { recordRenamedPath, recordStrandedRename } from '@/composables/record-renamed-path';
 import { i18n } from '@/localization';
@@ -45,6 +46,7 @@ export function createRenameUndo(oldPath: string, newPath: string, expectedVersi
 
 export function showRenamedToast(oldPath: string, newPath: string, version?: string | null) {
   showOperationToast({
+    icon: PencilLineIcon,
     title: i18n.global.t('notifications.renamed'),
     paths: {
       sources: [oldPath],

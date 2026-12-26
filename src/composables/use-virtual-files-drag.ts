@@ -41,6 +41,7 @@ function ensureVirtualFilesListeners() {
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {
+            type: 'error',
             title: i18n.global.t('fileBrowser.copyFailed'),
             description: event.payload.error,
           },

@@ -47,6 +47,7 @@ export function handleError(
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
+          type: mergedOptions.severity,
           title: message,
           description: errorMessage || '',
         },

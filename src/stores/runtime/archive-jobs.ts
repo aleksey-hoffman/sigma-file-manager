@@ -113,6 +113,7 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
           toast.custom(markRaw(ToastStatic), {
             componentProps: {
               data: {
+                type: 'error',
                 title: i18n.global.t('archive.operationErrorTitle'),
                 description: errorText,
               },

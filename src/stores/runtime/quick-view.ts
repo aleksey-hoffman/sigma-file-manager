@@ -213,6 +213,7 @@ export const useQuickViewStore = defineStore('quickView', () => {
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
+          type: 'warning',
           title: t(titleTranslationKey),
           description: fileName,
         },

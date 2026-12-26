@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { markRaw } from 'vue';
+import { CopyCheckIcon } from '@lucide/vue';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 
 export async function copyTextWithToast(
@@ -21,6 +22,7 @@ export async function copyTextWithToast(
   toast.custom(markRaw(ToastStatic), {
     componentProps: {
       data: {
+        icon: CopyCheckIcon,
         title,
         description,
       },

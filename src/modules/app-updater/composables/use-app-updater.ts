@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { computed, markRaw, ref, watch } from 'vue';
+import { PackageCheckIcon, SparklesIcon } from '@lucide/vue';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { getVersion } from '@tauri-apps/api/app';
 import { openUrl } from '@tauri-apps/plugin-opener';
@@ -64,13 +65,13 @@ export function useAppUpdater() {
       duration: savedName ? Infinity : 15000,
       componentProps: {
         data: {
+          icon: savedName ? PackageCheckIcon : SparklesIcon,
           title: `${t(savedName ? 'notifications.updateDownloaded' : 'notifications.updateAvailable')}: v${info.latestVersion}`,
           description: message ?? description.join('\n'),
           actionText: t(savedName ? 'common.open' : 'common.download'),
           onAction: () => acquireUpdate(info),
           secondaryActionText: t('notifications.viewRelease'),
           onSecondaryAction: () => openUrl(info.releaseUrl).catch(error => toast.error(errorMessage(error))),
-          onDismiss: () => toast.dismiss(TOAST_ID),
         },
       },
     });

@@ -154,11 +154,6 @@ describe('extension toast utilities', () => {
 
     expect(toastDismissMock).toHaveBeenCalledWith('ext-themes-installed-test.palette');
     expect(openSettingsTabMock).toHaveBeenCalledWith('appearance');
-
-    toastOptions.componentProps.data.onDismiss();
-
-    expect(toastDismissMock).toHaveBeenCalledTimes(2);
-    expect(toastDismissMock).toHaveBeenLastCalledWith('ext-themes-installed-test.palette');
   });
 
   it('does not show a toast when the extension contributes no themes', () => {

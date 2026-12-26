@@ -6,3 +6,4 @@ export { toast } from './app-toast';
 export { default as Toaster } from './toaster.vue';
 export { default as ToastStatic } from './toast-static.vue';
 export { default as ToastProgress } from './toast-progress.vue';
+export type { ToastType } from './types';

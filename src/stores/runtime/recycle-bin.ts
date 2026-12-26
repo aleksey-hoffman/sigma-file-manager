@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { defineStore } from 'pinia';
+import { ArchiveRestoreIcon } from '@lucide/vue';
 import { ref, shallowRef } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -112,6 +113,7 @@ export const useRecycleBinStore = defineStore('recycle-bin', () => {
 
     if (restoredPaths.length > 0) {
       showOperationToast({
+        icon: ArchiveRestoreIcon,
         title: i18n.global.t('recycleBin.restoredNItems', restoredPaths.length),
         paths: { sources: restoredPaths },
         duration: 2500,

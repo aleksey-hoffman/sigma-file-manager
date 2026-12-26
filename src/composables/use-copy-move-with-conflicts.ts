@@ -213,6 +213,7 @@ export function useCopyMoveWithConflicts() {
       toast.custom(markRaw(ToastStatic), {
         componentProps: {
           data: {
+            type: 'error',
             title: isCopy ? t('fileBrowser.copyFailed') : t('fileBrowser.moveFailed'),
             description: String(error),
           },

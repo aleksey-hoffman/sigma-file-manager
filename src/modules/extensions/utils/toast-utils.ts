@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { markRaw } from 'vue';
+import { BlocksIcon } from '@lucide/vue';
 import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
 import { useExtensionsStorageStore } from '@/stores/storage/extensions';
@@ -166,7 +167,6 @@ export function showExtensionReadyToast(extensionId: string, primaryCommand?: Ex
             console.error(`Failed to run the main command of ${extensionId}:`, error);
           });
         },
-        onDismiss: () => toast.dismiss(toastId),
         extensionId,
         extensionIconPath: getExtensionToastIconPath(extensionId),
       },
@@ -233,7 +233,6 @@ export function showThemesInstalledToast(extensionId: string, manifest: Extensio
           const { openSettingsTab } = await import('@/modules/settings/utils/open-settings');
           await openSettingsTab('appearance');
         },
-        onDismiss: () => toast.dismiss(toastId),
         extensionId,
         extensionIconPath: getExtensionToastIconPath(extensionId),
       },
@@ -250,6 +249,7 @@ export function showExtensionNoLongerAvailableToast(extensionId: string, extensi
     duration: 5000,
     componentProps: {
       data: {
+        type: 'warning',
         title: getExtensionToastTitle(extensionId, extensionName),
         subtitle: t('extensions.noLongerAvailable'),
         description: t('extensions.removedBecauseUnapproved'),
@@ -290,6 +290,7 @@ export function showBinaryEditBlockedToast(): void {
     duration: Infinity,
     componentProps: {
       data: {
+        type: 'warning',
         title: t('extensions.extension'),
         subtitle: t('extensions.binaries.editBlockedWhileInstalling'),
       },
@@ -335,6 +336,7 @@ export function showBinarySetupSavedToast(
     duration: Infinity,
     componentProps: {
       data: {
+        icon: BlocksIcon,
         title,
         subtitle: t(message.key, message.params),
         extensionId,
@@ -365,6 +367,7 @@ export function showInvalidCustomBinaryToasts(invalidBinaries: InvalidCustomBina
       duration: Infinity,
       componentProps: {
         data: {
+          type: 'error',
           title: t('extensions.extension'),
           subtitle: t('extensions.binaries.invalidPathTitle', { name: binaryName }),
           description: t('extensions.binaries.invalidPathDescription'),
@@ -376,7 +379,6 @@ export function showInvalidCustomBinaryToasts(invalidBinaries: InvalidCustomBina
               void openExtensionsBinaryEdit(targetExtensionId);
             }
           },
-          onDismiss: () => toast.dismiss(toastId),
         },
       },
     });

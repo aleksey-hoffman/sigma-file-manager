@@ -213,6 +213,7 @@ export function useLanShare() {
     toast.custom(markRaw(ToastStatic), {
       componentProps: {
         data: {
+          type: 'error',
           title: t('lanShare.failedToStart'),
           description: errorMessage,
         },

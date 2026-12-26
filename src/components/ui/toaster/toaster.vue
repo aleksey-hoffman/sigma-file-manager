@@ -9,6 +9,9 @@ import { Toaster, type ToasterProps } from 'vue-sonner';
 import 'vue-sonner/style.css';
 import { useTextDirection } from '@/composables/use-text-direction';
 
+// Above dialogs and menus (50), below the infusion overlay (100) so that it tints notifications too
+const TOASTER_Z_INDEX = 60;
+
 const props = defineProps<ToasterProps>();
 const { isRtl, textDirection } = useTextDirection();
 const position = computed(() => props.position ?? (isRtl.value ? 'bottom-left' : 'bottom-right'));
@@ -23,6 +26,7 @@ const position = computed(() => props.position ?? (isRtl.value ? 'bottom-left' :
       :dir="textDirection"
       :expand="true"
       :gap="8"
+      :style="{ '--width': '400px', 'z-index': TOASTER_Z_INDEX }"
       :toast-options="{
         ...props.toastOptions,
         unstyled: true,
@@ -35,16 +39,6 @@ const position = computed(() => props.position ?? (isRtl.value ? 'bottom-left' :
 </template>
 
 <style>
-.sigma-ui-toaster {
-  position: fixed;
-  z-index: 60;
-  display: flex;
-  max-width: 420px;
-  flex-direction: column;
-  gap: 6px;
-  pointer-events: auto;
-}
-
 [data-sonner-toaster] {
   display: flex;
   flex-direction: column;

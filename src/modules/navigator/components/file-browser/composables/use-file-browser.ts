@@ -6,6 +6,7 @@ import {
   ref, computed, nextTick, toRef, onUnmounted, watch,
 } from 'vue';
 import type { Ref, ComputedRef, ComponentPublicInstance } from 'vue';
+import { Trash2Icon } from '@lucide/vue';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
@@ -328,6 +329,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   async function openEntry(entry: DirEntry) {
     if (isTrashedEntry(entry)) {
       showOperationToast({
+        icon: Trash2Icon,
         title: i18n.global.t('recycleBin.restoreToOpen'),
         duration: 5000,
         action: {
