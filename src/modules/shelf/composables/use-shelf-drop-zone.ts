@@ -23,20 +23,21 @@ import { useShelfStore } from '@/stores/runtime/shelf';
 import { toLogicalPosition } from '@/utils/drag-position';
 import { useShelfItemDragActive } from './use-shelf-item-drag';
 
-export function useShelfDropZone(getElements: ItemDropTarget['getElements']) {
+export function useShelfDropZone(elementRef: ItemDropTarget['elementRef']) {
   const { t } = useI18n();
   const shelfStore = useShelfStore();
   const { isBackgroundManagerOpen } = storeToRefs(useDropOverlayStore());
   const { dragState } = useFileBrowserDragSession();
   const { getVirtualFileCount } = useVirtualFilesDrag();
   const isShelfItemDragActive = useShelfItemDragActive();
+  const isExternalDragActive = ref(false);
   const externalItemCount = ref(0);
   const isExternalDragOver = ref(false);
   let unlistenDragDrop: (() => void) | null = null;
   let isUnmounted = false;
 
   const target: ItemDropTarget = {
-    getElements,
+    elementRef,
     canDrop: items => !isShelfItemDragActive.value && shelfStore.canAdd(items),
     getLabel,
     onDrop: items => void shelfStore.addEntries(items),
@@ -50,6 +51,7 @@ export function useShelfDropZone(getElements: ItemDropTarget['getElements']) {
     const { isActive, items } = dragState.value;
     return isActive && target.canDrop(items) ? items.length : 0;
   });
+  const isDragActive = computed(() => isExternalDragActive.value || dragState.value.isActive);
   const isReceiving = computed(() => itemCount.value > 0);
   const isOver = computed(() => isExternalDragOver.value || Boolean(dragState.value.itemDropLabel));
 
@@ -66,6 +68,7 @@ export function useShelfDropZone(getElements: ItemDropTarget['getElements']) {
   }
 
   function resetExternalDrag() {
+    isExternalDragActive.value = false;
     externalItemCount.value = 0;
     isExternalDragOver.value = false;
   }
@@ -80,6 +83,7 @@ export function useShelfDropZone(getElements: ItemDropTarget['getElements']) {
 
       switch (payload.type) {
         case 'enter':
+          isExternalDragActive.value = true;
           // Files that exist only inside another app are staged in a temporary folder and removed after the drop.
           externalItemCount.value = getVirtualFileCount() > 0 ? 0 : payload.paths.length;
           updateIsExternalDragOver(payload.position);
@@ -122,6 +126,7 @@ export function useShelfDropZone(getElements: ItemDropTarget['getElements']) {
 
   return {
     itemCount,
+    isDragActive,
     isReceiving,
     isOver,
     isExternalDragOver,

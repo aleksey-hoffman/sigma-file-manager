@@ -36,7 +36,7 @@ import type { CopyMoveOperationType } from '@/utils/copy-move-operation';
 import { isInputFieldActive } from '@/utils/dom-interaction-state';
 import { openNavigatorContainingDirectory } from '@/utils/open-navigator-directory';
 import { useShelfEntries, type ShelfEntry } from '../composables/use-shelf-entries';
-import { useShelfItemDrag, useShelfItemDragActive } from '../composables/use-shelf-item-drag';
+import { useShelfItemDrag } from '../composables/use-shelf-item-drag';
 import { useShelfSelection } from '../composables/use-shelf-selection';
 import ShelfActionBar from './shelf-action-bar.vue';
 import ShelfItemActions from './shelf-item-actions.vue';
@@ -46,6 +46,7 @@ const FILTER_MIN_ITEMS = 8;
 
 const props = defineProps<{
   transferEntries: (entries: DirEntry[], destinationPath: string, operation: CopyMoveOperationType) => Promise<void>;
+  isDragActive: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -67,7 +68,6 @@ const {
 } = useEntryImagePreview(CLIPBOARD_ITEM_PREVIEW_SIZE);
 const { shelfEntries } = useShelfEntries(() => shelfStore.isPanelOpen);
 const { handleItemMouseDown } = useShelfItemDrag(props.transferEntries);
-const isDraggingItems = useShelfItemDragActive();
 
 const bodyRef = ref<HTMLElement | null>(null);
 const filterQuery = ref('');
@@ -160,8 +160,6 @@ watch(() => shelfStore.isPanelOpen, (isOpen) => {
     clearSelection();
   }
 });
-
-defineExpose({ bodyRef });
 </script>
 
 <template>
@@ -172,7 +170,7 @@ defineExpose({ bodyRef });
     :collision-padding="12"
     class="shelf-panel"
     :class="{
-      'shelf-panel--dragging': isDraggingItems,
+      'shelf-panel--dragging': props.isDragActive,
       'shelf-panel--pinned': isPinned,
     }"
     @open-auto-focus.prevent="bodyRef?.focus()"
@@ -324,9 +322,11 @@ defineExpose({ bodyRef });
   opacity: 0.35;
 }
 
+/* Overrides the inline style that the context menu triggers set on the items. */
+.shelf-panel--dragging *,
 .shelf-panel--dragging,
 [data-reka-popper-content-wrapper]:has(> .shelf-panel--dragging) {
-  pointer-events: none;
+  pointer-events: none !important;
 }
 
 .shelf-panel__body {

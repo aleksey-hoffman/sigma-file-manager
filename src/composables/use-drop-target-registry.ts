@@ -15,7 +15,7 @@ export interface DropTargetContainer {
 
 /** A drop target that takes the dragged items itself instead of copying or moving them to a folder. */
 export interface ItemDropTarget {
-  getElements: () => (Element | null | undefined)[];
+  elementRef: Ref<Element | null>;
   canDrop: (items: DirEntry[]) => boolean;
   getLabel: (itemCount: number) => string;
   onDrop: (items: DirEntry[]) => void;
@@ -38,19 +38,19 @@ export function registerItemDropTarget(target: ItemDropTarget): () => void {
 }
 
 export function isPointInItemDropTarget(target: ItemDropTarget, clientX: number, clientY: number): boolean {
-  return target.getElements().some((element) => {
-    if (!element) {
-      return false;
-    }
+  const element = target.elementRef.value;
 
-    const rect = element.getBoundingClientRect();
+  if (!element) {
+    return false;
+  }
 
-    // The margin keeps a target next to the window edge reachable when the cursor is on the edge itself.
-    return clientX >= rect.left - ITEM_DROP_TARGET_MARGIN
-      && clientX <= rect.right + ITEM_DROP_TARGET_MARGIN
-      && clientY >= rect.top
-      && clientY <= rect.bottom;
-  });
+  const rect = element.getBoundingClientRect();
+
+  // The margin keeps a target next to the window edge reachable when the cursor is on the edge itself.
+  return clientX >= rect.left - ITEM_DROP_TARGET_MARGIN
+    && clientX <= rect.right + ITEM_DROP_TARGET_MARGIN
+    && clientY >= rect.top
+    && clientY <= rect.bottom;
 }
 
 export function isPointInAnyItemDropTarget(clientX: number, clientY: number): boolean {

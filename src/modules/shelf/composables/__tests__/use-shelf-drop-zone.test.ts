@@ -70,7 +70,7 @@ async function mountZone() {
   element.getBoundingClientRect = () => zoneRect;
   mount(defineComponent({
     setup() {
-      zone = useShelfDropZone(() => [element]);
+      zone = useShelfDropZone(ref(element));
       return () => h('div');
     },
   }));
@@ -173,11 +173,13 @@ describe('useShelfDropZone', () => {
       position: insideZone,
     });
     expect(zone.isReceiving.value).toBe(false);
+    expect(zone.isDragActive.value).toBe(true);
     dragDrop.emit({
       type: 'drop',
       paths: ['C:/Temp/staged.eml'],
       position: insideZone,
     });
     expect(addPathsMock).not.toHaveBeenCalled();
+    expect(zone.isDragActive.value).toBe(false);
   });
 });

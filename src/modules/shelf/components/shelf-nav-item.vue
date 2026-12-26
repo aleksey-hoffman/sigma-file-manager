@@ -29,18 +29,18 @@ const shortcutsStore = useShortcutsStore();
 const userStatsStore = useUserStatsStore();
 const zoneRef = ref<HTMLElement | null>(null);
 const slotRef = ref<HTMLElement | null>(null);
-const panelRef = ref<InstanceType<typeof ShelfPanel> | null>(null);
 const isPinned = ref(false);
 const contextMenuOpenCount = ref(0);
 provide(CONTEXT_MENU_OPEN_COUNT_KEY, contextMenuOpenCount);
 
 const {
   itemCount: droppedItemCount,
+  isDragActive,
   isReceiving,
   isOver,
   isExternalDragOver,
   getLabel,
-} = useShelfDropZone(() => [zoneRef.value, panelRef.value?.bodyRef]);
+} = useShelfDropZone(zoneRef);
 
 const {
   transferEntries,
@@ -102,9 +102,9 @@ function handleInteractOutside(event: CustomEvent<{ originalEvent: Event }>) {
         </div>
       </PopoverAnchor>
       <ShelfPanel
-        ref="panelRef"
         v-model:pinned="isPinned"
         :transfer-entries="transferEntries"
+        :is-drag-active="isDragActive"
         @interact-outside="handleInteractOutside"
       />
     </Popover>
