@@ -7,7 +7,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { computed, provide, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { PopoverAnchor } from 'reka-ui';
-import { InboxIcon, PlusIcon } from '@lucide/vue';
+import { InboxIcon } from '@lucide/vue';
 import { CONTEXT_MENU_OPEN_COUNT_KEY } from '@/components/dir-entry-interactive';
 import { Popover } from '@/components/ui/popover';
 import NavSidebarButton from '@/modules/nav-sidebar/components/nav-sidebar-button.vue';
@@ -22,6 +22,7 @@ import { useShelfTransfer } from '../composables/use-shelf-transfer';
 import ShelfPanel from './shelf-panel.vue';
 
 const MAX_BADGE_COUNT = 99;
+const MAX_DROPPED_COUNT = 999;
 
 const { t } = useI18n();
 const shelfStore = useShelfStore();
@@ -55,6 +56,9 @@ const {
 
 const shelfCount = computed(() => userStatsStore.shelf.length);
 const badgeLabel = computed(() => shelfCount.value > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : String(shelfCount.value));
+const droppedCountLabel = computed(() => droppedItemCount.value > MAX_DROPPED_COUNT
+  ? `${MAX_DROPPED_COUNT}+`
+  : `+${droppedItemCount.value}`);
 
 function handleInteractOutside(event: CustomEvent<{ originalEvent: Event }>) {
   const interactionTarget = event.detail.originalEvent.target as Element | null;
@@ -114,11 +118,10 @@ function handleInteractOutside(event: CustomEvent<{ originalEvent: Event }>) {
         class="shelf-nav-item__zone"
         :class="{ 'shelf-nav-item__zone--over': isOver }"
       >
-        <PlusIcon
-          :size="14"
-          class="shelf-nav-item__zone-plus"
-        />
-        <span class="shelf-nav-item__zone-count">{{ droppedItemCount }}</span>
+        <span
+          class="shelf-nav-item__zone-count"
+          dir="ltr"
+        >{{ droppedCountLabel }}</span>
         <InboxIcon
           :size="18"
           class="shelf-nav-item__zone-icon"
@@ -209,8 +212,8 @@ function handleInteractOutside(event: CustomEvent<{ originalEvent: Event }>) {
 }
 
 .shelf-nav-item__zone-count {
-  margin-bottom: 6px;
-  font-size: 13px;
+  margin-bottom: 4px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   line-height: 1.2;
@@ -242,7 +245,6 @@ function handleInteractOutside(event: CustomEvent<{ originalEvent: Event }>) {
 }
 
 @media (height <= 460px) {
-  .shelf-nav-item__zone-plus,
   .shelf-nav-item__zone-icon {
     display: none;
   }
