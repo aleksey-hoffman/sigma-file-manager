@@ -610,6 +610,66 @@ describe('user stats restored paths', () => {
   });
 });
 
+describe('user stats shelf', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    storedValues.clear();
+  });
+
+  function createShelfItem(path: string, isFile = true) {
+    return {
+      path,
+      isFile,
+      addedAt: 1,
+    };
+  }
+
+  it('skips unusable saved items and items that are already on the shelf', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({ shelf: [null, { path: 1 }, createShelfItem('/docs/a')] }));
+    expect(store.shelf.map(item => item.path)).toEqual(['/docs/a']);
+
+    const addedCount = await store.addToShelf([
+      createShelfItem('/docs/b'),
+      createShelfItem('/docs/b'),
+      createShelfItem('/docs/a'),
+    ]);
+
+    expect(addedCount).toBe(1);
+    expect(store.shelf.map(item => item.path)).toEqual(['/docs/b', '/docs/a']);
+    expect(storedValues.get('shelf')).toEqual(store.shelf);
+  });
+
+  it('keeps items that another window has added since', async () => {
+    const store = useUserStatsStore();
+    await store.init(createStatsBootstrap({}));
+    storedValues.set('shelf', [createShelfItem('/other-window')]);
+    await store.addToShelf([createShelfItem('/this-window')]);
+
+    expect(store.shelf.map(item => item.path)).toEqual(['/this-window', '/other-window']);
+  });
+
+  it('follows moved items and brings deleted ones back when the delete is undone', async () => {
+    const store = useUserStatsStore();
+    const shelf = [createShelfItem('/docs/report')];
+    storedValues.set('shelf', shelf);
+    await store.init(createStatsBootstrap({ shelf }));
+
+    await store.handlePathsMoved([{
+      from: '/docs',
+      to: '/archive',
+    }]);
+    expect(store.isOnShelf('/archive/report')).toBe(true);
+    expect(store.isOnShelf('/docs/report')).toBe(false);
+
+    const snapshot = store.getItemsUnderPaths(['/archive']);
+    await store.handlePathsDeleted(['/archive']);
+    expect(store.shelf).toEqual([]);
+    await store.restoreItems(snapshot, ['/archive']);
+    expect(store.isOnShelf('/archive/report')).toBe(true);
+  });
+});
+
 describe('user stats moved paths', () => {
   beforeEach(() => {
     setActivePinia(createPinia());

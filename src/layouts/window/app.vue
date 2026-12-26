@@ -12,6 +12,7 @@ import { ChangelogDialog } from '@/modules/changelog';
 import { FileUnlockDialog } from '@/modules/file-unlock';
 import { RecycleBinDeleteDialog } from '@/modules/recycle-bin';
 import { PageIframeLayout } from '@/layouts';
+import FileBrowserDragOverlay from '@/modules/navigator/components/file-browser/file-browser-drag-overlay.vue';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useEmbedPages } from '@/modules/extensions/composables/use-embed-pages';
 import ExtensionDialog from '@/modules/extensions/components/extension-dialog.vue';
@@ -74,6 +75,7 @@ const { activeEmbedPageId, visitedEmbedPages } = useEmbedPages();
       </div>
       <FileUnlockDialog />
       <RecycleBinDeleteDialog />
+      <FileBrowserDragOverlay />
     </TooltipProvider>
   </div>
 </template>

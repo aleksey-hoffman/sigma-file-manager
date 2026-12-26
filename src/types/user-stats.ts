@@ -37,6 +37,12 @@ export interface FrequentItem {
   isFile: boolean;
 }
 
+export interface ShelfItem {
+  path: string;
+  addedAt: number;
+  isFile: boolean;
+}
+
 export interface UserStats {
   pins: PinnedItem[];
   favorites: FavoriteItem[];
@@ -44,6 +50,7 @@ export interface UserStats {
   taggedItems: TaggedItem[];
   history: HistoryItem[];
   frequentItems: FrequentItem[];
+  shelf: ShelfItem[];
 }
 
 export const DEFAULT_TAG_NAME_KEYS: Record<string, string> = {
@@ -81,4 +88,5 @@ export const DEFAULT_USER_STATS: UserStats = {
   taggedItems: [],
   history: [],
   frequentItems: [],
+  shelf: [],
 };

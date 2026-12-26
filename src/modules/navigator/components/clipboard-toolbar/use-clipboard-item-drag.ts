@@ -2,9 +2,9 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { computed, onBeforeUnmount } from 'vue';
+import { computed } from 'vue';
 import type { DirEntry } from '@/types/dir-entry';
-import { UI_CONSTANTS } from '@/constants';
+import { useDragActivation } from '@/composables/use-drag-activation';
 import { useFileBrowserDragSession } from '@/modules/navigator/components/file-browser/composables/use-file-browser-drag-session';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
 import type { ClipboardToolbarItem } from './clipboard-toolbar-items';
@@ -45,10 +45,7 @@ export function useClipboardItemDrag(
   const dragSession = useFileBrowserDragSession();
   const clipboardStore = useClipboardStore();
   const isDraggingItem = useClipboardItemDragActive();
-
-  let pendingItem: ClipboardToolbarItem | null = null;
-  let mouseDownX = 0;
-  let mouseDownY = 0;
+  const { trackDragActivation } = useDragActivation();
 
   function getDragEntry(item: ClipboardToolbarItem): DirEntry | null {
     if (item.entry) {
@@ -70,34 +67,16 @@ export function useClipboardItemDrag(
     }
 
     event.preventDefault();
-    pendingItem = item;
-    mouseDownX = event.clientX;
-    mouseDownY = event.clientY;
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', stopTracking);
+    trackDragActivation(event, moveEvent => startItemDrag(item, moveEvent));
   }
 
-  function handleMouseMove(event: MouseEvent) {
-    if (!pendingItem) {
-      return;
-    }
-
-    const deltaX = Math.abs(event.clientX - mouseDownX);
-    const deltaY = Math.abs(event.clientY - mouseDownY);
-
-    if (deltaX <= UI_CONSTANTS.DRAG_ACTIVATION_THRESHOLD && deltaY <= UI_CONSTANTS.DRAG_ACTIVATION_THRESHOLD) {
-      return;
-    }
-
-    const item = pendingItem;
+  function startItemDrag(item: ClipboardToolbarItem, event: MouseEvent): boolean {
     const dragEntry = getDragEntry(item);
 
     if (!dragEntry) {
       clipboardStore.ensureSystemClipboardImageSaved();
-      return;
+      return false;
     }
-
-    stopTracking();
 
     const itemOperationType = item.kind === 'system-image' || !clipboardStore.isMoveOperation
       ? 'copy'
@@ -112,15 +91,9 @@ export function useClipboardItemDrag(
       cursorY: event.clientY,
       dropHandler: (_items, destinationPath) => transferItemTo(item, destinationPath),
     });
-  }
 
-  function stopTracking() {
-    pendingItem = null;
-    window.removeEventListener('mousemove', handleMouseMove);
-    window.removeEventListener('mouseup', stopTracking);
+    return true;
   }
-
-  onBeforeUnmount(stopTracking);
 
   return {
     isDraggingItem,

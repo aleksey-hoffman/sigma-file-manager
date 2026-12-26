@@ -218,6 +218,20 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     isReadOnly: false,
   },
   {
+    id: 'toggleShelf',
+    labelKey: 'shortcuts.toggleShelf',
+    defaultKeys: {
+      alt: true,
+      key: '7',
+    },
+    scope: 'global',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
     id: 'navigatePageBack',
     labelKey: 'shortcuts.navigatePageBack',
     defaultKeys: {
@@ -377,6 +391,20 @@ const DEFAULT_SHORTCUTS: ShortcutDefinition[] = [
     defaultKeys: {
       ctrl: true,
       key: 'v',
+    },
+    scope: 'navigator',
+    conditions: {
+      inputFieldIsActive: false,
+      dialogIsOpened: false,
+    },
+    isReadOnly: false,
+  },
+  {
+    id: 'addToShelf',
+    labelKey: 'shortcuts.addToShelf',
+    defaultKeys: {
+      ctrl: true,
+      key: 'd',
     },
     scope: 'navigator',
     conditions: {

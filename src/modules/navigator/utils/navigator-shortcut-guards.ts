@@ -27,6 +27,7 @@ export function hasBlockingRekaDismissableLayersForNavigatorShortcuts(
   for (const node of nodes) {
     const isNonBlockingLayer = node.matches('.sigma-ui-tooltip-content')
       || node.closest('[data-file-browser-toolbar-filter-popover]') !== null
+      || (node.matches('.shelf-panel--pinned') && !node.contains(document.activeElement))
       || (areMenusAllowed && node.matches('[role="menu"]'));
 
     if (!isNonBlockingLayer) {

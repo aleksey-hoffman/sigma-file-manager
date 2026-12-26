@@ -16,8 +16,9 @@ import { storeToRefs } from 'pinia';
 import type { DragOperationType } from './use-file-browser-drag';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import { useDropOverlayStore } from '@/stores/runtime/drop-overlay';
-import { getDropTargetRegistry } from '@/composables/use-drop-target-registry';
+import { getDropTargetRegistry, isPointInAnyItemDropTarget } from '@/composables/use-drop-target-registry';
 import { useVirtualFilesDrag } from '@/composables/use-virtual-files-drag';
+import { toLogicalPosition } from '@/utils/drag-position';
 
 interface DropTargetInfo {
   path: string;
@@ -57,17 +58,6 @@ export function useFileBrowserExternalDrop(options: {
     y: number;
   } | null = null;
 
-  function toLogicalPosition(physicalX: number, physicalY: number): {
-    x: number;
-    y: number;
-  } {
-    const scaleFactor = window.devicePixelRatio || 1;
-    return {
-      x: physicalX / scaleFactor,
-      y: physicalY / scaleFactor,
-    };
-  }
-
   function isPhysicalPositionWithinComponent(physicalX: number, physicalY: number): boolean {
     const element = options.componentRef.value;
     if (!element) return false;
@@ -79,6 +69,7 @@ export function useFileBrowserExternalDrop(options: {
       && x <= rect.right
       && y >= rect.top
       && y <= rect.bottom
+      && !isPointInAnyItemDropTarget(x, y)
     );
   }
 

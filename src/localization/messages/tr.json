@@ -791,6 +791,23 @@
     "restoredNItems": "0 öğe geri yüklendi | 1 öğe geri yüklendi | {count} öğe geri yüklendi | {count} öğe geri yüklendi",
     "restoreFailed": "Bazı öğeler geri yüklenemedi"
   },
+  "shelf": {
+    "title": "Raf",
+    "addToShelf": "Rafa ekle",
+    "removeFromShelf": "Raftan kaldır",
+    "clear": "Rafı temizle",
+    "copyHere": "Buraya kopyala",
+    "moveHere": "Buraya taşı",
+    "pane1": "Panel 1",
+    "pane2": "Panel 2",
+    "copyToClipboard": "Panoya kopyala",
+    "keepOpen": "Açık tut",
+    "empty": "Raf boş",
+    "emptyDescription": "Farklı yerlerdeki dosya ve klasörleri buraya sürükleyin, sonra hepsini birlikte kopyalayın veya taşıyın.",
+    "addItems": "Rafa 0 öğe ekle | Rafa 1 öğe ekle | Rafa {count} öğe ekle | Rafa {count} öğe ekle",
+    "addedItems": "Rafa 0 öğe eklendi | Rafa 1 öğe eklendi | Rafa {count} öğe eklendi | Rafa {count} öğe eklendi",
+    "removedItems": "Raftan 0 öğe kaldırıldı | Raftan 1 öğe kaldırıldı | Raftan {count} öğe kaldırıldı | Raftan {count} öğe kaldırıldı"
+  },
   "globalSearch": {
     "title": "Genel arama",
     "driveScanInProgress": "Sürücü indeksleme devam ediyor",
@@ -852,6 +869,8 @@
     "switchToSettingsPage": "Ayarlar sayfasına geç",
     "switchToExtensionsPage": "Uzantılar sayfasına geç",
     "openRecycleBin": "Çöp kutusunu aç",
+    "toggleShelf": "Rafı aç / kapat",
+    "addToShelf": "Seçili öğeleri rafa ekle / raftan kaldır",
     "navigatePageBack": "Önceki sayfaya git",
     "navigatePageForward": "Sonraki sayfaya git",
     "closeOpenedDialogOverlay": "İletişim kutusu / yer paylaşımı / menü / seçimi kapat",

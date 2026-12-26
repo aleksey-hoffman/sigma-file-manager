@@ -81,6 +81,11 @@ const CONTEXT_MENU_ITEMS: ContextMenuItemConfig[] = [
     entryTypes: ['file', 'directory'],
   },
   {
+    action: 'toggle-shelf',
+    selectionTypes: ['single', 'multiple'],
+    entryTypes: ['file', 'directory'],
+  },
+  {
     action: 'edit-tags',
     selectionTypes: ['single', 'multiple'],
     entryTypes: ['file', 'directory'],

@@ -18,17 +18,19 @@ import { useDirEntryActions } from '@/composables/use-dir-entry-actions';
 import { CONTEXT_MENU_OPEN_COUNT_KEY } from './index';
 import type { DirEntry } from '@/types/dir-entry';
 import type { DriveEntryMetadata } from '@/types/drive-info';
-import { getPathDisplayName } from '@/utils/normalize-path';
+import { createPathDirEntry } from '@/utils/create-path-dir-entry';
 
 const props = withDefaults(defineProps<{
   path: string;
   isFile?: boolean;
+  menuEntries?: DirEntry[];
   disableDestructiveActions?: boolean;
   disableDropTarget?: boolean;
   isCurrentDirectoryContext?: boolean;
   driveMetadata?: DriveEntryMetadata | null;
 }>(), {
   isFile: false,
+  menuEntries: undefined,
   disableDestructiveActions: false,
   disableDropTarget: false,
   isCurrentDirectoryContext: false,
@@ -110,28 +112,7 @@ onBeforeUnmount(() => {
   }
 });
 
-const dirEntry = computed<DirEntry>(() => {
-  const name = getPathDisplayName(props.path) || props.path;
-  const lastDotIndex = name.lastIndexOf('.');
-  const ext = props.isFile && lastDotIndex > 0 ? name.substring(lastDotIndex + 1) : null;
-
-  return {
-    name,
-    ext,
-    path: props.path,
-    size: 0,
-    item_count: null,
-    modified_time: 0,
-    accessed_time: 0,
-    created_time: 0,
-    mime: null,
-    is_file: props.isFile,
-    is_dir: !props.isFile,
-    is_symlink: false,
-    is_hidden: name.startsWith('.'),
-    drive_metadata: props.driveMetadata,
-  };
-});
+const dirEntry = computed<DirEntry>(() => createPathDirEntry(props.path, props.isFile, props.driveMetadata));
 
 function handleMiddleClick(event: MouseEvent) {
   if (event.button !== 1) return;
@@ -226,7 +207,7 @@ function handleNewItemCancel() {
     </ContextMenuTrigger>
     <DirEntryContextMenu
       v-if="showContextMenuContent"
-      :entries="[dirEntry]"
+      :entries="props.menuEntries ?? [dirEntry]"
       :disable-destructive-actions="props.disableDestructiveActions"
       :is-current-directory-context="props.isCurrentDirectoryContext"
       @rename="handleRename"

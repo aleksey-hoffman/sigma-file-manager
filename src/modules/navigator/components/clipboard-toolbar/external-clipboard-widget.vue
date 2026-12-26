@@ -17,11 +17,13 @@ import {
   ClipboardIcon,
   ChevronsUpDownIcon,
   ImageIcon,
+  InboxIcon,
   ScissorsIcon,
   XIcon,
 } from '@lucide/vue';
 import { Popover, PopoverTrigger } from '@/components/ui/popover';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
+import { useShelfStore } from '@/stores/runtime/shelf';
 import ExternalClipboardItemsPopover from './external-clipboard-items-popover.vue';
 import ExternalClipboardPasteButton from './external-clipboard-paste-button.vue';
 import { getClipboardImageSubtitle } from './clipboard-toolbar-items';
@@ -45,6 +47,7 @@ const EXPANDED_ICON_PLATE_SIZE = 28;
 
 const { t } = useI18n();
 const clipboardStore = useClipboardStore();
+const shelfStore = useShelfStore();
 const externalClipboardContext = useExternalClipboardContext();
 const isClipboardItemDragActive = useClipboardItemDragActive();
 
@@ -288,8 +291,19 @@ onBeforeUnmount(() => {
                 @paste="pasteTo"
               />
               <button
+                v-if="clipboardStore.hasFileItems"
                 type="button"
-                class="external-clipboard-widget__discard"
+                class="external-clipboard-widget__icon-button external-clipboard-widget__add-to-shelf"
+                :title="t('shelf.addToShelf')"
+                :aria-label="t('shelf.addToShelf')"
+                :disabled="shelfStore.areAllOnShelf(clipboardStore.clipboardItems)"
+                @click="shelfStore.addEntriesWithToast(clipboardStore.clipboardItems)"
+              >
+                <InboxIcon :size="14" />
+              </button>
+              <button
+                type="button"
+                class="external-clipboard-widget__icon-button external-clipboard-widget__discard"
                 :aria-label="t('clipboard.discard')"
                 @click="clipboardStore.discardClipboard()"
               >
@@ -537,7 +551,7 @@ onBeforeUnmount(() => {
   background-color: hsl(var(--border));
 }
 
-.external-clipboard-widget__discard {
+.external-clipboard-widget__icon-button {
   display: inline-flex;
   width: 30px;
   height: 30px;
@@ -557,8 +571,19 @@ onBeforeUnmount(() => {
   color: hsl(var(--destructive));
 }
 
+.external-clipboard-widget__add-to-shelf:hover {
+  background-color: hsl(var(--foreground) / 8%);
+  color: hsl(var(--foreground));
+}
+
+.external-clipboard-widget__add-to-shelf:disabled {
+  cursor: default;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
 .external-clipboard-widget__summary:focus-visible,
-.external-clipboard-widget__discard:focus-visible {
+.external-clipboard-widget__icon-button:focus-visible {
   outline: 2px solid hsl(var(--ring) / 50%);
   outline-offset: var(--ring-outline-offset);
 }

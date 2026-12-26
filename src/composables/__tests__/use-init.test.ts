@@ -297,6 +297,10 @@ vi.mock('@/stores/runtime/quick-view', () => ({
   }),
 }));
 
+vi.mock('@/stores/runtime/shelf', () => ({
+  useShelfStore: () => ({ togglePanel: vi.fn() }),
+}));
+
 vi.mock('@/stores/runtime/navigator-icons', () => ({
   useNavigatorIconsStore: () => ({
     preloadConfiguredThemes: navigatorIconsPreloadConfiguredThemesMock,

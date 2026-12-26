@@ -9,8 +9,10 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import type { DirEntry } from '@/types/dir-entry';
 import { useDismissalLayerStore } from '@/stores/runtime/dismissal-layer';
 import {
+  findItemDropTarget,
   getDropTargetRegistry,
   getCrossPaneDropTargetPaneId,
+  type ItemDropTarget,
 } from '@/composables/use-drop-target-registry';
 import { isTrashedEntry } from '@/utils/trash-entry';
 import { isLocationsVirtualPath } from '@/utils/virtual-path-constants';
@@ -25,6 +27,7 @@ export interface DragState {
   cursorX: number;
   cursorY: number;
   dropTargetPath: string;
+  itemDropLabel: string;
 }
 
 export type FileBrowserDragDropHandler = (
@@ -66,6 +69,7 @@ function createInactiveDragState(): DragState {
     cursorX: 0,
     cursorY: 0,
     dropTargetPath: '',
+    itemDropLabel: '',
   };
 }
 
@@ -76,6 +80,7 @@ const crossPaneDropTargetPaneId = getCrossPaneDropTargetPaneId();
 let activeSession: ActiveDragSession | null = null;
 let dropTargets: DropTargetInfo[] = [];
 let currentTargetElement: Element | null = null;
+let currentItemDropTarget: ItemDropTarget | null = null;
 let isOutboundDragActive = false;
 let cachedDragIconPath: string | null = null;
 let dismissalLayerId: string | null = null;
@@ -277,6 +282,35 @@ function detachOutboundDragTriggers() {
   }
 }
 
+function clearFolderTarget() {
+  crossPaneDropTargetPaneId.value = null;
+  currentTargetElement = null;
+  dragState.value = {
+    ...dragState.value,
+    dropTargetPath: '',
+  };
+  updateDropTargetAttributes('');
+}
+
+function updateItemDropTarget(clientX: number, clientY: number) {
+  const { items } = dragState.value;
+  const target = findItemDropTarget(items, clientX, clientY);
+
+  if (target === currentItemDropTarget) {
+    return;
+  }
+
+  currentItemDropTarget = target;
+  dragState.value = {
+    ...dragState.value,
+    itemDropLabel: target?.getLabel(items.length) ?? '',
+  };
+
+  if (target) {
+    clearFolderTarget();
+  }
+}
+
 function updateTargetAtPosition(clientX: number, clientY: number) {
   const target = findDropTarget(clientX, clientY);
   let newTargetPath = target ? target.path : '';
@@ -319,6 +353,12 @@ function handleMouseMove(event: MouseEvent) {
     operationType: getOperationTypeForShiftKey(event.shiftKey),
   };
 
+  updateItemDropTarget(event.clientX, event.clientY);
+
+  if (currentItemDropTarget) {
+    return;
+  }
+
   collectDropTargets();
 
   if (isCursorOutsideViewport(event.clientX, event.clientY)) {
@@ -331,6 +371,15 @@ function handleMouseMove(event: MouseEvent) {
 
 function handleMouseUp(event: MouseEvent) {
   if (!activeSession) return;
+
+  if (currentItemDropTarget) {
+    const target = currentItemDropTarget;
+    const items = [...dragState.value.items];
+
+    cleanupDragSession();
+    target.onDrop(items);
+    return;
+  }
 
   const targetPath = dragState.value.dropTargetPath;
   const operation = event.shiftKey ? getOperationTypeForShiftKey(true) : dragState.value.operationType;
@@ -365,6 +414,7 @@ function cleanupDragSession() {
   activeSession = null;
   dropTargets = [];
   currentTargetElement = null;
+  currentItemDropTarget = null;
   crossPaneDropTargetPaneId.value = null;
   dragState.value = createInactiveDragState();
 
@@ -404,6 +454,7 @@ function startDragSession(options: DragSessionOptions) {
     cursorX: options.cursorX,
     cursorY: options.cursorY,
     dropTargetPath: '',
+    itemDropLabel: '',
   };
 
   collectDropTargets();

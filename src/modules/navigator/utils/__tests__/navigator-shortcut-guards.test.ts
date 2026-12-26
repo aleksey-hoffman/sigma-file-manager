@@ -29,6 +29,7 @@ vi.mock('@/stores/storage/user-settings', () => ({
 const LAYERS = {
   popover: '<Popover open><PopoverTrigger /><PopoverContent><button>Reset</button></PopoverContent></Popover>',
   filterPopover: '<Popover open><PopoverTrigger /><PopoverContent data-file-browser-toolbar-filter-popover /></Popover>',
+  pinnedShelf: '<Popover open><PopoverTrigger /><PopoverContent class="shelf-panel--pinned"><button>Clear</button></PopoverContent></Popover>',
   menu: '<DropdownMenu open><DropdownMenuContent><DropdownMenuItem>New file</DropdownMenuItem></DropdownMenuContent></DropdownMenu>',
   fileSelectionMenu: '<DropdownMenu open><DropdownMenuContent data-file-selection-menu><DropdownMenuItem>Copy</DropdownMenuItem></DropdownMenuContent></DropdownMenu>',
   tooltip: '<TooltipProvider><Tooltip open><TooltipTrigger /><TooltipContent>Hint</TooltipContent></Tooltip></TooltipProvider>',
@@ -101,6 +102,16 @@ describe('blockShortcutUnderOpenLayers', () => {
   it.each(['filterPopover', 'tooltip'] as const)('keeps the shortcut working under an open %s', async (layerName) => {
     await openLayers(layerName);
 
+    expect(runShortcut()).toBe(true);
+  });
+
+  it('blocks the shortcut under a pinned shelf only while the focus is in it', async () => {
+    await openLayers('pinnedShelf');
+    const clearButton = document.querySelector<HTMLElement>('.shelf-panel--pinned button')!;
+
+    clearButton.focus();
+    expect(runShortcut()).toBe(false);
+    clearButton.blur();
     expect(runShortcut()).toBe(true);
   });
 

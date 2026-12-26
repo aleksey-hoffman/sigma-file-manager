@@ -28,7 +28,16 @@ import {
 } from '../external-clipboard-context';
 
 const invokeMock = vi.hoisted(() => vi.fn());
+const areAllOnShelfMock = vi.hoisted(() => vi.fn<(entries: DirEntry[]) => boolean>(() => false));
+const addEntriesWithToastMock = vi.hoisted(() => vi.fn());
 const convertFileSrcMock = vi.hoisted(() => vi.fn((path: string) => `asset://${path}`));
+
+vi.mock('@/stores/runtime/shelf', () => ({
+  useShelfStore: () => ({
+    areAllOnShelf: areAllOnShelfMock,
+    addEntriesWithToast: addEntriesWithToastMock,
+  }),
+}));
 
 vi.mock('@/stores/storage/user-settings', () => ({
   useUserSettingsStore: () => ({
@@ -212,9 +221,26 @@ describe('external clipboard items popover', () => {
     expect(cards[0].find('.external-clipboard-card__name').text()).toBe('infusion-demo.mp4');
     expect(cards[0].find('.external-clipboard-card__details').text()).toBe('Videos · \u2066100 B\u2069');
     expect(cards[0].attributes('title')).toBeUndefined();
-    expect(cards[0].findAll('button')).toHaveLength(1);
-    expect(cards[0].find('button').text()).toBe('fileBrowser.actions.paste');
+    expect(cards[0].findAll('.external-clipboard-paste-button')).toHaveLength(1);
+    expect(cards[0].find('.external-clipboard-paste-button').text()).toBe('fileBrowser.actions.paste');
     expect(wrapper.text()).not.toContain('clipboard.remove');
+  });
+
+  it('puts one file on the shelf and leaves the clipboard as it was', async () => {
+    const entries = [createDirEntry(), createDirEntry({
+      name: 'shelved.txt',
+      path: 'C:/Source/shelved.txt',
+    })];
+    areAllOnShelfMock.mockImplementation(([entry]) => entry.name === 'shelved.txt');
+    const clipboardStore = await setExternalFileClipboard(entries);
+    const wrapper = mountPopover(createContext(singlePaneTargets));
+    await flushPromises();
+    const shelfButtons = wrapper.findAll('.external-clipboard-card__shelf');
+
+    expect(shelfButtons.map(button => button.attributes('disabled') !== undefined)).toEqual([false, true]);
+    await shelfButtons[0].trigger('click');
+    expect(addEntriesWithToastMock).toHaveBeenCalledWith([entries[0]]);
+    expect(clipboardStore.clipboardItems).toHaveLength(2);
   });
 
   it('pastes one card into the active pane without removing it from the list', async () => {

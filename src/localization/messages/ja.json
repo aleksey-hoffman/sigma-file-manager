@@ -791,6 +791,23 @@
     "restoredNItems": "0 個のアイテムを元に戻しました | 1 個のアイテムを元に戻しました | {count} 個のアイテムを元に戻しました | {count} 個のアイテムを元に戻しました",
     "restoreFailed": "一部のアイテムを元に戻せませんでした"
   },
+  "shelf": {
+    "title": "シェルフ",
+    "addToShelf": "シェルフに追加",
+    "removeFromShelf": "シェルフから削除",
+    "clear": "シェルフを空にする",
+    "copyHere": "ここにコピー",
+    "moveHere": "ここに移動",
+    "pane1": "ペイン1",
+    "pane2": "ペイン2",
+    "copyToClipboard": "クリップボードにコピー",
+    "keepOpen": "開いたままにする",
+    "empty": "シェルフは空です",
+    "emptyDescription": "さまざまな場所のファイルやフォルダーをここにドラッグし、まとめてコピーまたは移動できます。",
+    "addItems": "シェルフに 0 個のアイテムを追加 | シェルフに 1 個のアイテムを追加 | シェルフに {count} 個のアイテムを追加 | シェルフに {count} 個のアイテムを追加",
+    "addedItems": "シェルフに 0 個のアイテムを追加しました | シェルフに 1 個のアイテムを追加しました | シェルフに {count} 個のアイテムを追加しました | シェルフに {count} 個のアイテムを追加しました",
+    "removedItems": "シェルフから 0 個のアイテムを削除しました | シェルフから 1 個のアイテムを削除しました | シェルフから {count} 個のアイテムを削除しました | シェルフから {count} 個のアイテムを削除しました"
+  },
   "globalSearch": {
     "title": "グローバル検索",
     "driveScanInProgress": "ドライブのインデックス作成中",
@@ -852,6 +869,8 @@
     "switchToSettingsPage": "設定ページに切り替え",
     "switchToExtensionsPage": "拡張機能ページに切り替え",
     "openRecycleBin": "ゴミ箱を開く",
+    "toggleShelf": "シェルフを開く / 閉じる",
+    "addToShelf": "選択したアイテムをシェルフに追加 / シェルフから削除",
     "navigatePageBack": "前のページへ移動",
     "navigatePageForward": "次のページへ移動",
     "closeOpenedDialogOverlay": "ダイアログ / オーバーレイ / メニュー / 選択を閉じる",

@@ -27,6 +27,7 @@ import {
 import { isVirtualLocationPath } from '@/utils/virtual-path-constants';
 import {
   getTopLevelNameConflicts,
+  haveDuplicateNames,
   splitTopLevelSamePathSources,
 } from '@/utils/top-level-name-conflicts';
 import {
@@ -131,6 +132,9 @@ export function useCopyMoveWithConflicts() {
 
           perPathResolutions = resolutionPayload?.perPathResolutions ?? [];
         }
+      }
+      else if (haveDuplicateNames(remainingSourcePaths)) {
+        conflictResolution = 'auto-rename';
       }
 
       const displayPath = destinationPath.split(/[/\\]/).pop() ?? destinationPath;

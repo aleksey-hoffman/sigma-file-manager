@@ -791,6 +791,23 @@
     "restoredNItems": "Obnovljenih 0 predmetov | Obnovljen {count} predmet | Obnovljena {count} predmeta | Obnovljeni {count} predmeti | Obnovljenih {count} predmetov",
     "restoreFailed": "Nekaterih predmetov ni bilo mogoče obnoviti"
   },
+  "shelf": {
+    "title": "Polica",
+    "addToShelf": "Dodaj na polico",
+    "removeFromShelf": "Odstrani s police",
+    "clear": "Izprazni polico",
+    "copyHere": "Kopiraj sem",
+    "moveHere": "Premakni sem",
+    "pane1": "Podokno 1",
+    "pane2": "Podokno 2",
+    "copyToClipboard": "Kopiraj v odložišče",
+    "keepOpen": "Pusti odprto",
+    "empty": "Polica je prazna",
+    "emptyDescription": "Sem povlecite datoteke in mape z različnih mest, nato jih skupaj kopirajte ali premaknite.",
+    "addItems": "Dodaj 0 predmetov na polico | Dodaj {count} predmet na polico | Dodaj {count} predmeta na polico | Dodaj {count} predmete na polico | Dodaj {count} predmetov na polico",
+    "addedItems": "Na polico dodanih 0 predmetov | Na polico dodan {count} predmet | Na polico dodana {count} predmeta | Na polico dodani {count} predmeti | Na polico dodanih {count} predmetov",
+    "removedItems": "S police odstranjenih 0 predmetov | S police odstranjen {count} predmet | S police odstranjena {count} predmeta | S police odstranjeni {count} predmeti | S police odstranjenih {count} predmetov"
+  },
   "globalSearch": {
     "title": "Globalno iskanje",
     "driveScanInProgress": "Indeksiranje pogona je v teku",
@@ -852,6 +869,8 @@
     "switchToSettingsPage": "Preklopi na stran z nastavitvami",
     "switchToExtensionsPage": "Preklopi na stran z razširitvami",
     "openRecycleBin": "Odpri koš",
+    "toggleShelf": "Odpri / zapri polico",
+    "addToShelf": "Dodaj izbrane predmete na polico / odstrani jih s police",
     "navigatePageBack": "Pojdi na prejšnjo stran",
     "navigatePageForward": "Pojdi na naslednjo stran",
     "closeOpenedDialogOverlay": "Zapri dialog / prekrivanje / meni / izbiro",

@@ -27,6 +27,7 @@ import { useArchiveJobsStore } from '@/stores/runtime/archive-jobs';
 import { useDeleteJobsStore } from '@/stores/runtime/delete-jobs';
 import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
 import { useQuickViewStore } from '@/stores/runtime/quick-view';
+import { useShelfStore } from '@/stores/runtime/shelf';
 import { useNavigatorIconsStore } from '@/stores/runtime/navigator-icons';
 import { withTimeout } from '@/utils/with-timeout';
 import { invoke } from '@tauri-apps/api/core';
@@ -104,6 +105,7 @@ export function useInit() {
   const deleteJobsStore = useDeleteJobsStore();
   const copyMoveJobsStore = useCopyMoveJobsStore();
   const quickViewStore = useQuickViewStore();
+  const shelfStore = useShelfStore();
   const navigatorIconsStore = useNavigatorIconsStore();
   const { checkAndShowChangelog } = useChangelog();
   const { initAutoCheck } = useAppUpdater();
@@ -141,6 +143,7 @@ export function useInit() {
     shortcutsStore.registerHandler('openRecycleBin', () => {
       openRecycleBin(router);
     });
+    shortcutsStore.registerHandler('toggleShelf', shelfStore.togglePanel);
     shortcutsStore.registerHandler('navigatePageBack', () => {
       router.go(-1);
     });
@@ -166,6 +169,7 @@ export function useInit() {
     }
 
     shortcutsStore.unregisterHandler('openRecycleBin');
+    shortcutsStore.unregisterHandler('toggleShelf');
     shortcutsStore.unregisterHandler('navigatePageBack');
     shortcutsStore.unregisterHandler('navigatePageForward');
     shortcutsStore.unregisterHandler('uiZoomIncrease');

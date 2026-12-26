@@ -791,6 +791,23 @@
     "restoredNItems": "0 itens restaurados | 1 item restaurado | {count} itens restaurados | {count} itens restaurados",
     "restoreFailed": "Não foi possível restaurar alguns itens"
   },
+  "shelf": {
+    "title": "Prateleira",
+    "addToShelf": "Adicionar à prateleira",
+    "removeFromShelf": "Remover da prateleira",
+    "clear": "Limpar prateleira",
+    "copyHere": "Copiar para cá",
+    "moveHere": "Mover para cá",
+    "pane1": "Painel 1",
+    "pane2": "Painel 2",
+    "copyToClipboard": "Copiar para a área de transferência",
+    "keepOpen": "Manter aberta",
+    "empty": "A prateleira está vazia",
+    "emptyDescription": "Arraste para cá arquivos e pastas de lugares diferentes e depois copie ou mova tudo junto.",
+    "addItems": "Adicionar 0 itens à prateleira | Adicionar 1 item à prateleira | Adicionar {count} itens à prateleira | Adicionar {count} itens à prateleira",
+    "addedItems": "0 itens adicionados à prateleira | 1 item adicionado à prateleira | {count} itens adicionados à prateleira | {count} itens adicionados à prateleira",
+    "removedItems": "0 itens removidos da prateleira | 1 item removido da prateleira | {count} itens removidos da prateleira | {count} itens removidos da prateleira"
+  },
   "globalSearch": {
     "title": "Pesquisa global",
     "driveScanInProgress": "Indexação do disco em andamento",
@@ -852,6 +869,8 @@
     "switchToSettingsPage": "Alternar para a página de configurações",
     "switchToExtensionsPage": "Alternar para a página de extensões",
     "openRecycleBin": "Abrir a lixeira",
+    "toggleShelf": "Abrir / fechar prateleira",
+    "addToShelf": "Adicionar os itens selecionados à prateleira / removê-los da prateleira",
     "navigatePageBack": "Navegar para a página anterior",
     "navigatePageForward": "Navegar para a próxima página",
     "closeOpenedDialogOverlay": "Fechar diálogo / sobreposição / menu / seleção",

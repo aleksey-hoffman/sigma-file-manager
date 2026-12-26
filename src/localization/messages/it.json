@@ -791,6 +791,23 @@
     "restoredNItems": "0 elementi ripristinati | 1 elemento ripristinato | {count} elementi ripristinati | {count} elementi ripristinati",
     "restoreFailed": "Impossibile ripristinare alcuni elementi"
   },
+  "shelf": {
+    "title": "Ripiano",
+    "addToShelf": "Aggiungi al ripiano",
+    "removeFromShelf": "Rimuovi dal ripiano",
+    "clear": "Svuota ripiano",
+    "copyHere": "Copia qui",
+    "moveHere": "Sposta qui",
+    "pane1": "Pannello 1",
+    "pane2": "Pannello 2",
+    "copyToClipboard": "Copia negli appunti",
+    "keepOpen": "Mantieni aperto",
+    "empty": "Il ripiano è vuoto",
+    "emptyDescription": "Trascina qui file e cartelle da posizioni diverse, poi copiali o spostali insieme.",
+    "addItems": "Aggiungi 0 elementi al ripiano | Aggiungi 1 elemento al ripiano | Aggiungi {count} elementi al ripiano | Aggiungi {count} elementi al ripiano",
+    "addedItems": "0 elementi aggiunti al ripiano | 1 elemento aggiunto al ripiano | {count} elementi aggiunti al ripiano | {count} elementi aggiunti al ripiano",
+    "removedItems": "0 elementi rimossi dal ripiano | 1 elemento rimosso dal ripiano | {count} elementi rimossi dal ripiano | {count} elementi rimossi dal ripiano"
+  },
   "globalSearch": {
     "title": "Ricerca globale",
     "driveScanInProgress": "Indicizzazione dell'unità in corso",
@@ -852,6 +869,8 @@
     "switchToSettingsPage": "Passa alla pagina delle impostazioni",
     "switchToExtensionsPage": "Passa alla pagina delle estensioni",
     "openRecycleBin": "Apri il cestino",
+    "toggleShelf": "Apri / chiudi ripiano",
+    "addToShelf": "Aggiungi gli elementi selezionati al ripiano / rimuovili dal ripiano",
     "navigatePageBack": "Vai alla pagina precedente",
     "navigatePageForward": "Vai alla pagina successiva",
     "closeOpenedDialogOverlay": "Chiudi dialogo / sovrapposizione / menu / selezione",

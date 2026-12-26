@@ -27,9 +27,18 @@ import {
 } from '../external-clipboard-context';
 
 const invokeMock = vi.hoisted(() => vi.fn());
+const areAllOnShelfMock = vi.hoisted(() => vi.fn<(entries: DirEntry[]) => boolean>(() => false));
+const addEntriesWithToastMock = vi.hoisted(() => vi.fn());
 const clipboardSettingsMock = vi.hoisted(() => ({
   showToolbarForExternalImages: true,
   showToolbarForExternalPaths: true,
+}));
+
+vi.mock('@/stores/runtime/shelf', () => ({
+  useShelfStore: () => ({
+    areAllOnShelf: areAllOnShelfMock,
+    addEntriesWithToast: addEntriesWithToastMock,
+  }),
 }));
 
 vi.mock('@/stores/storage/user-settings', () => ({

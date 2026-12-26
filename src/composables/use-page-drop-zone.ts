@@ -7,7 +7,13 @@ import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { storeToRefs } from 'pinia';
 import { useDropOverlayStore } from '@/stores/runtime/drop-overlay';
+import {
+  isPointInAnyItemDropTarget,
+  registerDropContainer,
+  unregisterDropContainer,
+} from '@/composables/use-drop-target-registry';
 import { useVirtualFilesDrag } from '@/composables/use-virtual-files-drag';
+import { toLogicalPosition } from '@/utils/drag-position';
 import {
   collectPageDropTargets,
   findPageDropTarget,
@@ -32,17 +38,10 @@ export function usePageDropZone(options: {
   let currentDropTargetKey = '';
   let currentDragHasVirtualFiles = false;
   let unlistenDrop: (() => void) | null = null;
-
-  function toLogicalPosition(physicalX: number, physicalY: number): {
-    x: number;
-    y: number;
-  } {
-    const scaleFactor = window.devicePixelRatio || 1;
-    return {
-      x: physicalX / scaleFactor,
-      y: physicalY / scaleFactor,
-    };
-  }
+  const dropContainerId = registerDropContainer({
+    componentRef: options.containerRef,
+    entriesContainerRef: options.containerRef,
+  });
 
   function isPositionWithinContainer(physicalX: number, physicalY: number): boolean {
     const element = options.containerRef.value;
@@ -55,6 +54,7 @@ export function usePageDropZone(options: {
       && x <= rect.right
       && y >= rect.top
       && y <= rect.bottom
+      && !isPointInAnyItemDropTarget(x, y)
     );
   }
 
@@ -190,6 +190,8 @@ export function usePageDropZone(options: {
   });
 
   onUnmounted(() => {
+    unregisterDropContainer(dropContainerId);
+
     if (unlistenDrop) {
       unlistenDrop();
     }

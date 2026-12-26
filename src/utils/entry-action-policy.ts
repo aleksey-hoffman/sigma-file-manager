@@ -23,6 +23,7 @@ const TRASHED_ENTRY_ACTIONS = new Set<ContextMenuAction>([
 
 const VIRTUAL_LOCATION_BLOCKED_ACTIONS = new Set<ContextMenuAction>([
   'toggle-pin',
+  'toggle-shelf',
   'rename',
   'copy',
   'cut',
