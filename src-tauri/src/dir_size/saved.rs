@@ -21,6 +21,7 @@ const SAVED_SIZES_FILE_NAME: &str = "folder-sizes.json";
 const SAVED_SIZES_FORMAT_VERSION: u32 = 1;
 const MAX_SAVED_SIZES: NonZeroUsize = NonZeroUsize::new(5000).unwrap();
 const MAX_SAVED_SIZES_FILE_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_SAVED_SIZE_AGE_MS: u64 = 180 * 24 * 60 * 60 * 1000;
 const SAVE_INTERVAL: Duration = Duration::from_secs(60);
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -142,7 +143,12 @@ impl SavedSizes {
         .map_err(|error| error.to_string())
     }
 
-    /// Adds sizes from a file after the ones already here, which are newer.
+    fn accepts_unviewed(&self, path: &str) -> bool {
+        self.sizes.len() < self.sizes.cap().get() || self.sizes.contains(path)
+    }
+
+    /// Adds sizes from a file after the ones already here, which are newer. Folders that were not
+    /// measured for months are left out, so that deleted folders don't stay in the file forever.
     pub(super) fn add_from_bytes(&mut self, bytes: &[u8]) -> Result<(), String> {
         let file: SavedSizesFile =
             serde_json::from_slice(bytes).map_err(|error| error.to_string())?;
@@ -151,8 +157,13 @@ impl SavedSizes {
             return Err(format!("Unknown format version {}", file.version));
         }
 
+        let now = get_current_timestamp_ms();
+
         for saved in file.sizes {
-            if !self.sizes.contains(&saved.path) {
+            let is_recent =
+                saved.calculated_at <= now && now - saved.calculated_at <= MAX_SAVED_SIZE_AGE_MS;
+
+            if is_recent && !self.sizes.contains(&saved.path) {
                 self.insert_unviewed(saved);
             }
         }
@@ -164,6 +175,7 @@ impl SavedSizes {
 static SAVED_SIZES: Lazy<Mutex<SavedSizes>> = Lazy::new(|| Mutex::new(SavedSizes::new()));
 static SAVED_SIZES_PATH: OnceLock<PathBuf> = OnceLock::new();
 static LOAD_SAVED_SIZES: Once = Once::new();
+static SAVING: Mutex<()> = Mutex::new(());
 static HAS_UNSAVED_CHANGES: AtomicBool = AtomicBool::new(false);
 
 pub fn start_saving(app_data_dir: &Path) {
@@ -186,6 +198,8 @@ pub fn save() {
     let Some(path) = SAVED_SIZES_PATH.get() else {
         return;
     };
+    // On exit this waits for a save that is still running, so that it is not cut off.
+    let _saving = lock_mutex(&SAVING);
 
     if !HAS_UNSAVED_CHANGES.swap(false, Ordering::SeqCst) {
         return;
@@ -194,6 +208,7 @@ pub fn save() {
     let bytes = with_saved_sizes(|sizes| sizes.to_bytes());
 
     if let Err(error) = bytes.and_then(|bytes| write_file_atomically(path, &bytes)) {
+        HAS_UNSAVED_CHANGES.store(true, Ordering::SeqCst);
         log::warn!("Failed to save folder sizes: {error}");
     }
 }
@@ -221,6 +236,10 @@ fn with_saved_sizes<T>(action: impl FnOnce(&mut SavedSizes) -> T) -> T {
 }
 
 pub(super) fn record(path: &str, entry: &CacheEntry, is_viewed: bool) {
+    if !is_viewed && !with_saved_sizes(|sizes| sizes.accepts_unviewed(path)) {
+        return;
+    }
+
     let Some(identity) = FolderIdentity::read(path) else {
         return;
     };
@@ -272,7 +291,7 @@ mod tests {
             file_count: 1,
             dir_count: 0,
             skipped_count: 0,
-            calculated_at: 1000,
+            calculated_at: get_current_timestamp_ms(),
             identity: FolderIdentity {
                 volume: 7,
                 created_time: 500,
@@ -295,6 +314,24 @@ mod tests {
             after.sizes.peek("C:/second"),
             before.sizes.peek("C:/second")
         );
+    }
+
+    #[test]
+    fn sizes_that_were_not_measured_for_months_are_left_out() {
+        let recent = saved_size("C:/recent", 1);
+        let old = SavedDirSize {
+            calculated_at: recent.calculated_at - MAX_SAVED_SIZE_AGE_MS - 1000,
+            ..saved_size("C:/old", 1)
+        };
+        let mut before = SavedSizes::new();
+        before.insert(recent);
+        before.insert(old);
+
+        let mut after = SavedSizes::new();
+        after.add_from_bytes(&before.to_bytes().unwrap()).unwrap();
+
+        assert!(after.sizes.contains("C:/recent"));
+        assert!(!after.sizes.contains("C:/old"));
     }
 
     #[test]
