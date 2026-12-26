@@ -7,7 +7,20 @@ use std::path::Path;
 use windows::Win32::Graphics::Gdi::HBITMAP;
 use windows::Win32::UI::WindowsAndMessaging::HICON;
 
+const MAX_ICON_DIMENSION: u32 = 256;
+
 pub unsafe fn hbitmap_to_base64_png(hbitmap: HBITMAP) -> Option<String> {
+    let (rgba_pixels, width, height) = hbitmap_to_rgba(hbitmap)?;
+
+    if width > MAX_ICON_DIMENSION || height > MAX_ICON_DIMENSION {
+        return None;
+    }
+
+    rgba_to_base64_png(&rgba_pixels, width, height)
+}
+
+/// The rows go from top to bottom. The colors stay premultiplied if the bitmap has them that way.
+pub unsafe fn hbitmap_to_rgba(hbitmap: HBITMAP) -> Option<(Vec<u8>, u32, u32)> {
     use windows::Win32::Graphics::Gdi::{
         CreateCompatibleDC, DeleteDC, GetDIBits, GetObjectW, SelectObject, BITMAP, BITMAPINFO,
         BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS,
@@ -32,7 +45,7 @@ pub unsafe fn hbitmap_to_base64_png(hbitmap: HBITMAP) -> Option<String> {
     let width = bmp.bmWidth;
     let height = bmp.bmHeight.abs();
 
-    if width <= 0 || height <= 0 || width > 256 || height > 256 {
+    if width <= 0 || height <= 0 {
         let _ = DeleteDC(hdc);
         return None;
     }
@@ -90,7 +103,7 @@ pub unsafe fn hbitmap_to_base64_png(hbitmap: HBITMAP) -> Option<String> {
         }
     }
 
-    rgba_to_base64_png(&rgba_pixels, width as u32, height as u32)
+    Some((rgba_pixels, width as u32, height as u32))
 }
 
 unsafe fn hicon_to_base64_png(hicon: HICON) -> Option<String> {

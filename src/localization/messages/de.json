@@ -301,6 +301,11 @@
     "fillColumnWidth": "Verfügbare Breite ausfüllen",
     "setMinimumColumnWidths": "Minimale Breiten festlegen",
     "otherFiles": "Andere Dateien",
+    "onlineOnly": "Nur online",
+    "entryStates": {
+      "cut": "Ausgeschnitten",
+      "copied": "Kopiert"
+    },
     "itemCountWithHidden": "0 Elemente ({hidden} ausgeblendet) | 1 Element ({hidden} ausgeblendet) | {count} Elemente ({hidden} ausgeblendet) | {count} Elemente ({hidden} ausgeblendet)",
     "currentDirectory": "Aktueller Ordner",
     "selectAll": "Alle auswählen",
@@ -466,6 +471,7 @@
       "load": "Vorschau laden",
       "disabled": "Automatische Vorschau ist für diesen Dateityp deaktiviert",
       "tooLarge": "Große Datei ({size}). Die Vorschau wird nicht automatisch geladen",
+      "onlineOnly": "Diese Datei ist nur online verfügbar. Beim Laden der Vorschau wird sie heruntergeladen",
       "quickViewHint": "Oder drücken Sie {shortcut}, um sie in der Schnellansicht zu öffnen"
     }
   },
@@ -589,7 +595,8 @@
     "loading": "Optionen werden geladen…",
     "shellExtensions": "Shell-Erweiterungen",
     "noOptionsAvailable": "Keine weiteren Optionen verfügbar",
-    "failedToLoad": "Optionen konnten nicht geladen werden"
+    "failedToLoad": "Optionen konnten nicht geladen werden",
+    "extensionLeftOut": "{name} reagiert nicht und wurde weggelassen"
   },
   "terminal": {
     "openInTerminal": "Im Terminal öffnen",
@@ -1015,7 +1022,13 @@
         "commandInvalid": "Der Terminalbefehl ist ungültig.",
         "argumentsInvalid": "Die Argumente enthalten ein nicht geschlossenes Anführungszeichen."
       },
-      "fullScreen": "Vollbild"
+      "fullScreen": "Vollbild",
+      "shellExtensions": {
+        "title": "Übersprungene Shell-Erweiterungen",
+        "description": "Erweiterungen anderer Programme, die beim Öffnen des Kontextmenüs nicht reagiert haben. Sie fehlen im Menü, bis du sie wieder verwendest.",
+        "empty": "Keine Erweiterungen übersprungen",
+        "useAgain": "Wieder verwenden"
+      }
     },
     "actions": {
       "appDirectories": "App-Ordner",
@@ -1277,6 +1290,7 @@
       "performance": "Leistung, Speicher, Schnellansicht, Drucken, Fenster, Start, vorladen",
       "fileView": "dateiansicht, markierungsrahmen, rahmenauswahl, ziehauswahl, liste, raster, abstände, polsterung, miniatur, zuschneiden, einpassen, seitenverhältnis",
       "defaultTerminal": "terminal, konsole, shell, befehl, eingabeaufforderung, standard, im terminal öffnen",
+      "shellExtensions": "Shell-Erweiterungen, Kontextmenü, Rechtsklick, hängt, reagiert nicht",
       "extensions": "Erweiterungen, Plugins, Add-ons, Konfiguration, Einstellungen"
     },
     "shortcuts": {

@@ -23,6 +23,7 @@ import { formatBytes } from '@/modules/navigator/components/file-browser/utils';
 import { useInfoPanelImagePreview } from '@/modules/navigator/components/info-panel/composables/use-info-panel-image-preview';
 import { useInfoPanelPreviewGate } from '@/modules/navigator/components/info-panel/composables/use-info-panel-preview-gate';
 import { useInfoPanelVideoPreview } from '@/modules/navigator/components/info-panel/composables/use-info-panel-video-preview';
+import { useShellThumbnails } from '@/modules/navigator/components/file-browser/composables/use-shell-thumbnails';
 import { useMediaFit } from '@/modules/navigator/composables/use-media-fit';
 import UbuntuWslIcon from '@/components/icons/ubuntu-wsl-icon.vue';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -65,6 +66,11 @@ const {
   loadPreview,
 } = useInfoPanelPreviewGate(() => props.selectedEntry);
 
+const { getShellThumbnail } = useShellThumbnails();
+const shellThumbnail = computed(() => props.selectedEntry && !infoPanelPreviewKind.value
+  ? getShellThumbnail(props.selectedEntry)
+  : undefined);
+
 const { mediaFit, alternativeMediaFit, toggleMediaFit } = useMediaFit('navigator.infoPanel.mediaFit');
 const mediaFitToggleLabel = computed(() => t(`settings.infoPanel.mediaFitOptions.${alternativeMediaFit.value}`));
 const showMediaFitToggle = computed(() => {
@@ -72,7 +78,7 @@ const showMediaFitToggle = computed(() => {
     return false;
   }
 
-  return isImageFile.value ? Boolean(imagePreviewSrc.value) : isVideoFile.value;
+  return isImageFile.value ? Boolean(imagePreviewSrc.value) : isVideoFile.value || Boolean(shellThumbnail.value);
 });
 
 const shortcutsStore = useShortcutsStore();
@@ -83,6 +89,10 @@ const blockedPreviewMessage = computed(() => {
     return t('infoPanel.preview.tooLarge', {
       size: formatBytes(props.selectedEntry?.size ?? 0),
     });
+  }
+
+  if (previewBlockReason.value === 'onlineOnly') {
+    return t('infoPanel.preview.onlineOnly');
   }
 
   return t('infoPanel.preview.disabled');
@@ -294,6 +304,16 @@ watch(
           {{ textPreviewContent }}
         </div>
       </ScrollArea>
+    </div>
+    <div
+      v-else-if="shellThumbnail"
+      class="info-panel-preview__media-container"
+    >
+      <img
+        :src="shellThumbnail"
+        :alt="selectedEntry.name"
+        class="info-panel-preview__image animate-fade-in"
+      >
     </div>
     <div
       v-else

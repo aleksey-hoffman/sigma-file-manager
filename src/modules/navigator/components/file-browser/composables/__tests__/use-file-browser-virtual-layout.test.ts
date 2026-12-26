@@ -168,6 +168,41 @@ describe('createFileBrowserVirtualRows', () => {
     expect(itemRows.map(row => row.size)).toEqual([148, 132]);
   });
 
+  it('numbers entries and rows across sections, also where folders are shown before files', () => {
+    const entries = [
+      createEntry('pinned.txt'),
+      createEntry('a.txt'),
+      createEntry('b.txt'),
+      createEntry('clips', { is_dir: true }),
+      createEntry('c.txt'),
+      createEntry('docs', { is_dir: true }),
+    ];
+    const options = {
+      entries,
+      viewportWidth: 500,
+      isPinned: (path: string) => path === '/pinned.txt' || path === '/docs',
+    };
+
+    for (const grouping of ['kind', 'none'] as const) {
+      const gridRows = createFileBrowserVirtualRows({
+        ...options,
+        grouping,
+        layout: 'grid',
+      });
+      const positions = gridRows.flatMap(row => row.type === 'grid-items'
+        ? row.entries.map((_, index) => row.firstEntryIndex + index)
+        : []);
+      expect(positions).toEqual([0, 1, 2, 3, 4, 5]);
+    }
+
+    const listRows = createFileBrowserVirtualRows({
+      ...options,
+      grouping: 'none',
+      layout: 'list',
+    });
+    expect(listRows.map(row => 'rowIndex' in row && row.rowIndex)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
   it('uses the file card height for directory rows when grouping is none', () => {
     const entries = [
       createEntry('clips', {

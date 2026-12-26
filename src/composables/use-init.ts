@@ -9,6 +9,7 @@ import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import { applySkippedShellExtensions } from '@/composables/skipped-shell-extensions';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { useGlobalSearchStore } from '@/stores/runtime/global-search';
 import { useAppWindowStore } from '@/stores/runtime/app-window';
@@ -370,6 +371,10 @@ export function useInit() {
     await traceInitStep('pathComparisonVolumeCache.warm', () => warmPathComparisonVolumeCache());
     await traceInitStep('userPathsStore.init', () => userPathsStore.init());
     await traceInitStep('userSettingsStore.init', () => userSettingsStore.init());
+
+    if (isMainWindow && platformStore.isWindows) {
+      void applySkippedShellExtensions();
+    }
 
     const iconThemePreload = traceInitStep(
       'navigatorIconsStore.preloadConfiguredThemes',

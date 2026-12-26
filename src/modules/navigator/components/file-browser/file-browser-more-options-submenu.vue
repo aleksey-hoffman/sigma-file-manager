@@ -8,6 +8,7 @@ import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
+import { rememberStuckShellExtensions, type ShellExtension } from '@/composables/skipped-shell-extensions';
 import { ContextMenuSub } from 'reka-ui';
 import {
   ContextMenuItem,
@@ -47,6 +48,7 @@ interface GetShellContextMenuResult {
   success: boolean;
   items: ShellContextMenuItem[];
   error: string | null;
+  stuck_extensions: ShellExtension[];
 }
 
 interface OpenWithResult {
@@ -64,7 +66,10 @@ const triggerLabel = computed(() =>
   t('moreOptions.shellExtensions'),
 );
 
+const WAIT_FOR_ALL_ITEMS_MS = 1000;
+
 const isLoading = ref(false);
+const stuckExtensions = ref<ShellExtension[]>([]);
 const menuItems = ref<MenuListItem[]>([]);
 const loadError = ref<string | null>(null);
 const hasLoadedForPath = ref<string | null>(null);
@@ -84,31 +89,26 @@ function filterMenuItems(items: ShellContextMenuItem[], source: MenuItemSource):
     }));
 }
 
-function uniqueModernItems(
-  modernItems: ShellContextMenuItem[],
-  legacyItems: ShellContextMenuItem[],
-) {
-  const legacyNames = new Set(
-    legacyItems.map(item => normalizeMenuItemName(item.name)),
-  );
+function withoutItemsNamedAs(items: ShellContextMenuItem[], otherItems: MenuListItem[]) {
+  const otherNames = new Set(otherItems.map(item => normalizeMenuItemName(item.name)));
 
-  return modernItems.filter(item => !legacyNames.has(normalizeMenuItemName(item.name)));
+  return items.filter(item => !otherNames.has(normalizeMenuItemName(item.name)));
 }
 
 function buildCombinedMenuItems(
-  modernItems: ShellContextMenuItem[],
-  legacyItems: ShellContextMenuItem[],
+  shownItems: MenuListItem[],
+  addedItems: ShellContextMenuItem[],
 ): MenuListItem[] {
-  if (modernItems.length === 0) {
-    return legacyItems;
+  if (shownItems.length === 0) {
+    return addedItems;
   }
 
-  if (legacyItems.length === 0) {
-    return modernItems;
+  if (addedItems.length === 0) {
+    return shownItems;
   }
 
   return [
-    ...modernItems,
+    ...shownItems,
     {
       id: 0,
       name: '__separator__',
@@ -117,7 +117,7 @@ function buildCombinedMenuItems(
       children: null,
       isSeparator: true,
     },
-    ...legacyItems,
+    ...addedItems,
   ];
 }
 
@@ -138,52 +138,89 @@ async function loadShellContextMenu() {
 
   hasLoadedForPath.value = cacheKey;
 
-  try {
-    const [legacyResult, modernResult] = await Promise.all([
-      invoke<GetShellContextMenuResult>('get_shell_context_menu', {
-        filePaths,
-      }).catch(invokeError => ({
-        success: false,
-        items: [],
-        error: String(invokeError),
-      })),
-      invoke<GetShellContextMenuResult>('get_modern_context_menu', {
-        filePaths,
-      }).catch(invokeError => ({
-        success: false,
-        items: [],
-        error: String(invokeError),
-      })),
-    ]);
+  stuckExtensions.value = [];
 
-    if (legacyResult.success || modernResult.success) {
-      const legacyItems = legacyResult.success
-        ? filterMenuItems(legacyResult.items, 'legacy')
-        : [];
-      const modernItems = modernResult.success
-        ? uniqueModernItems(filterMenuItems(modernResult.items, 'modern'), legacyItems)
-        : [];
+  let isSlow = false;
+  const settledItems: ShellContextMenuItem[][] = [];
 
-      if (!legacyResult.success) {
-        console.error('Failed to load shell context menu:', legacyResult.error);
-      }
+  function isMenuCurrent() {
+    return hasLoadedForPath.value === cacheKey;
+  }
 
-      if (!modernResult.success) {
-        console.error('Failed to load modern context menu:', modernResult.error);
-      }
+  // Items that are already on screen must stay in place under the pointer.
+  function appendItems(items: ShellContextMenuItem[]) {
+    if (isMenuCurrent()) {
+      menuItems.value = buildCombinedMenuItems(menuItems.value, withoutItemsNamedAs(items, menuItems.value));
+    }
+  }
 
-      menuItems.value = buildCombinedMenuItems(modernItems, legacyItems);
+  const requests = [
+    loadMenu('get_modern_context_menu', 'modern', filePaths),
+    loadMenu('get_shell_context_menu', 'legacy', filePaths),
+  ].map(async (request) => {
+    const result = await request;
+
+    if (isSlow) {
+      appendItems(result.items);
     }
     else {
-      loadError.value = legacyResult.error || modernResult.error || t('moreOptions.failedToLoad');
+      settledItems.push(result.items);
     }
+
+    return result;
+  });
+
+  const loadedResults = await Promise.race([
+    Promise.all(requests),
+    new Promise<null>(resolve => setTimeout(resolve, WAIT_FOR_ALL_ITEMS_MS, null)),
+  ]);
+
+  if (loadedResults) {
+    const [modernResult, legacyResult] = loadedResults;
+    appendItems(withoutItemsNamedAs(modernResult.items, legacyResult.items));
+    appendItems(legacyResult.items);
   }
-  catch (invokeError) {
-    loadError.value = String(invokeError);
+  else {
+    isSlow = true;
+    settledItems.forEach(appendItems);
   }
-  finally {
-    isLoading.value = false;
+
+  const results = await Promise.all(requests);
+
+  if (!isMenuCurrent()) {
+    return;
   }
+
+  if (results.every(result => !result.success)) {
+    loadError.value = results.map(result => result.error).find(Boolean) ?? t('moreOptions.failedToLoad');
+  }
+
+  isLoading.value = false;
+}
+
+async function loadMenu(
+  command: string,
+  source: MenuItemSource,
+  filePaths: string[],
+): Promise<GetShellContextMenuResult> {
+  const result = await invoke<GetShellContextMenuResult>(command, { filePaths }).catch(invokeError => ({
+    success: false,
+    items: [],
+    error: String(invokeError),
+    stuck_extensions: [],
+  }));
+
+  if (!result.success) {
+    console.error(`Failed to load the menu (${command}):`, result.error);
+  }
+
+  stuckExtensions.value = [...stuckExtensions.value, ...result.stuck_extensions];
+  void rememberStuckShellExtensions(result.stuck_extensions);
+
+  return {
+    ...result,
+    items: filterMenuItems(result.items, source),
+  };
 }
 
 onMounted(() => {
@@ -199,7 +236,7 @@ async function invokeMenuItem(item: MenuListItem, parentName?: string) {
     if (item.source === 'modern') {
       const result = await invoke<OpenWithResult>('invoke_modern_context_menu_item', {
         filePaths,
-        commandId: item.id,
+        commandVerb: item.verb,
       });
 
       if (!result.success) {
@@ -233,18 +270,7 @@ async function invokeMenuItem(item: MenuListItem, parentName?: string) {
     </ContextMenuSubTrigger>
     <ContextMenuSubContent class="more-options-submenu">
       <div class="more-options-submenu__scroll-container">
-        <div
-          v-if="isLoading"
-          class="more-options-submenu__loading"
-        >
-          <Loader2Icon
-            :size="16"
-            class="more-options-submenu__spinner"
-          />
-          <span>{{ t('moreOptions.loading') }}</span>
-        </div>
-
-        <template v-else-if="loadError">
+        <template v-if="loadError">
           <div class="more-options-submenu__error">
             {{ loadError }}
           </div>
@@ -305,12 +331,32 @@ async function invokeMenuItem(item: MenuListItem, parentName?: string) {
             </template>
           </template>
 
-          <template v-else>
-            <div class="more-options-submenu__empty">
-              {{ t('moreOptions.noOptionsAvailable') }}
-            </div>
-          </template>
+          <div
+            v-else-if="!isLoading"
+            class="more-options-submenu__empty"
+          >
+            {{ t('moreOptions.noOptionsAvailable') }}
+          </div>
         </template>
+
+        <div
+          v-if="isLoading"
+          class="more-options-submenu__loading"
+        >
+          <Loader2Icon
+            :size="16"
+            class="more-options-submenu__spinner"
+          />
+          <span>{{ t('moreOptions.loading') }}</span>
+        </div>
+
+        <div
+          v-for="extension in stuckExtensions"
+          :key="extension.id"
+          class="more-options-submenu__empty"
+        >
+          {{ t('moreOptions.extensionLeftOut', { name: extension.name }) }}
+        </div>
       </div>
     </ContextMenuSubContent>
   </ContextMenuSub>

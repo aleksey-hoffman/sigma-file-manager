@@ -276,6 +276,13 @@ jobs:
       - name: Cargo check release lib
         run: cargo check --manifest-path src-tauri/Cargo.toml --locked --release --lib
 
+      - name: Cargo test (lib)
+        env:
+          # The default folder is written as RUNNER~1, and Windows gives back the full name.
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: cargo test --manifest-path src-tauri/Cargo.toml --locked --lib
+
   e2e-windows:
     runs-on: windows-2025
     timeout-minutes: 60

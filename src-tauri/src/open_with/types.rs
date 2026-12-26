@@ -36,9 +36,49 @@ pub struct ShellContextMenuItem {
     pub children: Option<Vec<ShellContextMenuItem>>,
 }
 
+/// The order in which a viewer goes through the pictures of a folder.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(not(windows), allow(dead_code))]
+pub struct NeighborOrder {
+    pub column: NeighborOrderColumn,
+    pub is_ascending: bool,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NeighborOrderColumn {
+    Name,
+    Kind,
+    Size,
+    Modified,
+    Created,
+}
+
+#[cfg(windows)]
+impl NeighborOrderColumn {
+    pub fn property_name(self) -> &'static str {
+        match self {
+            Self::Name => "System.ItemNameDisplay",
+            Self::Kind => "System.ItemTypeText",
+            Self::Size => "System.Size",
+            Self::Modified => "System.DateModified",
+            Self::Created => "System.DateCreated",
+        }
+    }
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ShellExtension {
+    pub id: String,
+    pub name: String,
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 pub struct GetShellContextMenuResult {
     pub success: bool,
     pub items: Vec<ShellContextMenuItem>,
     pub error: Option<String>,
+    /// Extensions that did not answer in time and are left out of the menu.
+    pub stuck_extensions: Vec<ShellExtension>,
 }

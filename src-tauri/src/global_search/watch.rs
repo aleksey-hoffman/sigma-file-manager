@@ -4,10 +4,11 @@
 
 use notify::{Config, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use super::scan::{queue_folder_sync, queue_parent_folder_sync, queue_subtree_sync};
 use super::state::GLOBAL_SEARCH_STATE;
+use crate::device_removal::{self, FolderHolder, RemovalSubscription};
 
 /// Windows and macOS watch a whole folder tree with one handle. On Linux every subfolder takes
 /// an inotify watch from a limit shared with other apps, so there only the folders themselves are watched.
@@ -19,7 +20,45 @@ const WATCH_MODE: RecursiveMode = RecursiveMode::NonRecursive;
 struct FolderWatch {
     folders: Vec<PathBuf>,
     has_unwatched_folders: bool,
-    _watcher: RecommendedWatcher,
+    watcher: RecommendedWatcher,
+    /// Dropped before the watcher, which closes the folders.
+    removal_subscriptions: Vec<RemovalSubscription>,
+}
+
+/// The watcher keeps the search folder open, which would block ejecting its drive.
+struct SearchFolder(PathBuf);
+
+impl SearchFolder {
+    fn with_watch(&self, action: impl FnOnce(&mut FolderWatch)) {
+        let mut folder_watch = FOLDER_WATCH.lock().unwrap_or_else(PoisonError::into_inner);
+
+        if let Some(watch) = folder_watch
+            .as_mut()
+            .filter(|watch| watch.folders.contains(&self.0))
+        {
+            action(watch);
+        }
+    }
+}
+
+impl FolderHolder for SearchFolder {
+    fn release(&self) {
+        self.with_watch(|watch| {
+            crate::utils::close_watched_folder(&mut watch.watcher, &self.0);
+            // Asking for the same folders again has to open them again.
+            watch.has_unwatched_folders = true;
+        });
+    }
+
+    fn resume(&self) {
+        self.with_watch(|watch| {
+            let _ = watch.watcher.unwatch(&self.0);
+
+            if self.0.is_dir() && watch.watcher.watch(&self.0, WATCH_MODE).is_ok() {
+                queue_subtree_sync([&self.0]);
+            }
+        });
+    }
 }
 
 static FOLDER_WATCH: Mutex<Option<FolderWatch>> = Mutex::new(None);
@@ -112,7 +151,8 @@ fn start_watcher(folders: Vec<PathBuf>) -> Result<FolderWatch, String> {
     Ok(FolderWatch {
         folders,
         has_unwatched_folders,
-        _watcher: watcher,
+        watcher,
+        removal_subscriptions: Vec::new(),
     })
 }
 
@@ -143,7 +183,26 @@ pub(super) fn global_search_watch_folders(folders: Vec<String>) -> Result<(), St
     }
 
     queue_folder_sync(&folders);
-    *folder_watch = Some(start_watcher(folders)?);
+    *folder_watch = Some(start_watcher(folders.clone())?);
+    drop(folder_watch);
+
+    // A holder can be asked to release its folder right away, which takes the lock.
+    let removal_subscriptions = folders
+        .iter()
+        .filter_map(|folder| {
+            device_removal::subscribe(folder, Arc::new(SearchFolder(folder.clone())))
+        })
+        .collect();
+
+    if let Some(watch) = FOLDER_WATCH
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .as_mut()
+        .filter(|watch| watch.folders == folders)
+    {
+        watch.removal_subscriptions = removal_subscriptions;
+    }
+
     Ok(())
 }
 

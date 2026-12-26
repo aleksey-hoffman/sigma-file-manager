@@ -16,7 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import FileBrowserListHeaderCell from './file-browser-list-header-cell.vue';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
-import { getFileBrowserListColumnLabel } from './utils/file-browser-sort-columns';
+import { getAriaSort, getFileBrowserListColumnLabel } from './utils/file-browser-sort-columns';
 
 const props = defineProps<{
   columnId: ListReorderableColumnId;
@@ -38,7 +38,10 @@ function getColumnLabel() {
 </script>
 
 <template>
-  <FileBrowserListHeaderCell :column-id="props.columnId">
+  <FileBrowserListHeaderCell
+    :column-id="props.columnId"
+    :aria-sort="getAriaSort(props.columnId, props.listSortColumn, props.listSortDirection)"
+  >
     <Tooltip v-if="props.columnId === 'size'">
       <TooltipTrigger as-child>
         <button

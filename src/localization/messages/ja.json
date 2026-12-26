@@ -301,6 +301,11 @@
     "fillColumnWidth": "利用可能な幅を埋める",
     "setMinimumColumnWidths": "最小幅を設定",
     "otherFiles": "その他のファイル",
+    "onlineOnly": "オンラインのみ",
+    "entryStates": {
+      "cut": "切り取り済み",
+      "copied": "コピー済み"
+    },
     "itemCountWithHidden": "0 個のアイテム（{hidden} 個非表示） | 1 個のアイテム（{hidden} 個非表示） | {count} 個のアイテム（{hidden} 個非表示） | {count} 個のアイテム（{hidden} 個非表示）",
     "currentDirectory": "現在のフォルダ",
     "selectAll": "すべて選択",
@@ -466,6 +471,7 @@
       "load": "プレビューを読み込む",
       "disabled": "このファイル形式の自動プレビューはオフです",
       "tooLarge": "大きなファイル ({size})。プレビューは自動では読み込まれません",
+      "onlineOnly": "このファイルはオンラインのみです。プレビューを読み込むとダウンロードされます",
       "quickViewHint": "または {shortcut} を押してクイックビューで開きます"
     }
   },
@@ -589,7 +595,8 @@
     "loading": "オプションを読み込み中…",
     "shellExtensions": "シェル拡張機能",
     "noOptionsAvailable": "追加のオプションはありません",
-    "failedToLoad": "オプションの読み込みに失敗しました"
+    "failedToLoad": "オプションの読み込みに失敗しました",
+    "extensionLeftOut": "{name} が応答しないため、除外されました"
   },
   "terminal": {
     "openInTerminal": "ターミナルで開く",
@@ -1015,7 +1022,13 @@
         "commandInvalid": "ターミナルのコマンドが正しくありません。",
         "argumentsInvalid": "引数に閉じられていない引用符があります。"
       },
-      "fullScreen": "全画面表示"
+      "fullScreen": "全画面表示",
+      "shellExtensions": {
+        "title": "スキップしたシェル拡張",
+        "description": "コンテキストメニューを開いたときに応答しなかった他のアプリの拡張です。再び使用するまでメニューには表示されません。",
+        "empty": "スキップした拡張はありません",
+        "useAgain": "再び使用"
+      }
     },
     "actions": {
       "appDirectories": "アプリのフォルダー",
@@ -1277,6 +1290,7 @@
       "performance": "パフォーマンス, メモリ, クイックビュー, 印刷, ウィンドウ, 起動, 事前読み込み",
       "fileView": "ファイルビュー, ボックス選択, ドラッグ選択, リスト, グリッド, 間隔, 余白, サムネイル, 切り抜き, トリミング, 比率, アスペクト比",
       "defaultTerminal": "ターミナル, コンソール, シェル, コマンド, 既定, ターミナルで開く",
+      "shellExtensions": "シェル拡張, コンテキストメニュー, 右クリック, 応答なし, 遅い",
       "extensions": "拡張機能, プラグイン, アドオン, 構成, 設定"
     },
     "shortcuts": {

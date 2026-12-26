@@ -301,6 +301,11 @@
     "fillColumnWidth": "Zapolni razpoložljivo širino",
     "setMinimumColumnWidths": "Nastavi minimalne širine",
     "otherFiles": "Druge datoteke",
+    "onlineOnly": "Samo v spletu",
+    "entryStates": {
+      "cut": "Izrezano",
+      "copied": "Kopirano"
+    },
     "itemCountWithHidden": "0 predmetov (skrito: {hidden}) | {count} predmet (skrito: {hidden}) | {count} predmeta (skrito: {hidden}) | {count} predmeti (skrito: {hidden}) | {count} predmetov (skrito: {hidden})",
     "currentDirectory": "Trenutna mapa",
     "selectAll": "Izberi vse",
@@ -466,6 +471,7 @@
       "load": "Naloži predogled",
       "disabled": "Samodejni predogled je za to vrsto datoteke izklopljen",
       "tooLarge": "Velika datoteka ({size}). Predogled se ne naloži samodejno",
+      "onlineOnly": "Ta datoteka je samo v spletu. Nalaganje predogleda jo prenese",
       "quickViewHint": "Ali pritisnite {shortcut}, da jo odprete v hitrem ogledu"
     }
   },
@@ -589,7 +595,8 @@
     "loading": "Nalagam možnosti…",
     "shellExtensions": "Razširitve lupine",
     "noOptionsAvailable": "Ni dodatnih možnosti na voljo",
-    "failedToLoad": "Ni uspelo naložiti možnosti"
+    "failedToLoad": "Ni uspelo naložiti možnosti",
+    "extensionLeftOut": "{name} se ne odziva in je izpuščen"
   },
   "terminal": {
     "openInTerminal": "Odpri v terminalu",
@@ -1015,7 +1022,13 @@
         "commandInvalid": "Ukaz terminala ni veljaven.",
         "argumentsInvalid": "Argumenti imajo nezaključen narekovaj."
       },
-      "fullScreen": "Celozaslonski način"
+      "fullScreen": "Celozaslonski način",
+      "shellExtensions": {
+        "title": "Preskočene razširitve lupine",
+        "description": "Razširitve drugih programov, ki se ob odpiranju priročnega menija niso odzvale. V meniju jih ni, dokler jih znova ne uporabite.",
+        "empty": "Ni preskočenih razširitev",
+        "useAgain": "Znova uporabi"
+      }
     },
     "actions": {
       "appDirectories": "Mape aplikacije",
@@ -1277,6 +1290,7 @@
       "performance": "zmogljivost, pomnilnik, hitri ogled, tiskanje, okno, zagon, prednalaganje",
       "fileView": "pogled datotek, kvadrat, izbira, povleci, seznam, mreža, razmiki, odmik, sličica, obreži, prilagodi, razmerje stranic",
       "defaultTerminal": "terminal, konzola, lupina, ukaz, privzeti, odpri v terminalu",
+      "shellExtensions": "razširitve lupine, priročni meni, desni klik, se ne odziva",
       "extensions": "razširitve, vtičniki, dodatki, konfiguracija, nastavitve"
     },
     "shortcuts": {

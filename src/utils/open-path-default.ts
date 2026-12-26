@@ -9,6 +9,28 @@ export interface OpenPathDefaultResult {
   error?: string | null;
 }
 
+export interface PictureOrder {
+  column: 'name' | 'kind' | 'size' | 'modified' | 'created';
+  isAscending: boolean;
+}
+
+const DEFAULT_PICTURE_ORDER: PictureOrder = {
+  column: 'name',
+  isAscending: true,
+};
+
+/** Windows only, for any file. If it is a picture, the viewer can then go to the next one in the folder. */
+export async function openFileWithNeighbors(filePath: string, order: PictureOrder = DEFAULT_PICTURE_ORDER): Promise<void> {
+  const isOpened = await invoke<boolean>('open_picture_with_neighbors', {
+    filePath,
+    order,
+  }).catch(() => false);
+
+  if (!isOpened) {
+    await openPathsDefault([filePath]);
+  }
+}
+
 export async function openPathsDefault(filePaths: string[]): Promise<void> {
   const result = await invoke<OpenPathDefaultResult>('open_with_default', {
     filePaths,

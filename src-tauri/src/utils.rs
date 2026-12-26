@@ -96,6 +96,40 @@ pub fn path_extension_lowercase(path: &Path) -> Option<String> {
         .map(|extension| extension.to_lowercase())
 }
 
+/// Reading such a file makes the sync provider (OneDrive, Dropbox) download it. The attributes stay
+/// visible even when Windows hides the placeholder reparse points from the process.
+#[cfg(windows)]
+pub fn is_online_only_from_metadata(metadata: &Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    use windows::Win32::Storage::FileSystem::{
+        FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS, FILE_ATTRIBUTE_RECALL_ON_OPEN,
+    };
+
+    let recall_attributes = FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS.0
+        | FILE_ATTRIBUTE_RECALL_ON_OPEN.0
+        | FILE_ATTRIBUTE_OFFLINE.0;
+
+    metadata.is_file() && metadata.file_attributes() & recall_attributes != 0
+}
+
+#[cfg(not(windows))]
+pub fn is_online_only_from_metadata(_metadata: &Metadata) -> bool {
+    false
+}
+
+pub fn is_online_only_file(path: &Path) -> bool {
+    std::fs::metadata(path).is_ok_and(|metadata| is_online_only_from_metadata(&metadata))
+}
+
+/// Unlike `unwatch` alone, returns only after the folder is closed.
+pub fn close_watched_folder(watcher: &mut notify::RecommendedWatcher, folder: &Path) {
+    use notify::Watcher;
+
+    let _ = watcher.unwatch(folder);
+    // On Windows, `unwatch` only queues the request. The answer to this one comes after it.
+    let _ = watcher.configure(notify::Config::default());
+}
+
 pub fn is_hidden_from_metadata(path: &Path, metadata: &Metadata) -> bool {
     #[cfg(windows)]
     {

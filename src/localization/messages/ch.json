@@ -301,6 +301,11 @@
     "fillColumnWidth": "填充可用宽度",
     "setMinimumColumnWidths": "设置最小宽度",
     "otherFiles": "其他文件",
+    "onlineOnly": "仅在线",
+    "entryStates": {
+      "cut": "已剪切",
+      "copied": "已复制"
+    },
     "itemCountWithHidden": "0 项（{hidden} 项已隐藏） | 1 项（{hidden} 项已隐藏） | {count} 项（{hidden} 项已隐藏） | {count} 项（{hidden} 项已隐藏）",
     "currentDirectory": "当前文件夹",
     "selectAll": "全选",
@@ -466,6 +471,7 @@
       "load": "加载预览",
       "disabled": "此文件类型的自动预览已关闭",
       "tooLarge": "大文件 ({size})，不会自动加载预览",
+      "onlineOnly": "此文件仅在线可用，加载预览会下载该文件",
       "quickViewHint": "或按 {shortcut} 在快速查看中打开"
     }
   },
@@ -589,7 +595,8 @@
     "loading": "正在加载选项…",
     "shellExtensions": "Shell 扩展",
     "noOptionsAvailable": "没有其他可用选项",
-    "failedToLoad": "加载选项失败"
+    "failedToLoad": "加载选项失败",
+    "extensionLeftOut": "{name} 没有响应，已从菜单中移除"
   },
   "terminal": {
     "openInTerminal": "在终端中打开",
@@ -1015,7 +1022,13 @@
         "commandInvalid": "终端命令无效。",
         "argumentsInvalid": "参数中有未闭合的引号。"
       },
-      "fullScreen": "全屏"
+      "fullScreen": "全屏",
+      "shellExtensions": {
+        "title": "已跳过的外壳扩展",
+        "description": "打开右键菜单时没有响应的程序扩展。在您重新启用之前，菜单中不会显示它们。",
+        "empty": "没有跳过任何扩展",
+        "useAgain": "重新启用"
+      }
     },
     "actions": {
       "appDirectories": "应用文件夹",
@@ -1277,6 +1290,7 @@
       "performance": "性能, 内存, 快速查看, 打印, 窗口, 启动, 预加载",
       "fileView": "文件视图, 框选, 拖动选择, 列表, 网格, 间距, 内边距, 缩略图, 裁剪, 适应, 比例, 宽高比",
       "defaultTerminal": "终端, 控制台, shell, 命令, 默认, 在终端中打开",
+      "shellExtensions": "外壳扩展, 右键菜单, 上下文菜单, 无响应, 卡住",
       "extensions": "扩展, 插件, 附加组件, 配置, 设置"
     },
     "shortcuts": {

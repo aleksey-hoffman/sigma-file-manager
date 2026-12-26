@@ -12,6 +12,7 @@ import type {
   FileBrowserGridItemsVirtualRow,
   FileBrowserGridSectionVirtualRow,
 } from './composables/use-file-browser-virtual-layout';
+import { getPathDisplayName } from '@/utils/normalize-path';
 import FileBrowserGridSectionBar from './file-browser-grid-section-bar.vue';
 import FileBrowserGridCard from './file-browser-grid-card.vue';
 
@@ -121,6 +122,9 @@ function getSectionRowStyle(row: FileBrowserGridSectionVirtualRow): Record<strin
 <template>
   <div
     :key="ctx.currentPath.value"
+    role="listbox"
+    aria-multiselectable="true"
+    :aria-label="getPathDisplayName(ctx.currentPath.value, t) || ctx.currentPath.value"
     class="file-browser-grid-view file-browser-grid-view--animate"
     @contextmenu="handleGridContextMenu"
     @pointermove="handleGridPointerMove"
@@ -136,6 +140,7 @@ function getSectionRowStyle(row: FileBrowserGridSectionVirtualRow): Record<strin
       <div
         v-if="ctx.activeGridSectionRow.value"
         class="file-browser-grid-view__sticky-section-overlay"
+        aria-hidden="true"
         :style="{ zIndex: ctx.activeGridSectionRow.value.stickyIndex }"
       >
         <div
@@ -161,6 +166,7 @@ function getSectionRowStyle(row: FileBrowserGridSectionVirtualRow): Record<strin
           <div
             v-if="row.type === 'grid-section'"
             class="file-browser-grid-view__section-bar-wrapper"
+            aria-hidden="true"
             :style="getSectionRowStyle(row)"
           >
             <FileBrowserGridSectionBar
@@ -176,9 +182,11 @@ function getSectionRowStyle(row: FileBrowserGridSectionVirtualRow): Record<strin
             :style="getGridRowStyle(row)"
           >
             <FileBrowserGridCard
-              v-for="entry in row.entries"
+              v-for="(entry, entryIndex) in row.entries"
               :key="entry.path"
               :entry="entry"
+              :aria-posinset="row.firstEntryIndex + entryIndex + 1"
+              :aria-setsize="ctx.entries.value.length"
               :variant="getFileBrowserGridEntryVariant(entry)"
               :dir-card-size="row.cardHeight === 'file' ? 'large' : 'compact'"
             />

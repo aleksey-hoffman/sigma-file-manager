@@ -301,6 +301,11 @@
     "fillColumnWidth": "Riempi la larghezza disponibile",
     "setMinimumColumnWidths": "Imposta larghezze minime",
     "otherFiles": "Altri file",
+    "onlineOnly": "Solo online",
+    "entryStates": {
+      "cut": "Tagliato",
+      "copied": "Copiato"
+    },
     "itemCountWithHidden": "0 elementi ({hidden} nascosti) | 1 elemento ({hidden} nascosti) | {count} elementi ({hidden} nascosti) | {count} elementi ({hidden} nascosti)",
     "currentDirectory": "Cartella corrente",
     "selectAll": "Seleziona tutto",
@@ -466,6 +471,7 @@
       "load": "Carica anteprima",
       "disabled": "L'anteprima automatica è disattivata per questo tipo di file",
       "tooLarge": "File grande ({size}). L'anteprima non viene caricata automaticamente",
+      "onlineOnly": "Questo file è solo online. Caricando l'anteprima verrà scaricato",
       "quickViewHint": "Oppure premi {shortcut} per aprirlo in Visualizzazione rapida"
     }
   },
@@ -589,7 +595,8 @@
     "loading": "Caricamento opzioni…",
     "shellExtensions": "Estensioni della shell",
     "noOptionsAvailable": "Nessuna opzione aggiuntiva disponibile",
-    "failedToLoad": "Impossibile caricare le opzioni"
+    "failedToLoad": "Impossibile caricare le opzioni",
+    "extensionLeftOut": "{name} non risponde ed è stato escluso"
   },
   "terminal": {
     "openInTerminal": "Apri nel terminale",
@@ -1015,7 +1022,13 @@
         "commandInvalid": "Il comando del terminale non è valido.",
         "argumentsInvalid": "Gli argomenti hanno virgolette non chiuse."
       },
-      "fullScreen": "Schermo intero"
+      "fullScreen": "Schermo intero",
+      "shellExtensions": {
+        "title": "Estensioni della shell escluse",
+        "description": "Estensioni di altre app che non hanno risposto all'apertura del menu contestuale. Restano fuori dal menu finché non le usi di nuovo.",
+        "empty": "Nessuna estensione esclusa",
+        "useAgain": "Usa di nuovo"
+      }
     },
     "actions": {
       "appDirectories": "Cartelle dell'app",
@@ -1277,6 +1290,7 @@
       "performance": "prestazioni, memoria, anteprima rapida, stampa, finestra, avvio, precaricamento",
       "fileView": "vista file, riquadro, selezione, trascinamento, elenco, griglia, spazi, padding, miniatura, ritaglia, adatta, proporzioni",
       "defaultTerminal": "terminale, console, shell, comando, predefinito, apri nel terminale",
+      "shellExtensions": "estensioni shell, menu contestuale, clic destro, bloccato, non risponde",
       "extensions": "estensioni, plugin, componenti aggiuntivi, configurazione, impostazioni"
     },
     "shortcuts": {

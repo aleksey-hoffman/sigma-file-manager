@@ -151,6 +151,18 @@ export function getNavigatorSortSettingKeys(layout: NavigatorSortLayout): Naviga
   };
 }
 
+export function getAriaSort(
+  column: ListSortColumn,
+  sortColumn: ListSortColumn | null,
+  direction: ListSortDirection,
+): 'ascending' | 'descending' | 'none' {
+  if (column !== sortColumn) {
+    return 'none';
+  }
+
+  return direction === 'asc' ? 'ascending' : 'descending';
+}
+
 export function getNextNavigatorSortDirection(direction: ListSortDirection): ListSortDirection {
   return direction === 'asc' ? 'desc' : 'asc';
 }

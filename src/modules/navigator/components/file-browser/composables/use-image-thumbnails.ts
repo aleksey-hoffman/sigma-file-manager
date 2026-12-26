@@ -50,7 +50,7 @@ export function normalizeImageThumbnailMaxDimension(maxDimension?: number): numb
 }
 
 function getImageThumbnailKey(entry: DirEntry, maxDimension: number): string {
-  return `${entry.path}|${entry.modified_time}|${entry.size}|${maxDimension}`;
+  return `${entry.path}|${entry.modified_time}|${entry.size}|${maxDimension}${entry.is_online_only ? '|online' : ''}`;
 }
 
 function canGenerateImageThumbnail(entry: DirEntry): boolean {
@@ -62,7 +62,7 @@ function canGenerateImageThumbnail(entry: DirEntry): boolean {
 function canGenerateImageThumbnailPlaceholder(entry: DirEntry): boolean {
   const extension = entry.ext?.toLowerCase();
 
-  if (!extension || entry.size > MAX_IMAGE_PLACEHOLDER_SOURCE_FILE_SIZE_BYTES) {
+  if (!extension || entry.is_online_only || entry.size > MAX_IMAGE_PLACEHOLDER_SOURCE_FILE_SIZE_BYTES) {
     return false;
   }
 

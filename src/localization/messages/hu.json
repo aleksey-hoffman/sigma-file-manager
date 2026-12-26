@@ -301,6 +301,11 @@
     "fillColumnWidth": "Rendelkezésre álló szélesség kitöltése",
     "setMinimumColumnWidths": "Minimális szélességek beállítása",
     "otherFiles": "Egyéb fájlok",
+    "onlineOnly": "Csak online",
+    "entryStates": {
+      "cut": "Kivágva",
+      "copied": "Másolva"
+    },
     "itemCountWithHidden": "0 elem ({hidden} rejtett) | 1 elem ({hidden} rejtett) | {count} elem ({hidden} rejtett) | {count} elem ({hidden} rejtett)",
     "currentDirectory": "Jelenlegi mappa",
     "selectAll": "Összes kijelölése",
@@ -466,6 +471,7 @@
       "load": "Előnézet betöltése",
       "disabled": "Az automatikus előnézet ki van kapcsolva ennél a fájltípusnál",
       "tooLarge": "Nagy fájl ({size}). Az előnézet nem töltődik be automatikusan",
+      "onlineOnly": "Ez a fájl csak online érhető el. Az előnézet betöltésekor letöltődik",
       "quickViewHint": "Vagy nyomja meg a(z) {shortcut} billentyűt a Gyorsnézetben való megnyitáshoz"
     }
   },
@@ -589,7 +595,8 @@
     "loading": "Beállítások betöltése…",
     "shellExtensions": "Shell-bővítmények",
     "noOptionsAvailable": "Nincsenek további beállítások",
-    "failedToLoad": "A beállítások betöltése nem sikerült"
+    "failedToLoad": "A beállítások betöltése nem sikerült",
+    "extensionLeftOut": "A(z) {name} nem válaszol, ezért kimaradt"
   },
   "terminal": {
     "openInTerminal": "Megnyitás terminálban",
@@ -1015,7 +1022,13 @@
         "commandInvalid": "A terminálparancs nem érvényes.",
         "argumentsInvalid": "Az argumentumokban lezáratlan idézőjel van."
       },
-      "fullScreen": "Teljes képernyő"
+      "fullScreen": "Teljes képernyő",
+      "shellExtensions": {
+        "title": "Kihagyott rendszerhéj-bővítmények",
+        "description": "Más alkalmazások bővítményei, amelyek nem válaszoltak a helyi menü megnyitásakor. Kimaradnak a menüből, amíg újra nem használod őket.",
+        "empty": "Nincs kihagyott bővítmény",
+        "useAgain": "Használat újra"
+      }
     },
     "actions": {
       "appDirectories": "Alkalmazásmappák",
@@ -1277,6 +1290,7 @@
       "performance": "teljesítmény, memória, gyorsnézet, nyomtatás, ablak, indítás, előtöltés",
       "fileView": "fájlnézet, dobozos kijelölés, húzásos kijelölés, lista, rács, hézagok, térköz, bélyegkép, vágás, illesztés, arány, képarány",
       "defaultTerminal": "terminál, konzol, shell, parancs, parancssor, alapértelmezett, megnyitás terminálban",
+      "shellExtensions": "rendszerhéj-bővítmények, helyi menü, jobb kattintás, lefagyott, nem válaszol",
       "extensions": "bővítmények, beépülő modulok, kiegészítők, konfiguráció, beállítások"
     },
     "shortcuts": {

@@ -301,6 +301,11 @@
     "fillColumnWidth": "Preencher a largura disponível",
     "setMinimumColumnWidths": "Definir larguras mínimas",
     "otherFiles": "Outros arquivos",
+    "onlineOnly": "Somente online",
+    "entryStates": {
+      "cut": "Recortado",
+      "copied": "Copiado"
+    },
     "itemCountWithHidden": "0 itens ({hidden} ocultos) | 1 item ({hidden} ocultos) | {count} itens ({hidden} ocultos) | {count} itens ({hidden} ocultos)",
     "currentDirectory": "Pasta atual",
     "selectAll": "Selecionar tudo",
@@ -466,6 +471,7 @@
       "load": "Carregar pré-visualização",
       "disabled": "A pré-visualização automática está desativada para este tipo de arquivo",
       "tooLarge": "Arquivo grande ({size}). A pré-visualização não é carregada automaticamente",
+      "onlineOnly": "Este arquivo está apenas online. Carregar a pré-visualização fará o download dele",
       "quickViewHint": "Ou pressione {shortcut} para abrir na Visualização rápida"
     }
   },
@@ -589,7 +595,8 @@
     "loading": "Carregando opções…",
     "shellExtensions": "Extensões do shell",
     "noOptionsAvailable": "Nenhuma opção adicional disponível",
-    "failedToLoad": "Falha ao carregar opções"
+    "failedToLoad": "Falha ao carregar opções",
+    "extensionLeftOut": "{name} não está respondendo e foi omitido"
   },
   "terminal": {
     "openInTerminal": "Abrir no terminal",
@@ -1015,7 +1022,13 @@
         "commandInvalid": "O comando do terminal não é válido.",
         "argumentsInvalid": "Os argumentos têm aspas sem fechar."
       },
-      "fullScreen": "Tela inteira"
+      "fullScreen": "Tela inteira",
+      "shellExtensions": {
+        "title": "Extensões de shell ignoradas",
+        "description": "Extensões de outros aplicativos que não responderam ao abrir o menu de contexto. Elas ficam fora do menu até você usá-las novamente.",
+        "empty": "Nenhuma extensão ignorada",
+        "useAgain": "Usar novamente"
+      }
     },
     "actions": {
       "appDirectories": "Pastas do aplicativo",
@@ -1277,6 +1290,7 @@
       "performance": "desempenho, memória, visualização rápida, imprimir, janela, inicialização, pré-carregamento",
       "fileView": "visualização arquivos, caixa, seleção, arrastar, lista, grade, espaços, preenchimento, miniatura, cortar, ajustar, proporção",
       "defaultTerminal": "terminal, console, shell, comando, padrão, abrir no terminal",
+      "shellExtensions": "extensões de shell, menu de contexto, clique direito, travado, não responde",
       "extensions": "extensões, plugins, complementos, configuração, configurações"
     },
     "shortcuts": {

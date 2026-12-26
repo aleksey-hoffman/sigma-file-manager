@@ -301,6 +301,11 @@
     "fillColumnWidth": "Kullanılabilir genişliği doldur",
     "setMinimumColumnWidths": "Minimum genişlikleri ayarla",
     "otherFiles": "Diğer dosyalar",
+    "onlineOnly": "Yalnızca çevrimiçi",
+    "entryStates": {
+      "cut": "Kesildi",
+      "copied": "Kopyalandı"
+    },
     "itemCountWithHidden": "0 öğe ({hidden} gizli) | 1 öğe ({hidden} gizli) | {count} öğe ({hidden} gizli) | {count} öğe ({hidden} gizli)",
     "currentDirectory": "Geçerli klasör",
     "selectAll": "Tümünü seç",
@@ -466,6 +471,7 @@
       "load": "Önizlemeyi yükle",
       "disabled": "Bu dosya türü için otomatik önizleme kapalı",
       "tooLarge": "Büyük dosya ({size}). Önizleme otomatik olarak yüklenmez",
+      "onlineOnly": "Bu dosya yalnızca çevrimiçi. Önizlemeyi yüklemek dosyayı indirir",
       "quickViewHint": "Veya Hızlı Görünüm'de açmak için {shortcut} tuşuna basın"
     }
   },
@@ -589,7 +595,8 @@
     "loading": "Seçenekler yükleniyor…",
     "shellExtensions": "Kabuk uzantıları",
     "noOptionsAvailable": "Ek seçenek mevcut değil",
-    "failedToLoad": "Seçenekler yüklenemedi"
+    "failedToLoad": "Seçenekler yüklenemedi",
+    "extensionLeftOut": "{name} yanıt vermiyor ve atlandı"
   },
   "terminal": {
     "openInTerminal": "Terminalde aç",
@@ -1015,7 +1022,13 @@
         "commandInvalid": "Terminal komutu geçersiz.",
         "argumentsInvalid": "Argümanlarda kapanmamış bir tırnak var."
       },
-      "fullScreen": "Tam ekran"
+      "fullScreen": "Tam ekran",
+      "shellExtensions": {
+        "title": "Atlanan kabuk uzantıları",
+        "description": "Bağlam menüsü açılırken yanıt vermeyen diğer uygulamaların uzantıları. Yeniden kullanana kadar menüde yer almazlar.",
+        "empty": "Atlanan uzantı yok",
+        "useAgain": "Yeniden kullan"
+      }
     },
     "actions": {
       "appDirectories": "Uygulama klasörleri",
@@ -1277,6 +1290,7 @@
       "performance": "performans, bellek, hızlı görünüm, yazdır, pencere, başlatma, önceden yükleme",
       "fileView": "dosya görünümü, kutu seçimi, sürükleme seçimi, liste, ızgara, boşluklar, dolgu, küçük resim, kırp, sığdır, en boy oranı",
       "defaultTerminal": "terminal, konsol, kabuk, komut, varsayılan, terminalde aç",
+      "shellExtensions": "kabuk uzantıları, bağlam menüsü, sağ tık, takıldı, yanıt vermiyor",
       "extensions": "uzantılar, eklentiler, yapılandırma, ayarlar"
     },
     "shortcuts": {

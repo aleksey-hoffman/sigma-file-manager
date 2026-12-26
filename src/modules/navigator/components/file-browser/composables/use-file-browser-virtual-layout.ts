@@ -24,6 +24,7 @@ import { getFileBrowserGridGap } from '../utils/file-browser-layout-gaps';
 import { getElementContentBoxWidth } from '../utils/file-browser-content-box';
 import {
   getGridColumnCount,
+  getVirtualRowEntries,
   type FileBrowserGridItemsVirtualRow,
   type FileBrowserGridSectionKey,
   type FileBrowserGridSectionVirtualRow,
@@ -171,6 +172,7 @@ function appendListEntryRow(
     key: `list:${entry.path}`,
     entry,
     entryIndex,
+    rowIndex: rows.length,
     start: offset,
     size,
   };
@@ -191,6 +193,7 @@ function createListRows(
     if (section.showHeader) {
       rows.push({
         type: 'list-section',
+        rowIndex: rows.length,
         key: `list-section:${section.id}`,
         sectionKey: section.id,
         labelKey: section.labelKey,
@@ -222,6 +225,7 @@ function appendGridItemRows(
   gridGap: number,
   rowIndexStart: number,
   leadingPadding: number,
+  firstEntryIndex: number,
 ): {
   offset: number;
   rowIndex: number;
@@ -244,6 +248,7 @@ function appendGridItemRows(
       cardHeight: section.cardHeight,
       entries: rowEntries,
       rowIndex,
+      firstEntryIndex: firstEntryIndex + entryIndex,
       start: offset,
       size,
     });
@@ -262,6 +267,7 @@ function createGridSectionRows(
   columnCount: number,
   offset: number,
   gridGap: number,
+  firstEntryIndex: number,
 ): {
   rows: FileBrowserVirtualRow[];
   offset: number;
@@ -307,6 +313,7 @@ function createGridSectionRows(
       gridGap,
       0,
       leadingPadding,
+      firstEntryIndex,
     );
     const fileRows = appendGridItemRows(
       rows,
@@ -318,6 +325,7 @@ function createGridSectionRows(
       gridGap,
       directoryRows.rowIndex,
       directoryEntries.length > 0 ? 0 : leadingPadding,
+      firstEntryIndex + directoryEntries.length,
     );
 
     return {
@@ -337,6 +345,7 @@ function createGridSectionRows(
     gridGap,
     0,
     leadingPadding,
+    firstEntryIndex,
   );
 
   return {
@@ -365,6 +374,7 @@ function createGridRows(
   gridGap: number,
 ): FileBrowserVirtualRow[] {
   let offset = 0;
+  let firstEntryIndex = 0;
   const rows: FileBrowserVirtualRow[] = [];
 
   for (const section of sections.map(toGridSectionDefinition)) {
@@ -373,9 +383,11 @@ function createGridRows(
       columnCount,
       offset,
       gridGap,
+      firstEntryIndex,
     );
 
     rows.push(...result.rows);
+    firstEntryIndex += section.entries.length;
     offset = result.offset;
   }
 
@@ -484,6 +496,14 @@ export function useFileBrowserVirtualLayout(options: {
     });
 
     return rowItems.slice(visibleRange.start, visibleRange.end);
+  });
+
+  const firstEntryPathInView = computed(() => {
+    const virtualScrollTop = Math.max(0, scrollTop.value - virtualContentOffset.value);
+    const entryRows = visibleRows.value.filter(row => row.type === 'list-entry' || row.type === 'grid-items');
+    const firstRow = entryRows.find(row => row.start >= virtualScrollTop) ?? entryRows[0];
+
+    return firstRow ? getVirtualRowEntries([firstRow])[0]?.path ?? null : null;
   });
 
   const activeGridSectionRow = computed(() => {
@@ -808,6 +828,7 @@ export function useFileBrowserVirtualLayout(options: {
     gridGap,
     rows,
     visibleRows,
+    firstEntryPathInView,
     activeGridSectionRow,
     totalSize,
     offsetY,
