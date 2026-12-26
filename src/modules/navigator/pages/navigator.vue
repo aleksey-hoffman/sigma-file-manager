@@ -1214,6 +1214,11 @@ function callActivePaneNavigate(
 
   if (hasBlockingRekaDismissableLayersForNavigatorShortcuts()) return false;
 
+  if (isSearchSelectionActive.value && globalSearchStore.isOpen && globalSearchViewRef.value) {
+    globalSearchViewRef.value.navigateResults(method, isExtendSelectionShortcutEvent(event));
+    return true;
+  }
+
   const pane = getActivePaneRef();
 
   if (pane?.[method]) {
