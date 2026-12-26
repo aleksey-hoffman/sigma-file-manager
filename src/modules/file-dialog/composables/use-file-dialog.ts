@@ -12,7 +12,7 @@ import { getParentDirectory, getParentPath, getPathLeafName } from '@/utils/norm
 import { arePathsEquivalent } from '@/utils/file-operation-paths';
 import { isValidFileName } from '@/utils/is-valid-file-name';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
-import { isVirtualLocationPath } from '@/utils/virtual-locations';
+import { isRecycleBinVirtualPath, isVirtualLocationPath } from '@/utils/virtual-locations';
 import { answerFileDialog, isDirectory, pathExists } from '../api';
 import type {
   FileDialogControlValue,
@@ -263,6 +263,15 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
     }
   }
 
+  function rejectRecycleBin(path: string): boolean {
+    if (!isRecycleBinVirtualPath(path)) {
+      return false;
+    }
+
+    toast.error(t('fileDialog.folderNotFound', { name: path }));
+    return true;
+  }
+
   async function openFolder(path: string) {
     if (mode.value !== 'folder') {
       nameText.value = '';
@@ -508,6 +517,7 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
     handleSelectionChange,
     handleCurrentDirChange,
     handleOpenFile,
+    rejectRecycleBin,
     openNavigablePath,
     confirm,
     cancel,

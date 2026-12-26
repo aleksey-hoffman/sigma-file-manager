@@ -105,6 +105,7 @@ export function useFileBrowserNavigation(
   tab: () => Tab | undefined,
   onNavigationComplete?: (dirEntry: DirEntry | null) => void,
   onSelectionClear?: () => void,
+  rejectsPath?: (path: string) => boolean,
 ) {
   const workspacesStore = useWorkspacesStore();
   const userStatsStore = useUserStatsStore();
@@ -818,6 +819,10 @@ export function useFileBrowserNavigation(
   }
 
   async function navigateToPath(path: string) {
+    if (rejectsPath?.(path)) {
+      return;
+    }
+
     cancelPendingDirectoryRecord();
     await readDir(path);
     schedulePendingDirectoryRecordIfCurrent(path);
