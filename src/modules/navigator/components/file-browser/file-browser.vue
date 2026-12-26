@@ -45,6 +45,7 @@ const props = withDefaults(defineProps<{
   entryRank?: FileBrowserEntryRank;
   interceptFileOpen?: boolean;
   selectsFirstMatch?: boolean;
+  rejectsPath?: (path: string) => boolean;
 }>(), {
   tab: undefined,
   paneIndex: undefined,
@@ -60,6 +61,7 @@ const props = withDefaults(defineProps<{
   entryRank: undefined,
   interceptFileOpen: false,
   selectsFirstMatch: true,
+  rejectsPath: undefined,
 });
 
 const emit = defineEmits<{
@@ -92,6 +94,7 @@ const fb = useFileBrowser({
   entryRank: () => props.entryRank,
   interceptFileOpen: props.interceptFileOpen,
   selectsFirstMatch: () => props.selectsFirstMatch,
+  rejectsPath: path => props.rejectsPath?.(path) ?? false,
 });
 
 const externalClipboardContext = useExternalClipboardContext();

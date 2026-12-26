@@ -77,7 +77,7 @@ function createContents(path: string): DirContents {
   };
 }
 
-function mountNavigation() {
+function mountNavigation(rejectsPath?: (path: string) => boolean) {
   const tab = reactive<Tab>({
     id: 'tab',
     name: '',
@@ -91,7 +91,7 @@ function mountNavigation() {
   let navigation!: ReturnType<typeof useFileBrowserNavigation>;
   const wrapper = mount(defineComponent({
     setup() {
-      navigation = useFileBrowserNavigation(() => tab);
+      navigation = useFileBrowserNavigation(() => tab, undefined, undefined, rejectsPath);
       return () => null;
     },
   }));
@@ -116,6 +116,19 @@ describe('folder history of a new tab', () => {
     await navigation.navigateToPath('/docs');
     await navigation.goBack();
     expect(navigation.currentPath.value).toBe('/start');
+    wrapper.unmount();
+  });
+
+  it('stays in the folder when the opened path is rejected', async () => {
+    const { navigation, wrapper } = mountNavigation(path => path === 'sfm://recycle-bin');
+    await navigation.init();
+
+    await navigation.navigateToPath('sfm://recycle-bin');
+    expect(navigation.currentPath.value).toBe('/start');
+    expect(navigation.canGoBack.value).toBe(false);
+
+    await navigation.navigateToPath('/docs');
+    expect(navigation.currentPath.value).toBe('/docs');
     wrapper.unmount();
   });
 

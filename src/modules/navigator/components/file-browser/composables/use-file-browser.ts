@@ -77,6 +77,7 @@ export interface UseFileBrowserOptions {
   entryFilter?: () => ((entry: DirEntry) => boolean) | undefined;
   interceptFileOpen?: boolean;
   selectsFirstMatch?: () => boolean;
+  rejectsPath?: (path: string) => boolean;
 }
 
 interface DataSource {
@@ -128,6 +129,7 @@ function setupNavigationDataSource(
     options.tab,
     dirEntry => options.onCurrentDirEntryChange(dirEntry),
     onNavigationCleanup,
+    options.rejectsPath,
   );
 
   watch(

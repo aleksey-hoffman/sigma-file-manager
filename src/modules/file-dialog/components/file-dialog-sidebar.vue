@@ -19,6 +19,7 @@ import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { createDriveEntryMetadata, getDriveIconComponent } from '@/utils/drive-icon';
 import { arePathsEquivalent } from '@/utils/file-operation-paths';
 import { getPathDisplayName, getPathDisplayValue } from '@/utils/normalize-path';
+import { isRecycleBinVirtualPath } from '@/utils/virtual-path-constants';
 import { isDirectory } from '../api';
 
 interface Place {
@@ -75,7 +76,8 @@ const quickAccessPlaces = computed<Place[]>(() => {
     icon: getIconComponent(directory.iconName),
   }));
   const favoritePlaces = userStatsStore.favorites
-    .filter(favorite => !directoryPlaces.some(place => arePathsEquivalent(place.path, favorite.path)))
+    .filter(favorite => !isRecycleBinVirtualPath(favorite.path)
+      && !directoryPlaces.some(place => arePathsEquivalent(place.path, favorite.path)))
     .map((favorite) => {
       const isFile = isFavoriteFile(favorite);
 
