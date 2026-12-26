@@ -43,6 +43,10 @@ const WINDOWS_ONLY_SECTION_KEYS = new Set(['defaultFileManager', 'fileDialog']);
 
 const settingsTabs: SettingsTab[] = [
   {
+    name: 'about',
+    labelKey: 'settings.categories.about',
+  },
+  {
     name: 'general',
     labelKey: 'settings.categories.general',
   },
@@ -195,7 +199,6 @@ export const useSettingsStore = defineStore('settings', () => {
       { default: LanguageSection },
       { default: DateTimeSection },
       { default: WindowScalingSection },
-      { default: WhatsNewSection },
       { default: StartupSection },
       { default: StartupPageSection },
       { default: WindowCloseSection },
@@ -222,7 +225,6 @@ export const useSettingsStore = defineStore('settings', () => {
       { default: UserDataSection },
       { default: DriveDetectionSection },
       { default: AutoplaySection },
-      { default: AppUpdatesSection },
       { default: StartupTabsSection },
       { default: LastTabCloseBehaviorSection },
       { default: DefaultDirectorySection },
@@ -230,11 +232,12 @@ export const useSettingsStore = defineStore('settings', () => {
       { default: ExtensionsListSection },
       { default: DefaultFileManagerSection },
       { default: FileDialogSection },
+      { default: AppUpdatesSection },
+      { default: WhatsNewSection },
     ] = await Promise.all([
       import('@/modules/settings/ui/categories/general/language.vue'),
       import('@/modules/settings/ui/categories/general/date-time.vue'),
       import('@/modules/settings/ui/categories/general/window-scaling.vue'),
-      import('@/modules/settings/ui/categories/general/whats-new.vue'),
       import('@/modules/settings/ui/categories/general/startup.vue'),
       import('@/modules/settings/ui/categories/general/startup-page.vue'),
       import('@/modules/settings/ui/categories/general/window-close.vue'),
@@ -261,7 +264,6 @@ export const useSettingsStore = defineStore('settings', () => {
       import('@/modules/settings/ui/categories/stats/user-data.vue'),
       import('@/modules/settings/ui/categories/storage/drive-detection.vue'),
       import('@/modules/settings/ui/categories/storage/autoplay.vue'),
-      import('@/modules/settings/ui/categories/general/app-updates.vue'),
       import('@/modules/settings/ui/categories/tabs/startup-tabs.vue'),
       import('@/modules/settings/ui/categories/tabs/last-tab-close-behavior.vue'),
       import('@/modules/settings/ui/categories/tabs/default-directory.vue'),
@@ -269,6 +271,8 @@ export const useSettingsStore = defineStore('settings', () => {
       import('@/modules/settings/ui/categories/extensions/extensions-list.vue'),
       import('@/modules/settings/ui/categories/experimental/default-file-manager.vue'),
       import('@/modules/settings/ui/categories/experimental/file-dialog.vue'),
+      import('@/modules/settings/ui/categories/about/app-updates.vue'),
+      import('@/modules/settings/ui/categories/about/whats-new.vue'),
     ]);
 
     allSections.value = [
@@ -286,24 +290,6 @@ export const useSettingsStore = defineStore('settings', () => {
         component: markRaw(WindowScalingSection),
         category: 'general',
       },
-      {
-        key: 'whatsNew',
-        titleKey: 'changelog.title',
-        tags: 'settings.searchTags.whatsNew',
-        component: markRaw(WhatsNewSection),
-        category: 'general',
-      },
-      ...(platformStore.appUpdatesManagedExternally
-        ? []
-        : [
-            {
-              key: 'appUpdates',
-              titleKey: 'settings.updates.title',
-              tags: 'settings.searchTags.updates',
-              component: markRaw(AppUpdatesSection),
-              category: 'general',
-            },
-          ]),
       {
         key: 'startup',
         titleKey: 'settings.general.startupBehavior',
@@ -541,6 +527,24 @@ export const useSettingsStore = defineStore('settings', () => {
         tags: 'settings.searchTags.experimental',
         component: markRaw(FileDialogSection),
         category: 'experimental',
+      },
+      ...(platformStore.appUpdatesManagedExternally
+        ? []
+        : [
+            {
+              key: 'appUpdates',
+              titleKey: 'settings.updates.title',
+              tags: 'settings.searchTags.updates',
+              component: markRaw(AppUpdatesSection),
+              category: 'about',
+            },
+          ]),
+      {
+        key: 'whatsNew',
+        titleKey: 'changelog.title',
+        tags: 'settings.searchTags.whatsNew',
+        component: markRaw(WhatsNewSection),
+        category: 'about',
       },
     ];
 

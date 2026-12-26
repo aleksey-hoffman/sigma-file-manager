@@ -678,7 +678,6 @@
     "deletedNItems": "0 itens excluídos | 1 item excluído | {count} itens excluídos | {count} itens excluídos",
     "removedFromFavorites": "0 itens removidos dos favoritos | 1 item removido dos favoritos | {count} itens removidos dos favoritos | {count} itens removidos dos favoritos",
     "addedToFavorites": "0 itens adicionados aos favoritos | 1 item adicionado aos favoritos | {count} itens adicionados aos favoritos | {count} itens adicionados aos favoritos",
-    "noUpdatesAvailable": "Nenhuma atualização disponível",
     "viewRelease": "Ver lançamento",
     "downloadInstallerFailed": "Não foi possível baixar o instalador",
     "updateFileChanged": "O arquivo de atualização não foi encontrado ou foi alterado. Baixe-o novamente.",
@@ -1006,7 +1005,6 @@
       "projectPage": "Página do projeto",
       "requestsIssues": "Solicitações e problemas",
       "discussions": "Discussões",
-      "license": "Licença",
       "copyVersionInfo": "Copiar informações da versão"
     },
     "visualEffects": {
@@ -1216,7 +1214,8 @@
       "storage": "Armazenamento de dados",
       "extensions": "Extensões",
       "stats": "Estatísticas",
-      "experimental": "Experimental"
+      "experimental": "Experimental",
+      "about": "Sobre"
     },
     "searchTags": {
       "language": "idioma",
@@ -1280,15 +1279,15 @@
       "source": "Origem"
     },
     "updates": {
-      "seeAllReleases": "Ver todos os lançamentos",
       "title": "Atualizações do aplicativo",
-      "checkNow": "Verificar atualizações agora",
+      "checkForUpdates": "Verificar atualizações",
+      "upToDate": "Atualizado",
       "currentVersion": "Versão atual"
     }
   },
   "changelog": {
     "title": "Novidades",
-    "settingsDescription": "Ver notas de versão e configurar notificações de atualização",
+    "settingsDescription": "Novidades e correções de cada versão",
     "showOnUpdate": "Mostrar registro de alterações na atualização",
     "viewChangelog": "Ver registro de alterações",
     "current": "Atual",

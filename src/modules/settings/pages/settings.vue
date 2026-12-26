@@ -6,7 +6,6 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { computed, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import SettingsHeader from '@/modules/settings/ui/header.vue';
 import SettingsContent from '@/modules/settings/ui/content.vue';
 import SettingsSearch from '@/modules/settings/ui/search.vue';
 import SettingsActions from '@/modules/settings/ui/actions.vue';
@@ -53,7 +52,6 @@ watch(
   >
     <SettingsActions />
     <SettingsSearch />
-    <SettingsHeader v-if="!settingsStore.search" />
     <SettingsContent />
   </PageDefaultLayout>
 </template>

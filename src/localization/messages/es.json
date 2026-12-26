@@ -678,7 +678,6 @@
     "deletedNItems": "Se eliminaron 0 elementos | Se eliminó 1 elemento | Se eliminaron {count} elementos | Se eliminaron {count} elementos",
     "removedFromFavorites": "Se quitaron 0 elementos de favoritos | Se quitó 1 elemento de favoritos | Se quitaron {count} elementos de favoritos | Se quitaron {count} elementos de favoritos",
     "addedToFavorites": "Se añadieron 0 elementos a favoritos | Se añadió 1 elemento a favoritos | Se añadieron {count} elementos a favoritos | Se añadieron {count} elementos a favoritos",
-    "noUpdatesAvailable": "No hay actualizaciones disponibles",
     "viewRelease": "Ver la versión",
     "downloadInstallerFailed": "No se pudo descargar el instalador",
     "updateFileChanged": "El archivo de actualización no existe o ha cambiado. Vuelve a descargarlo.",
@@ -1006,7 +1005,6 @@
       "projectPage": "Página del proyecto",
       "requestsIssues": "Solicitudes y problemas",
       "discussions": "Discusiones",
-      "license": "Licencia",
       "copyVersionInfo": "Copiar información de la versión"
     },
     "visualEffects": {
@@ -1216,7 +1214,8 @@
       "storage": "Almacenamiento de datos",
       "extensions": "Extensiones",
       "stats": "Estadísticas",
-      "experimental": "Experimental"
+      "experimental": "Experimental",
+      "about": "Acerca de"
     },
     "searchTags": {
       "language": "idioma",
@@ -1280,15 +1279,15 @@
       "source": "Origen"
     },
     "updates": {
-      "seeAllReleases": "Ver todos los lanzamientos",
       "title": "Actualizaciones de la aplicación",
-      "checkNow": "Buscar actualizaciones ahora",
+      "checkForUpdates": "Buscar actualizaciones",
+      "upToDate": "Al día",
       "currentVersion": "Versión actual"
     }
   },
   "changelog": {
     "title": "Novedades",
-    "settingsDescription": "Ver notas de versión y configurar notificaciones de actualización",
+    "settingsDescription": "Novedades y correcciones de cada versión",
     "showOnUpdate": "Mostrar registro de cambios al actualizar",
     "viewChangelog": "Ver registro de cambios",
     "current": "Actual",

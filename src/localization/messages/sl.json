@@ -678,7 +678,6 @@
     "deletedNItems": "Izbrisanih 0 predmetov | Izbrisan {count} predmet | Izbrisana {count} predmeta | Izbrisani {count} predmeti | Izbrisanih {count} predmetov",
     "removedFromFavorites": "Iz priljubljenih odstranjenih 0 predmetov | Iz priljubljenih odstranjen {count} predmet | Iz priljubljenih odstranjena {count} predmeta | Iz priljubljenih odstranjeni {count} predmeti | Iz priljubljenih odstranjenih {count} predmetov",
     "addedToFavorites": "V priljubljene dodanih 0 predmetov | V priljubljene dodan {count} predmet | V priljubljene dodana {count} predmeta | V priljubljene dodani {count} predmeti | V priljubljene dodanih {count} predmetov",
-    "noUpdatesAvailable": "Nobene posodobitve na voljo",
     "viewRelease": "Ogled izdaje",
     "downloadInstallerFailed": "Namestitvenega programa ni bilo mogoče prenesti",
     "updateFileChanged": "Datoteka posodobitve manjka ali je bila spremenjena. Prenesite jo znova.",
@@ -1006,7 +1005,6 @@
       "projectPage": "Stran projekta",
       "requestsIssues": "Zahteve & napake",
       "discussions": "Razprave",
-      "license": "Licenca",
       "copyVersionInfo": "Kopiraj podatke o različici"
     },
     "visualEffects": {
@@ -1216,7 +1214,8 @@
       "storage": "Podatki & shranjevanje",
       "extensions": "Razširitve",
       "stats": "Statistika",
-      "experimental": "Eksperimentalno"
+      "experimental": "Eksperimentalno",
+      "about": "O programu"
     },
     "searchTags": {
       "language": "jezik",
@@ -1280,15 +1279,15 @@
       "source": "Vir"
     },
     "updates": {
-      "seeAllReleases": "Poglej vse izdaje",
       "title": "Posodobitve aplikacije",
-      "checkNow": "Preveri posodobitve zdaj",
+      "checkForUpdates": "Preveri posodobitve",
+      "upToDate": "Posodobljeno",
       "currentVersion": "Trenutna različica"
     }
   },
   "changelog": {
     "title": "Kaj je novega",
-    "settingsDescription": "Oglejte si opombe ob izdaji in nastavite obvestila o posodobitvah",
+    "settingsDescription": "Novosti in popravki v vsaki različici",
     "showOnUpdate": "Pokaži dnevnik sprememb ob posodobitvi aplikacije",
     "viewChangelog": "Oglej si dnevnik sprememb",
     "current": "Trenutno",

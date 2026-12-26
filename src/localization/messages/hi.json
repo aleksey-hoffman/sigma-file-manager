@@ -678,7 +678,6 @@
     "deletedNItems": "0 आइटम हटाए गए | 1 आइटम हटाया गया | {count} आइटम हटाए गए | {count} आइटम हटाए गए",
     "removedFromFavorites": "पसंदीदा में से 0 आइटम हटा दिए गए | पसंदीदा में से 1 आइटम हटाया गया | पसंदीदा से {count} आइटम हटा दिए गए | पसंदीदा से {count} आइटम हटा दिए गए",
     "addedToFavorites": "पसंदीदा में 0 आइटम जोड़े गए | पसंदीदा में 1 आइटम जोड़ा गया | पसंदीदा में {count} आइटम जोड़े गए | पसंदीदा में {count} आइटम जोड़े गए",
-    "noUpdatesAvailable": "कोई अपडेट उपलब्ध नहीं",
     "viewRelease": "रिलीज देखें",
     "downloadInstallerFailed": "इंस्टॉलर डाउनलोड नहीं हो सका",
     "updateFileChanged": "अपडेट फ़ाइल नहीं मिली या बदल गई है। इसे फिर से डाउनलोड करें।",
@@ -1006,7 +1005,6 @@
       "projectPage": "प्रोजेक्ट पेज",
       "requestsIssues": "अनुरोध और मुद्दे",
       "discussions": "विचार विमर्श",
-      "license": "लाइसेंस",
       "copyVersionInfo": "संस्करण की जानकारी कॉपी करें"
     },
     "visualEffects": {
@@ -1216,7 +1214,8 @@
       "storage": "डेटा और स्टोरेज",
       "extensions": "एक्सटेंशन",
       "stats": "आँकड़े",
-      "experimental": "प्रयोगात्मक"
+      "experimental": "प्रयोगात्मक",
+      "about": "परिचय"
     },
     "searchTags": {
       "language": "भाषा",
@@ -1280,15 +1279,15 @@
       "source": "स्रोत"
     },
     "updates": {
-      "seeAllReleases": "सभी रिलीज़ देखें",
       "title": "ऐप अपडेट",
-      "checkNow": "अभी अपडेट की जांच करें",
+      "checkForUpdates": "अपडेट की जाँच करें",
+      "upToDate": "अप टू डेट",
       "currentVersion": "वर्तमान संस्करण"
     }
   },
   "changelog": {
     "title": "नया क्या है",
-    "settingsDescription": "रिलीज़ नोट देखें और अपडेट सूचनाएं कॉन्फ़िगर करें",
+    "settingsDescription": "हर रिलीज़ में नई सुविधाएँ और सुधार",
     "showOnUpdate": "ऐप अपडेट पर चेंजलॉग दिखाएं",
     "viewChangelog": "चेंजलॉग देखें",
     "current": "मौजूदा",

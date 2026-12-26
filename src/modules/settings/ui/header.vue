@@ -6,8 +6,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { version as getOsVersion } from '@tauri-apps/plugin-os';
-import { openUrl } from '@tauri-apps/plugin-opener';
-import { CopyIcon, ExternalLinkIcon } from '@lucide/vue';
+import { CopyIcon } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import {
   Tooltip,
@@ -15,7 +14,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import logoImage from '@/assets/icons/logo-1024x1024.png';
-import externalLinks from '@/data/external-links';
 import { useAppUpdater } from '@/modules/app-updater';
 import { formatAppVersionInfo } from '@/modules/settings/utils/app-version-info';
 import { usePlatformStore } from '@/stores/runtime/platform';
@@ -25,21 +23,6 @@ import { getPlatformInfo } from '@/utils/platform-info';
 const { t } = useI18n();
 const platformStore = usePlatformStore();
 const { currentVersion } = useAppUpdater();
-
-const projectLinks = [
-  {
-    labelKey: 'settings.actions.projectPage',
-    url: externalLinks.githubRepoLink,
-  },
-  {
-    labelKey: 'settings.actions.requestsIssues',
-    url: externalLinks.githubIssuesLink,
-  },
-  {
-    labelKey: 'settings.actions.license',
-    url: externalLinks.githubLicenseLink,
-  },
-];
 
 async function copyVersionInfo() {
   const { os, arch } = getPlatformInfo();
@@ -58,7 +41,10 @@ async function copyVersionInfo() {
 
 <template>
   <div class="settings-header">
-    <img :src="logoImage">
+    <img
+      :src="logoImage"
+      alt=""
+    >
     <div class="settings-header__content">
       <div class="settings-header__title-row">
         <h2 class="settings-header__title">
@@ -85,18 +71,6 @@ async function copyVersionInfo() {
         {{ t('app.description') }}
         <br>{{ t('app.copyright') }}
       </p>
-      <div class="settings-header__links">
-        <Button
-          v-for="projectLink in projectLinks"
-          :key="projectLink.url"
-          variant="secondary"
-          size="sm"
-          @click="openUrl(projectLink.url)"
-        >
-          <ExternalLinkIcon :size="16" />
-          {{ t(projectLink.labelKey) }}
-        </Button>
-      </div>
     </div>
   </div>
 </template>
@@ -104,10 +78,8 @@ async function copyVersionInfo() {
 <style scoped>
 .settings-header {
   display: flex;
-  align-items: flex-start;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid hsl(var(--border));
-  gap: 2rem;
+  align-items: center;
+  gap: 1.25rem;
 }
 
 .settings-header img {
@@ -144,13 +116,6 @@ async function copyVersionInfo() {
   margin: 0;
   color: hsl(var(--muted-foreground));
   font-size: 0.875rem;
-}
-
-.settings-header__links {
-  display: flex;
-  flex-wrap: wrap;
-  margin-top: 12px;
-  gap: 0.5rem;
 }
 
 @media (width <= 768px) {

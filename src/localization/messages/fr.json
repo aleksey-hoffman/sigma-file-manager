@@ -678,7 +678,6 @@
     "deletedNItems": "0 élément supprimé | 1 élément supprimé | {count} éléments supprimés | {count} éléments supprimés",
     "removedFromFavorites": "0 élément retiré des favoris | 1 élément retiré des favoris | {count} éléments retirés des favoris | {count} éléments retirés des favoris",
     "addedToFavorites": "0 élément ajouté aux favoris | 1 élément ajouté aux favoris | {count} éléments ajoutés aux favoris | {count} éléments ajoutés aux favoris",
-    "noUpdatesAvailable": "Aucune mise à jour disponible",
     "viewRelease": "Voir la version",
     "downloadInstallerFailed": "Impossible de télécharger l’installateur",
     "updateFileChanged": "Le fichier de mise à jour est introuvable ou a été modifié. Téléchargez-le à nouveau.",
@@ -1006,7 +1005,6 @@
       "projectPage": "Page projet",
       "requestsIssues": "Demandes & problèmes",
       "discussions": "Discussions",
-      "license": "Licence",
       "copyVersionInfo": "Copier les informations de version"
     },
     "visualEffects": {
@@ -1216,7 +1214,8 @@
       "storage": "Stockage de données",
       "extensions": "Extensions",
       "stats": "Statistiques",
-      "experimental": "Expérimental"
+      "experimental": "Expérimental",
+      "about": "À propos"
     },
     "searchTags": {
       "language": "Langue",
@@ -1280,15 +1279,15 @@
       "source": "Source"
     },
     "updates": {
-      "seeAllReleases": "Voir toutes les versions",
       "title": "Mises à jour de l'application",
-      "checkNow": "Vérifier les mises à jour maintenant",
+      "checkForUpdates": "Vérifier les mises à jour",
+      "upToDate": "À jour",
       "currentVersion": "Version actuelle"
     }
   },
   "changelog": {
     "title": "Nouveautés",
-    "settingsDescription": "Voir les notes de version et configurer les notifications de mise à jour",
+    "settingsDescription": "Nouveautés et correctifs de chaque version",
     "showOnUpdate": "Afficher le journal lors des mises à jour",
     "viewChangelog": "Voir le journal des modifications",
     "current": "Actuel",

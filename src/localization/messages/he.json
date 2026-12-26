@@ -678,7 +678,6 @@
     "deletedNItems": "0 פריטים נמחקו | פריט אחד נמחק | {count} פריטים נמחקו | {count} פריטים נמחקו",
     "removedFromFavorites": "הוסרו 0 פריטים מהמועדפים | הוסר פריט אחד מהמועדפים | הוסרו {count} פריטים מהמועדפים | הוסרו {count} פריטים מהמועדפים",
     "addedToFavorites": "נוספו 0 פריטים למועדפים | נוסף פריט אחד למועדפים | נוספו {count} פריטים למועדפים | נוספו {count} פריטים למועדפים",
-    "noUpdatesAvailable": "אין עדכונים זמינים",
     "viewRelease": "הצג גרסה",
     "downloadInstallerFailed": "לא ניתן היה להוריד את תוכנית ההתקנה",
     "updateFileChanged": "קובץ העדכון חסר או השתנה. יש להוריד אותו שוב.",
@@ -1006,7 +1005,6 @@
       "projectPage": "דף הפרויקט",
       "requestsIssues": "בקשות ותקלות",
       "discussions": "דיונים",
-      "license": "רישיון",
       "copyVersionInfo": "העתקת פרטי הגרסה"
     },
     "visualEffects": {
@@ -1216,7 +1214,8 @@
       "storage": "נתונים ואחסון",
       "extensions": "תוספים",
       "stats": "סטטיסטיקה",
-      "experimental": "ניסיוני"
+      "experimental": "ניסיוני",
+      "about": "אודות"
     },
     "searchTags": {
       "language": "שפה",
@@ -1280,15 +1279,15 @@
       "source": "מקור"
     },
     "updates": {
-      "seeAllReleases": "ראה את כל הגרסאות",
       "title": "עדכוני יישום",
-      "checkNow": "בדוק עדכונים כעת",
+      "checkForUpdates": "בדוק עדכונים",
+      "upToDate": "מעודכן",
       "currentVersion": "הגרסה הנוכחית"
     }
   },
   "changelog": {
     "title": "מה חדש",
-    "settingsDescription": "הצג הערות גרסה והגדר התראות עדכון",
+    "settingsDescription": "תכונות חדשות ותיקונים בכל גרסה",
     "showOnUpdate": "הצג יומן שינויים בעת עדכון היישום",
     "viewChangelog": "הצג יומן שינויים",
     "current": "נוכחי",

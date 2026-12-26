@@ -678,7 +678,6 @@
     "deletedNItems": "已删除 0 项 | 已删除 1 项 | 已删除 {count} 项 | 已删除 {count} 项",
     "removedFromFavorites": "已从收藏中移除 0 项 | 已从收藏中移除 1 项 | 已从收藏中移除 {count} 项 | 已从收藏中移除 {count} 项",
     "addedToFavorites": "已将 0 项添加到收藏 | 已将 1 项添加到收藏 | 已将 {count} 项添加到收藏 | 已将 {count} 项添加到收藏",
-    "noUpdatesAvailable": "没有可用的更新",
     "viewRelease": "查看发行版",
     "downloadInstallerFailed": "无法下载安装程序",
     "updateFileChanged": "更新文件已丢失或已更改。请重新下载。",
@@ -1006,7 +1005,6 @@
       "projectPage": "项目页面",
       "requestsIssues": "需求与问题",
       "discussions": "讨论",
-      "license": "许可证",
       "copyVersionInfo": "复制版本信息"
     },
     "visualEffects": {
@@ -1216,7 +1214,8 @@
       "storage": "数据存储",
       "extensions": "扩展",
       "stats": "统计",
-      "experimental": "实验性"
+      "experimental": "实验性",
+      "about": "关于"
     },
     "searchTags": {
       "language": "语言",
@@ -1280,15 +1279,15 @@
       "source": "来源"
     },
     "updates": {
-      "seeAllReleases": "查看所有版本",
       "title": "应用程序更新",
-      "checkNow": "立即检查更新",
+      "checkForUpdates": "检查更新",
+      "upToDate": "已是最新版本",
       "currentVersion": "当前版本"
     }
   },
   "changelog": {
     "title": "新功能",
-    "settingsDescription": "查看版本说明并配置更新通知",
+    "settingsDescription": "各版本的新功能和问题修复",
     "showOnUpdate": "应用更新时显示更新日志",
     "viewChangelog": "查看更新日志",
     "current": "当前",

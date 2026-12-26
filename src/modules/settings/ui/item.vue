@@ -12,6 +12,7 @@ type Props = {
   title: string;
   description?: string;
   icon?: Component;
+  compact?: boolean;
 };
 
 const props = defineProps<Props>();
@@ -22,6 +23,7 @@ const staggerBinding = getStaggerSlideUpBinding(getNextSettingsItemStaggerIndex(
 <template>
   <div
     class="settings-view-item"
+    :class="{ 'settings-view-item--compact': props.compact }"
     v-bind="staggerBinding"
   >
     <div class="settings-view-item__main">
@@ -138,5 +140,29 @@ const staggerBinding = getStaggerSlideUpBinding(getNextSettingsItemStaggerIndex(
   border-top: 1px solid hsl(var(--border));
   background-color: hsl(var(--background));
   gap: 1rem 2rem;
+}
+
+.settings-view-item--compact .settings-view-item__main {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 0.625rem 1rem;
+  padding-block: 0.75rem;
+}
+
+.settings-view-item--compact .settings-view-item__header {
+  flex: 1 1 15rem;
+}
+
+.settings-view-item--compact .settings-view-item__content {
+  max-width: 100%;
+  flex: auto;
+  flex-flow: row wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.settings-view-item--compact .settings-view-item__nested {
+  gap: 0.75rem;
+  padding-block: 0.75rem;
 }
 </style>

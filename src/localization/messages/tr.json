@@ -678,7 +678,6 @@
     "deletedNItems": "0 öğe silindi | 1 öğe silindi | {count} öğe silindi | {count} öğe silindi",
     "removedFromFavorites": "Favorilerden 0 öğe kaldırıldı | Favorilerden 1 öğe kaldırıldı | Favorilerden {count} öğe kaldırıldı | Favorilerden {count} öğe kaldırıldı",
     "addedToFavorites": "Favorilere 0 öğe eklendi | Favorilere 1 öğe eklendi | Favorilere {count} öğe eklendi | Favorilere {count} öğe eklendi",
-    "noUpdatesAvailable": "Güncelleme yok",
     "viewRelease": "Sürümü görüntüle",
     "downloadInstallerFailed": "Yükleyici indirilemedi",
     "updateFileChanged": "Güncelleme dosyası eksik veya değiştirilmiş. Tekrar indirin.",
@@ -1006,7 +1005,6 @@
       "projectPage": "Proje sayfası",
       "requestsIssues": "İstekler ve sorunlar",
       "discussions": "Tartışmalar",
-      "license": "Lisans",
       "copyVersionInfo": "Sürüm bilgilerini kopyala"
     },
     "visualEffects": {
@@ -1216,7 +1214,8 @@
       "storage": "Veri depolama",
       "extensions": "Uzantılar",
       "stats": "İstatistikler",
-      "experimental": "Deneysel"
+      "experimental": "Deneysel",
+      "about": "Hakkında"
     },
     "searchTags": {
       "language": "dil",
@@ -1280,15 +1279,15 @@
       "source": "Kaynak"
     },
     "updates": {
-      "seeAllReleases": "Tüm yayınları gör",
       "title": "Uygulama güncellemeleri",
-      "checkNow": "Güncellemeleri kontrol et",
+      "checkForUpdates": "Güncellemeleri kontrol et",
+      "upToDate": "Güncel",
       "currentVersion": "Geçerli sürüm"
     }
   },
   "changelog": {
     "title": "Yenilikler",
-    "settingsDescription": "Sürüm notlarını görüntüle ve güncelleme bildirimlerini yapılandır",
+    "settingsDescription": "Her sürümdeki yeni özellikler ve düzeltmeler",
     "showOnUpdate": "Güncelleme sırasında değişiklik günlüğünü göster",
     "viewChangelog": "Değişiklik günlüğünü görüntüle",
     "current": "Mevcut",
