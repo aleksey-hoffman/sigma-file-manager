@@ -302,6 +302,10 @@
     "setMinimumColumnWidths": "Définir les largeurs minimales",
     "otherFiles": "Autres fichiers",
     "onlineOnly": "En ligne uniquement",
+    "entryStates": {
+      "cut": "Coupé",
+      "copied": "Copié"
+    },
     "itemCountWithHidden": "0 élément (masqués : {hidden}) | 1 élément (masqués : {hidden}) | {count} éléments (masqués : {hidden}) | {count} éléments (masqués : {hidden})",
     "currentDirectory": "Dossier actuel",
     "selectAll": "Tout sélectionner",

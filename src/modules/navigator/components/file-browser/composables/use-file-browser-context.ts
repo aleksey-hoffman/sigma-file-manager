@@ -44,6 +44,7 @@ export interface FileBrowserContext {
   handleVirtualScroll: (event: Event) => void;
   virtualRows: ComputedRef<FileBrowserVirtualRow[]>;
   visibleVirtualRows: ComputedRef<FileBrowserVirtualRow[]>;
+  tabStopPath: ComputedRef<string | null>;
   activeGridSectionRow: ComputedRef<FileBrowserGridSectionVirtualRow | null>;
   virtualTotalSize: ComputedRef<number>;
   virtualOffsetY: ComputedRef<number>;

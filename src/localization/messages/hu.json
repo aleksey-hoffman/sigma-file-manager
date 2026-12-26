@@ -302,6 +302,10 @@
     "setMinimumColumnWidths": "Minimális szélességek beállítása",
     "otherFiles": "Egyéb fájlok",
     "onlineOnly": "Csak online",
+    "entryStates": {
+      "cut": "Kivágva",
+      "copied": "Másolva"
+    },
     "itemCountWithHidden": "0 elem ({hidden} rejtett) | 1 elem ({hidden} rejtett) | {count} elem ({hidden} rejtett) | {count} elem ({hidden} rejtett)",
     "currentDirectory": "Jelenlegi mappa",
     "selectAll": "Összes kijelölése",

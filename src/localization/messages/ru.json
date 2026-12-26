@@ -302,6 +302,10 @@
     "setMinimumColumnWidths": "Установить минимальную ширину",
     "otherFiles": "Другие файлы",
     "onlineOnly": "Только в облаке",
+    "entryStates": {
+      "cut": "Вырезано",
+      "copied": "Скопировано"
+    },
     "itemCountWithHidden": "0 элементов (скрыто: {hidden}) | {count} элемент (скрыто: {hidden}) | {count} элемента (скрыто: {hidden}) | {count} элементов (скрыто: {hidden})",
     "currentDirectory": "Текущая папка",
     "selectAll": "Выбрать все",

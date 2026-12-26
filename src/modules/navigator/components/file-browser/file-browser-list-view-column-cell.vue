@@ -91,6 +91,7 @@ const tagsColumnInteractionAttrs = computed(() => {
 
 <template>
   <span
+    role="gridcell"
     :class="columnClass"
     v-bind="tagsColumnInteractionAttrs"
   >

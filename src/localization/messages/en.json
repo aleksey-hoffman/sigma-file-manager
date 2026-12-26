@@ -302,6 +302,10 @@
     "setMinimumColumnWidths": "Set minimum widths",
     "otherFiles": "Other files",
     "onlineOnly": "Online-only",
+    "entryStates": {
+      "cut": "Cut",
+      "copied": "Copied"
+    },
     "itemCountWithHidden": "0 items ({hidden} hidden) | 1 item ({hidden} hidden) | {count} items ({hidden} hidden) | {count} items ({hidden} hidden)",
     "currentDirectory": "Current directory",
     "selectAll": "Select all",

@@ -302,6 +302,10 @@
     "setMinimumColumnWidths": "Imposta larghezze minime",
     "otherFiles": "Altri file",
     "onlineOnly": "Solo online",
+    "entryStates": {
+      "cut": "Tagliato",
+      "copied": "Copiato"
+    },
     "itemCountWithHidden": "0 elementi ({hidden} nascosti) | 1 elemento ({hidden} nascosti) | {count} elementi ({hidden} nascosti) | {count} elementi ({hidden} nascosti)",
     "currentDirectory": "Cartella corrente",
     "selectAll": "Seleziona tutto",

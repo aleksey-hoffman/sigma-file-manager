@@ -302,6 +302,10 @@
     "setMinimumColumnWidths": "最小幅を設定",
     "otherFiles": "その他のファイル",
     "onlineOnly": "オンラインのみ",
+    "entryStates": {
+      "cut": "切り取り済み",
+      "copied": "コピー済み"
+    },
     "itemCountWithHidden": "0 個のアイテム（{hidden} 個非表示） | 1 個のアイテム（{hidden} 個非表示） | {count} 個のアイテム（{hidden} 個非表示） | {count} 個のアイテム（{hidden} 個非表示）",
     "currentDirectory": "現在のフォルダ",
     "selectAll": "すべて選択",

@@ -302,6 +302,10 @@
     "setMinimumColumnWidths": "تنظیم حداقل عرض‌ها",
     "otherFiles": "فایل‌های دیگر",
     "onlineOnly": "فقط آنلاین",
+    "entryStates": {
+      "cut": "بریده‌شده",
+      "copied": "کپی‌شده"
+    },
     "itemCountWithHidden": "0 مورد ({hidden} پنهان) | 1 مورد ({hidden} پنهان) | {count} مورد ({hidden} پنهان) | {count} مورد ({hidden} پنهان)",
     "currentDirectory": "پوشه جاری",
     "selectAll": "انتخاب همه",

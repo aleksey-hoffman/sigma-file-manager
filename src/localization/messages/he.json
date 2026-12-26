@@ -302,6 +302,10 @@
     "setMinimumColumnWidths": "הגדר רוחב מינימלי",
     "otherFiles": "קבצים אחרים",
     "onlineOnly": "זמין רק באינטרנט",
+    "entryStates": {
+      "cut": "נגזר",
+      "copied": "הועתק"
+    },
     "itemCountWithHidden": "0 פריטים ({hidden} מוסתרים) | פריט אחד ({hidden} מוסתרים) | {count} פריטים ({hidden} מוסתרים) | {count} פריטים ({hidden} מוסתרים)",
     "currentDirectory": "התיקייה הנוכחית",
     "selectAll": "בחר הכול",

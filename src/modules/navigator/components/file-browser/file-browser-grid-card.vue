@@ -20,6 +20,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import FileBrowserEntryIcon from './file-browser-entry-icon.vue';
 import FileBrowserOnlineOnlyIcon from './file-browser-online-only-icon.vue';
 import FileBrowserGridFolderMeter from './file-browser-grid-folder-meter.vue';
+import { getEntryAccessibleName } from './utils/entry-accessible-name';
+import { formatAbsoluteDateDisplay } from '@/utils/relative-date-display';
 import { getFolderMeterFraction } from './utils/file-browser-folder-meter';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { usePlatformStore } from '@/stores/runtime/platform';
@@ -56,7 +58,7 @@ const dirSizesStore = useDirSizesStore();
 const itemCountsStore = useItemCountsStore();
 const { clipboardItems, clipboardType, showClipboardUi } = storeToRefs(clipboardStore);
 const { mediaFit: thumbnailFit } = useMediaFit('navigator.gridThumbnailFit');
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const previewRef = ref<HTMLElement | null>(null);
 const isPreviewInLoadRange = ref(false);
 const loadedImagePreviewSrc = ref<string | undefined>();
@@ -321,6 +323,16 @@ function getDirSizeDisplay(entry: DirEntry): string | null {
   return itemCountStr || UNKNOWN_DIR_SIZE;
 }
 
+const accessibleName = computed(() => getEntryAccessibleName({
+  entry: props.entry,
+  clipboardType: clipboardPathsMap.value.get(props.entry.path),
+  size: props.entry.is_dir ? getDirSizeDisplay(props.entry) : formatBytes(props.entry.size),
+  date: props.entry.modified_time > 0
+    ? formatAbsoluteDateDisplay(props.entry.modified_time, userSettingsStore.userSettings.dateTime, locale.value)
+    : '',
+  translate: t,
+}));
+
 function getDirSizeHint(entry: DirEntry): string | undefined {
   const hint = getSettledDirSizeDisplay(dirSizesStore.getSize(entry.path))?.hint;
   return hint ? t(DIR_SIZE_HINT_MESSAGE_KEYS[hint]) : undefined;
@@ -378,6 +390,10 @@ watch(imagePreviewPlaceholderSrc, () => {
 <template>
   <button
     type="button"
+    role="option"
+    :tabindex="ctx.tabStopPath.value === props.entry.path ? 0 : -1"
+    :aria-selected="ctx.isEntrySelected(props.entry)"
+    :aria-label="accessibleName"
     class="file-browser-grid-card"
     :class="[
       `file-browser-grid-card--${props.variant}`,

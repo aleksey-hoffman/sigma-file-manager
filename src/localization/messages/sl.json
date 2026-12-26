@@ -302,6 +302,10 @@
     "setMinimumColumnWidths": "Nastavi minimalne širine",
     "otherFiles": "Druge datoteke",
     "onlineOnly": "Samo v spletu",
+    "entryStates": {
+      "cut": "Izrezano",
+      "copied": "Kopirano"
+    },
     "itemCountWithHidden": "0 predmetov (skrito: {hidden}) | {count} predmet (skrito: {hidden}) | {count} predmeta (skrito: {hidden}) | {count} predmeti (skrito: {hidden}) | {count} predmetov (skrito: {hidden})",
     "currentDirectory": "Trenutna mapa",
     "selectAll": "Izberi vse",

@@ -216,6 +216,7 @@ provideFileBrowserContext({
   handleVirtualScroll: fb.handleVirtualScroll,
   virtualRows: fb.virtualRows,
   visibleVirtualRows: fb.visibleVirtualRows,
+  tabStopPath: fb.tabStopPath,
   activeGridSectionRow: fb.activeGridSectionRow,
   virtualTotalSize: fb.virtualTotalSize,
   virtualOffsetY: fb.virtualOffsetY,

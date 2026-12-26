@@ -302,6 +302,10 @@
     "setMinimumColumnWidths": "Establecer anchos mínimos",
     "otherFiles": "Otros archivos",
     "onlineOnly": "Solo en línea",
+    "entryStates": {
+      "cut": "Cortado",
+      "copied": "Copiado"
+    },
     "itemCountWithHidden": "0 elementos ({hidden} ocultos) | 1 elemento ({hidden} ocultos) | {count} elementos ({hidden} ocultos) | {count} elementos ({hidden} ocultos)",
     "currentDirectory": "Carpeta actual",
     "selectAll": "Seleccionar todo",

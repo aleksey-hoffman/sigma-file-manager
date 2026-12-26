@@ -302,6 +302,10 @@
     "setMinimumColumnWidths": "Minimale Breiten festlegen",
     "otherFiles": "Andere Dateien",
     "onlineOnly": "Nur online",
+    "entryStates": {
+      "cut": "Ausgeschnitten",
+      "copied": "Kopiert"
+    },
     "itemCountWithHidden": "0 Elemente ({hidden} ausgeblendet) | 1 Element ({hidden} ausgeblendet) | {count} Elemente ({hidden} ausgeblendet) | {count} Elemente ({hidden} ausgeblendet)",
     "currentDirectory": "Aktueller Ordner",
     "selectAll": "Alle auswählen",

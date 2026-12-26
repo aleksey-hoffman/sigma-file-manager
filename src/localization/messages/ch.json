@@ -302,6 +302,10 @@
     "setMinimumColumnWidths": "设置最小宽度",
     "otherFiles": "其他文件",
     "onlineOnly": "仅在线",
+    "entryStates": {
+      "cut": "已剪切",
+      "copied": "已复制"
+    },
     "itemCountWithHidden": "0 项（{hidden} 项已隐藏） | 1 项（{hidden} 项已隐藏） | {count} 项（{hidden} 项已隐藏） | {count} 项（{hidden} 项已隐藏）",
     "currentDirectory": "当前文件夹",
     "selectAll": "全选",

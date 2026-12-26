@@ -302,6 +302,10 @@
     "setMinimumColumnWidths": "کم از کم چوڑائیاں مقرر کریں",
     "otherFiles": "دیگر فائلیں",
     "onlineOnly": "صرف آن لائن",
+    "entryStates": {
+      "cut": "کٹ شدہ",
+      "copied": "کاپی شدہ"
+    },
     "itemCountWithHidden": "0 اشیاء ({hidden} چھپی ہوئی) | 1 شے ({hidden} چھپی ہوئی) | {count} اشیاء ({hidden} چھپی ہوئی) | {count} اشیاء ({hidden} چھپی ہوئی)",
     "currentDirectory": "موجودہ فولڈر",
     "selectAll": "سب منتخب کریں",

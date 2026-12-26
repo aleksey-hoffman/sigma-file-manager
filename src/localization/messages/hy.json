@@ -302,6 +302,10 @@
     "setMinimumColumnWidths": "Դնել նվազագույն լայնությունները",
     "otherFiles": "Այլ ֆայլեր",
     "onlineOnly": "Միայն առցանց",
+    "entryStates": {
+      "cut": "Կտրված",
+      "copied": "Պատճենված"
+    },
     "itemCountWithHidden": "0 իր ({hidden} թաքնված) | 1 իր ({hidden} թաքնված) | {count} իր ({hidden} թաքնված) | {count} իր ({hidden} թաքնված)",
     "currentDirectory": "Ընթացիկ պանակ",
     "selectAll": "Ընտրել բոլորը",

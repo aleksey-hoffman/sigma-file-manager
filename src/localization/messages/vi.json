@@ -302,6 +302,10 @@
     "setMinimumColumnWidths": "Đặt độ rộng tối thiểu",
     "otherFiles": "Tập tin khác",
     "onlineOnly": "Chỉ trực tuyến",
+    "entryStates": {
+      "cut": "Đã cắt",
+      "copied": "Đã sao chép"
+    },
     "itemCountWithHidden": "0 mục ({hidden} ẩn) | 1 mục ({hidden} ẩn) | {count} mục ({hidden} ẩn) | {count} mục ({hidden} ẩn)",
     "currentDirectory": "Thư mục hiện tại",
     "selectAll": "Chọn tất cả",

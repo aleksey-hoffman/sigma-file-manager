@@ -302,6 +302,10 @@
     "setMinimumColumnWidths": "न्यूनतम चौड़ाई सेट करें",
     "otherFiles": "अन्य फ़ाइलें",
     "onlineOnly": "केवल ऑनलाइन",
+    "entryStates": {
+      "cut": "कट किया गया",
+      "copied": "कॉपी किया गया"
+    },
     "itemCountWithHidden": "0 आइटम ({hidden} छिपे हुए) | 1 आइटम ({hidden} छिपे हुए) | {count} आइटम ({hidden} छिपे हुए) | {count} आइटम ({hidden} छिपे हुए)",
     "currentDirectory": "वर्तमान फ़ोल्डर",
     "selectAll": "सबका चयन करें",

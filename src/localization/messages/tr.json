@@ -302,6 +302,10 @@
     "setMinimumColumnWidths": "Minimum genişlikleri ayarla",
     "otherFiles": "Diğer dosyalar",
     "onlineOnly": "Yalnızca çevrimiçi",
+    "entryStates": {
+      "cut": "Kesildi",
+      "copied": "Kopyalandı"
+    },
     "itemCountWithHidden": "0 öğe ({hidden} gizli) | 1 öğe ({hidden} gizli) | {count} öğe ({hidden} gizli) | {count} öğe ({hidden} gizli)",
     "currentDirectory": "Geçerli klasör",
     "selectAll": "Tümünü seç",
