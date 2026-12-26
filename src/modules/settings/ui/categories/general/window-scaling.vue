@@ -22,7 +22,7 @@ import {
   UI_ZOOM_MAX,
   UI_ZOOM_MIN,
 } from '@/utils/ui-zoom';
-import { toggleMainWindowFullscreen } from '@/utils/window-fullscreen';
+import { toggleCurrentWindowFullscreen } from '@/utils/window-fullscreen';
 
 const webview = getCurrentWebview();
 const userSettingsStore = useUserSettingsStore();
@@ -53,7 +53,7 @@ async function resetZoom() {
 }
 
 async function toggleFullscreen() {
-  await toggleMainWindowFullscreen();
+  await toggleCurrentWindowFullscreen();
 }
 </script>
 

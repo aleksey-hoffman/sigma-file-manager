@@ -527,7 +527,12 @@
     "readOnlyEncoding": "Ez a fájl nem használ támogatott kódolást a biztonságos szerkesztéshez és mentéshez.",
     "markdownSplitGroup": "Markdown-forrás és megjelenített előnézet",
     "markdownSource": "Markdown-forrás",
-    "markdownPreview": "Megjelenített előnézet"
+    "markdownPreview": "Megjelenített előnézet",
+    "zoomIn": "Nagyítás",
+    "zoomOut": "Kicsinyítés",
+    "fit": "Illesztés",
+    "fitToWindow": "Ablakhoz igazítás",
+    "toggleActualSize": "Váltás az illesztett méret és a 100% között"
   },
   "printView": {
     "unsupportedFileType": "Ez a fájltípus nem támogatott a nyomtatáshoz"

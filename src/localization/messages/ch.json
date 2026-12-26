@@ -527,7 +527,12 @@
     "readOnlyEncoding": "此文件使用的编码不支持安全编辑或保存。",
     "markdownSplitGroup": "Markdown 源码与渲染预览",
     "markdownSource": "Markdown 源码",
-    "markdownPreview": "渲染预览"
+    "markdownPreview": "渲染预览",
+    "zoomIn": "放大",
+    "zoomOut": "缩小",
+    "fit": "适应",
+    "fitToWindow": "适应窗口",
+    "toggleActualSize": "在适应窗口和100%之间切换"
   },
   "printView": {
     "unsupportedFileType": "此文件类型不支持打印"

@@ -28,6 +28,7 @@ const AUXILIARY_WINDOW_OPTIONS: Record<AuxiliaryWindowLabel, ConstructorParamete
     height: 720,
     minWidth: 300,
     minHeight: 200,
+    center: true,
     resizable: true,
     fullscreen: false,
     decorations: true,
@@ -251,6 +252,16 @@ async function closeAuxiliaryWindow(
   await waitUntilAuxiliaryWindowAbsent(label);
 }
 
+async function leaveFullscreen(window: Window): Promise<void> {
+  try {
+    if (await window.isFullscreen()) {
+      await window.setFullscreen(false);
+    }
+  }
+  catch {
+  }
+}
+
 async function releaseAuxiliaryWindowOnMain(label: AuxiliaryWindowLabel): Promise<void> {
   return runQueuedAuxiliaryWindowTask(label, async () => {
     const window = await findAuxiliaryWindow(label);
@@ -258,6 +269,8 @@ async function releaseAuxiliaryWindowOnMain(label: AuxiliaryWindowLabel): Promis
     if (!window) {
       return;
     }
+
+    await leaveFullscreen(window);
 
     if (isAuxiliaryWindowPrelaunchEnabled(label)) {
       await window.hide();

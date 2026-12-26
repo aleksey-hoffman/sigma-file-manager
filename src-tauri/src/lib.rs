@@ -74,6 +74,10 @@ fn handle_auxiliary_window_close_requested(window: &tauri::Window, api: &tauri::
         let _ = window.emit_to("print-view", PRINT_VIEW_NATIVE_CLOSE_REQUESTED_EVENT, ());
     }
 
+    if window.is_fullscreen().unwrap_or(false) {
+        let _ = window.set_fullscreen(false);
+    }
+
     let _ = window.hide();
     let _ = window.emit_to(
         "main",
@@ -356,9 +360,9 @@ pub fn run() {
 
     let mut window_state_plugin = tauri_plugin_window_state::Builder::default()
         .with_state_flags(main_window_state::state_flags())
-        .with_denylist(&["quick-view"])
         .with_filter(|label| !is_file_dialog_window(label))
-        .skip_initial_state("main");
+        .skip_initial_state("main")
+        .skip_initial_state(main_window_state::QUICK_VIEW_WINDOW_LABEL);
     if let Some(window_state_file) = app_dirs::window_state_file_override() {
         window_state_plugin = window_state_plugin.with_filename(window_state_file);
     }
@@ -388,6 +392,7 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(window_state_plugin.build())
+        .plugin(main_window_state::quick_view_frame_plugin())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_dialog::init())
@@ -484,8 +489,8 @@ pub fn run() {
             global_search::global_search_watch_folders,
             image_thumbnails::cache_video_thumbnail,
             image_thumbnails::generate_image_thumbnail,
-            image_thumbnails::generate_raw_image_view,
             image_thumbnails::get_image_dimensions,
+            image_thumbnails::generate_image_view,
             image_thumbnails::get_cached_video_thumbnail,
             open_with::get_associated_programs,
             open_with::open_with_program,

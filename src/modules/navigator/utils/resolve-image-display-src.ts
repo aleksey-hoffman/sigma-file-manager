@@ -4,9 +4,11 @@
 
 import type { DirEntry } from '@/types/dir-entry';
 import { RAW_IMAGE_EXTENSIONS } from '@/constants';
+import { getPlatformInfo } from '@/utils/platform-info';
 
 const ORIGINAL_ONLY_IMAGE_EXTENSIONS = new Set(['svg']);
-const THUMBNAIL_ONLY_IMAGE_EXTENSIONS = new Set(RAW_IMAGE_EXTENSIONS);
+const RAW_IMAGE_EXTENSION_SET = new Set(RAW_IMAGE_EXTENSIONS);
+const TIFF_IMAGE_EXTENSIONS = new Set(['tif', 'tiff']);
 
 export function shouldAlwaysUseOriginalImageEntry(entry: DirEntry): boolean {
   const extension = entry.ext?.toLowerCase();
@@ -15,11 +17,20 @@ export function shouldAlwaysUseOriginalImageEntry(entry: DirEntry): boolean {
 }
 
 export function isRawImageExtension(extension: string | null | undefined): boolean {
-  return extension ? THUMBNAIL_ONLY_IMAGE_EXTENSIONS.has(extension.toLowerCase()) : false;
+  return extension ? RAW_IMAGE_EXTENSION_SET.has(extension.toLowerCase()) : false;
+}
+
+/** Formats that the webview cannot decode, so the backend converts them. WebKit on macOS decodes TIFF. */
+export function needsConvertedImageView(extension: string | null | undefined): boolean {
+  if (extension && TIFF_IMAGE_EXTENSIONS.has(extension.toLowerCase())) {
+    return !getPlatformInfo().isMacos;
+  }
+
+  return isRawImageExtension(extension);
 }
 
 export function shouldUseImageThumbnail(entry: DirEntry, preferOriginal: boolean): boolean {
-  if (isRawImageExtension(entry.ext)) {
+  if (needsConvertedImageView(entry.ext)) {
     return true;
   }
 

@@ -11,6 +11,8 @@ const closeMock = vi.fn();
 const destroyMock = vi.fn();
 const hideMock = vi.fn();
 const isVisibleMock = vi.fn();
+const isFullscreenMock = vi.fn();
+const setFullscreenMock = vi.fn();
 const emitMock = vi.fn();
 const emitToMock = vi.fn();
 const listenMock = vi.fn();
@@ -80,6 +82,8 @@ function createQuickViewWindowStub() {
     destroy: destroyMock,
     hide: hideMock,
     isVisible: isVisibleMock,
+    isFullscreen: isFullscreenMock,
+    setFullscreen: setFullscreenMock,
   };
 }
 
@@ -94,6 +98,8 @@ describe('auxiliary-windows', () => {
     destroyMock.mockReset();
     hideMock.mockReset();
     isVisibleMock.mockReset();
+    isFullscreenMock.mockReset();
+    setFullscreenMock.mockReset();
     emitMock.mockReset();
     emitToMock.mockReset();
     listenMock.mockReset();
@@ -103,6 +109,8 @@ describe('auxiliary-windows', () => {
     destroyMock.mockResolvedValue(undefined);
     hideMock.mockResolvedValue(undefined);
     isVisibleMock.mockResolvedValue(false);
+    isFullscreenMock.mockResolvedValue(false);
+    setFullscreenMock.mockResolvedValue(undefined);
     emitToMock.mockResolvedValue(undefined);
     emitMock.mockResolvedValue(undefined);
     listenMock.mockImplementation((_eventName: string, handler: (event: { payload: { generation: number } }) => void) => {
@@ -121,6 +129,17 @@ describe('auxiliary-windows', () => {
 
     expect(hideMock).toHaveBeenCalledTimes(1);
     expect(closeMock).not.toHaveBeenCalled();
+  });
+
+  it('leaves full screen before hiding, so the full screen size is not remembered', async () => {
+    isFullscreenMock.mockResolvedValue(true);
+    getAllWindowsMock.mockResolvedValue([createQuickViewWindowStub()]);
+
+    const { releaseAuxiliaryWindow } = await import('@/utils/auxiliary-windows');
+    await releaseAuxiliaryWindow('quick-view');
+
+    expect(setFullscreenMock).toHaveBeenCalledWith(false);
+    expect(setFullscreenMock.mock.invocationCallOrder[0]).toBeLessThan(hideMock.mock.invocationCallOrder[0]);
   });
 
   it('closes quick view window from main when prelaunch is disabled', async () => {

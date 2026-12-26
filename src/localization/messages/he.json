@@ -527,7 +527,12 @@
     "readOnlyEncoding": "קובץ זה אינו משתמש בקידוד נתמך לעריכה ולשמירה בטוחות.",
     "markdownSplitGroup": "מקור Markdown ותצוגה מקדימה מעובדת",
     "markdownSource": "מקור Markdown",
-    "markdownPreview": "תצוגה מקדימה מעובדת"
+    "markdownPreview": "תצוגה מקדימה מעובדת",
+    "zoomIn": "הגדלה",
+    "zoomOut": "הקטנה",
+    "fit": "התאמה",
+    "fitToWindow": "התאמה לחלון",
+    "toggleActualSize": "מעבר בין התאמה לחלון ל-100%"
   },
   "printView": {
     "unsupportedFileType": "סוג קובץ זה אינו נתמך להדפסה"

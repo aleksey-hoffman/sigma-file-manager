@@ -2,13 +2,25 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { describe, expect, it, vi } from 'vitest';
+import {
+  beforeEach, describe, expect, it, vi,
+} from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
 import {
   resolveImageDisplaySrc,
   shouldAlwaysUseOriginalImageEntry,
   shouldUseImageThumbnail,
 } from '../resolve-image-display-src';
+
+const platformInfo = vi.hoisted(() => ({ isMacos: false }));
+
+vi.mock('@/utils/platform-info', () => ({
+  getPlatformInfo: () => platformInfo,
+}));
+
+beforeEach(() => {
+  platformInfo.isMacos = false;
+});
 
 function createImageEntry(extension: string): DirEntry {
   return {
@@ -47,6 +59,17 @@ describe('shouldAlwaysUseOriginalImageEntry', () => {
 describe('shouldUseImageThumbnail', () => {
   it('returns false when original preview is preferred', () => {
     expect(shouldUseImageThumbnail(createImageEntry('png'), true)).toBe(false);
+  });
+
+  it('uses the original tiff file only on macOS, where the webview can decode it', () => {
+    expect(shouldUseImageThumbnail(createImageEntry('TIF'), true)).toBe(true);
+    expect(shouldUseImageThumbnail(createImageEntry('tiff'), true)).toBe(true);
+
+    platformInfo.isMacos = true;
+
+    expect(shouldUseImageThumbnail(createImageEntry('tiff'), true)).toBe(false);
+    expect(shouldUseImageThumbnail(createImageEntry('tiff'), false)).toBe(true);
+    expect(shouldUseImageThumbnail(createImageEntry('cr3'), true)).toBe(true);
   });
 
   it('returns false for svg files', () => {

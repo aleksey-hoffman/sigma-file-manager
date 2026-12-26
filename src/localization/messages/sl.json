@@ -527,7 +527,12 @@
     "readOnlyEncoding": "Datoteka ne uporablja podprtega kodiranja za varno urejanje in shranjevanje.",
     "markdownSplitGroup": "Markdown izvorna koda in upodobljen predogled",
     "markdownSource": "Markdown izvorna koda",
-    "markdownPreview": "Upodobljen predogled"
+    "markdownPreview": "Upodobljen predogled",
+    "zoomIn": "Povečaj",
+    "zoomOut": "Pomanjšaj",
+    "fit": "Prilagodi",
+    "fitToWindow": "Prilagodi oknu",
+    "toggleActualSize": "Preklopi med prilagojeno velikostjo in 100 %"
   },
   "printView": {
     "unsupportedFileType": "Ta vrsta datoteke ni podprta za tiskanje"

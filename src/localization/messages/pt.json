@@ -527,7 +527,12 @@
     "readOnlyEncoding": "O arquivo não usa uma codificação suportada para edição e gravação seguras.",
     "markdownSplitGroup": "Fonte Markdown e pré-visualização renderizada",
     "markdownSource": "Fonte Markdown",
-    "markdownPreview": "Pré-visualização renderizada"
+    "markdownPreview": "Pré-visualização renderizada",
+    "zoomIn": "Ampliar",
+    "zoomOut": "Reduzir",
+    "fit": "Ajustar",
+    "fitToWindow": "Ajustar à janela",
+    "toggleActualSize": "Alternar entre ajustado e 100%"
   },
   "printView": {
     "unsupportedFileType": "Este tipo de arquivo não é compatível com impressão"

@@ -19,6 +19,7 @@ import {
   releaseAuxiliaryWindow,
   runAuxiliaryWindowTask,
 } from '@/utils/auxiliary-windows';
+import { centerWindowIfOutOfReach } from '@/utils/window-reach';
 
 export type QuickViewFileType = 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'unsupported';
 
@@ -241,7 +242,7 @@ export const useQuickViewStore = defineStore('quickView', () => {
               ? null
               : siblingPaths,
         }),
-        () => quickWindow.center(),
+        () => centerWindowIfOutOfReach(quickWindow),
         () => quickWindow.show(),
         () => quickWindow.setFocus(),
       ]);

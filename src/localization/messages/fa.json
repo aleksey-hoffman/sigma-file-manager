@@ -527,7 +527,12 @@
     "readOnlyEncoding": "این فایل از کدگذاری پشتیبانی‌شده برای ویرایش و ذخیرهٔ ایمن استفاده نمی‌کند.",
     "markdownSplitGroup": "منبع مارک‌داون و پیش‌نمایش رندرشده",
     "markdownSource": "منبع مارک‌داون",
-    "markdownPreview": "پیش‌نمایش رندرشده"
+    "markdownPreview": "پیش‌نمایش رندرشده",
+    "zoomIn": "بزرگ‌نمایی",
+    "zoomOut": "کوچک‌نمایی",
+    "fit": "اندازهٔ پنجره",
+    "fitToWindow": "هم‌اندازه با پنجره",
+    "toggleActualSize": "جابه‌جایی بین اندازهٔ پنجره و ۱۰۰٪"
   },
   "printView": {
     "unsupportedFileType": "این نوع فایل برای چاپ پشتیبانی نمی‌شود"

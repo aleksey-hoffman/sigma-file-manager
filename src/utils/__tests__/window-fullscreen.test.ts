@@ -5,7 +5,7 @@
 import {
   beforeEach, describe, expect, it, vi,
 } from 'vitest';
-import { toggleMainWindowFullscreen, toggleMainWindowMaximized } from '@/utils/window-fullscreen';
+import { toggleCurrentWindowFullscreen, toggleMainWindowMaximized } from '@/utils/window-fullscreen';
 
 const isFullscreenMock = vi.fn();
 const setFullscreenMock = vi.fn();
@@ -29,7 +29,7 @@ describe('window-fullscreen', () => {
   it('toggles fullscreen to the opposite of the native state', async () => {
     isFullscreenMock.mockResolvedValue(false);
 
-    await expect(toggleMainWindowFullscreen()).resolves.toBe(true);
+    await expect(toggleCurrentWindowFullscreen()).resolves.toBe(true);
     expect(setFullscreenMock).toHaveBeenCalledWith(true);
   });
 

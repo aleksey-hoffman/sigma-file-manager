@@ -527,7 +527,12 @@
     "readOnlyEncoding": "Ֆայլը չունի անվտանգ փոփոխման և պահման համար անհրաժեշտ կոդավորում։",
     "markdownSplitGroup": "Markdown-ի աղբյուրը և ցուցադրված նախադիտումը",
     "markdownSource": "Markdown աղբյուր",
-    "markdownPreview": "Նախադիտում"
+    "markdownPreview": "Նախադիտում",
+    "zoomIn": "Մեծացնել",
+    "zoomOut": "Փոքրացնել",
+    "fit": "Հարմարեցնել",
+    "fitToWindow": "Հարմարեցնել պատուհանին",
+    "toggleActualSize": "Փոխարկել հարմարեցվածի և 100%-ի միջև"
   },
   "printView": {
     "unsupportedFileType": "Այս ֆայլը տպել հնարավոր չէ։"

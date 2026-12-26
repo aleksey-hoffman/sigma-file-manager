@@ -6,24 +6,24 @@ import {
   computed, ref, toValue, watch, type MaybeRefOrGetter,
 } from 'vue';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
-import { isRawImageExtension } from '@/modules/navigator/utils/resolve-image-display-src';
+import { needsConvertedImageView } from '@/modules/navigator/utils/resolve-image-display-src';
 import { getFileExtension, isHttpOrHttpsUrl } from '@/stores/runtime/quick-view';
 
-function isLocalRawImagePath(path: string | null | undefined): path is string {
+function isLocalConvertedImagePath(path: string | null | undefined): path is string {
   if (!path || isHttpOrHttpsUrl(path)) {
     return false;
   }
 
-  return isRawImageExtension(getFileExtension(path));
+  return needsConvertedImageView(getFileExtension(path));
 }
 
-export function useRawImageView(path: MaybeRefOrGetter<string | null | undefined>) {
+export function useConvertedImageView(path: MaybeRefOrGetter<string | null | undefined>) {
   const viewSrc = ref('');
   const isLoading = ref(false);
   const hasFailed = ref(false);
   let requestSequence = 0;
 
-  const isRawImage = computed(() => isLocalRawImagePath(toValue(path)));
+  const isConvertedImage = computed(() => isLocalConvertedImagePath(toValue(path)));
 
   watch(
     () => toValue(path),
@@ -33,14 +33,14 @@ export function useRawImageView(path: MaybeRefOrGetter<string | null | undefined
       hasFailed.value = false;
       isLoading.value = false;
 
-      if (!isLocalRawImagePath(currentPath)) {
+      if (!isLocalConvertedImagePath(currentPath)) {
         return;
       }
 
       isLoading.value = true;
 
       try {
-        const viewPath = await invoke<string>('generate_raw_image_view', { path: currentPath });
+        const viewPath = await invoke<string>('generate_image_view', { path: currentPath });
 
         if (requestId === requestSequence) {
           viewSrc.value = convertFileSrc(viewPath);
@@ -61,7 +61,7 @@ export function useRawImageView(path: MaybeRefOrGetter<string | null | undefined
   );
 
   return {
-    isRawImage,
+    isConvertedImage,
     viewSrc,
     isLoading,
     hasFailed,

@@ -359,7 +359,7 @@ vi.mock('@/utils/ui-zoom', () => ({
 }));
 
 vi.mock('@/utils/window-fullscreen', () => ({
-  toggleMainWindowFullscreen: vi.fn(),
+  toggleCurrentWindowFullscreen: vi.fn(),
 }));
 
 vi.mock('@/utils/app-splash', () => ({
