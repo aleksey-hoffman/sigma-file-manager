@@ -129,6 +129,8 @@ windows = { version = "0.58", features = [
     "Win32_UI_Shell_Common",
     "Win32_System_Environment",
     "Win32_Foundation",
+    "Win32_Devices_DeviceAndDriverInstallation",
+    "Win32_Devices_Properties",
     "Win32_System_Ole",
     "Win32_System_DataExchange",
     "Win32_Storage_FileSystem",

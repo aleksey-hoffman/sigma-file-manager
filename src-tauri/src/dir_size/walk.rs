@@ -76,6 +76,7 @@ struct DirectoryRead {
 
 struct Walk {
     id: u64,
+    root: PathBuf,
     quick: bool,
     helped: bool,
     deadline: Option<Instant>,
@@ -93,6 +94,10 @@ struct Walk {
 impl Walk {
     fn should_stop(&self) -> bool {
         if self.stop.load(Ordering::Relaxed) {
+            return true;
+        }
+        if crate::device_removal::is_being_removed(&self.root) {
+            self.stop.store(true, Ordering::SeqCst);
             return true;
         }
         if let Some(deadline) = self.deadline {
@@ -392,6 +397,7 @@ pub(super) fn calculate_dir_size(
     let root_mtime = get_dir_mtime(path);
     let walk = Arc::new(Walk {
         id: NEXT_WALK_ID.fetch_add(1, Ordering::Relaxed),
+        root: path.to_path_buf(),
         quick: timeout.is_some(),
         helped: !crate::dir_reader::path_is_on_network_volume(&path_str),
         deadline: timeout.map(|limit| Instant::now() + limit),

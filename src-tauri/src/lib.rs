@@ -13,6 +13,8 @@ mod clipboard_watcher;
 mod copy_move_job;
 mod default_file_manager;
 mod delete_job;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod device_removal;
 mod dir_reader;
 mod dir_size;
 mod dir_watcher;

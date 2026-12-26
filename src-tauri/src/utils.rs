@@ -121,6 +121,15 @@ pub fn is_online_only_file(path: &Path) -> bool {
     std::fs::metadata(path).is_ok_and(|metadata| is_online_only_from_metadata(&metadata))
 }
 
+/// Unlike `unwatch` alone, returns only after the folder is closed.
+pub fn close_watched_folder(watcher: &mut notify::RecommendedWatcher, folder: &Path) {
+    use notify::Watcher;
+
+    let _ = watcher.unwatch(folder);
+    // On Windows, `unwatch` only queues the request. The answer to this one comes after it.
+    let _ = watcher.configure(notify::Config::default());
+}
+
 pub fn is_hidden_from_metadata(path: &Path, metadata: &Metadata) -> bool {
     #[cfg(windows)]
     {
