@@ -34,7 +34,7 @@ import type { DirEntry } from '@/types/dir-entry';
 import type { DriveInfo } from '@/types/drive-info';
 import FileBrowser from '@/modules/navigator/components/file-browser/file-browser.vue';
 import { SEARCH_CONSTANTS } from '@/constants';
-import { createGlobalSearchMatchRank, getBestGlobalSearchMatchRank } from './global-search-match-rank';
+import { createGlobalSearchMatchRank } from './global-search-match-rank';
 
 type FileBrowserInstance = InstanceType<typeof FileBrowser>;
 
@@ -152,20 +152,15 @@ function getDriveRoot(path: string): string {
   return '/';
 }
 
-const filteredResults = computed(() => {
-  return globalSearchStore.results.filter((entry) => {
-    if (entry.is_file && !includeFiles.value) return false;
-    if (entry.is_dir && !includeDirectories.value) return false;
-    return true;
-  });
-});
-
-const getEntryMatchRank = computed(() => createGlobalSearchMatchRank(globalSearchStore.resultsQuery));
+const getEntryMatchRank = computed(() => createGlobalSearchMatchRank(
+  globalSearchStore.results,
+  userSettingsStore.userSettings.navigator.listSortColumn,
+));
 
 const groupedResults = computed<GroupedResults[]>(() => {
   const groups = new Map<string, DirEntry[]>();
 
-  for (const entry of filteredResults.value) {
+  for (const entry of globalSearchStore.results) {
     const driveRoot = getDriveRoot(entry.path);
     const existing = groups.get(driveRoot);
 
@@ -183,7 +178,7 @@ const groupedResults = computed<GroupedResults[]>(() => {
     .map(([driveRoot, entries]) => ({
       driveRoot,
       entries,
-      bestRank: getBestGlobalSearchMatchRank(entries, getEntryRank),
+      bestRank: Math.min(...entries.map(getEntryRank)),
     }))
     .sort((groupA, groupB) => groupA.bestRank - groupB.bestRank || groupA.driveRoot.localeCompare(groupB.driveRoot))
     .map(({ driveRoot, entries }) => ({
@@ -193,9 +188,9 @@ const groupedResults = computed<GroupedResults[]>(() => {
     }));
 });
 
-const totalResultsCount = computed(() => filteredResults.value.length);
+const totalResultsCount = computed(() => globalSearchStore.results.length);
 
-watch([exactMatch, typoTolerance, resultLimit], () => {
+watch([exactMatch, typoTolerance, resultLimit, includeFiles, includeDirectories], () => {
   if (globalSearchStore.query.trim()) {
     globalSearchStore.search();
   }
@@ -261,9 +256,65 @@ function clearSelections() {
   activeSearchDriveRoot.value = null;
 }
 
+type ResultNavigationMethod = 'navigateUp' | 'navigateDown' | 'navigateLeft' | 'navigateRight';
+
+function getVisibleFileBrowsers(): FileBrowserInstance[] {
+  return groupedResults.value
+    .map(group => searchFileBrowserRefs.value.get(group.driveRoot))
+    .filter(fileBrowser => fileBrowser !== undefined);
+}
+
+function navigateResults(method: ResultNavigationMethod, extendSelection = false) {
+  const activeFileBrowser = getActiveFileBrowser();
+
+  if (!activeFileBrowser) return;
+
+  const isForward = method === 'navigateDown' || method === 'navigateRight';
+  const { entries, selectedEntries } = activeFileBrowser;
+  const edgeEntry = isForward ? entries[entries.length - 1] : entries[0];
+  const isAtEdge = selectedEntries.length === 1 && selectedEntries[0].path === edgeEntry?.path;
+
+  if (!isAtEdge || extendSelection) {
+    activeFileBrowser[method](extendSelection);
+    return;
+  }
+
+  const fileBrowsers = getVisibleFileBrowsers();
+  const nextFileBrowser = fileBrowsers[fileBrowsers.indexOf(activeFileBrowser) + (isForward ? 1 : -1)];
+
+  if (nextFileBrowser) {
+    nextFileBrowser[method]();
+  }
+  else if (!isForward) {
+    clearSelections();
+    emit('update:selectedEntries', []);
+    focusInput();
+  }
+}
+
+function handleInputKeydown(event: KeyboardEvent) {
+  if (event.isComposing) return;
+
+  const [firstFileBrowser] = getVisibleFileBrowsers();
+  const areResultsCurrent = globalSearchStore.resultsQuery === globalSearchStore.query.trim();
+
+  if (!firstFileBrowser || !areResultsCurrent) return;
+
+  if (event.key === 'ArrowDown') {
+    event.preventDefault();
+    clearSelections();
+    firstFileBrowser.navigateDown();
+  }
+  else if (event.key === 'Enter') {
+    event.preventDefault();
+    handleSearchEntryOpen(firstFileBrowser.entries[0]);
+  }
+}
+
 defineExpose({
   getActiveFileBrowser,
   clearSelections,
+  navigateResults,
 });
 
 function handleSearchEntryOpen(entry: DirEntry) {
@@ -335,6 +386,7 @@ onMounted(() => {
           class="global-search-view__input"
           :disabled="!hasIndexData && globalSearchStore.scanPhase === 'idle'"
           @update:model-value="globalSearchStore.setQuery(String($event ?? ''))"
+          @keydown="handleInputKeydown"
         />
         <Button
           v-if="globalSearchStore.query"
