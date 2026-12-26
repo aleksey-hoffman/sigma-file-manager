@@ -57,6 +57,8 @@ const { clipboardItems, clipboardType, showClipboardUi } = storeToRefs(clipboard
 const { mediaFit: thumbnailFit } = useMediaFit('navigator.gridThumbnailFit');
 const { t } = useI18n();
 const previewRef = ref<HTMLElement | null>(null);
+// A portrait photo that fills the card is as wide as the card, so its long side has to be longer.
+const PORTRAIT_PHOTO_RATIO = 1.5;
 const isPreviewInLoadRange = ref(false);
 const loadedImagePreviewSrc = ref<string | undefined>();
 const loadedImagePreviewPlaceholderSrc = ref<string | undefined>();
@@ -113,7 +115,11 @@ const folderMeterFraction = computed(() => {
     ? getFolderMeterFraction(sizeInfo.size)
     : 0;
 });
-const imageThumbnailMaxDimension = computed(() => Math.max(previewSize.value.width, previewSize.value.height));
+const imageThumbnailMaxDimension = computed(() => {
+  const longestSide = Math.max(previewSize.value.width, previewSize.value.height);
+
+  return thumbnailFit.value === 'contain' ? longestSide : longestSide * PORTRAIT_PHOTO_RATIO;
+});
 const imagePreviewSrc = computed(() => {
   if (props.variant !== 'image' || !isPreviewInLoadRange.value) {
     return undefined;

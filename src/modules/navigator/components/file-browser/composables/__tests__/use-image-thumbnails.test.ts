@@ -51,14 +51,14 @@ function createDeferred<T>(): Deferred<T> {
 function createImageEntry(fileName: string): DirEntry {
   return {
     name: fileName,
-    ext: 'jpg',
+    ext: 'png',
     path: `C:/media/${fileName}`,
     size: 1024,
     item_count: null,
     modified_time: 123,
     accessed_time: 123,
     created_time: 123,
-    mime: 'image/jpeg',
+    mime: 'image/png',
     is_file: true,
     is_dir: false,
     is_symlink: false,
@@ -117,13 +117,24 @@ describe('normalizeImageThumbnailMaxDimension', () => {
   });
 
   it('clamps requested thumbnail sizes to the backend cap', () => {
-    expect(normalizeImageThumbnailMaxDimension(1)).toBe(1);
-    expect(normalizeImageThumbnailMaxDimension(340)).toBe(340);
+    expect(normalizeImageThumbnailMaxDimension(340)).toBe(384);
     expect(normalizeImageThumbnailMaxDimension(10_000)).toBe(384);
   });
 });
 
 describe('useImageThumbnails', () => {
+  it('reuses a thumbnail for a slightly different card size without making it blurry', () => {
+    mockInvoke.mockReturnValue(new Promise(() => {}));
+    const thumbnails = useImageThumbnails();
+    const entry = createImageEntry('image.png');
+
+    thumbnails.getImageThumbnail(entry, 200);
+    thumbnails.getImageThumbnail(entry, 230);
+
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
+    expect(mockInvoke.mock.calls[0]?.[1].maxDimension).toBeGreaterThanOrEqual(230);
+  });
+
   it('removes queued thumbnail requests when they are cancelled', async () => {
     const pendingRequests: Deferred<string>[] = [];
     mockInvoke.mockImplementation(() => {
@@ -134,10 +145,10 @@ describe('useImageThumbnails', () => {
 
     const thumbnails = useImageThumbnails();
     const entries = [
-      createImageEntry('image-1.jpg'),
-      createImageEntry('image-2.jpg'),
-      createImageEntry('image-3.jpg'),
-      createImageEntry('image-4.jpg'),
+      createImageEntry('image-1.png'),
+      createImageEntry('image-2.png'),
+      createImageEntry('image-3.png'),
+      createImageEntry('image-4.png'),
     ];
 
     for (const entry of entries) {
@@ -166,11 +177,11 @@ describe('useImageThumbnails', () => {
     mockInvoke.mockReturnValue(pendingRequest.promise);
 
     const thumbnails = useImageThumbnails();
-    const entry = createImageEntry('image.jpg');
+    const entry = createImageEntry('image.png');
 
     thumbnails.getImageThumbnail(entry);
     thumbnails.cancelImageThumbnail(entry);
-    pendingRequest.resolve('C:/thumb.jpg');
+    pendingRequest.resolve('C:/thumb.png');
     await flushThumbnailWork();
 
     expect(thumbnails.imageThumbnails.value).toEqual({});
@@ -181,7 +192,7 @@ describe('useImageThumbnails', () => {
     setupImagePlaceholderMocks();
 
     const thumbnails = useImageThumbnails();
-    const entry = createImageEntry('image.jpg');
+    const entry = createImageEntry('image.png');
 
     expect(thumbnails.getImageThumbnailPlaceholder(entry)).toBeUndefined();
     await flushThumbnailWork();
@@ -202,7 +213,7 @@ describe('useImageThumbnails', () => {
     vi.stubGlobal('createImageBitmap', undefined);
 
     const thumbnails = useImageThumbnails();
-    const entry = createImageEntry('image.jpg');
+    const entry = createImageEntry('image.png');
 
     expect(thumbnails.getImageThumbnailPlaceholder(entry)).toBeUndefined();
     await flushThumbnailWork();
@@ -217,7 +228,7 @@ describe('useImageThumbnails', () => {
     mockFetch.mockReturnValue(pendingResponse.promise);
 
     const thumbnails = useImageThumbnails();
-    const entry = createImageEntry('image.jpg');
+    const entry = createImageEntry('image.png');
 
     thumbnails.getImageThumbnailPlaceholder(entry);
 
@@ -243,7 +254,7 @@ describe('useImageThumbnails', () => {
     mockInvoke.mockRejectedValue(new Error('thumbnail failed'));
 
     const thumbnails = useImageThumbnails();
-    const entry = createImageEntry('image.jpg');
+    const entry = createImageEntry('image.png');
 
     thumbnails.getImageThumbnail(entry);
 
@@ -259,7 +270,7 @@ describe('useImageThumbnails', () => {
     mockCreateImageBitmap.mockRejectedValue(new Error('placeholder failed'));
 
     const thumbnails = useImageThumbnails();
-    const entry = createImageEntry('image.jpg');
+    const entry = createImageEntry('image.png');
 
     thumbnails.getImageThumbnailPlaceholder(entry);
 
@@ -275,7 +286,7 @@ describe('useImageThumbnails', () => {
 
     const thumbnails = useImageThumbnails();
     const entry = {
-      ...createImageEntry('large-image.jpg'),
+      ...createImageEntry('large-image.png'),
       size: 17 * 1024 * 1024,
     };
 
@@ -284,6 +295,27 @@ describe('useImageThumbnails', () => {
 
     expect(mockFetch).not.toHaveBeenCalled();
     expect(thumbnails.imageThumbnailPlaceholders.value).toEqual({});
+  });
+
+  it('stops loading the whole image for a placeholder when the thumbnail is ready', async () => {
+    setupImagePlaceholderMocks();
+    let placeholderAbortSignal: AbortSignal | undefined;
+    mockFetch.mockImplementation((_url: string, options?: RequestInit) => {
+      placeholderAbortSignal = options?.signal ?? undefined;
+      return new Promise((_resolve, reject) => {
+        placeholderAbortSignal?.addEventListener('abort', () => reject(new Error('aborted')));
+      });
+    });
+    mockInvoke.mockResolvedValue('C:/cache/image.png');
+
+    const thumbnails = useImageThumbnails();
+    const entry = createImageEntry('image.png');
+    thumbnails.getImageThumbnail(entry);
+    thumbnails.getImageThumbnailPlaceholder(entry);
+    await flushThumbnailWork();
+
+    expect(placeholderAbortSignal?.aborted).toBe(true);
+    expect(thumbnails.shouldShowImageThumbnailFallback(entry)).toBe(false);
   });
 
   it('does not generate placeholders for gif files', async () => {
@@ -308,8 +340,8 @@ describe('useImageThumbnails', () => {
     mockFetch.mockReturnValue(pendingResponse.promise);
 
     const thumbnails = useImageThumbnails();
-    const firstEntry = createImageEntry('image-1.jpg');
-    const secondEntry = createImageEntry('image-2.jpg');
+    const firstEntry = createImageEntry('image-1.png');
+    const secondEntry = createImageEntry('image-2.png');
 
     thumbnails.getImageThumbnailPlaceholder(firstEntry);
     thumbnails.getImageThumbnailPlaceholder(secondEntry);
@@ -332,7 +364,7 @@ describe('useImageThumbnails', () => {
     });
 
     const thumbnails = useImageThumbnails();
-    const entry = createImageEntry('image.jpg');
+    const entry = createImageEntry('image.png');
 
     thumbnails.getImageThumbnailPlaceholder(entry);
 
@@ -366,7 +398,7 @@ describe('useImageThumbnails', () => {
     });
 
     const thumbnails = useImageThumbnails();
-    const entry = createImageEntry('image.jpg');
+    const entry = createImageEntry('image.png');
 
     thumbnails.getImageThumbnailPlaceholder(entry);
     thumbnails.cancelImageThumbnail(entry);

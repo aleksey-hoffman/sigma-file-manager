@@ -94,6 +94,8 @@ export function useDevicePixelPreviewSize(options: {
         return;
       }
 
+      // An element that is already there is measured before anything is loaded at the default size.
+      updatePreviewSize();
       await nextTick();
 
       if (!toValue(options.enabled)) {
