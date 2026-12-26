@@ -2,6 +2,8 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+mod jpeg;
+
 use std::collections::HashSet;
 use std::fs::File;
 use std::io::{Cursor, Read, Seek, SeekFrom};
@@ -10,6 +12,8 @@ use std::path::Path;
 use image::codecs::jpeg::JpegDecoder;
 use image::metadata::Orientation;
 use image::{DynamicImage, ImageDecoder, Limits, RgbImage};
+
+pub use jpeg::JpegPreviews;
 
 const RAW_IMAGE_EXTENSIONS: &[&str] = &[
     "3fr", "arw", "cr2", "cr3", "dng", "erf", "kdc", "mef", "mos", "nef", "nrw", "orf", "raf",

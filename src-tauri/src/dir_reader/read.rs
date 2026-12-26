@@ -13,6 +13,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use super::outdated_files::OutdatedListedFiles;
 use super::types::{
     DirContents, DirEntry, DirEntryItemCount, DirEntryLinkMetadata, DirEntryLinkStatus,
     DirEntryLinkType, OpenedDirectoryTimes,
@@ -262,16 +263,8 @@ fn symlink_metadata_for_options(
 }
 
 #[cfg(windows)]
-fn is_windows_reparse_point(metadata: &fs::Metadata) -> bool {
-    use std::os::windows::fs::MetadataExt;
-
-    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
-    metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
-}
-
-#[cfg(windows)]
 fn windows_reparse_tag(path: &Path, metadata: &fs::Metadata) -> Option<u32> {
-    if !is_windows_reparse_point(metadata) {
+    if !metadata.is_symlink() {
         return None;
     }
 
@@ -553,20 +546,13 @@ fn read_link_metadata_fields(
     (link_type, link_target, link_status, hard_link_count)
 }
 
-fn needs_followed_metadata(symlink_metadata: &fs::Metadata) -> bool {
-    if symlink_metadata.is_symlink() {
-        return true;
-    }
-
-    #[cfg(windows)]
-    {
-        return is_windows_reparse_point(symlink_metadata);
-    }
-
-    #[cfg(not(windows))]
-    {
-        false
-    }
+/// Links are the only entries that describe something else. Rust reports junctions as symlinks too.
+/// Other reparse points, such as cloud files, have their own size and times.
+fn read_followed_metadata(path: &Path, symlink_metadata: &fs::Metadata) -> Option<fs::Metadata> {
+    symlink_metadata
+        .is_symlink()
+        .then(|| fs::metadata(path).ok())
+        .flatten()
 }
 
 fn read_entry(path: &Path, options: ReadEntryOptions) -> Option<DirEntry> {
@@ -574,23 +560,18 @@ fn read_entry(path: &Path, options: ReadEntryOptions) -> Option<DirEntry> {
         return None;
     }
 
-    let symlink_metadata = fs::symlink_metadata(path).ok()?;
+    describe_entry(path, &fs::symlink_metadata(path).ok()?, options)
+}
+
+fn describe_entry(
+    path: &Path,
+    symlink_metadata: &fs::Metadata,
+    options: ReadEntryOptions,
+) -> Option<DirEntry> {
     let is_symlink = symlink_metadata.is_symlink();
-    let reparse_tag = windows_reparse_tag(path, &symlink_metadata);
-    let is_windows_junction = is_windows_junction_reparse_tag(reparse_tag);
-    let should_follow_metadata = needs_followed_metadata(&symlink_metadata);
-    let followed_metadata = if should_follow_metadata {
-        fs::metadata(path).ok()
-    } else {
-        None
-    };
-
-    if followed_metadata.is_none() && should_follow_metadata && !is_symlink && !is_windows_junction
-    {
-        return None;
-    }
-
-    let metadata_for_type = followed_metadata.as_ref().unwrap_or(&symlink_metadata);
+    let reparse_tag = windows_reparse_tag(path, symlink_metadata);
+    let followed_metadata = read_followed_metadata(path, symlink_metadata);
+    let metadata_for_type = followed_metadata.as_ref().unwrap_or(symlink_metadata);
     let path_string = normalize_path(path.to_str()?);
     let name = entry_name(path, &path_string)?;
     let extension = path_extension_lowercase(path);
@@ -601,7 +582,7 @@ fn read_entry(path: &Path, options: ReadEntryOptions) -> Option<DirEntry> {
     let size = if is_file { metadata_for_type.len() } else { 0 };
 
     let item_count = if is_dir && options.include_item_counts {
-        count_listable_dir_entries(path, options)
+        count_listable_dir_entries(path, options.include_hidden)
     } else {
         None
     };
@@ -613,7 +594,7 @@ fn read_entry(path: &Path, options: ReadEntryOptions) -> Option<DirEntry> {
     };
     let (link_type, link_target, link_status, hard_link_count) = read_link_metadata_fields(
         path,
-        &symlink_metadata,
+        symlink_metadata,
         Some(metadata_for_type),
         options,
         reparse_tag,
@@ -646,33 +627,46 @@ pub(crate) fn read_listed_entry(path: &Path) -> Option<DirEntry> {
     read_entry(path, ReadEntryOptions::default())
 }
 
-fn is_entry_hidden(entry: &DirEntry) -> bool {
-    entry.is_hidden || entry.name.starts_with('.')
+fn is_listable_entry(entry: &fs::DirEntry, include_hidden: bool) -> bool {
+    let path = entry.path();
+
+    if path.to_str().is_none() || should_skip_path(&path) {
+        return false;
+    }
+
+    if include_hidden {
+        return true;
+    }
+
+    if entry.file_name().to_string_lossy().starts_with('.') {
+        return false;
+    }
+
+    #[cfg(windows)]
+    {
+        entry.metadata().is_ok_and(|symlink_metadata| {
+            let followed_metadata = read_followed_metadata(&path, &symlink_metadata);
+            !is_hidden_from_metadata(
+                &path,
+                followed_metadata.as_ref().unwrap_or(&symlink_metadata),
+            )
+        })
+    }
+
+    #[cfg(not(windows))]
+    {
+        true
+    }
 }
 
-fn count_listable_dir_entries(path: &Path, options: ReadEntryOptions) -> Option<u32> {
+fn count_listable_dir_entries(path: &Path, include_hidden: bool) -> Option<u32> {
     let directory_entries = fs::read_dir(path).ok()?;
-    let child_options = ReadEntryOptions {
-        include_item_counts: false,
-        include_shortcut_targets: false,
-        include_hard_link_counts: false,
-        include_hidden: options.include_hidden,
-    };
-
     let count = directory_entries
         .flatten()
-        .filter_map(|entry| {
-            let dir_entry = read_entry(&entry.path(), child_options)?;
+        .filter(|entry| is_listable_entry(entry, include_hidden))
+        .count();
 
-            if !options.include_hidden && is_entry_hidden(&dir_entry) {
-                return None;
-            }
-
-            Some(())
-        })
-        .count() as u32;
-
-    Some(count)
+    Some(count as u32)
 }
 
 fn read_dir_item_count(path: &Path, include_hidden: bool) -> Option<DirEntryItemCount> {
@@ -686,13 +680,7 @@ fn read_dir_item_count(path: &Path, include_hidden: bool) -> Option<DirEntryItem
         return None;
     }
 
-    let item_count = count_listable_dir_entries(
-        path,
-        ReadEntryOptions {
-            include_hidden,
-            ..Default::default()
-        },
-    )?;
+    let item_count = count_listable_dir_entries(path, include_hidden)?;
 
     Some(DirEntryItemCount {
         path: normalize_path(path.to_str()?),
@@ -707,11 +695,7 @@ fn read_link_metadata(path: &Path, options: ReadEntryOptions) -> Option<DirEntry
 
     let symlink_metadata = fs::symlink_metadata(path).ok()?;
     let reparse_tag = windows_reparse_tag(path, &symlink_metadata);
-    let followed_metadata = if needs_followed_metadata(&symlink_metadata) {
-        fs::metadata(path).ok()
-    } else {
-        None
-    };
+    let followed_metadata = read_followed_metadata(path, &symlink_metadata);
     let metadata_for_type = followed_metadata.as_ref().unwrap_or(&symlink_metadata);
     let path_string = normalize_path(path.to_str()?);
     let (link_type, link_target, link_status, hard_link_count) = read_link_metadata_fields(
@@ -916,6 +900,22 @@ fn may_be_directory(entry: &fs::DirEntry) -> bool {
         .unwrap_or(true)
 }
 
+/// On Windows the metadata of a listed entry comes with the listing, so files don't have to be
+/// opened. Folders do, because Windows updates their listed modification time much later.
+fn read_listed_metadata(
+    listed_entry: &fs::DirEntry,
+    entry_path: &Path,
+    outdated_files: &OutdatedListedFiles,
+) -> Option<fs::Metadata> {
+    let metadata = listed_entry.metadata().ok()?;
+
+    if cfg!(windows) && (metadata.is_dir() || outdated_files.contains(entry_path)) {
+        return Some(fs::symlink_metadata(entry_path).unwrap_or(metadata));
+    }
+
+    Some(metadata)
+}
+
 pub fn read_dir(path: String, options: Option<ReadDirOptions>) -> Result<DirContents, String> {
     let directory = Path::new(&path);
     let read_entry_options = ReadEntryOptions::from(options);
@@ -940,22 +940,35 @@ pub fn read_dir(path: String, options: Option<ReadDirOptions>) -> Result<DirCont
     let (self_modified, self_accessed, self_created) = metadata_times_unix_ms(&self_metadata);
 
     let read_result = fs::read_dir(directory).map_err(|error| error.to_string())?;
-    let entry_paths: Vec<PathBuf> = read_result
+    let listed_entries: Vec<fs::DirEntry> = read_result
         .flatten()
         .filter(|entry| !directories_only || may_be_directory(entry))
-        .map(|entry| entry.path())
-        .filter(|path| !crate::file_operations::is_active_stage(path))
         .collect();
-    let read_listed_entry = |entry_path: &PathBuf| {
-        read_entry(entry_path, read_entry_options)
+    let outdated_files = OutdatedListedFiles::snapshot();
+    let read_listed_entry = |listed_entry: &fs::DirEntry| {
+        let entry_path = listed_entry.path();
+
+        if should_skip_path(&entry_path) || crate::file_operations::is_active_stage(&entry_path) {
+            return None;
+        }
+
+        let metadata = read_listed_metadata(listed_entry, &entry_path, &outdated_files)?;
+
+        describe_entry(&entry_path, &metadata, read_entry_options)
             .filter(|entry| !directories_only || entry.is_dir)
     };
 
     const PARALLEL_READ_THRESHOLD: usize = 64;
-    let mut entries: Vec<DirEntry> = if entry_paths.len() >= PARALLEL_READ_THRESHOLD {
-        entry_paths.par_iter().filter_map(read_listed_entry).collect()
+    let mut entries: Vec<DirEntry> = if listed_entries.len() >= PARALLEL_READ_THRESHOLD {
+        listed_entries
+            .par_iter()
+            .filter_map(read_listed_entry)
+            .collect()
     } else {
-        entry_paths.iter().filter_map(read_listed_entry).collect()
+        listed_entries
+            .iter()
+            .filter_map(read_listed_entry)
+            .collect()
     };
 
     entries.sort_by_cached_key(|entry| (!entry.is_dir, entry.name.to_lowercase()));
@@ -1060,6 +1073,66 @@ mod tests {
         assert_eq!(results[0].link_type, Some(DirEntryLinkType::Hardlink));
         assert_eq!(results[0].link_status, Some(DirEntryLinkStatus::Valid));
         assert!(results[0].hard_link_count.unwrap_or(0) >= 2);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn read_dir_shows_when_a_folder_was_last_changed() {
+        let temp_dir = tempfile::tempdir().expect("create temp dir");
+        let child_dir_path = temp_dir.path().join("child");
+        fs::create_dir(&child_dir_path).expect("create child dir");
+        fs::write(child_dir_path.join("first.txt"), b"contents").expect("write first file");
+        fs::metadata(&child_dir_path).expect("read child dir");
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        fs::remove_file(child_dir_path.join("first.txt")).expect("remove first file");
+
+        let contents =
+            read_dir(temp_dir.path().to_string_lossy().to_string(), None).expect("read dir");
+        let (modified_time, _, _) =
+            metadata_times_unix_ms(&fs::metadata(&child_dir_path).expect("read child dir"));
+
+        assert_eq!(contents.entries[0].modified_time, modified_time);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn read_dir_describes_junctions_by_their_target() {
+        let temp_dir = tempfile::tempdir().expect("create temp dir");
+        let listed_dir_path = temp_dir.path().join("listed");
+        let target_dir_path = temp_dir.path().join("target");
+        fs::create_dir(&listed_dir_path).expect("create listed dir");
+        fs::create_dir(&target_dir_path).expect("create target dir");
+
+        for (junction_name, target_path) in [
+            ("broken", temp_dir.path().join("missing")),
+            ("working", target_dir_path),
+        ] {
+            let status = std::process::Command::new("cmd")
+                .args(["/C", "mklink", "/J"])
+                .arg(listed_dir_path.join(junction_name))
+                .arg(target_path)
+                .status()
+                .expect("run mklink");
+            assert!(status.success());
+        }
+
+        let contents = read_dir(
+            listed_dir_path.to_string_lossy().to_string(),
+            Some(ReadDirOptions {
+                include_shortcut_targets: true,
+                ..Default::default()
+            }),
+        )
+        .expect("read dir");
+        let working = &contents.entries[0];
+        let broken = &contents.entries[1];
+
+        assert_eq!((working.name.as_str(), working.is_dir), ("working", true));
+        assert_eq!(working.link_type, Some(DirEntryLinkType::Junction));
+        assert_eq!(working.link_status, Some(DirEntryLinkStatus::Valid));
+        assert_eq!((broken.name.as_str(), broken.is_dir), ("broken", false));
+        assert_eq!(broken.link_type, Some(DirEntryLinkType::Junction));
+        assert_eq!(broken.link_status, Some(DirEntryLinkStatus::Broken));
     }
 
     #[test]

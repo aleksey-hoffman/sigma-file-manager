@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use super::parallel::Workers;
 use super::transfer::{EntryType, Stamp};
 use super::CANCELLED_MESSAGE;
 use serde::{Deserialize, Serialize};
@@ -315,6 +316,7 @@ pub(crate) struct TransferTracker {
     failures: Mutex<FailureList>,
     kept_folders: Mutex<Vec<KeptFolder>>,
     created_items: Mutex<Vec<CreatedItem>>,
+    pub(super) workers: Workers,
     #[cfg(test)]
     pub(super) on_item: Option<ItemHook>,
 }
@@ -425,8 +427,11 @@ impl TransferTracker {
             return;
         }
 
-        if matches!(failed.error, TransferError::DiskFull(_)) {
-            self.is_stopped.store(true, Ordering::Relaxed);
+        // Files that were copied at the same time run into the same full disk.
+        if matches!(failed.error, TransferError::DiskFull(_))
+            && self.is_stopped.swap(true, Ordering::Relaxed)
+        {
+            return;
         }
 
         let mut failures = lock(&self.failures);

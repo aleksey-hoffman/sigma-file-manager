@@ -737,7 +737,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
 
         if (preloadVersions.get(tab) === version && tab.dirEntries === previousEntries
           && tab.type === 'directory' && normalizePath(tab.path) === requestedPath) {
-          tab.dirEntries = dirEntries;
+          tab.dirEntries = markRaw(dirEntries);
         }
       }
     }));

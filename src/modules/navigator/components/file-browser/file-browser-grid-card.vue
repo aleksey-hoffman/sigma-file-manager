@@ -60,6 +60,8 @@ const { clipboardItems, clipboardType, showClipboardUi } = storeToRefs(clipboard
 const { mediaFit: thumbnailFit } = useMediaFit('navigator.gridThumbnailFit');
 const { t, locale } = useI18n();
 const previewRef = ref<HTMLElement | null>(null);
+// A portrait photo that fills the card is as wide as the card, so its long side has to be longer.
+const PORTRAIT_PHOTO_RATIO = 1.5;
 const isPreviewInLoadRange = ref(false);
 const loadedImagePreviewSrc = ref<string | undefined>();
 const loadedImagePreviewPlaceholderSrc = ref<string | undefined>();
@@ -116,7 +118,11 @@ const folderMeterFraction = computed(() => {
     ? getFolderMeterFraction(sizeInfo.size)
     : 0;
 });
-const imageThumbnailMaxDimension = computed(() => Math.max(previewSize.value.width, previewSize.value.height));
+const imageThumbnailMaxDimension = computed(() => {
+  const longestSide = Math.max(previewSize.value.width, previewSize.value.height);
+
+  return thumbnailFit.value === 'contain' ? longestSide : longestSide * PORTRAIT_PHOTO_RATIO;
+});
 const imagePreviewSrc = computed(() => {
   if (props.variant !== 'image' || !isPreviewInLoadRange.value) {
     return undefined;
@@ -349,7 +355,8 @@ function shouldShowSizeSkeleton(entry: DirEntry): boolean {
 
 function isDirLoadingWithProgress(entry: DirEntry): boolean {
   const sizeInfo = dirSizesStore.getSize(entry.path);
-  return !!(sizeInfo && sizeInfo.status === 'Loading' && sizeInfo.size > 0);
+  return dirSizesStore.isRefreshing(entry.path)
+    || !!(sizeInfo && sizeInfo.status === 'Loading' && sizeInfo.size > 0);
 }
 
 onMounted(() => {

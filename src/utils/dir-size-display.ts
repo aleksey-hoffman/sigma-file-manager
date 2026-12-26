@@ -9,7 +9,7 @@ import type { DirSizeInfo } from '@/stores/runtime/dir-sizes';
 
 export const UNKNOWN_DIR_SIZE = '—';
 
-export type DirSizeHint = 'partial' | 'unreadable' | 'skipped';
+export type DirSizeHint = 'partial' | 'unreadable' | 'skipped' | 'outdated';
 
 export interface SettledDirSizeDisplay {
   text: string;
@@ -20,6 +20,7 @@ export const DIR_SIZE_HINT_MESSAGE_KEYS: Record<DirSizeHint, string> = {
   partial: 'dirSizeHints.partial',
   unreadable: 'dirSizeHints.unreadable',
   skipped: 'dirSizeHints.skipped',
+  outdated: 'dirSizeHints.outdated',
 };
 
 /** The size of a folder that came with its listing, so it doesn't have to be measured. */
@@ -28,16 +29,18 @@ export function getKnownDirSizeBytes(entry: DirEntry): number | null {
 }
 
 export function getSettledDirSizeDisplay(
-  sizeInfo: Pick<DirSizeInfo, 'status' | 'size' | 'skippedCount'> | null | undefined,
+  sizeInfo: Pick<DirSizeInfo, 'status' | 'size' | 'skippedCount' | 'isOutdated'> | null | undefined,
 ): SettledDirSizeDisplay | null {
   if (!sizeInfo) {
     return null;
   }
 
   if (sizeInfo.status === 'Complete') {
+    const settledHint = (sizeInfo.skippedCount ?? 0) > 0 ? 'skipped' : null;
+
     return {
       text: formatBytes(sizeInfo.size),
-      hint: (sizeInfo.skippedCount ?? 0) > 0 ? 'skipped' : null,
+      hint: sizeInfo.isOutdated ? 'outdated' : settledHint,
     };
   }
 

@@ -478,7 +478,8 @@
   "dirSizeHints": {
     "partial": "Részleges szám",
     "unreadable": "Nem olvasható",
-    "skipped": "Egyes elemek nem olvashatók"
+    "skipped": "Egyes elemek nem olvashatók",
+    "outdated": "Korábban mérve, elavult lehet"
   },
   "fileUnlock": {
     "title": "Feloldás",

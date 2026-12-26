@@ -478,7 +478,8 @@
   "dirSizeHints": {
     "partial": "Kısmi sayım",
     "unreadable": "Okunamıyor",
-    "skipped": "Bazı öğeler okunamıyor"
+    "skipped": "Bazı öğeler okunamıyor",
+    "outdated": "Daha önce ölçüldü, güncel olmayabilir"
   },
   "fileUnlock": {
     "title": "Kilidi aç",

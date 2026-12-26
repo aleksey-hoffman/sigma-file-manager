@@ -7,17 +7,18 @@ import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
 
 const IMAGE_THUMBNAIL_MAX_DIMENSION = 384;
+// Resizing the window changes the size of every card. Sizes in steps let the thumbnails be reused.
+const IMAGE_THUMBNAIL_DIMENSION_STEP = 64;
 const IMAGE_THUMBNAIL_PLACEHOLDER_SIZE = 20;
 const MAX_CONCURRENT_IMAGE_THUMBNAILS = 3;
 const MAX_CONCURRENT_IMAGE_PLACEHOLDERS = 1;
 const MAX_IMAGE_PLACEHOLDER_SOURCE_FILE_SIZE_BYTES = 16 * 1024 * 1024;
 const UNSUPPORTED_IMAGE_THUMBNAIL_EXTENSIONS = new Set(['svg']);
-const BROWSER_RENDERABLE_IMAGE_THUMBNAIL_EXTENSIONS = new Set([
+// Photos are not in this list: a placeholder needs the whole photo, while the thumbnail comes from
+// the preview inside the file or from a scaled decode and is ready first.
+const IMAGE_THUMBNAIL_PLACEHOLDER_EXTENSIONS = new Set([
   'bmp',
-  'gif',
   'ico',
-  'jpeg',
-  'jpg',
   'png',
   'webp',
 ]);
@@ -46,7 +47,10 @@ export function normalizeImageThumbnailMaxDimension(maxDimension?: number): numb
     return IMAGE_THUMBNAIL_MAX_DIMENSION;
   }
 
-  return Math.min(roundedDimension, IMAGE_THUMBNAIL_MAX_DIMENSION);
+  const steppedDimension = Math.ceil(roundedDimension / IMAGE_THUMBNAIL_DIMENSION_STEP)
+    * IMAGE_THUMBNAIL_DIMENSION_STEP;
+
+  return Math.min(steppedDimension, IMAGE_THUMBNAIL_MAX_DIMENSION);
 }
 
 function getImageThumbnailKey(entry: DirEntry, maxDimension: number): string {
@@ -66,11 +70,7 @@ function canGenerateImageThumbnailPlaceholder(entry: DirEntry): boolean {
     return false;
   }
 
-  if (extension === 'gif') {
-    return false;
-  }
-
-  return BROWSER_RENDERABLE_IMAGE_THUMBNAIL_EXTENSIONS.has(extension);
+  return IMAGE_THUMBNAIL_PLACEHOLDER_EXTENSIONS.has(extension);
 }
 
 function supportsImageThumbnailPlaceholder(): boolean {
@@ -174,6 +174,7 @@ export function useImageThumbnails() {
           ...imageThumbnails.value,
           [request.thumbnailKey]: convertFileSrc(thumbnailPath),
         };
+        activePlaceholderAbortControllers.get(processingKey)?.abort();
       }
     }
     catch {
@@ -258,7 +259,11 @@ export function useImageThumbnails() {
       }
     }
     catch {
-      if (request.generation === thumbnailGeneration && !cancelledPlaceholders.has(processingKey)) {
+      if (
+        request.generation === thumbnailGeneration
+        && !cancelledPlaceholders.has(processingKey)
+        && !imageThumbnails.value[request.thumbnailKey]
+      ) {
         markPlaceholderFailed(request.thumbnailKey);
       }
     }

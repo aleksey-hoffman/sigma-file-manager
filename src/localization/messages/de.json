@@ -478,7 +478,8 @@
   "dirSizeHints": {
     "partial": "Teilweise gezählt",
     "unreadable": "Nicht lesbar",
-    "skipped": "Einige Elemente nicht lesbar"
+    "skipped": "Einige Elemente nicht lesbar",
+    "outdated": "Früher gemessen, eventuell veraltet"
   },
   "fileUnlock": {
     "title": "Entsperren",

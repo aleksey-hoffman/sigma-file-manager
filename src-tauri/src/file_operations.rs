@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 mod copy;
+mod parallel;
 mod retry;
 mod run;
 mod scan;
@@ -26,6 +27,7 @@ use crate::utils::{
     unique_path_with_index,
 };
 use copy::{copy_dir, copy_leaf, read_dir_entries};
+use parallel::for_each_item;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
@@ -584,22 +586,128 @@ fn copy_merge_children(
     resolutions: &MergePlan,
     outcome: &mut CopyMergeResult,
 ) -> Result<(), TransferError> {
-    for entry in read_dir_entries(source)? {
+    let copy_child = |entry: &fs::DirEntry| {
         let source_path = entry.path();
         let dest_path = dest.join(entry.file_name());
-        match copy_merge(tracker, &source_path, &dest_path, resolutions, outcome) {
-            Err(TransferError::Cancelled) => return Err(TransferError::Cancelled),
-            Err(error) => tracker.record_failure(FailedEntry {
+        let mut child_outcome = CopyMergeResult::default();
+        if let Err(error) = copy_merge(
+            tracker,
+            &source_path,
+            &dest_path,
+            resolutions,
+            &mut child_outcome,
+        ) {
+            tracker.record_failure(FailedEntry {
                 replaced_version: resolutions.reviewed_version(&dest_path),
                 source: source_path,
                 target: Some(dest_path),
                 copied: None,
                 error,
-            }),
-            Ok(()) => {}
+            });
         }
+        child_outcome
+    };
+    let (new_entries, taken_entries) = split_by_free_name(read_dir_entries(source)?, dest);
+    let new_outcomes = for_each_item(tracker, source, dest, &new_entries, copy_child);
+
+    for child_outcome in new_outcomes
+        .into_iter()
+        .chain(taken_entries.iter().map(copy_child))
+    {
+        outcome.skipped += child_outcome.skipped;
+        outcome.changed |= child_outcome.changed;
     }
-    Ok(())
+    tracker.check_cancel()
+}
+
+/// Items with a free name go first and don't get in each other's way. The others can be given a
+/// new name, which must not be one that a new item is about to take.
+fn split_by_free_name(
+    entries: Vec<fs::DirEntry>,
+    dest: &Path,
+) -> (Vec<fs::DirEntry>, Vec<fs::DirEntry>) {
+    let mut names = HashSet::new();
+    entries.into_iter().partition(|entry| {
+        let name = entry.file_name();
+        !path_entry_exists(&dest.join(&name)) && names.insert(name.to_string_lossy().to_lowercase())
+    })
+}
+
+/// Items of the selection that take a free name. They are collected and then transferred together.
+#[derive(Default)]
+struct NewItems {
+    items: Vec<(PathBuf, PathBuf)>,
+    names: HashSet<String>,
+}
+
+impl NewItems {
+    /// Returns `false` when the item has to wait until the collected ones are done.
+    fn add(&mut self, source: &Path, dest: &Path, name: &str) -> bool {
+        let is_new = entry_kind(source) == EntryKind::Leaf
+            && !path_entry_exists(dest)
+            && self.names.insert(name.to_lowercase());
+
+        if is_new {
+            self.items.push((source.to_owned(), dest.to_owned()));
+        }
+
+        is_new
+    }
+
+    fn transfer<Output: Send>(
+        &mut self,
+        tracker: &TransferTracker,
+        destination: &Path,
+        work: impl Fn(&Path, &Path) -> Output + Send + Sync,
+    ) -> Vec<Output> {
+        let items = std::mem::take(self).items;
+        let Some(source_folder) = items.first().and_then(|(source, _)| source.parent()) else {
+            return Vec::new();
+        };
+
+        for_each_item(
+            tracker,
+            source_folder,
+            destination,
+            &items,
+            |(source, dest)| work(source, dest),
+        )
+    }
+}
+
+fn copy_new_items(
+    tracker: &TransferTracker,
+    destination: &Path,
+    new_items: &mut NewItems,
+    counts: &mut TransferCounts,
+) {
+    let copied = new_items.transfer(tracker, destination, |source, dest| {
+        copy_new_item(tracker, source, dest)
+            .map_err(|error| tracker.fail(source, Some(dest), error))
+            .is_ok()
+    });
+    counts.done += copied.into_iter().filter(|is_copied| *is_copied).count() as u32;
+}
+
+fn move_new_items(
+    tracker: &TransferTracker,
+    destination: &Path,
+    new_items: &mut NewItems,
+    counts: &mut TransferCounts,
+    moved: &mut transfer::MoveLog,
+) {
+    let logs = new_items.transfer(tracker, destination, |source, dest| {
+        let mut log = transfer::MoveLog::default();
+        if let Err(error) = transfer::move_entry(tracker, source, dest, None, &mut log) {
+            tracker.fail(source, Some(dest), error);
+        }
+        log
+    });
+
+    for log in logs {
+        counts.done += u32::from(!log.paths.is_empty());
+        moved.append(log);
+    }
 }
 
 /// Moves an item, also to another volume, and fails if the destination exists.
@@ -708,28 +816,40 @@ fn move_merge(
     if source_kind == EntryKind::Dir && dest_kind == EntryKind::Dir {
         ensure_replace_keeps_source(source, dest)?;
         let start = moved.paths.len();
-        for entry in read_dir_entries(source)? {
+        let move_child = |entry: &fs::DirEntry| {
             let source_path = entry.path();
             let dest_path = dest.join(entry.file_name());
-            match move_merge(
+            let mut skipped = 0;
+            let mut log = transfer::MoveLog::default();
+            if let Err(error) = move_merge(
                 tracker,
                 &source_path,
                 &dest_path,
                 plan,
-                skipped_count,
-                moved,
+                &mut skipped,
+                &mut log,
             ) {
-                Err(TransferError::Cancelled) => return Err(TransferError::Cancelled),
-                Err(error) => tracker.record_failure(FailedEntry {
+                tracker.record_failure(FailedEntry {
                     replaced_version: plan.reviewed_version(&dest_path),
                     source: source_path,
                     target: Some(dest_path),
                     copied: None,
                     error,
-                }),
-                Ok(()) => {}
+                });
             }
+            (skipped, log)
+        };
+        let (new_entries, taken_entries) = split_by_free_name(read_dir_entries(source)?, dest);
+        let new_results = for_each_item(tracker, source, dest, &new_entries, move_child);
+
+        for (skipped, log) in new_results
+            .into_iter()
+            .chain(taken_entries.iter().map(move_child))
+        {
+            *skipped_count += skipped;
+            moved.append(log);
         }
+        tracker.check_cancel()?;
         if is_dir_empty(source) {
             crate::open_folder::remove_item(source, true)
                 .map_err(|error| TransferError::from_io(source, &error))?;
@@ -836,6 +956,7 @@ pub(crate) fn copy_items_impl(
         skipped: 0,
     };
     let mut transfer_names = TransferNames::new(&source_paths);
+    let mut new_items = NewItems::default();
 
     for source_path_str in &source_paths {
         if tracker.is_cancelled() {
@@ -861,6 +982,20 @@ pub(crate) fn copy_items_impl(
             );
             continue;
         };
+
+        let may_replace = |dest: &Path| {
+            merge_map.as_ref().is_some_and(|map| {
+                get_path_resolution(&map.choices, dest) == ConflictResolution::Replace
+            })
+        };
+        let free_path = destination.join(&file_name);
+        if transfer_names.bin_sources.is_empty()
+            && !may_replace(&free_path)
+            && new_items.add(source, &free_path, &file_name)
+        {
+            continue;
+        }
+        copy_new_items(tracker, destination, &mut new_items, &mut counts);
 
         if let Some(map) = &merge_map {
             let dest_path = transfer_names.destination_path(source, destination, &file_name);
@@ -941,6 +1076,7 @@ pub(crate) fn copy_items_impl(
         }
     }
 
+    copy_new_items(tracker, destination, &mut new_items, &mut counts);
     finish_transfer(tracker, counts, Vec::new())
 }
 
@@ -1042,6 +1178,7 @@ pub(crate) fn move_items_impl(
     };
     let mut moved = transfer::MoveLog::default();
     let mut transfer_names = TransferNames::new(&source_paths);
+    let mut new_items = NewItems::default();
 
     for source_path_str in &source_paths {
         if tracker.is_cancelled() {
@@ -1071,6 +1208,26 @@ pub(crate) fn move_items_impl(
             );
             continue;
         };
+        let may_replace = |dest: &Path| {
+            merge_map.as_ref().is_some_and(|map| {
+                get_path_resolution(&map.choices, dest) == ConflictResolution::Replace
+            })
+        };
+        let free_path = destination.join(&file_name);
+        if transfer_names.bin_sources.is_empty()
+            && !may_replace(&free_path)
+            && new_items.add(source, &free_path, &file_name)
+        {
+            continue;
+        }
+        move_new_items(
+            tracker,
+            destination,
+            &mut new_items,
+            &mut counts,
+            &mut moved,
+        );
+
         let dest_path = transfer_names.destination_path(source, destination, &file_name);
         let start = moved.paths.len();
 
@@ -1141,6 +1298,14 @@ pub(crate) fn move_items_impl(
             transfer_names.mark_used(&file_name);
         }
     }
+
+    move_new_items(
+        tracker,
+        destination,
+        &mut new_items,
+        &mut counts,
+        &mut moved,
+    );
 
     if tracker.is_cancelled() || tracker.failed_count() > 0 {
         counts.done = moved.paths.len() as u32;

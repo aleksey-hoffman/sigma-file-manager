@@ -31,6 +31,8 @@ type InvokeCall = {
   requirePin?: boolean;
 };
 
+type EventPayload = DirSizeResult | DirSizeResult[] | { watchedPath: string };
+
 function deferred<T>() {
   let resolve: (value: T) => void = () => {};
 
@@ -59,18 +61,20 @@ describe('useDirSizesStore directory size watch', () => {
   const calls: InvokeCall[] = [];
   const batches: Array<ReturnType<typeof deferred<DirSizeResult[]>>> = [];
 
-  const listeners = new Map<string, (event: { payload: DirSizeResult | DirSizeResult[] }) => void>();
+  let savedSizes: Array<Omit<DirSizeResult, 'status' | 'error'>> = [];
+  const listeners = new Map<string, (event: { payload: EventPayload }) => void>();
 
   beforeEach(() => {
     calls.length = 0;
     batches.length = 0;
+    savedSizes = [];
     listeners.clear();
     setActivePinia(createPinia());
     invokeMock.mockReset();
     listenMock.mockReset();
     listenMock.mockImplementation(async (
       event: string,
-      handler: (payload: { payload: DirSizeResult | DirSizeResult[] }) => void,
+      handler: (payload: { payload: EventPayload }) => void,
     ) => {
       listeners.set(event, handler);
 
@@ -94,6 +98,10 @@ describe('useDirSizesStore directory size watch', () => {
         return batch.promise;
       }
 
+      if (command === 'get_saved_dir_sizes') {
+        return Promise.resolve(savedSizes);
+      }
+
       return Promise.resolve(null);
     });
   });
@@ -109,6 +117,7 @@ describe('useDirSizesStore directory size watch', () => {
     expect(calls.map(call => call.command)).toEqual([
       'pin_dir_sizes',
       'get_dir_sizes_batch',
+      'get_saved_dir_sizes',
     ]);
     expect(calls[1]?.requirePin).toBe(true);
     expect(calls[1]?.paths).toEqual(['/drive/photos', '/drive/docs']);
@@ -179,7 +188,7 @@ describe('useDirSizesStore directory size watch', () => {
         return batch.promise;
       }
 
-      return Promise.resolve(null);
+      return Promise.resolve(command === 'get_saved_dir_sizes' ? [] : null);
     });
 
     const request = dirSizesStore.requestSizesBatch(['/drive/photos', '/drive/docs']);
@@ -597,6 +606,95 @@ describe('useDirSizesStore directory size watch', () => {
       status: 'Complete',
       size: 100,
     });
+    watch.stop();
+  });
+
+  it('shows a saved size at once and measures a large folder again in the background', async () => {
+    const dirSizesStore = useDirSizesStore();
+    savedSizes = ['/drive/large', '/drive/small'].map(path => ({
+      path,
+      size: 100,
+      file_count: 1,
+      dir_count: 0,
+      skipped_count: 0,
+      calculated_at: Date.now() - 3_600_000,
+    }));
+    const watch = dirSizesStore.createDirectorySizeWatch();
+
+    watch.sync(['/drive/large', '/drive/small', '/drive/new']);
+    await waitFor(() => batches.length === 1);
+    await settle();
+
+    expect(dirSizesStore.getSize('/drive/large')).toMatchObject({
+      size: 100,
+      status: 'Complete',
+      isOutdated: true,
+    });
+    expect(dirSizesStore.getStatus('/drive/new')).toBe('Loading');
+    expect(dirSizesStore.isRefreshing('/drive/large')).toBe(false);
+
+    batches[0]?.resolve([
+      folderResult('/drive/large', {
+        size: 40,
+        status: 'Partial',
+      }),
+      folderResult('/drive/small', { size: 7 }),
+      folderResult('/drive/new', {
+        size: 30,
+        status: 'Partial',
+      }),
+    ]);
+    await waitFor(() => batches.length === 2);
+
+    const batchCalls = calls.filter(call => call.command === 'get_dir_sizes_batch');
+    expect(batchCalls[1]?.paths).toEqual(['/drive/large']);
+    expect(dirSizesStore.getSize('/drive/large')?.size).toBe(100);
+    expect(dirSizesStore.isRefreshing('/drive/large')).toBe(true);
+    expect(dirSizesStore.getSize('/drive/small')).toMatchObject({ size: 7 });
+    expect(dirSizesStore.getSize('/drive/small')?.isOutdated).toBeFalsy();
+
+    batches[1]?.resolve([folderResult('/drive/large', { size: 120 })]);
+    await settle();
+
+    expect(dirSizesStore.getSize('/drive/large')?.size).toBe(120);
+    expect(dirSizesStore.getSize('/drive/large')?.isOutdated).toBeFalsy();
+    expect(dirSizesStore.isRefreshing('/drive/large')).toBe(false);
+    watch.stop();
+  });
+
+  it('measures the folders around a changed folder again', async () => {
+    const dirSizesStore = useDirSizesStore();
+    const watch = dirSizesStore.createDirectorySizeWatch();
+    watch.sync(['/drive/work', '/drive/work-old']);
+    await waitFor(() => batches.length === 1);
+    batches[0]?.resolve([folderResult('/drive/work'), folderResult('/drive/work-old')]);
+    await settle();
+
+    listeners.get('dir-change')?.({ payload: { watchedPath: '/drive/work/project' } });
+    watch.sync([]);
+    watch.sync(['/drive/work', '/drive/work-old']);
+    await waitFor(() => batches.length === 2);
+
+    const batchCalls = calls.filter(call => call.command === 'get_dir_sizes_batch');
+    expect(batchCalls[1]?.paths).toEqual(['/drive/work']);
+    watch.stop();
+  });
+
+  it('does not measure a folder in view at every change inside it', async () => {
+    const dirSizesStore = useDirSizesStore();
+    const watch = dirSizesStore.createDirectorySizeWatch();
+    watch.sync(['/drive/work']);
+    await waitFor(() => batches.length === 1);
+    batches[0]?.resolve([folderResult('/drive/work')]);
+    await settle();
+
+    listeners.get('dir-change')?.({ payload: { watchedPath: '/drive/work/project' } });
+    watch.sync(['/drive/work', '/drive/new']);
+    await waitFor(() => batches.length === 2);
+
+    const batchCalls = calls.filter(call => call.command === 'get_dir_sizes_batch');
+    expect(batchCalls[1]?.paths).toEqual(['/drive/new']);
+    expect(dirSizesStore.getSize('/drive/work')?.isOutdated).toBe(true);
     watch.stop();
   });
 

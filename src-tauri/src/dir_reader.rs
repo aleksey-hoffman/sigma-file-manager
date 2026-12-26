@@ -9,6 +9,7 @@ mod drives_platform;
 mod mount;
 mod mountable;
 mod network_shares;
+mod outdated_files;
 mod path_helpers;
 mod path_volume;
 mod read;

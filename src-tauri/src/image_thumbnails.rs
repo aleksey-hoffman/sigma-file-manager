@@ -10,7 +10,7 @@ use std::io::{BufReader, BufWriter};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::Engine;
@@ -23,7 +23,7 @@ use once_cell::sync::Lazy;
 use sha2::{Digest, Sha256};
 use tokio::sync::Semaphore;
 
-use crate::raw_image_preview::{decode_raw_image_preview, is_raw_image_path};
+use crate::raw_image_preview::{decode_raw_image_preview, is_raw_image_path, JpegPreviews};
 use crate::utils::{is_online_only_file, is_online_only_from_metadata};
 
 const IMAGE_THUMBNAIL_CACHE_DIR: &str = "image-thumbnails";
@@ -32,6 +32,9 @@ const MAX_IMAGE_VIEW_CACHE_SIZE_BYTES: u64 = 512 * 1024 * 1024;
 const THUMBNAIL_MAX_DIMENSION: u32 = 384;
 const MAX_THUMBNAIL_CACHE_ITEM_COUNT: usize = 5000;
 const MAX_THUMBNAIL_CACHE_SIZE_BYTES: u64 = 1024 * 1024 * 1024;
+const THUMBNAIL_CACHE_ITEM_COUNT_AFTER_CLEANUP: usize = MAX_THUMBNAIL_CACHE_ITEM_COUNT / 5 * 4;
+const THUMBNAIL_CACHE_SIZE_BYTES_AFTER_CLEANUP: u64 = MAX_THUMBNAIL_CACHE_SIZE_BYTES / 5 * 4;
+const THUMBNAIL_USED_AGAIN_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 const THUMBNAIL_CACHE_LIMIT_CHECK_INTERVAL: usize = 100;
 const MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES: u64 = 128 * 1024 * 1024;
 const MAX_THUMBNAIL_SOURCE_DIMENSION: u32 = 32_768;
@@ -56,12 +59,6 @@ static TEMPORARY_THUMBNAIL_COUNTER: AtomicU64 = AtomicU64::new(0);
 pub struct CachedVideoThumbnail {
     path: Option<String>,
     is_source_online_only: bool,
-}
-
-#[derive(Default)]
-struct ThumbnailCacheStats {
-    item_count: usize,
-    size_bytes: u64,
 }
 
 #[derive(Default)]
@@ -181,76 +178,39 @@ fn path_is_same_or_descendant(path: &Path, parent: &Path) -> bool {
     path == parent || path.starts_with(parent)
 }
 
-fn add_thumbnail_cache_path_stats(
-    path: &Path,
-    stats: &mut ThumbnailCacheStats,
-) -> Result<(), String> {
-    let metadata = fs::symlink_metadata(path)
-        .map_err(|error| format!("Failed to read cache item: {error}"))?;
+/// Makes room for new thumbnails by removing the ones that were not used for the longest time.
+fn enforce_thumbnail_cache_limits(cache_dir: &Path) -> Result<(), String> {
+    let mut cached_files: Vec<_> = fs::read_dir(cache_dir)
+        .map_err(|error| format!("Failed to read thumbnail cache directory: {error}"))?
+        .flatten()
+        .filter_map(|entry| {
+            let metadata = entry
+                .metadata()
+                .ok()
+                .filter(|metadata| metadata.is_file())?;
+            let used_at = metadata.modified().unwrap_or(UNIX_EPOCH);
+            Some((entry.path(), used_at, metadata.len()))
+        })
+        .collect();
+    let total_size_bytes: u64 = cached_files.iter().map(|(_, _, size)| size).sum();
 
-    stats.item_count += 1;
-
-    if metadata.is_file() {
-        stats.size_bytes = stats.size_bytes.saturating_add(metadata.len());
+    if cached_files.len() < MAX_THUMBNAIL_CACHE_ITEM_COUNT
+        && total_size_bytes <= MAX_THUMBNAIL_CACHE_SIZE_BYTES
+    {
         return Ok(());
     }
 
-    if metadata.is_dir() {
-        for entry in fs::read_dir(path)
-            .map_err(|error| format!("Failed to read thumbnail cache directory: {error}"))?
+    cached_files.sort_by_key(|(_, used_at, _)| Reverse(*used_at));
+    let mut kept_size_bytes = 0;
+
+    for (index, (cached_path, _, size_bytes)) in cached_files.iter().enumerate() {
+        kept_size_bytes += size_bytes;
+
+        if index >= THUMBNAIL_CACHE_ITEM_COUNT_AFTER_CLEANUP
+            || kept_size_bytes > THUMBNAIL_CACHE_SIZE_BYTES_AFTER_CLEANUP
         {
-            let entry =
-                entry.map_err(|error| format!("Failed to read thumbnail cache item: {error}"))?;
-            add_thumbnail_cache_path_stats(&entry.path(), stats)?;
+            let _ = fs::remove_file(cached_path);
         }
-    }
-
-    Ok(())
-}
-
-fn thumbnail_cache_stats(cache_dir: &Path) -> Result<ThumbnailCacheStats, String> {
-    let mut stats = ThumbnailCacheStats::default();
-
-    for entry in fs::read_dir(cache_dir)
-        .map_err(|error| format!("Failed to read thumbnail cache directory: {error}"))?
-    {
-        let entry =
-            entry.map_err(|error| format!("Failed to read thumbnail cache item: {error}"))?;
-        add_thumbnail_cache_path_stats(&entry.path(), &mut stats)?;
-    }
-
-    Ok(stats)
-}
-
-fn clear_thumbnail_cache_dir(cache_dir: &Path) -> Result<(), String> {
-    for entry in fs::read_dir(cache_dir)
-        .map_err(|error| format!("Failed to read thumbnail cache directory: {error}"))?
-    {
-        let entry =
-            entry.map_err(|error| format!("Failed to read thumbnail cache item: {error}"))?;
-        let path = entry.path();
-        let metadata = fs::symlink_metadata(&path)
-            .map_err(|error| format!("Failed to read thumbnail cache item: {error}"))?;
-
-        if metadata.is_dir() {
-            fs::remove_dir_all(&path)
-                .map_err(|error| format!("Failed to clear thumbnail cache directory: {error}"))?;
-        } else {
-            fs::remove_file(&path)
-                .map_err(|error| format!("Failed to clear thumbnail cache file: {error}"))?;
-        }
-    }
-
-    Ok(())
-}
-
-fn enforce_thumbnail_cache_limits(cache_dir: &Path) -> Result<(), String> {
-    let stats = thumbnail_cache_stats(cache_dir)?;
-
-    if stats.item_count >= MAX_THUMBNAIL_CACHE_ITEM_COUNT
-        || stats.size_bytes > MAX_THUMBNAIL_CACHE_SIZE_BYTES
-    {
-        clear_thumbnail_cache_dir(cache_dir)?;
     }
 
     Ok(())
@@ -417,6 +377,77 @@ fn decode_image_thumbnail_source(source_path: &Path) -> Result<image::DynamicIma
         .map_err(|error| format!("Failed to decode image thumbnail source: {error}"))
 }
 
+fn is_jpeg_path(source_path: &Path) -> bool {
+    source_path
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| {
+            ["jpg", "jpeg", "jpe", "jfif"]
+                .iter()
+                .any(|jpeg_extension| extension.eq_ignore_ascii_case(jpeg_extension))
+        })
+}
+
+/// Rebuilds only as many pixels as the thumbnail needs. Returns `None` when that saves nothing or
+/// the color format is not supported.
+fn decode_scaled_jpeg(
+    source_path: &Path,
+    photo_dimensions: (u32, u32),
+    max_dimension: u32,
+) -> Option<DynamicImage> {
+    let file = File::open(source_path).ok()?;
+    let mut decoder = jpeg_decoder::Decoder::new(BufReader::new(file));
+    decoder.set_max_decoding_buffer_size(MAX_THUMBNAIL_DECODE_ALLOCATION_BYTES as usize);
+    let requested_dimension = u16::try_from(max_dimension).ok()?;
+    let (width, height) = decoder
+        .scale(requested_dimension, requested_dimension)
+        .ok()?;
+    let (width, height) = (u32::from(width), u32::from(height));
+
+    let pixel_format = decoder.info()?.pixel_format;
+    let is_supported = matches!(
+        pixel_format,
+        jpeg_decoder::PixelFormat::RGB24 | jpeg_decoder::PixelFormat::L8
+    );
+
+    if !is_supported || (width, height) == photo_dimensions {
+        return None;
+    }
+
+    let pixels = decoder.decode().ok()?;
+
+    if pixel_format == jpeg_decoder::PixelFormat::L8 {
+        image::GrayImage::from_raw(width, height, pixels).map(DynamicImage::ImageLuma8)
+    } else {
+        image::RgbImage::from_raw(width, height, pixels).map(DynamicImage::ImageRgb8)
+    }
+}
+
+fn decode_jpeg_thumbnail(
+    source_path: &Path,
+    mut previews: JpegPreviews,
+    source_size: u64,
+    photo_dimensions: (u32, u32),
+    max_dimension: u32,
+) -> Result<DynamicImage, String> {
+    let preview = previews.decode(photo_dimensions, max_dimension, &thumbnail_decode_limits());
+    let decoded = match preview {
+        Some(preview) => preview,
+        None => {
+            validate_image_thumbnail_source(source_size, photo_dimensions.0, photo_dimensions.1)?;
+
+            match decode_scaled_jpeg(source_path, photo_dimensions, max_dimension) {
+                Some(scaled) => scaled,
+                None => decode_image_thumbnail_source(source_path)?,
+            }
+        }
+    };
+    let mut thumbnail = fit_within(decoded, max_dimension);
+    thumbnail.apply_orientation(previews.orientation);
+
+    Ok(thumbnail)
+}
+
 fn write_image_thumbnail(
     thumbnail: &image::DynamicImage,
     thumbnail_path: &Path,
@@ -485,9 +516,7 @@ fn get_cached_video_thumbnail_file(
         video_thumbnail_cache_path(&cache_dir, &path, modified_time, size, width, height);
 
     Ok(CachedVideoThumbnail {
-        path: thumbnail_path
-            .exists()
-            .then(|| thumbnail_path.to_string_lossy().to_string()),
+        path: use_cached_file(&thumbnail_path),
         is_source_online_only: is_online_only_file(Path::new(&path)),
     })
 }
@@ -537,9 +566,20 @@ fn find_cached_file(cache_dir: &Path, cached_path: &Path) -> Result<Option<Strin
         enforce_thumbnail_cache_limits(cache_dir)?;
     }
 
-    Ok(cached_path
-        .exists()
-        .then(|| cached_path.to_string_lossy().to_string()))
+    Ok(use_cached_file(cached_path))
+}
+
+fn use_cached_file(cached_path: &Path) -> Option<String> {
+    let used_at = fs::metadata(cached_path).ok()?.modified().ok();
+
+    if used_at
+        .and_then(|used_at| used_at.elapsed().ok())
+        .is_some_and(|age| age > THUMBNAIL_USED_AGAIN_INTERVAL)
+    {
+        mark_image_view_used(cached_path);
+    }
+
+    Some(cached_path.to_string_lossy().to_string())
 }
 
 fn store_cached_file(
@@ -801,8 +841,19 @@ fn generate_image_thumbnail_file(
         return Ok(canonical_source_path.to_string_lossy().to_string());
     }
 
-    let thumbnail_path =
-        thumbnail_cache_path(&cache_dir, &path, modified_time, size, max_dimension);
+    // Older versions cached JPEG thumbnails without the orientation of the photo.
+    let cache_source = if is_jpeg_path(source_path) {
+        format!("{path}\0oriented")
+    } else {
+        path.clone()
+    };
+    let thumbnail_path = thumbnail_cache_path(
+        &cache_dir,
+        &cache_source,
+        modified_time,
+        size,
+        max_dimension,
+    );
 
     if let Some(cached_path) = find_cached_file(&cache_dir, &thumbnail_path)? {
         return Ok(cached_path);
@@ -816,7 +867,6 @@ fn generate_image_thumbnail_file(
         decode_oriented_raw_image(source_path, max_dimension)?
     } else {
         let (source_width, source_height) = image_dimensions(source_path)?;
-        validate_image_thumbnail_source(source_metadata.len(), source_width, source_height)?;
 
         if should_use_original_image_thumbnail(
             source_path,
@@ -828,7 +878,23 @@ fn generate_image_thumbnail_file(
             return Ok(canonical_source_path.to_string_lossy().to_string());
         }
 
-        fit_within(decode_image_thumbnail_source(source_path)?, max_dimension)
+        match JpegPreviews::open(source_path) {
+            Some(previews) => decode_jpeg_thumbnail(
+                source_path,
+                previews,
+                source_metadata.len(),
+                (source_width, source_height),
+                max_dimension,
+            )?,
+            None => {
+                validate_image_thumbnail_source(
+                    source_metadata.len(),
+                    source_width,
+                    source_height,
+                )?;
+                fit_within(decode_image_thumbnail_source(source_path)?, max_dimension)
+            }
+        }
     };
 
     store_cached_file(&thumbnail_path, |temporary_path| {
@@ -1012,16 +1078,18 @@ mod tests {
     use super::{
         enforce_thumbnail_cache_limits, generate_image_thumbnail_file,
         normalize_thumbnail_max_dimension, path_is_same_or_descendant, thumbnail_cache_key,
-        thumbnail_cache_stats, validate_image_thumbnail_source,
-        MAX_ORIGINAL_IMAGE_THUMBNAIL_SOURCE_SIZE_BYTES, MAX_THUMBNAIL_CACHE_ITEM_COUNT,
-        MAX_THUMBNAIL_CACHE_SIZE_BYTES, MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES,
-        MAX_THUMBNAIL_SOURCE_PIXELS, THUMBNAIL_MAX_DIMENSION,
+        validate_image_thumbnail_source, MAX_ORIGINAL_IMAGE_THUMBNAIL_SOURCE_SIZE_BYTES,
+        MAX_THUMBNAIL_CACHE_ITEM_COUNT, MAX_THUMBNAIL_CACHE_SIZE_BYTES,
+        MAX_THUMBNAIL_SOURCE_FILE_SIZE_BYTES, MAX_THUMBNAIL_SOURCE_PIXELS,
+        THUMBNAIL_CACHE_ITEM_COUNT_AFTER_CLEANUP, THUMBNAIL_MAX_DIMENSION,
     };
     use super::{
         generate_image_view_file, mark_image_view_used, remove_least_recently_used_image_views,
         ImageViewQueue,
     };
-    use crate::raw_image_preview::test_files::{dng_with_jpeg_preview, write_source};
+    use crate::raw_image_preview::test_files::{
+        dng_with_jpeg_preview, jpeg_bytes, with_exif_orientation, write_source, PREVIEW_COLOR,
+    };
     use std::fs;
     use std::fs::File;
     use std::path::Path;
@@ -1046,6 +1114,34 @@ mod tests {
         .unwrap();
 
         assert_eq!(image::image_dimensions(&result).unwrap(), (120, 160));
+    }
+
+    #[test]
+    fn jpeg_photo_without_a_preview_is_scaled_and_oriented() {
+        let temp_dir = tempfile::tempdir().unwrap();
+        let photo = with_exif_orientation(&jpeg_bytes(1200, 800), 6);
+        let source_path = write_source(temp_dir.path(), "photo.jpg", &photo);
+
+        let scaled = super::decode_scaled_jpeg(&source_path, (1200, 800), 180).unwrap();
+        assert_eq!((scaled.width(), scaled.height()), (300, 200));
+
+        let result = generate_image_thumbnail_file(
+            temp_dir.path().join("cache"),
+            source_path.to_string_lossy().to_string(),
+            100,
+            photo.len() as u64,
+            180,
+        )
+        .unwrap();
+        let thumbnail = image::open(&result).unwrap().to_rgb8();
+
+        assert_eq!(thumbnail.dimensions(), (120, 180));
+        assert!(thumbnail
+            .get_pixel(60, 90)
+            .0
+            .iter()
+            .zip(PREVIEW_COLOR.0)
+            .all(|(channel, expected)| channel.abs_diff(expected) < 6));
     }
 
     #[test]
@@ -1355,7 +1451,7 @@ mod tests {
             result,
             source_path.canonicalize().unwrap().to_string_lossy()
         );
-        assert_eq!(thumbnail_cache_stats(&cache_dir).unwrap().item_count, 0);
+        assert_eq!(cached_file_count(&cache_dir), 0);
     }
 
     #[test]
@@ -1379,7 +1475,7 @@ mod tests {
             source_path.canonicalize().unwrap().to_string_lossy()
         );
         assert!(result.ends_with(".png"));
-        assert_eq!(thumbnail_cache_stats(&cache_dir).unwrap().item_count, 1);
+        assert_eq!(cached_file_count(&cache_dir), 1);
     }
 
     #[test]
@@ -1406,7 +1502,7 @@ mod tests {
             source_path.canonicalize().unwrap().to_string_lossy()
         );
         assert!(result.ends_with(".png"));
-        assert_eq!(thumbnail_cache_stats(&cache_dir).unwrap().item_count, 1);
+        assert_eq!(cached_file_count(&cache_dir), 1);
     }
 
     #[test]
@@ -1433,7 +1529,7 @@ mod tests {
             source_path.canonicalize().unwrap().to_string_lossy()
         );
         assert!(result.ends_with(".png"));
-        assert_eq!(thumbnail_cache_stats(&cache_dir).unwrap().item_count, 1);
+        assert_eq!(cached_file_count(&cache_dir), 1);
     }
 
     #[test]
@@ -1452,31 +1548,37 @@ mod tests {
         assert!(result.is_err());
     }
 
+    fn cached_file_count(cache_dir: &Path) -> usize {
+        fs::read_dir(cache_dir).unwrap().count()
+    }
+
     #[test]
-    fn thumbnail_cache_is_cleared_at_item_limit() {
+    fn oldest_thumbnails_are_removed_at_item_limit() {
         let temp_dir = tempfile::tempdir().unwrap();
+        let now = SystemTime::now();
 
         for item_index in 0..MAX_THUMBNAIL_CACHE_ITEM_COUNT {
-            fs::write(temp_dir.path().join(format!("{item_index}.png")), b"thumb").unwrap();
+            let file = File::create(temp_dir.path().join(format!("{item_index}.png"))).unwrap();
+            file.set_modified(now - Duration::from_secs(item_index as u64))
+                .unwrap();
         }
 
         enforce_thumbnail_cache_limits(temp_dir.path()).unwrap();
 
-        let stats = thumbnail_cache_stats(temp_dir.path()).unwrap();
-        assert_eq!(stats.item_count, 0);
-        assert_eq!(stats.size_bytes, 0);
+        let last_kept = THUMBNAIL_CACHE_ITEM_COUNT_AFTER_CLEANUP - 1;
+        assert_eq!(cached_file_count(temp_dir.path()), last_kept + 1);
+        assert!(temp_dir.path().join("0.png").exists());
+        assert!(temp_dir.path().join(format!("{last_kept}.png")).exists());
     }
 
     #[test]
-    fn thumbnail_cache_is_cleared_above_size_limit() {
+    fn thumbnail_cache_shrinks_above_size_limit() {
         let temp_dir = tempfile::tempdir().unwrap();
         let file = File::create(temp_dir.path().join("large.png")).unwrap();
         file.set_len(MAX_THUMBNAIL_CACHE_SIZE_BYTES + 1).unwrap();
 
         enforce_thumbnail_cache_limits(temp_dir.path()).unwrap();
 
-        let stats = thumbnail_cache_stats(temp_dir.path()).unwrap();
-        assert_eq!(stats.item_count, 0);
-        assert_eq!(stats.size_bytes, 0);
+        assert_eq!(cached_file_count(temp_dir.path()), 0);
     }
 }

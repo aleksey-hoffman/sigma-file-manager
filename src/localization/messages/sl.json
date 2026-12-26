@@ -478,7 +478,8 @@
   "dirSizeHints": {
     "partial": "Delno šteto",
     "unreadable": "Ni mogoče prebrati",
-    "skipped": "Nekaterih elementov ni mogoče prebrati"
+    "skipped": "Nekaterih elementov ni mogoče prebrati",
+    "outdated": "Izmerjeno prej, morda je zastarelo"
   },
   "fileUnlock": {
     "title": "Odkleni",
