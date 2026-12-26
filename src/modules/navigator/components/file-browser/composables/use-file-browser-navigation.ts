@@ -4,6 +4,8 @@
 
 import {
   ref,
+  shallowRef,
+  markRaw,
   computed,
   watch,
   nextTick,
@@ -140,7 +142,7 @@ export function useFileBrowserNavigation(
   }
 
   const currentPath = ref('');
-  const dirContents = ref<DirContents | null>(null);
+  const dirContents = shallowRef<DirContents | null>(null);
   const isLoading = ref(false);
   const isRefreshing = ref(false);
   const error = ref<string | null>(null);
@@ -460,7 +462,7 @@ export function useFileBrowserNavigation(
 
     if (currentTab) {
       currentTab.path = result.path;
-      currentTab.dirEntries = result.entries;
+      currentTab.dirEntries = markRaw(result.entries);
 
       if (options.updateTabName) {
         currentTab.name = isVirtualLocationPath(result.path)
@@ -568,7 +570,7 @@ export function useFileBrowserNavigation(
 
       if (currentTab) {
         currentTab.path = refreshPath;
-        currentTab.dirEntries = visibleResult.entries;
+        currentTab.dirEntries = markRaw(visibleResult.entries);
         currentTab.name = isVirtualLocationPath(refreshPath)
           ? refreshPath
           : (getPathDisplayName(refreshPath) || refreshPath);

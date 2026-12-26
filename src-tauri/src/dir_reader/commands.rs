@@ -6,6 +6,7 @@ use super::drives;
 use super::mount;
 use super::mountable;
 use super::network_shares;
+use super::outdated_files::{self, ListedFile, ListedFileDetails};
 use super::path_helpers;
 use super::read::{self, DirItemCountOptions, ReadDirOptions};
 use super::types::{
@@ -62,6 +63,15 @@ pub async fn get_link_metadata_batch(
     tauri::async_runtime::spawn_blocking(move || read::get_link_metadata_batch(paths, options))
         .await
         .map_err(|join_error| format!("Failed to read link metadata: {join_error}"))
+}
+
+#[tauri::command]
+pub async fn get_outdated_file_details(
+    files: Vec<ListedFile>,
+) -> Result<Vec<ListedFileDetails>, String> {
+    tauri::async_runtime::spawn_blocking(move || outdated_files::get_outdated_file_details(files))
+        .await
+        .map_err(|join_error| format!("Failed to read file details: {join_error}"))
 }
 
 #[tauri::command]

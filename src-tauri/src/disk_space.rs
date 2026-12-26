@@ -126,3 +126,89 @@ pub fn available_bytes(folder: &Path) -> Option<u64> {
 
     Some(stats.f_bavail as u64 * stats.f_frsize as u64)
 }
+
+/// Whether the folder is on a drive that slows down when it works on several files at once. An
+/// unknown drive counts as one that doesn't.
+#[cfg(windows)]
+pub fn is_spinning_disk(folder: &Path) -> bool {
+    use std::os::windows::fs::OpenOptionsExt;
+    use std::os::windows::io::AsRawHandle;
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::Storage::FileSystem::{
+        GetVolumeNameForVolumeMountPointW, GetVolumePathNameW,
+    };
+    use windows::Win32::System::Ioctl::{
+        PropertyStandardQuery, StorageDeviceSeekPenaltyProperty, DEVICE_SEEK_PENALTY_DESCRIPTOR,
+        IOCTL_STORAGE_QUERY_PROPERTY, STORAGE_PROPERTY_QUERY,
+    };
+    use windows::Win32::System::IO::DeviceIoControl;
+
+    let folder_wide = crate::utils::windows_api_path(folder);
+    let mut root = vec![0u16; folder_wide.len() + 2];
+    let mut volume_name = [0u16; 64];
+    let found = unsafe {
+        GetVolumePathNameW(PCWSTR(folder_wide.as_ptr()), &mut root).and_then(|()| {
+            GetVolumeNameForVolumeMountPointW(PCWSTR(root.as_ptr()), &mut volume_name)
+        })
+    };
+    if found.is_err() {
+        return false;
+    }
+
+    let name_length = volume_name
+        .iter()
+        .position(|character| *character == 0)
+        .unwrap_or(0);
+    let volume_name = String::from_utf16_lossy(&volume_name[..name_length]);
+    // With a separator at the end this would open the root folder.
+    let Ok(volume) = std::fs::OpenOptions::new()
+        .access_mode(0)
+        .open(volume_name.trim_end_matches('\\'))
+    else {
+        return false;
+    };
+    let query = STORAGE_PROPERTY_QUERY {
+        PropertyId: StorageDeviceSeekPenaltyProperty,
+        QueryType: PropertyStandardQuery,
+        ..Default::default()
+    };
+    let mut answer = DEVICE_SEEK_PENALTY_DESCRIPTOR::default();
+    let mut answer_bytes = 0u32;
+    unsafe {
+        DeviceIoControl(
+            HANDLE(volume.as_raw_handle()),
+            IOCTL_STORAGE_QUERY_PROPERTY,
+            Some(std::ptr::from_ref(&query).cast()),
+            std::mem::size_of_val(&query) as u32,
+            Some(std::ptr::from_mut(&mut answer).cast()),
+            std::mem::size_of_val(&answer) as u32,
+            Some(&mut answer_bytes),
+            None,
+        )
+    }
+    .is_ok()
+        && answer.IncursSeekPenalty.as_bool()
+}
+
+#[cfg(target_os = "linux")]
+pub fn is_spinning_disk(folder: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+
+    let Ok(metadata) = std::fs::metadata(folder) else {
+        return false;
+    };
+    let (major, minor) = (libc::major(metadata.dev()), libc::minor(metadata.dev()));
+    let device = format!("/sys/dev/block/{major}:{minor}");
+
+    // The queue of a partition belongs to its drive.
+    ["queue/rotational", "../queue/rotational"]
+        .iter()
+        .find_map(|name| std::fs::read_to_string(Path::new(&device).join(name)).ok())
+        .is_some_and(|rotational| rotational.trim() == "1")
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+pub fn is_spinning_disk(_folder: &Path) -> bool {
+    false
+}

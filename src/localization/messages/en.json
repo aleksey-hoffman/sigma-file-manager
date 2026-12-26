@@ -478,7 +478,8 @@
   "dirSizeHints": {
     "partial": "Partial count",
     "unreadable": "Can't be read",
-    "skipped": "Some items can't be read"
+    "skipped": "Some items can't be read",
+    "outdated": "Measured earlier, may be out of date"
   },
   "fileUnlock": {
     "title": "Unlock",

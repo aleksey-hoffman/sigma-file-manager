@@ -3,9 +3,9 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use super::{
-    assert_not_on_listing_pool, dir_size_result, get_current_timestamp, get_dir_mtime,
-    lower_current_thread_priority, set_cached_size, CacheEntry, CalculationProgress, DirSizeResult,
-    SizeStatus,
+    assert_not_on_listing_pool, canonical_cache_path, dir_size_result, get_current_timestamp,
+    get_dir_mtime, lower_current_thread_priority, saved, set_cached_size, CacheEntry,
+    CalculationProgress, DirSizeResult, SizeStatus,
 };
 use crate::utils::{is_in_windows_credential_folder, normalize_path};
 use once_cell::sync::Lazy;
@@ -74,10 +74,19 @@ struct DirectoryRead {
     fully_read: bool,
 }
 
+/// Helpers take work from the first of these that has some.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum WalkPriority {
+    Quick,
+    Requested,
+    BackgroundRefresh,
+}
+
 struct Walk {
     id: u64,
+    priority: WalkPriority,
+    started_at: Instant,
     root: PathBuf,
-    quick: bool,
     helped: bool,
     deadline: Option<Instant>,
     #[cfg(unix)]
@@ -151,7 +160,7 @@ impl Walk {
                     &child.path,
                     &child.totals,
                     child.mtime,
-                    CachedStatus::Complete,
+                    CachedStatus::CompleteChild,
                 );
             }
         }
@@ -269,28 +278,35 @@ impl Walk {
 }
 
 enum CachedStatus {
-    Complete,
+    Complete(Duration),
+    CompleteChild,
     Partial(Duration),
 }
 
 fn cache_totals(path: &str, totals: &Totals, mtime: u64, status: CachedStatus) {
-    let (status, partial_timeout) = match status {
-        CachedStatus::Complete => (SizeStatus::Complete, None),
-        CachedStatus::Partial(timeout) => (SizeStatus::Partial, Some(timeout)),
+    let (size_status, partial_timeout, measured_in) = match status {
+        CachedStatus::Complete(measured_in) => (SizeStatus::Complete, None, measured_in),
+        CachedStatus::CompleteChild => (SizeStatus::Complete, None, Duration::ZERO),
+        CachedStatus::Partial(timeout) => (SizeStatus::Partial, Some(timeout), timeout),
     };
-    set_cached_size(
-        path,
-        CacheEntry {
-            size: totals.bytes.load(Ordering::SeqCst),
-            file_count: totals.files.load(Ordering::SeqCst),
-            dir_count: totals.dirs.load(Ordering::SeqCst),
-            skipped_count: totals.skipped.load(Ordering::SeqCst),
-            status,
-            partial_timeout,
-            calculated_at: get_current_timestamp(),
-            dir_mtime: mtime,
-        },
-    );
+    let entry = CacheEntry {
+        size: totals.bytes.load(Ordering::SeqCst),
+        file_count: totals.files.load(Ordering::SeqCst),
+        dir_count: totals.dirs.load(Ordering::SeqCst),
+        skipped_count: totals.skipped.load(Ordering::SeqCst),
+        status: size_status,
+        partial_timeout,
+        calculated_at: get_current_timestamp(),
+        measured_in,
+        dir_mtime: mtime,
+    };
+
+    if entry.status == SizeStatus::Complete {
+        let is_viewed = matches!(status, CachedStatus::Complete(_));
+        saved::record(&canonical_cache_path(path), &entry, is_viewed);
+    }
+
+    set_cached_size(path, entry);
 }
 
 fn helper_count() -> usize {
@@ -322,7 +338,7 @@ fn next_helper_task() -> (Arc<Walk>, WalkTask) {
     let mut walks = super::lock_mutex(&ACTIVE_WALKS);
     loop {
         let mut candidates: Vec<&Arc<Walk>> = walks.iter().collect();
-        candidates.sort_by_key(|walk| (!walk.quick, walk.id));
+        candidates.sort_by_key(|walk| (walk.priority, walk.id));
         for walk in candidates {
             if walk.stop.load(Ordering::Relaxed) {
                 continue;
@@ -397,8 +413,13 @@ pub(super) fn calculate_dir_size(
     let root_mtime = get_dir_mtime(path);
     let walk = Arc::new(Walk {
         id: NEXT_WALK_ID.fetch_add(1, Ordering::Relaxed),
+        priority: match (timeout, progress) {
+            (Some(_), _) => WalkPriority::Quick,
+            (None, Some(_)) => WalkPriority::Requested,
+            (None, None) => WalkPriority::BackgroundRefresh,
+        },
+        started_at: Instant::now(),
         root: path.to_path_buf(),
-        quick: timeout.is_some(),
         helped: !crate::dir_reader::path_is_on_network_volume(&path_str),
         deadline: timeout.map(|limit| Instant::now() + limit),
         #[cfg(unix)]
@@ -528,6 +549,11 @@ pub(super) fn calculate_dir_size(
         return walk.result(&path_str, SizeStatus::Cancelled);
     }
 
-    cache_totals(&path_str, &walk.totals, root_mtime, CachedStatus::Complete);
+    cache_totals(
+        &path_str,
+        &walk.totals,
+        root_mtime,
+        CachedStatus::Complete(walk.started_at.elapsed()),
+    );
     walk.result(&path_str, SizeStatus::Complete)
 }

@@ -278,6 +278,7 @@ fn run_watcher_loop(
                 }
 
                 crate::global_search::queue_viewed_folder_sync(&volume_monitor.path);
+                crate::dir_size::forget_folder_and_parents(&watched_path);
 
                 let now = Instant::now();
                 let should_emit = last_emit_time

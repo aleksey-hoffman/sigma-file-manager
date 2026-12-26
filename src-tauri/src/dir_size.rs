@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+mod saved;
 mod walk;
 
 #[cfg(test)]
@@ -10,6 +11,7 @@ mod tests;
 use crate::utils::normalize_path;
 use lru::LruCache;
 use once_cell::sync::Lazy;
+pub use saved::{save as save_measured_sizes, start_saving as start_saving_measured_sizes};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::num::NonZeroUsize;
@@ -26,9 +28,13 @@ use windows::Win32::System::Threading::{
 
 const CACHE_SIZE: usize = 2000;
 const CACHE_TTL_SECONDS: u64 = 300;
+const MAX_CACHE_TTL_SECONDS: u64 = 3600;
+// A folder that takes a minute to measure is measured again after 20 minutes at the earliest.
+const CACHE_TTL_PER_MEASURED_SECOND: u64 = 20;
 const DIR_SIZE_POOL_THREADS: usize = 2;
 const FULL_SCAN_POOL_THREADS: usize = 2;
 const NETWORK_SCAN_POOL_THREADS: usize = 2;
+const REFRESH_POOL_THREADS: usize = 1;
 const PROGRESS_EVENT_INTERVAL: Duration = Duration::from_millis(250);
 #[cfg(target_os = "linux")]
 const DIR_SIZE_THREAD_NICE: i32 = 10;
@@ -54,6 +60,9 @@ pub struct DirSizeResult {
     pub error: Option<String>,
     #[serde(default)]
     pub skipped_count: u64,
+    /// Set for a result that was measured earlier.
+    #[serde(default)]
+    pub calculated_at: Option<u64>,
 }
 
 #[derive(Debug, Clone)]
@@ -65,7 +74,15 @@ struct CacheEntry {
     status: SizeStatus,
     partial_timeout: Option<Duration>,
     calculated_at: u64,
+    measured_in: Duration,
     dir_mtime: u64,
+}
+
+impl CacheEntry {
+    fn lifetime_seconds(&self) -> u64 {
+        (self.measured_in.as_secs() * CACHE_TTL_PER_MEASURED_SECOND)
+            .clamp(CACHE_TTL_SECONDS, MAX_CACHE_TTL_SECONDS)
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -95,6 +112,7 @@ struct OwnedJob {
     id: u64,
     cancel: Arc<AtomicBool>,
     timeout: Option<Duration>,
+    is_background_refresh: bool,
     progress: Option<CalculationProgress>,
     shared: Arc<JobShared>,
     emit: Option<ResultEmitter>,
@@ -164,6 +182,9 @@ static FULL_SCAN_POOL: Lazy<rayon::ThreadPool> =
 
 static NETWORK_SCAN_POOL: Lazy<rayon::ThreadPool> =
     Lazy::new(|| build_dir_size_pool(NETWORK_SCAN_POOL_THREADS, "dir-size-network"));
+
+static REFRESH_POOL: Lazy<rayon::ThreadPool> =
+    Lazy::new(|| build_dir_size_pool(REFRESH_POOL_THREADS, "dir-size-refresh"));
 
 static PROGRESS_JOB_STARTED: Condvar = Condvar::new();
 
@@ -308,6 +329,7 @@ fn dir_size_result(
         dir_count,
         error,
         skipped_count: 0,
+        calculated_at: None,
     }
 }
 
@@ -366,12 +388,16 @@ fn get_current_timestamp() -> u64 {
         .unwrap_or(0)
 }
 
+fn get_current_timestamp_ms() -> u64 {
+    crate::utils::system_time_unix_ms(Ok(SystemTime::now()))
+}
+
 fn get_cached_size(path: &str) -> Option<CacheEntry> {
     let normalized = normalize_path(path);
     let entry = lock_mutex(&SIZE_CACHE).get(&normalized)?.clone();
 
     let now = get_current_timestamp();
-    if now.saturating_sub(entry.calculated_at) > CACHE_TTL_SECONDS {
+    if now.saturating_sub(entry.calculated_at) > entry.lifetime_seconds() {
         return None;
     }
 
@@ -410,6 +436,7 @@ fn cached_dir_size_result(path: &str, timeout: Option<Duration>) -> Option<DirSi
         None,
     );
     result.skipped_count = cached.skipped_count;
+    result.calculated_at = Some(cached.calculated_at * 1000);
     Some(result)
 }
 
@@ -727,6 +754,7 @@ fn claim_job(path: &str, request: &JobRequest) -> Claim {
         id: job_id,
         cancel,
         timeout: request.timeout,
+        is_background_refresh: request.timeout.is_none() && request.require_pin,
         progress,
         shared,
         emit: request.emit.clone(),
@@ -739,6 +767,8 @@ where
 {
     let pool = if crate::dir_reader::path_is_on_network_volume(&owned.path) {
         &NETWORK_SCAN_POOL
+    } else if owned.is_background_refresh {
+        &REFRESH_POOL
     } else if owned.timeout.is_none() {
         &FULL_SCAN_POOL
     } else {
@@ -774,6 +804,11 @@ fn calculate_work(
             if let Some(cached) = cached_dir_size_result(&path, timeout) {
                 return cached;
             }
+        }
+        // Nobody asked for this scan, so it doesn't walk a whole network share.
+        let is_background_refresh = timeout.is_none() && progress.is_none();
+        if is_background_refresh && crate::dir_reader::path_is_on_network_volume(&path) {
+            return cancelled_result(&path);
         }
         walk::calculate_dir_size(Path::new(&path), timeout, &cancel, progress.as_ref())
     }
@@ -997,6 +1032,15 @@ pub fn unpin_dir_sizes(paths: Vec<String>) {
     }
 }
 
+/// The last known sizes, which can be outdated.
+#[tauri::command]
+pub async fn get_saved_dir_sizes(paths: Vec<String>) -> Vec<saved::SavedDirSize> {
+    tokio::task::spawn_blocking(move || paths.iter().filter_map(|path| saved::find(path)).collect())
+        .await
+        .unwrap_or_default()
+}
+
+/// Without a timeout this is a background refresh, which only one thread works on.
 #[tauri::command]
 pub async fn get_dir_sizes_batch(
     app: AppHandle,
@@ -1007,13 +1051,9 @@ pub async fn get_dir_sizes_batch(
 ) -> Vec<DirSizeResult> {
     let emit = result_emitter(app);
     tokio::task::spawn_blocking(move || {
-        let timeout = match timeout_ms {
-            None => Duration::from_secs(60 * 60 * 24 * 365),
-            Some(milliseconds) => Duration::from_millis(milliseconds),
-        };
         run_dir_sizes(
             paths,
-            Some(timeout),
+            timeout_ms.map(Duration::from_millis),
             use_cache.unwrap_or(true),
             require_pin.unwrap_or(false),
             false,
@@ -1125,6 +1165,7 @@ pub fn remap_dir_size_cache(old_path: String, new_path: String) {
         Err(_) => cfg!(windows) || cfg!(target_os = "macos"),
     };
 
+    saved::rename(&old_path, &new_path, case_insensitive);
     let mut moved = remap_size_cache_keys(&old_path, &new_path, case_insensitive);
     {
         let mut jobs = lock_mutex(&JOBS);
@@ -1137,6 +1178,16 @@ pub fn remap_dir_size_cache(old_path: String, new_path: String) {
     }
 
     remember_path_aliases(&moved);
+}
+
+/// Makes the next request measure the folder and the folders around it again.
+pub(crate) fn forget_folder_and_parents(path: &str) {
+    let path = normalize_path(path);
+    let mut cache = lock_mutex(&SIZE_CACHE);
+
+    for ancestor in Path::new(&path).ancestors() {
+        cache.pop(ancestor.to_string_lossy().as_ref());
+    }
 }
 
 #[tauri::command]
@@ -1152,6 +1203,10 @@ pub fn invalidate_dir_size_cache(paths: Vec<String>) {
                 }
             }
         }
+    }
+
+    for path in &roots {
+        forget_folder_and_parents(path);
     }
 
     let mut cache = lock_mutex(&SIZE_CACHE);
@@ -1174,4 +1229,5 @@ pub fn invalidate_dir_size_cache(paths: Vec<String>) {
 #[tauri::command]
 pub fn clear_dir_size_cache() {
     lock_mutex(&SIZE_CACHE).clear();
+    saved::clear();
 }

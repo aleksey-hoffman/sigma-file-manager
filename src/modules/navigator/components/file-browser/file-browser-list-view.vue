@@ -245,7 +245,7 @@ function getEntrySizeDisplay(entry: DirEntry): FileBrowserListSizeDisplay {
     return {
       display: settledSize.text,
       title: settledSize.hint ? t(DIR_SIZE_HINT_MESSAGE_KEYS[settledSize.hint]) : undefined,
-      isLoadingWithProgress: false,
+      isLoadingWithProgress: dirSizesStore.isRefreshing(entry.path),
       isSkeletonVisible: false,
     };
   }

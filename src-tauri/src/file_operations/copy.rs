@@ -4,6 +4,7 @@
 
 //! Copies one file, link or folder to a path that is still free.
 
+use super::parallel::for_each_item;
 use super::tracker::{FileProgress, NewItem, TransferError, TransferTracker};
 use super::{check_copy_destination, entry_kind, EntryKind, CANCELLED_MESSAGE};
 use std::fs;
@@ -237,6 +238,8 @@ fn copy_file(
     dest: &Path,
     size: u64,
 ) -> Result<(), TransferError> {
+    let _turn = tracker.workers.wait_for_turn(size);
+    tracker.check_cancel()?;
     let progress = tracker.start_file(source, size);
     copy_file_resilient(source, dest, &progress).map_err(|error| {
         // An error about the source would otherwise be reported with the name of the copy.
@@ -329,7 +332,7 @@ pub(super) fn copy_dir(
         tracker.finish_item();
     }
 
-    for entry in entries {
+    for_each_item(tracker, source, dest, &entries, |entry| {
         let source_path = entry.path();
         let dest_path = dest.join(entry.file_name());
         let result = if entry_kind(&source_path) == EntryKind::Dir {
@@ -338,12 +341,12 @@ pub(super) fn copy_dir(
             copy_leaf(tracker, &source_path, &dest_path, new_item)
         };
 
-        match result {
-            Err(TransferError::Cancelled) => return Err(TransferError::Cancelled),
-            Err(error) => tracker.fail(&source_path, Some(&dest_path), error),
-            Ok(()) => {}
+        // A cancel is not a failure, and it ends the other items too.
+        if let Err(error) = result {
+            tracker.fail(&source_path, Some(&dest_path), error);
         }
-    }
+    });
+    tracker.check_cancel()?;
 
     finish_dir(source, dest);
     Ok(())

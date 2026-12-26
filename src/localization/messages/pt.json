@@ -478,7 +478,8 @@
   "dirSizeHints": {
     "partial": "Contagem parcial",
     "unreadable": "Não é possível ler",
-    "skipped": "Alguns itens não podem ser lidos"
+    "skipped": "Alguns itens não podem ser lidos",
+    "outdated": "Medido anteriormente, pode estar desatualizado"
   },
   "fileUnlock": {
     "title": "Desbloquear",
