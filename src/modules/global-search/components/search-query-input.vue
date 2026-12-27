@@ -54,10 +54,13 @@ const caret = ref(0);
 const isFocused = ref(false);
 const dismissedQuery = ref<string | null>(null);
 const activeIndex = ref(-1);
+/** The visible text while an input method is composing, which `query` only gets once it's committed. */
+const composingText = ref<string | null>(null);
 
 const queryParts = computed(() => {
   const aliases = getSearchKindAliases();
-  return getSearchQueryParts(props.query, parseSearchQuery(props.query, aliases).filters, aliases);
+  const text = composingText.value ?? props.query;
+  return getSearchQueryParts(text, parseSearchQuery(text, aliases).filters, aliases);
 });
 
 const suggestions = computed(() => {
@@ -108,6 +111,14 @@ function syncWithInput() {
 function handleUpdate(value: string | number | undefined) {
   dismissedQuery.value = null;
   emit('update:query', String(value ?? ''));
+  syncWithInput();
+}
+
+async function handleInput(event: InputEvent) {
+  if (!event.isComposing) return;
+
+  composingText.value = getInput()?.value ?? null;
+  await nextTick();
   syncWithInput();
 }
 
@@ -244,6 +255,8 @@ defineExpose({ focus });
       :aria-controls="isSuggesting ? listId : undefined"
       :aria-activedescendant="activeOptionId"
       @update:model-value="handleUpdate"
+      @input="handleInput"
+      @compositionend="composingText = null"
       @keydown="handleKeydown"
       @keyup="syncWithInput"
       @click="syncWithInput"

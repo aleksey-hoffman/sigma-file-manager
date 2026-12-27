@@ -141,4 +141,19 @@ describe('search query input', () => {
     expect(wrapper.get('.search-query-input__part--ready').text()).toBe('kind:image');
     expect(wrapper.get('.search-query-input__part--unknown').text()).toBe('kind:foo');
   });
+
+  it('keeps the marks under the text while an input method is composing', async () => {
+    await type('kind:image');
+    const input = wrapper.get('input');
+    await input.trigger('compositionstart');
+    input.element.value = '写真 kind:image';
+    input.element.dispatchEvent(new InputEvent('input', { isComposing: true }));
+    await nextTick();
+    expect(query.value).toBe('kind:image');
+    expect(wrapper.get('.search-query-input__highlight').text()).toBe('写真 kind:image');
+
+    await input.trigger('compositionend');
+    expect(query.value).toBe('写真 kind:image');
+    expect(wrapper.get('.search-query-input__highlight').text()).toBe('写真 kind:image');
+  });
 });
