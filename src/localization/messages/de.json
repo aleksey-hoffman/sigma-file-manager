@@ -662,6 +662,28 @@
     "replaceShareDialogDescription": "Es werden bereits Dateien im Netzwerk freigegeben. Die aktuelle Freigabe wird gestoppt und durch eine neue ersetzt.",
     "replaceShareDialogConfirm": "Ersetzen"
   },
+  "transferQueue": {
+    "paused": "Pausiert",
+    "waiting": "Wartet",
+    "waitingForDrive": "Wartet auf eine andere Übertragung auf demselben Laufwerk",
+    "needsAnswer": "Wartet auf Ihre Antwort",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "pauseAll": "Alle pausieren",
+    "resumeAll": "Alle fortsetzen",
+    "startNow": "Jetzt starten",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "speedLimit": "Tempolimit",
+    "megabytesPerSecond": "MB/s",
+    "settings": {
+      "title": "Kopieren und Verschieben",
+      "takeTurns": "Übertragungen auf demselben Laufwerk nacheinander ausführen",
+      "takeTurnsDescription": "Gleichzeitig wären sie langsamer. Übertragungen auf anderen Laufwerken und kleine Übertragungen warten nicht.",
+      "speedLimitDescription": "Gilt für alle Kopier- und Verschiebevorgänge zusammen und lässt sich auch währenddessen ändern.",
+      "searchTags": "kopieren, verschieben, übertragung, warteschlange, warten, geschwindigkeit, tempo, limit, bandbreite, drosseln, gleichzeitig"
+    }
+  },
   "statusCenter": {
     "title": "Statuscenter",
     "clearCompleted": "Abgeschlossene entfernen",

@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use super::pace::{PauseGate, TransferControl, SPEED_LIMITER};
 use super::parallel::Workers;
 use super::transfer::{EntryType, Stamp};
 use super::CANCELLED_MESSAGE;
@@ -284,6 +285,7 @@ type ItemHook = Box<dyn Fn(&Path, bool) + Send + Sync>;
 #[derive(Default)]
 pub(crate) struct TransferTracker {
     cancel: Arc<AtomicBool>,
+    pause: Arc<PauseGate>,
     is_stopped: AtomicBool,
     not_enough_space: OnceLock<NotEnoughSpace>,
     copied_bytes: AtomicU64,
@@ -306,11 +308,22 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 impl TransferTracker {
-    pub(crate) fn new(cancel: Arc<AtomicBool>) -> Self {
+    pub(crate) fn new(control: impl Into<TransferControl>) -> Self {
+        let control = control.into();
         Self {
-            cancel,
+            cancel: control.cancel,
+            pause: control.pause,
             ..Self::default()
         }
+    }
+
+    pub(crate) fn is_paused(&self) -> bool {
+        self.pause.is_paused() && !self.is_cancelled()
+    }
+
+    /// Only called between items, never while an item is half way to its place.
+    pub(super) fn wait_while_paused(&self) {
+        self.pause.wait_while_paused(|| self.is_cancelled());
     }
 
     pub(crate) fn is_cancelled(&self) -> bool {
@@ -390,6 +403,7 @@ impl TransferTracker {
             tracker: self,
             size,
             copied: AtomicU64::new(0),
+            paced: AtomicU64::new(0),
             is_finished: false,
         }
     }
@@ -477,6 +491,8 @@ pub(crate) struct FileProgress<'tracker> {
     tracker: &'tracker TransferTracker,
     size: u64,
     copied: AtomicU64,
+    /// The bytes the speed limit already knows about.
+    paced: AtomicU64,
     is_finished: bool,
 }
 
@@ -500,8 +516,18 @@ impl FileProgress<'_> {
         }
     }
 
+    /// Reports the bytes and holds the thread back while the transfer is paused or too fast.
+    pub(super) fn advance_to(&self, copied: u64) {
+        self.set_copied(copied);
+        let paced = self.paced.fetch_max(copied, Ordering::Relaxed);
+        SPEED_LIMITER.take(copied.saturating_sub(paced), || {
+            self.tracker.is_cancelled() || self.tracker.is_paused()
+        });
+        self.tracker.wait_while_paused();
+    }
+
     pub(super) fn finish(mut self) {
-        self.set_copied(self.size);
+        self.advance_to(self.size);
         self.is_finished = true;
         self.tracker.finish_item();
     }
@@ -563,6 +589,25 @@ mod tests {
         drop(failed);
         assert_eq!(tracker.copied_bytes(), 10);
         assert_eq!(tracker.finished_items(), 1);
+    }
+
+    #[test]
+    fn a_paused_file_goes_on_where_it_was() {
+        let control = TransferControl::default();
+        let tracker = TransferTracker::new(control.clone());
+        let file = tracker.start_file(Path::new("a"), 10);
+        control.pause.set_paused(true);
+
+        std::thread::scope(|scope| {
+            let copying = scope.spawn(|| file.advance_to(4));
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            assert!(!copying.is_finished());
+            assert_eq!(tracker.copied_bytes(), 4);
+            control.pause.set_paused(false);
+        });
+        file.finish();
+
+        assert_eq!(tracker.copied_bytes(), 10);
     }
 
     #[test]

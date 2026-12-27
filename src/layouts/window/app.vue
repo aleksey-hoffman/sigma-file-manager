@@ -10,7 +10,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { InfusionWrapper } from '@/components/ui/infusion';
 import { ChangelogDialog } from '@/modules/changelog';
 import { FileUnlockDialog } from '@/modules/file-unlock';
-import { FailedItemsDialog, MissingSpaceDialog } from '@/modules/status-center';
+import { FailedItemsDialog, MissingSpaceDialog, TransferReviewDialog } from '@/modules/status-center';
 import { RecycleBinDeleteDialog } from '@/modules/recycle-bin';
 import { PageIframeLayout } from '@/layouts';
 import FileBrowserDragOverlay from '@/modules/navigator/components/file-browser/file-browser-drag-overlay.vue';
@@ -77,6 +77,7 @@ const { activeEmbedPageId, visitedEmbedPages } = useEmbedPages();
       <FileUnlockDialog />
       <FailedItemsDialog />
       <MissingSpaceDialog />
+      <TransferReviewDialog />
       <RecycleBinDeleteDialog />
       <FileBrowserDragOverlay />
     </TooltipProvider>

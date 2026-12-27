@@ -662,6 +662,28 @@
     "replaceShareDialogDescription": "A fájlok már meg vannak osztva a hálózaton. A jelenlegi megosztás leáll, és az új lép a helyébe.",
     "replaceShareDialogConfirm": "Csere"
   },
+  "transferQueue": {
+    "paused": "Szüneteltetve",
+    "waiting": "Várakozik",
+    "waitingForDrive": "Másik átvitelre vár ugyanazon a meghajtón",
+    "needsAnswer": "Az Ön válaszára vár",
+    "pause": "Szüneteltetés",
+    "resume": "Folytatás",
+    "pauseAll": "Összes szüneteltetése",
+    "resumeAll": "Összes folytatása",
+    "startNow": "Indítás most",
+    "moveUp": "Mozgatás felfelé",
+    "moveDown": "Mozgatás lefelé",
+    "speedLimit": "Sebességkorlát",
+    "megabytesPerSecond": "MB/s",
+    "settings": {
+      "title": "Másolás és áthelyezés",
+      "takeTurns": "Az azonos meghajtót használó átvitelek egymás után fussanak",
+      "takeTurnsDescription": "Együtt lassabbak lennének. A más meghajtókon futó és a kis átvitelek nem várakoznak.",
+      "speedLimitDescription": "Az összes másolásra és áthelyezésre együtt vonatkozik, és futás közben is módosítható.",
+      "searchTags": "másolás, áthelyezés, átvitel, várólista, sor, várakozás, sebesség, korlát, sávszélesség, egyszerre"
+    }
+  },
   "statusCenter": {
     "title": "Állapotközpont",
     "clearCompleted": "Befejezettek törlése",

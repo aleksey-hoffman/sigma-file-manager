@@ -4,4 +4,6 @@
 
 export { default as FailedItemsDialog } from './failed-items-dialog.vue';
 export { default as MissingSpaceDialog } from './missing-space-dialog.vue';
+export { default as SpeedLimitControl } from './speed-limit-control.vue';
 export { default as StatusCenterToolbarButton } from './status-center-toolbar-button.vue';
+export { default as TransferReviewDialog } from './transfer-review-dialog.vue';

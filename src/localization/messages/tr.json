@@ -662,6 +662,28 @@
     "replaceShareDialogDescription": "Ağ üzerinden zaten dosyalar paylaşılıyor. Mevcut paylaşım durdurulup yenisiyle değiştirilecek.",
     "replaceShareDialogConfirm": "Değiştir"
   },
+  "transferQueue": {
+    "paused": "Duraklatıldı",
+    "waiting": "Bekliyor",
+    "waitingForDrive": "Aynı sürücüdeki başka bir aktarımı bekliyor",
+    "needsAnswer": "Yanıtınızı bekliyor",
+    "pause": "Duraklat",
+    "resume": "Devam et",
+    "pauseAll": "Tümünü duraklat",
+    "resumeAll": "Tümünü sürdür",
+    "startNow": "Şimdi başlat",
+    "moveUp": "Yukarı taşı",
+    "moveDown": "Aşağı taşı",
+    "speedLimit": "Hız sınırı",
+    "megabytesPerSecond": "MB/sn",
+    "settings": {
+      "title": "Kopyalama ve taşıma",
+      "takeTurns": "Aynı sürücüyü kullanan aktarımları sırayla çalıştır",
+      "takeTurnsDescription": "Birlikte daha yavaş olurlar. Başka sürücülerdeki aktarımlar ve küçük aktarımlar beklemez.",
+      "speedLimitDescription": "Tüm kopyalama ve taşımalar için toplamda geçerlidir ve işlem sırasında da değiştirilebilir.",
+      "searchTags": "kopyala, taşı, aktarım, kuyruk, sıra, bekle, hız, sınır, bant genişliği, aynı anda"
+    }
+  },
   "statusCenter": {
     "title": "Durum merkezi",
     "clearCompleted": "Tamamlananları temizle",

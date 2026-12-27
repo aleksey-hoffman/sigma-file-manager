@@ -4,17 +4,26 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   ActivityIcon,
   BanIcon,
   CheckIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  ClockIcon,
   LoaderCircleIcon,
+  PauseIcon,
+  PlayIcon,
   XIcon,
 } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
-import { useStatusCenterStore, type Operation, type OperationStatus, type OperationType } from '@/stores/runtime/status-center';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
+import {
+  isActiveOperationStatus, useStatusCenterStore, type Operation, type OperationStatus, type OperationType,
+} from '@/stores/runtime/status-center';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useFailedItemsStore } from '@/stores/runtime/failed-items';
 import { formatBytes } from '@/modules/navigator/components/file-browser/utils';
@@ -30,23 +39,93 @@ const props = defineProps<Props>();
 const { t, locale } = useI18n();
 const statusCenterStore = useStatusCenterStore();
 const dirSizesStore = useDirSizesStore();
+const copyMoveJobsStore = useCopyMoveJobsStore();
 const failedItemsStore = useFailedItemsStore();
 const { cancelOperation } = useCancelOperation();
 
 const isTransfer = computed(() => ['copy', 'move', 'undo', 'redo'].includes(props.operation.type));
 
-const isActive = computed(() =>
-  props.operation.status === 'in-progress'
-  || props.operation.status === 'pending'
-  || props.operation.status === 'cancelling',
-);
-
-const isCancellable = computed(() =>
-  props.operation.status === 'in-progress'
-  || props.operation.status === 'pending',
-);
-
+const isActive = computed(() => isActiveOperationStatus(props.operation.status));
 const isCancelling = computed(() => props.operation.status === 'cancelling');
+const isPaused = computed(() => props.operation.status === 'paused');
+const isQueued = computed(() => props.operation.queuePosition !== undefined);
+const isWaitingForDrive = computed(() => isQueued.value && !isPaused.value);
+
+type RowAction = {
+  key: string;
+  label: string;
+  icon: Component;
+  isDisabled?: boolean;
+  run: () => unknown;
+};
+
+const actions = computed<RowAction[]>(() => {
+  const { id, status, queuePosition } = props.operation;
+
+  if (!isActive.value) {
+    return [{
+      key: 'dismiss',
+      label: t('common.close'),
+      icon: XIcon,
+      run: () => statusCenterStore.removeOperation(id),
+    }];
+  }
+
+  if (isCancelling.value) {
+    return [];
+  }
+
+  const rowActions: RowAction[] = [];
+
+  if (queuePosition !== undefined) {
+    rowActions.push({
+      key: 'up',
+      label: t('transferQueue.moveUp'),
+      icon: ChevronUpIcon,
+      isDisabled: queuePosition === 0,
+      run: () => copyMoveJobsStore.moveQueuedJob(id, true),
+    }, {
+      key: 'down',
+      label: t('transferQueue.moveDown'),
+      icon: ChevronDownIcon,
+      isDisabled: queuePosition === statusCenterStore.queuedOperations.length - 1,
+      run: () => copyMoveJobsStore.moveQueuedJob(id, false),
+    });
+  }
+
+  if (isPaused.value) {
+    rowActions.push({
+      key: 'pause',
+      label: t('transferQueue.resume'),
+      icon: PlayIcon,
+      run: () => copyMoveJobsStore.setJobsPaused([id], false),
+    });
+  }
+  else if (isQueued.value) {
+    rowActions.push({
+      key: 'start',
+      label: t('transferQueue.startNow'),
+      icon: PlayIcon,
+      run: () => copyMoveJobsStore.startQueuedJob(id),
+    });
+  }
+  else if (props.operation.isPausable && status === 'in-progress') {
+    rowActions.push({
+      key: 'pause',
+      label: t('transferQueue.pause'),
+      icon: PauseIcon,
+      run: () => copyMoveJobsStore.setJobsPaused([id], true),
+    });
+  }
+
+  rowActions.push({
+    key: 'cancel',
+    label: t('common.cancel'),
+    icon: BanIcon,
+    run: () => cancelOperation(props.operation),
+  });
+  return rowActions;
+});
 
 function operationTypeShortKey(type: OperationType): string {
   if (type === 'deleteTrash') {
@@ -68,10 +147,22 @@ function operationStatusShortKey(status: OperationStatus): string {
   return status;
 }
 
+const statusLabel = computed(() => {
+  if (isPaused.value) {
+    return t('transferQueue.paused');
+  }
+
+  if (isWaitingForDrive.value) {
+    return t('transferQueue.waiting');
+  }
+
+  return t(`statusCenter.operationStatusShort.${operationStatusShortKey(props.operation.status)}`);
+});
+
 const operationSummaryLine = computed(() =>
   t('statusCenter.operationSummary', {
     operationType: t(`statusCenter.operationTypeShort.${operationTypeShortKey(props.operation.type)}`),
-    operationStatus: t(`statusCenter.operationStatusShort.${operationStatusShortKey(props.operation.status)}`),
+    operationStatus: statusLabel.value,
   }),
 );
 
@@ -80,7 +171,13 @@ const showProgressBar = computed(() =>
 );
 
 const statusIcon = computed(() => {
+  if (isWaitingForDrive.value) {
+    return ClockIcon;
+  }
+
   switch (props.operation.status) {
+    case 'paused':
+      return PauseIcon;
     case 'in-progress':
     case 'pending':
     case 'cancelling':
@@ -257,11 +354,7 @@ function buildOperationDetails(operation: Operation): string {
       return '';
     }
 
-    if (
-      operation.status === 'in-progress'
-      || operation.status === 'pending'
-      || operation.status === 'cancelling'
-    ) {
+    if (isActive.value) {
       const segments = transferProgressSegments(operation);
 
       if (segments.length > 0) {
@@ -284,11 +377,7 @@ function buildOperationDetails(operation: Operation): string {
       return '';
     }
 
-    if (
-      operation.status === 'in-progress'
-      || operation.status === 'pending'
-      || operation.status === 'cancelling'
-    ) {
+    if (isActive.value) {
       const sourceName = operation.sourceDisplayName ?? '';
       const segments: string[] = [];
 
@@ -325,11 +414,7 @@ function buildOperationDetails(operation: Operation): string {
       return pathLeaf;
     }
 
-    if (
-      operation.status === 'in-progress'
-      || operation.status === 'pending'
-      || operation.status === 'cancelling'
-    ) {
+    if (isActive.value) {
       const segments: string[] = [];
 
       if (operation.progress != null) {
@@ -363,13 +448,6 @@ function buildOperationDetails(operation: Operation): string {
   return operation.message || '';
 }
 
-async function handleCancel() {
-  await cancelOperation(props.operation);
-}
-
-function handleDismiss() {
-  statusCenterStore.removeOperation(props.operation.id);
-}
 </script>
 
 <template>
@@ -382,7 +460,8 @@ function handleDismiss() {
         :is="statusIcon"
         :size="14"
         :class="{
-          'status-center-operation-row__spinner': isActive,
+          'status-center-operation-row__spinner': isActive && !isPaused && !isWaitingForDrive,
+          'status-center-operation-row__idle': isPaused || isWaitingForDrive,
           'status-center-operation-row__check': operation.status === 'completed',
           'status-center-operation-row__error':
             operation.status === 'cancelled' || operation.status === 'error',
@@ -417,6 +496,7 @@ function handleDismiss() {
       <span
         v-if="secondaryDetails"
         class="status-center-operation-row__details"
+        :class="{ 'status-center-operation-row__details--wrapping': isQueued }"
       >
         {{ secondaryDetails }}
       </span>
@@ -437,29 +517,29 @@ function handleDismiss() {
       </Button>
     </div>
 
-    <Button
-      v-if="isCancellable"
-      variant="ghost"
-      class="status-center-operation-row__action"
-      :aria-label="t('common.cancel')"
-      @click="handleCancel"
-    >
-      <BanIcon :size="12" />
-    </Button>
-    <div
-      v-else-if="isCancelling"
-      class="status-center-operation-row__action-slot"
-      aria-hidden="true"
-    />
-    <Button
-      v-else
-      variant="ghost"
-      class="status-center-operation-row__action"
-      :aria-label="t('common.close')"
-      @click="handleDismiss"
-    >
-      <XIcon :size="12" />
-    </Button>
+    <div class="status-center-operation-row__actions">
+      <Tooltip
+        v-for="action in actions"
+        :key="action.key"
+      >
+        <TooltipTrigger as-child>
+          <Button
+            variant="ghost"
+            class="status-center-operation-row__action"
+            :class="{ 'status-center-operation-row__action--destructive': action.key === 'cancel' }"
+            :aria-label="action.label"
+            :disabled="action.isDisabled"
+            @click="action.run"
+          >
+            <component
+              :is="action.icon"
+              :size="12"
+            />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{{ action.label }}</TooltipContent>
+      </Tooltip>
+    </div>
   </div>
 </template>
 
@@ -497,6 +577,10 @@ function handleDismiss() {
 .status-center-operation-row__spinner {
   animation: spin 1s linear infinite;
   color: hsl(var(--primary));
+}
+
+.status-center-operation-row__idle {
+  color: hsl(var(--muted-foreground));
 }
 
 .status-center-operation-row__check {
@@ -569,6 +653,10 @@ function handleDismiss() {
   white-space: nowrap;
 }
 
+.status-center-operation-row__details--wrapping {
+  white-space: normal;
+}
+
 .status-center-operation-row__error-message {
   display: block;
   min-width: 0;
@@ -587,6 +675,13 @@ function handleDismiss() {
   font-size: 11px;
 }
 
+.status-center-operation-row__actions {
+  display: flex;
+  min-width: 20px;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
 .status-center-operation-row__action {
   width: 20px;
   height: 20px;
@@ -596,13 +691,11 @@ function handleDismiss() {
 }
 
 .status-center-operation-row__action:hover {
-  color: hsl(var(--destructive));
+  color: hsl(var(--foreground));
 }
 
-.status-center-operation-row__action-slot {
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
+.status-center-operation-row__action--destructive:hover {
+  color: hsl(var(--destructive));
 }
 
 @keyframes spin {

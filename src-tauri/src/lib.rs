@@ -48,6 +48,7 @@ mod system_clipboard;
 mod system_icons;
 mod system_tray;
 mod terminal;
+mod transfer_queue;
 #[cfg(windows)]
 mod url_drop;
 mod user_storage_files_config;
@@ -481,6 +482,11 @@ pub fn run() {
             archive::jobs::cancel_archive_job,
             archive::jobs::check_extract_conflicts,
             archive::encoding::check_archive,
+            transfer_queue::configure_transfers,
+            transfer_queue::list_copy_move_jobs,
+            transfer_queue::set_copy_move_jobs_paused,
+            transfer_queue::move_queued_copy_move_job,
+            transfer_queue::start_queued_copy_move_job,
             copy_move_job::start_copy_move_job,
             copy_move_job::undo_file_operation,
             copy_move_job::cancel_copy_move_job,

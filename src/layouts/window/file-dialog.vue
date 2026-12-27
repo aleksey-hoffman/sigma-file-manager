@@ -7,7 +7,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/toaster';
 import { FileUnlockDialog } from '@/modules/file-unlock';
-import { FailedItemsDialog, MissingSpaceDialog } from '@/modules/status-center';
+import { FailedItemsDialog, MissingSpaceDialog, TransferReviewDialog } from '@/modules/status-center';
 import { RecycleBinDeleteDialog } from '@/modules/recycle-bin';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 
@@ -25,6 +25,7 @@ const userSettingsStore = useUserSettingsStore();
       <FileUnlockDialog />
       <FailedItemsDialog />
       <MissingSpaceDialog />
+      <TransferReviewDialog />
       <RecycleBinDeleteDialog />
     </TooltipProvider>
   </div>

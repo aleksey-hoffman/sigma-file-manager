@@ -11,12 +11,10 @@ import type {
   ConflictResolution,
   PathResolutionEntry,
 } from '@/stores/runtime/clipboard';
-import { getParentDirectory } from '@/utils/normalize-path';
-import { useWorkspacesStore } from '@/stores/storage/workspaces';
-import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
 import type { MoveFollower } from '@/composables/file-operation-undo';
 import { recordMovedPaths } from '@/composables/record-moved-paths';
+import { refreshTransferFolders } from '@/composables/record-transfer-result';
 import { useConflictResolutionDialog } from '@/composables/use-conflict-resolution-dialog';
 import { useTopLevelNameConflictDialog } from '@/composables/use-top-level-name-conflict-dialog';
 import {
@@ -191,20 +189,7 @@ export function useCopyMoveWithConflicts() {
       const cancelled = Boolean(normalResult?.cancelled || samePathCopyResult?.cancelled);
 
       if ((!success || cancelled) && (copiedCount || result.retained_copies || movedPaths.length)) {
-        const affected = new Set([destinationPath]);
-
-        if (!isCopy) {
-          for (const path of sourcePaths) affected.add(getParentDirectory(path));
-
-          for (const pair of movedPaths) {
-            affected.add(getParentDirectory(pair.from));
-            affected.add(getParentDirectory(pair.to));
-          }
-        }
-
-        const folders = [...affected];
-        useWorkspacesStore().handleDirectoryContentsChanged(folders);
-        await useDirSizesStore().invalidate(folders);
+        await refreshTransferFolders(sourcePaths, destinationPath, !isCopy, result);
       }
 
       return {

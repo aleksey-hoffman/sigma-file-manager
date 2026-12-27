@@ -662,6 +662,28 @@
     "replaceShareDialogDescription": "קבצים כבר משותפים ברשת. השיתוף הנוכחי ייעצר ויוחלף בחדש.",
     "replaceShareDialogConfirm": "החלף"
   },
+  "transferQueue": {
+    "paused": "מושהה",
+    "waiting": "ממתין",
+    "waitingForDrive": "ממתין להעברה אחרת באותו כונן",
+    "needsAnswer": "ממתין לתשובה שלך",
+    "pause": "השהיה",
+    "resume": "המשך",
+    "pauseAll": "השהיית הכול",
+    "resumeAll": "המשך הכול",
+    "startNow": "התחלה עכשיו",
+    "moveUp": "העברה למעלה",
+    "moveDown": "העברה למטה",
+    "speedLimit": "הגבלת מהירות",
+    "megabytesPerSecond": "MB לשנייה",
+    "settings": {
+      "title": "העתקה והעברה",
+      "takeTurns": "ביצוע העברות באותו כונן בזו אחר זו",
+      "takeTurnsDescription": "יחד הן היו איטיות יותר. העברות בכוננים אחרים והעברות קטנות אינן ממתינות.",
+      "speedLimitDescription": "חלה על כל ההעתקות וההעברות יחד, וניתן לשנות אותה גם בזמן שהן פועלות.",
+      "searchTags": "העתקה, העברה, תור, המתנה, מהירות, הגבלה, רוחב פס, במקביל"
+    }
+  },
   "statusCenter": {
     "title": "מרכז הסטטוס",
     "clearCompleted": "נקה פעולות שהושלמו",

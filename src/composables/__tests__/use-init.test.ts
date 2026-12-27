@@ -288,6 +288,8 @@ vi.mock('@/stores/runtime/delete-jobs', () => ({
 vi.mock('@/stores/runtime/copy-move-jobs', () => ({
   useCopyMoveJobsStore: () => ({
     ensureEventListeners: copyMoveJobsEnsureEventListenersMock,
+    showRunningJobs: vi.fn(),
+    followSettings: vi.fn(),
   }),
 }));
 

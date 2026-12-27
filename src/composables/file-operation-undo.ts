@@ -126,6 +126,7 @@ async function runRecord(recordId: number, direction: HistoryDirection, title: s
       path: '',
       message: i18n.global.t('statusCenter.preparing'),
       sourceDisplayName: title,
+      isPausable: true,
     });
   }, STATUS_DELAY_MS);
 

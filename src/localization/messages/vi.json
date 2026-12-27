@@ -662,6 +662,28 @@
     "replaceShareDialogDescription": "Đang có tệp được chia sẻ qua mạng. Chia sẻ hiện tại sẽ bị dừng và thay bằng chia sẻ mới.",
     "replaceShareDialogConfirm": "Thay thế"
   },
+  "transferQueue": {
+    "paused": "Đã tạm dừng",
+    "waiting": "Đang chờ",
+    "waitingForDrive": "Đang chờ một lượt truyền khác trên cùng ổ đĩa",
+    "needsAnswer": "Đang chờ câu trả lời của bạn",
+    "pause": "Tạm dừng",
+    "resume": "Tiếp tục",
+    "pauseAll": "Tạm dừng tất cả",
+    "resumeAll": "Tiếp tục tất cả",
+    "startNow": "Bắt đầu ngay",
+    "moveUp": "Di chuyển lên",
+    "moveDown": "Di chuyển xuống",
+    "speedLimit": "Giới hạn tốc độ",
+    "megabytesPerSecond": "MB/giây",
+    "settings": {
+      "title": "Sao chép và di chuyển",
+      "takeTurns": "Chạy lần lượt các lượt truyền trên cùng ổ đĩa",
+      "takeTurnsDescription": "Chạy cùng lúc sẽ chậm hơn. Các lượt truyền trên ổ đĩa khác và các lượt truyền nhỏ không phải chờ.",
+      "speedLimitDescription": "Áp dụng chung cho mọi lượt sao chép và di chuyển, có thể thay đổi cả khi đang chạy.",
+      "searchTags": "sao chép, di chuyển, truyền, hàng đợi, chờ, tốc độ, giới hạn, băng thông, cùng lúc"
+    }
+  },
   "statusCenter": {
     "title": "Trung tâm trạng thái",
     "clearCompleted": "Dọn các tác vụ đã hoàn thành",

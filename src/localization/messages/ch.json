@@ -662,6 +662,28 @@
     "replaceShareDialogDescription": "文件已在网络上共享。当前共享将被停止并替换为新的共享。",
     "replaceShareDialogConfirm": "替换"
   },
+  "transferQueue": {
+    "paused": "已暂停",
+    "waiting": "等待中",
+    "waitingForDrive": "正在等待同一驱动器上的另一个传输",
+    "needsAnswer": "正在等待你的答复",
+    "pause": "暂停",
+    "resume": "继续",
+    "pauseAll": "全部暂停",
+    "resumeAll": "全部继续",
+    "startNow": "立即开始",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "speedLimit": "速度限制",
+    "megabytesPerSecond": "MB/秒",
+    "settings": {
+      "title": "复制和移动",
+      "takeTurns": "使用同一驱动器的传输依次进行",
+      "takeTurnsDescription": "它们一起进行会更慢。使用不同驱动器的传输以及小型传输不会等待。",
+      "speedLimitDescription": "适用于所有复制和移动的总速度，也可以在传输过程中更改。",
+      "searchTags": "复制, 移动, 传输, 队列, 等待, 速度, 限制, 带宽, 限速, 同时"
+    }
+  },
   "statusCenter": {
     "title": "状态中心",
     "clearCompleted": "清除已完成",

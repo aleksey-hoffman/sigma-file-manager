@@ -4,6 +4,8 @@
 
 //! Copies one file, link or folder to a path that is still free.
 
+#[cfg(target_os = "linux")]
+use super::pace::SPEED_LIMITER;
 use super::parallel::for_each_item;
 use super::tracker::{FileProgress, NewItem, TransferError, TransferTracker};
 use super::{check_copy_destination, entry_kind, EntryKind, CANCELLED_MESSAGE};
@@ -96,8 +98,13 @@ fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io
             return PROGRESS_CANCEL;
         }
 
-        progress.set_copied(total_bytes_transferred.max(0) as u64);
-        PROGRESS_CONTINUE
+        progress.advance_to(total_bytes_transferred.max(0) as u64);
+
+        if progress.is_cancelled() {
+            PROGRESS_CANCEL
+        } else {
+            PROGRESS_CONTINUE
+        }
     }
 
     let source_wide = crate::utils::windows_api_path(source);
@@ -130,8 +137,6 @@ fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io
 fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io::Result<()> {
     use std::io::Read;
 
-    const CHUNK_BYTES: u64 = 16 * 1024 * 1024;
-
     let mut source_file = fs::File::open(source)?;
     let metadata = source_file.metadata()?;
     let mut dest_file = fs::OpenOptions::new()
@@ -146,12 +151,13 @@ fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io
                 return Err(cancelled_io_error());
             }
 
-            let chunk_bytes = io::copy(&mut (&mut source_file).take(CHUNK_BYTES), &mut dest_file)?;
+            let step = SPEED_LIMITER.step_bytes();
+            let chunk_bytes = io::copy(&mut (&mut source_file).take(step), &mut dest_file)?;
             if chunk_bytes == 0 {
                 break;
             }
             copied_bytes += chunk_bytes;
-            progress.set_copied(copied_bytes);
+            progress.advance_to(copied_bytes);
         }
 
         // Some mounted file systems keep neither, and the content is still copied.
@@ -169,14 +175,42 @@ fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io
     result
 }
 
-/// Fails if the destination exists. The system copies the whole file in one call here, so the
-/// progress comes from the size of the growing copy.
-#[cfg(not(any(windows, target_os = "linux")))]
+/// Fails if the destination exists, and leaves nothing there if the copy does not finish.
+#[cfg(target_os = "macos")]
 fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io::Result<()> {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    use std::time::Duration;
+    use std::os::unix::ffi::OsStrExt;
 
-    const WATCHED_FILE_BYTES: u64 = 64 * 1024 * 1024;
+    /// A small file is over before a pause or a cancel could reach it.
+    const WATCHED_FILE_BYTES: u64 = 16 * 1024 * 1024;
+
+    extern "C" fn on_progress(
+        what: libc::c_int,
+        stage: libc::c_int,
+        state: libc::copyfile_state_t,
+        _source: *const libc::c_char,
+        _dest: *const libc::c_char,
+        data: *mut libc::c_void,
+    ) -> libc::c_int {
+        let progress = unsafe { &*(data as *const FileProgress<'_>) };
+
+        if what == libc::COPYFILE_COPY_DATA && stage == libc::COPYFILE_PROGRESS {
+            let mut copied: libc::off_t = 0;
+            unsafe {
+                libc::copyfile_state_get(
+                    state,
+                    libc::COPYFILE_STATE_COPIED as u32,
+                    std::ptr::from_mut(&mut copied).cast(),
+                )
+            };
+            progress.advance_to(copied.max(0) as u64);
+        }
+
+        if progress.is_cancelled() {
+            libc::COPYFILE_QUIT
+        } else {
+            libc::COPYFILE_CONTINUE
+        }
+    }
 
     if progress.is_cancelled() {
         return Err(cancelled_io_error());
@@ -188,22 +222,60 @@ fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io
         return fs::copy(source, dest).map(|_| ());
     }
 
-    let is_copied = AtomicBool::new(false);
+    let path_text = |path: &Path| std::ffi::CString::new(path.as_os_str().as_bytes());
+    // The call below would copy a link instead of its target.
+    let (source_text, dest_text) = (path_text(&source.canonicalize()?)?, path_text(dest)?);
+    let result = unsafe {
+        let state = libc::copyfile_state_alloc();
+        libc::copyfile_state_set(
+            state,
+            libc::COPYFILE_STATE_STATUS_CB as u32,
+            on_progress as *const () as *const libc::c_void,
+        );
+        libc::copyfile_state_set(
+            state,
+            libc::COPYFILE_STATE_STATUS_CTX as u32,
+            std::ptr::from_ref(progress).cast(),
+        );
+        // Shares the blocks with the original where the file system can.
+        let status = libc::copyfile(
+            source_text.as_ptr(),
+            dest_text.as_ptr(),
+            state,
+            libc::COPYFILE_CLONE,
+        );
+        let error = io::Error::last_os_error();
+        libc::copyfile_state_free(state);
+        if status == 0 {
+            Ok(())
+        } else {
+            Err(error)
+        }
+    };
 
-    std::thread::scope(|scope| {
-        let watcher = scope.spawn(|| {
-            while !is_copied.load(Ordering::Relaxed) {
-                std::thread::park_timeout(Duration::from_millis(200));
-                if let Ok(metadata) = fs::symlink_metadata(dest) {
-                    progress.set_copied(metadata.len());
-                }
-            }
-        });
-        let result = fs::copy(source, dest);
-        is_copied.store(true, Ordering::Relaxed);
-        watcher.thread().unpark();
-        result.map(|_| ())
+    let Err(error) = result else {
+        return Ok(());
+    };
+    if error.kind() != io::ErrorKind::AlreadyExists {
+        let _ = fs::remove_file(dest);
+    }
+    Err(if progress.is_cancelled() {
+        cancelled_io_error()
+    } else {
+        error
     })
+}
+
+/// Fails if the destination exists.
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
+fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io::Result<()> {
+    if progress.is_cancelled() {
+        return Err(cancelled_io_error());
+    }
+    if crate::utils::path_entry_exists(dest) {
+        return Err(io::ErrorKind::AlreadyExists.into());
+    }
+    fs::copy(source, dest).map(|_| ())
 }
 
 fn copy_file_resilient(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io::Result<()> {
@@ -239,6 +311,7 @@ fn copy_file(
     size: u64,
 ) -> Result<(), TransferError> {
     let _turn = tracker.workers.wait_for_turn(size);
+    tracker.wait_while_paused();
     tracker.check_cancel()?;
     let progress = tracker.start_file(source, size);
     copy_file_resilient(source, dest, &progress).map_err(|error| {

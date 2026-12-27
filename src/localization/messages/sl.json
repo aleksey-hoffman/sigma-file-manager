@@ -662,6 +662,28 @@
     "replaceShareDialogDescription": "Datoteke se že delijo po omrežju. Trenutno deljenje bo ustavljeno in zamenjano z novim.",
     "replaceShareDialogConfirm": "Zamenjaj"
   },
+  "transferQueue": {
+    "paused": "Zaustavljeno",
+    "waiting": "Čaka",
+    "waitingForDrive": "Čaka na drug prenos na istem pogonu",
+    "needsAnswer": "Čaka na vaš odgovor",
+    "pause": "Začasno ustavi",
+    "resume": "Nadaljuj",
+    "pauseAll": "Začasno ustavi vse",
+    "resumeAll": "Nadaljuj vse",
+    "startNow": "Začni zdaj",
+    "moveUp": "Premakni gor",
+    "moveDown": "Premakni dol",
+    "speedLimit": "Omejitev hitrosti",
+    "megabytesPerSecond": "MB/s",
+    "settings": {
+      "title": "Kopiranje in premikanje",
+      "takeTurns": "Prenose na istem pogonu izvajaj enega za drugim",
+      "takeTurnsDescription": "Skupaj bi bili počasnejši. Prenosi na drugih pogonih in majhni prenosi ne čakajo.",
+      "speedLimitDescription": "Velja za vsa kopiranja in premikanja skupaj in jo je mogoče spremeniti tudi med izvajanjem.",
+      "searchTags": "kopiraj, premakni, prenos, čakalna vrsta, čakanje, hitrost, omejitev, pasovna širina, hkrati"
+    }
+  },
   "statusCenter": {
     "title": "Center stanja",
     "clearCompleted": "Počisti dokončane",

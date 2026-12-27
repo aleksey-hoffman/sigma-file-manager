@@ -213,6 +213,13 @@ export type ClipboardSettings = {
 
 export type QuickAccessSectionId = 'favorites' | 'tagged';
 
+export type TransferSettings = {
+  isQueueEnabled: boolean;
+  isSpeedLimited: boolean;
+  /** In megabytes per second. */
+  speedLimit: number;
+};
+
 export type QuickViewSettings = {
   showFileStrip: boolean;
 };
@@ -253,6 +260,7 @@ export type UserSettings = {
   startupTabs: StartupTabs;
   windowCloseBehavior: WindowCloseBehavior;
   lastRoute: LastRoute;
+  transfers: TransferSettings;
   performance: PerformanceSettings;
   quickView: QuickViewSettings;
   appUpdates: AppUpdatesSettings;

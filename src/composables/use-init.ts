@@ -547,7 +547,7 @@ export function useInit() {
     );
     runInBackgroundWithTrace(
       'background:copyMoveJobs.ensureEventListeners',
-      () => copyMoveJobsStore.ensureEventListeners(),
+      () => isMainWindow ? copyMoveJobsStore.showRunningJobs() : copyMoveJobsStore.ensureEventListeners(),
       'Failed to initialize copy and move jobs:',
     );
     runInBackgroundWithTrace(
@@ -557,6 +557,7 @@ export function useInit() {
     );
 
     if (isMainWindow) {
+      copyMoveJobsStore.followSettings();
       runInBackgroundWithTrace(
         'background:auxiliaryWindows.prelaunchConfigured',
         () => prelaunchConfiguredAuxiliaryWindows(),

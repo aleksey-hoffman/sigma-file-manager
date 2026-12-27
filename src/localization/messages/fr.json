@@ -662,6 +662,28 @@
     "replaceShareDialogDescription": "Des fichiers sont déjà partagés sur le réseau. Le partage actuel sera arrêté et remplacé par le nouveau.",
     "replaceShareDialogConfirm": "Remplacer"
   },
+  "transferQueue": {
+    "paused": "En pause",
+    "waiting": "En attente",
+    "waitingForDrive": "En attente d'un autre transfert sur le même disque",
+    "needsAnswer": "En attente de votre réponse",
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
+    "pauseAll": "Tout mettre en pause",
+    "resumeAll": "Tout reprendre",
+    "startNow": "Démarrer maintenant",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "speedLimit": "Limite de vitesse",
+    "megabytesPerSecond": "Mo/s",
+    "settings": {
+      "title": "Copie et déplacement",
+      "takeTurns": "Effectuer l'un après l'autre les transferts d'un même disque",
+      "takeTurnsDescription": "Ensemble, ils seraient plus lents. Les transferts sur d'autres disques et les petits transferts n'attendent pas.",
+      "speedLimitDescription": "S'applique à l'ensemble des copies et déplacements et peut aussi être modifiée pendant leur exécution.",
+      "searchTags": "copier, déplacer, transfert, file d'attente, attente, vitesse, limite, bande passante, simultané"
+    }
+  },
   "statusCenter": {
     "title": "Centre d'état",
     "clearCompleted": "Effacer les terminées",

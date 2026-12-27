@@ -662,6 +662,28 @@
     "replaceShareDialogDescription": "فائلیں پہلے سے نیٹ ورک پر شیئر ہو رہی ہیں۔ موجودہ شیئرنگ بند کر کے نئی سے بدل دی جائے گی۔",
     "replaceShareDialogConfirm": "بدل دیں"
   },
+  "transferQueue": {
+    "paused": "موقوف",
+    "waiting": "انتظار میں",
+    "waitingForDrive": "اسی ڈرائیو پر دوسری منتقلی کا انتظار",
+    "needsAnswer": "آپ کے جواب کا انتظار",
+    "pause": "موقوف کریں",
+    "resume": "جاری رکھیں",
+    "pauseAll": "سب موقوف کریں",
+    "resumeAll": "سب جاری رکھیں",
+    "startNow": "ابھی شروع کریں",
+    "moveUp": "اوپر لے جائیں",
+    "moveDown": "نیچے لے جائیں",
+    "speedLimit": "رفتار کی حد",
+    "megabytesPerSecond": "MB/سیکنڈ",
+    "settings": {
+      "title": "کاپی اور منتقلی",
+      "takeTurns": "ایک ہی ڈرائیو کی منتقلیاں باری باری چلائیں",
+      "takeTurnsDescription": "ایک ساتھ وہ سست ہوتی ہیں۔ دوسری ڈرائیوز کی اور چھوٹی منتقلیاں انتظار نہیں کرتیں۔",
+      "speedLimitDescription": "تمام کاپیوں اور منتقلیوں پر مجموعی طور پر لاگو ہوتی ہے اور ان کے دوران بھی بدلی جا سکتی ہے۔",
+      "searchTags": "کاپی, منتقل, منتقلی, قطار, انتظار, رفتار, حد, بینڈوڈتھ, بیک وقت"
+    }
+  },
   "statusCenter": {
     "title": "حالت مرکز",
     "clearCompleted": "مکمل ہٹائیں",

@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { useI18n } from 'vue-i18n';
-import { useStatusCenterStore, type Operation } from '@/stores/runtime/status-center';
+import { isActiveOperationStatus, useStatusCenterStore, type Operation } from '@/stores/runtime/status-center';
 import { useArchiveJobsStore } from '@/stores/runtime/archive-jobs';
 import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
 import { useDeleteJobsStore } from '@/stores/runtime/delete-jobs';
@@ -51,7 +51,7 @@ export function useCancelOperation() {
 
   async function cancelOperations(operations: Operation[]) {
     const cancellableOperations = operations.filter(
-      operation => operation.status === 'in-progress' || operation.status === 'pending',
+      operation => isActiveOperationStatus(operation.status) && operation.status !== 'cancelling',
     );
 
     await Promise.all(cancellableOperations.map(operation => cancelOperation(operation)));

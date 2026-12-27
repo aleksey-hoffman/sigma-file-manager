@@ -267,6 +267,11 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
       name: 'home',
       fullPageId: '',
     },
+    transfers: {
+      isQueueEnabled: true,
+      isSpeedLimited: false,
+      speedLimit: 50,
+    },
     performance: {
       prelaunchQuickViewWindow: true,
       prelaunchPrintViewWindow: false,

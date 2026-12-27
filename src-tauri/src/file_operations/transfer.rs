@@ -500,6 +500,7 @@ fn verify_copy(
 ) -> Result<(), TransferError> {
     let has_failed = AtomicBool::new(false);
     let verify = |entry: &CopiedEntry| {
+        tracker.wait_while_paused();
         tracker.check_cancel()?;
         if has_failed.load(Ordering::Relaxed) {
             return Ok(());
@@ -643,6 +644,7 @@ fn remove_sources(
     let mut kept_folders: HashSet<PathBuf> = HashSet::new();
 
     for entry in entries {
+        tracker.wait_while_paused();
         tracker.check_cancel()?;
         let path = entry.source.as_path();
         let target = &entry.target;
@@ -687,6 +689,7 @@ pub(super) fn move_entry(
     expected: Option<&str>,
     moved: &mut MoveLog,
 ) -> Result<(), TransferError> {
+    tracker.wait_while_paused();
     tracker.check_cancel()?;
     if expected.is_some() {
         ensure_replace_keeps_source(source, dest)?;

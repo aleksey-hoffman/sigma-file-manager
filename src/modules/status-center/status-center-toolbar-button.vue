@@ -13,18 +13,23 @@ import {
   watch,
 } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ActivityIcon, ChevronDownIcon, ChevronRightIcon, LoaderCircleIcon } from '@lucide/vue';
+import {
+  ActivityIcon, ChevronDownIcon, ChevronRightIcon, LoaderCircleIcon, PauseIcon,
+} from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useStatusCenterStore } from '@/stores/runtime/status-center';
+import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
+import SpeedLimitControl from './speed-limit-control.vue';
 import StatusCenterOperationRow from './status-center-operation-row.vue';
 import { useCancelOperation } from './use-cancel-operation';
 
 const { t } = useI18n();
 const statusCenterStore = useStatusCenterStore();
+const copyMoveJobsStore = useCopyMoveJobsStore();
 const { cancelOperations } = useCancelOperation();
 
 const statusCenterPopoverOpen = computed({
@@ -56,10 +61,16 @@ const statusCenterTriggerAriaLabel = computed(() => {
 });
 
 const hasCancellableActiveOperations = computed(() =>
-  statusCenterStore.activeOperations.some(
-    operation => operation.status === 'in-progress' || operation.status === 'pending',
-  ),
+  statusCenterStore.activeOperations.some(operation => operation.status !== 'cancelling'),
 );
+const isEverythingPaused = computed(() =>
+  statusCenterStore.activeOperations.every(operation => operation.status === 'paused'),
+);
+const canResumeAll = computed(() =>
+  statusCenterStore.pausableOperations.length > 0
+  && statusCenterStore.pausableOperations.every(operation => operation.status === 'paused'),
+);
+const hasSeveralPausableOperations = computed(() => statusCenterStore.pausableOperations.length > 1);
 
 const completedSectionOpen = ref(true);
 const scrollAreaRef = ref<InstanceType<typeof ScrollArea> | null>(null);
@@ -168,6 +179,13 @@ async function handleCancelAllActive() {
   await cancelOperations(statusCenterStore.activeOperations);
 }
 
+function togglePauseAll() {
+  return copyMoveJobsStore.setJobsPaused(
+    statusCenterStore.pausableOperations.map(operation => operation.id),
+    !canResumeAll.value,
+  );
+}
+
 function handleClearCompleted() {
   statusCenterStore.clearCompleted();
 }
@@ -200,8 +218,13 @@ function handleClearCompleted() {
                     :class="{ 'status-center-toolbar-button__icon--active': hasActiveOperations }"
                   />
                 </span>
+                <PauseIcon
+                  v-if="hasActiveOperations && isEverythingPaused"
+                  :size="12"
+                  class="status-center-toolbar-button__paused"
+                />
                 <LoaderCircleIcon
-                  v-if="hasActiveOperations"
+                  v-else-if="hasActiveOperations"
                   :size="12"
                   class="status-center-toolbar-button__loader"
                 />
@@ -249,7 +272,13 @@ function handleClearCompleted() {
                 >
                   <div class="status-center__section-header">
                     <div class="status-center__section-title-wrapper">
+                      <PauseIcon
+                        v-if="isEverythingPaused"
+                        :size="14"
+                        class="status-center__section-icon"
+                      />
                       <LoaderCircleIcon
+                        v-else
                         :size="14"
                         class="status-center__section-icon status-center__section-icon--spinning"
                       />
@@ -260,15 +289,26 @@ function handleClearCompleted() {
                         {{ statusCenterStore.activeCount }}
                       </span>
                     </div>
-                    <Button
-                      v-if="hasCancellableActiveOperations"
-                      variant="ghost"
-                      size="sm"
-                      class="status-center__section-cancel"
-                      @click="handleCancelAllActive"
-                    >
-                      {{ t('statusCenter.cancelAll') }}
-                    </Button>
+                    <div class="status-center__section-actions">
+                      <Button
+                        v-if="hasSeveralPausableOperations"
+                        variant="ghost"
+                        size="sm"
+                        class="status-center__section-action"
+                        @click="togglePauseAll"
+                      >
+                        {{ canResumeAll ? t('transferQueue.resumeAll') : t('transferQueue.pauseAll') }}
+                      </Button>
+                      <Button
+                        v-if="hasCancellableActiveOperations"
+                        variant="ghost"
+                        size="sm"
+                        class="status-center__section-action status-center__section-action--destructive"
+                        @click="handleCancelAllActive"
+                      >
+                        {{ t('statusCenter.cancelAll') }}
+                      </Button>
+                    </div>
                   </div>
 
                   <div class="status-center__operations">
@@ -334,6 +374,7 @@ function handleClearCompleted() {
               />
               <span>{{ t('statusCenter.noOperations') }}</span>
             </div>
+            <SpeedLimitControl class="status-center__speed-limit" />
           </div>
         </PopoverContent>
       </Popover>
@@ -407,6 +448,11 @@ function handleClearCompleted() {
 }
 
 .status-center-toolbar-button__icon--active {
+  stroke: hsl(var(--primary));
+}
+
+.status-center-toolbar-button__paused {
+  flex-shrink: 0;
   stroke: hsl(var(--primary));
 }
 
@@ -553,15 +599,30 @@ function handleClearCompleted() {
   font-weight: 500;
 }
 
-.status-center__section-cancel {
+.status-center__section-actions {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.status-center__section-action {
   height: 22px;
   padding: 0 8px;
   color: hsl(var(--muted-foreground));
   font-size: 11px;
 }
 
-.status-center__section-cancel:hover {
+.status-center__section-action--destructive:hover {
   color: hsl(var(--destructive));
+}
+
+.status-center__speed-limit {
+  --control-height: 24px;
+
+  padding: 6px 10px;
+  border-top: 1px solid hsl(var(--border));
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  gap: 4px 12px;
 }
 
 .status-center__operations {

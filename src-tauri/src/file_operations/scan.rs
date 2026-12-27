@@ -132,6 +132,7 @@ impl TransferScan {
                         sums.required_bytes += bytes;
                     }
 
+                    tracker.wait_while_paused();
                     if is_over.load(Ordering::Relaxed) || tracker.is_cancelled() {
                         return false;
                     }

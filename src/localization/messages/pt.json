@@ -662,6 +662,28 @@
     "replaceShareDialogDescription": "Já existem arquivos sendo compartilhados na rede. O compartilhamento atual será interrompido e substituído pelo novo.",
     "replaceShareDialogConfirm": "Substituir"
   },
+  "transferQueue": {
+    "paused": "Em pausa",
+    "waiting": "Aguardando",
+    "waitingForDrive": "Aguardando outra transferência na mesma unidade",
+    "needsAnswer": "Aguardando sua resposta",
+    "pause": "Pausar",
+    "resume": "Retomar",
+    "pauseAll": "Pausar tudo",
+    "resumeAll": "Retomar tudo",
+    "startNow": "Iniciar agora",
+    "moveUp": "Mover para cima",
+    "moveDown": "Mover para baixo",
+    "speedLimit": "Limite de velocidade",
+    "megabytesPerSecond": "MB/s",
+    "settings": {
+      "title": "Copiar e mover",
+      "takeTurns": "Executar uma após a outra as transferências da mesma unidade",
+      "takeTurnsDescription": "Juntas elas seriam mais lentas. Transferências em outras unidades e transferências pequenas não aguardam.",
+      "speedLimitDescription": "Vale para todas as cópias e movimentações em conjunto e também pode ser alterado durante a execução.",
+      "searchTags": "copiar, mover, transferência, fila, espera, velocidade, limite, largura de banda, simultâneo"
+    }
+  },
   "statusCenter": {
     "title": "Central de status",
     "clearCompleted": "Limpar concluídas",

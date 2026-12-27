@@ -3,12 +3,14 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 mod copy;
+mod pace;
 mod parallel;
 mod run;
 mod scan;
 mod tracker;
 mod transfer;
 mod undo;
+pub(crate) use pace::{set_speed_limit, TransferControl};
 pub(crate) use run::run_transfer;
 pub use run::TransferProgress;
 pub(crate) use scan::TransferScan;
@@ -55,7 +57,7 @@ pub struct FileOperationResult {
     pub moved_paths: Vec<MovedPathPair>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ConflictItem {
     pub source_path: String,
     pub source_name: String,
@@ -71,7 +73,7 @@ pub struct ConflictItem {
     pub replace_removes_source: bool,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PathResolution {
     pub destination_path: String,
     pub resolution: String,
@@ -372,6 +374,30 @@ fn check_conflicts_sync(source_paths: Vec<String>, destination_path: String) -> 
         );
     }
 
+    conflicts
+}
+
+/// The conflicts of a transfer that the answers of the user don't cover, because they came up
+/// after the question or the item changed since.
+pub(crate) fn find_new_conflicts(
+    source_paths: &[String],
+    destination_path: &str,
+    answers: Option<&[PathResolution]>,
+) -> Vec<ConflictItem> {
+    let answers: HashMap<String, &PathResolution> = answers
+        .unwrap_or_default()
+        .iter()
+        .map(|answer| (normalize_path(&answer.destination_path), answer))
+        .collect();
+    let mut conflicts = check_conflicts_sync(source_paths.to_vec(), destination_path.to_string());
+    conflicts.retain(|conflict| {
+        answers
+            .get(&normalize_path(&conflict.destination_path))
+            .is_none_or(|answer| {
+                ConflictResolution::from_str(&answer.resolution) == ConflictResolution::Replace
+                    && answer.destination_version != conflict.destination_version
+            })
+    });
     conflicts
 }
 
@@ -2248,6 +2274,46 @@ pub(crate) mod tests {
 
     fn read_file(path: &Path) -> Vec<u8> {
         fs::read(path).unwrap()
+    }
+
+    #[test]
+    fn only_conflicts_without_an_answer_are_new() {
+        let temp = tempdir().unwrap();
+        let (source, dest) = (temp.path().join("source"), temp.path().join("dest"));
+        for name in ["replaced", "skipped", "edited", "added"] {
+            write_file(&source.join("folder").join(name), b"new");
+            if name != "added" {
+                write_file(&dest.join("folder").join(name), b"old");
+            }
+        }
+        let sources = [source.join("folder").to_string_lossy().into_owned()];
+        let destination = dest.to_string_lossy();
+        let answers: Vec<PathResolution> = find_new_conflicts(&sources, &destination, None)
+            .into_iter()
+            .map(|conflict| PathResolution {
+                resolution: if conflict.source_name == "skipped" {
+                    "skip"
+                } else {
+                    "replace"
+                }
+                .to_string(),
+                destination_path: conflict.destination_path,
+                destination_version: conflict.destination_version,
+            })
+            .collect();
+        assert_eq!(answers.len(), 3);
+        assert!(find_new_conflicts(&sources, &destination, Some(&answers)).is_empty());
+
+        write_file(&dest.join("folder/edited"), b"longer than before");
+        write_file(&dest.join("folder/skipped"), b"longer than before");
+        write_file(&dest.join("folder/added"), b"somebody else");
+
+        let mut names: Vec<String> = find_new_conflicts(&sources, &destination, Some(&answers))
+            .into_iter()
+            .map(|conflict| conflict.source_name)
+            .collect();
+        names.sort();
+        assert_eq!(names, ["added", "edited"]);
     }
 
     #[test]

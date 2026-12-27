@@ -127,34 +127,23 @@ pub fn available_bytes(folder: &Path) -> Option<u64> {
     Some(stats.f_bavail as u64 * stats.f_frsize as u64)
 }
 
-/// Whether the folder is on a drive that slows down when it works on several files at once. An
-/// unknown drive counts as one that doesn't.
 #[cfg(windows)]
-pub fn is_spinning_disk(folder: &Path) -> bool {
+fn open_volume_of(folder: &Path) -> Option<std::fs::File> {
     use std::os::windows::fs::OpenOptionsExt;
-    use std::os::windows::io::AsRawHandle;
     use windows::core::PCWSTR;
-    use windows::Win32::Foundation::HANDLE;
     use windows::Win32::Storage::FileSystem::{
         GetVolumeNameForVolumeMountPointW, GetVolumePathNameW,
     };
-    use windows::Win32::System::Ioctl::{
-        PropertyStandardQuery, StorageDeviceSeekPenaltyProperty, DEVICE_SEEK_PENALTY_DESCRIPTOR,
-        IOCTL_STORAGE_QUERY_PROPERTY, STORAGE_PROPERTY_QUERY,
-    };
-    use windows::Win32::System::IO::DeviceIoControl;
 
     let folder_wide = crate::utils::windows_api_path(folder);
     let mut root = vec![0u16; folder_wide.len() + 2];
     let mut volume_name = [0u16; 64];
-    let found = unsafe {
+    unsafe {
         GetVolumePathNameW(PCWSTR(folder_wide.as_ptr()), &mut root).and_then(|()| {
             GetVolumeNameForVolumeMountPointW(PCWSTR(root.as_ptr()), &mut volume_name)
         })
-    };
-    if found.is_err() {
-        return false;
     }
+    .ok()?;
 
     let name_length = volume_name
         .iter()
@@ -162,10 +151,25 @@ pub fn is_spinning_disk(folder: &Path) -> bool {
         .unwrap_or(0);
     let volume_name = String::from_utf16_lossy(&volume_name[..name_length]);
     // With a separator at the end this would open the root folder.
-    let Ok(volume) = std::fs::OpenOptions::new()
+    std::fs::OpenOptions::new()
         .access_mode(0)
         .open(volume_name.trim_end_matches('\\'))
-    else {
+        .ok()
+}
+
+/// Whether the folder is on a drive that slows down when it works on several files at once. An
+/// unknown drive counts as one that doesn't.
+#[cfg(windows)]
+pub fn is_spinning_disk(folder: &Path) -> bool {
+    use std::os::windows::io::AsRawHandle;
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::System::Ioctl::{
+        PropertyStandardQuery, StorageDeviceSeekPenaltyProperty, DEVICE_SEEK_PENALTY_DESCRIPTOR,
+        IOCTL_STORAGE_QUERY_PROPERTY, STORAGE_PROPERTY_QUERY,
+    };
+    use windows::Win32::System::IO::DeviceIoControl;
+
+    let Some(volume) = open_volume_of(folder) else {
         return false;
     };
     let query = STORAGE_PROPERTY_QUERY {
@@ -211,4 +215,249 @@ pub fn is_spinning_disk(folder: &Path) -> bool {
 #[cfg(not(any(windows, target_os = "linux")))]
 pub fn is_spinning_disk(_folder: &Path) -> bool {
     false
+}
+
+/// The physical drives behind a folder, or the server of a network folder. Folders with a name in
+/// common share a drive. The names mean nothing else.
+#[cfg(windows)]
+pub fn physical_drives(folder: &Path) -> Vec<String> {
+    use std::os::windows::io::AsRawHandle;
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::Storage::FileSystem::IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS;
+    use windows::Win32::System::Ioctl::{DISK_EXTENT, VOLUME_DISK_EXTENTS};
+    use windows::Win32::System::IO::DeviceIoControl;
+
+    const MOST_EXTENTS: usize = 32;
+
+    #[repr(C)]
+    struct Answer {
+        extents: VOLUME_DISK_EXTENTS,
+        more: [DISK_EXTENT; MOST_EXTENTS - 1],
+    }
+
+    // Also follows links, mapped network drives and substituted ones.
+    let folder = folder
+        .canonicalize()
+        .unwrap_or_else(|_| folder.to_path_buf());
+    if let Some(std::path::Component::Prefix(prefix)) = folder.components().next() {
+        use std::path::Prefix;
+        if let Prefix::UNC(server, _) | Prefix::VerbatimUNC(server, _) = prefix.kind() {
+            return vec![format!("net:{}", server.to_string_lossy().to_lowercase())];
+        }
+    }
+
+    let Some(volume) = open_volume_of(&folder) else {
+        return Vec::new();
+    };
+    let mut answer: Answer = unsafe { std::mem::zeroed() };
+    let mut answer_bytes = 0u32;
+    let is_answered = unsafe {
+        DeviceIoControl(
+            HANDLE(volume.as_raw_handle()),
+            IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS,
+            None,
+            0,
+            Some(std::ptr::from_mut(&mut answer).cast()),
+            std::mem::size_of_val(&answer) as u32,
+            Some(&mut answer_bytes),
+            None,
+        )
+    }
+    .is_ok();
+
+    if !is_answered {
+        return volume_info(&folder)
+            .map(|info| format!("volume:{:x}", info.serial))
+            .into_iter()
+            .collect();
+    }
+
+    let count = (answer.extents.NumberOfDiskExtents as usize).min(MOST_EXTENTS);
+    answer
+        .extents
+        .Extents
+        .iter()
+        .chain(&answer.more)
+        .take(count)
+        .map(|extent| format!("disk:{}", extent.DiskNumber))
+        .collect()
+}
+
+#[cfg(target_os = "linux")]
+pub fn physical_drives(folder: &Path) -> Vec<String> {
+    use std::os::unix::fs::MetadataExt;
+
+    let Ok(metadata) = std::fs::metadata(folder) else {
+        return Vec::new();
+    };
+    let (major, minor) = (libc::major(metadata.dev()), libc::minor(metadata.dev()));
+    let mut drives = Vec::new();
+
+    if major != 0 {
+        add_block_drives(
+            Path::new(&format!("/sys/dev/block/{major}:{minor}")),
+            &mut drives,
+        );
+    } else if let Some(mounted) = mounted_device(folder) {
+        // Btrfs and network file systems have no device number of their own.
+        if let Some(host) = network_host(&mounted) {
+            drives.push(format!("net:{host}"));
+        } else if let Some(name) = Path::new(&mounted)
+            .canonicalize()
+            .ok()
+            .filter(|device| device.starts_with("/dev"))
+            .as_deref()
+            .and_then(Path::file_name)
+        {
+            add_block_drives(&Path::new("/sys/class/block").join(name), &mut drives);
+        }
+    }
+
+    if drives.is_empty() {
+        drives.push(format!("volume:{major}:{minor}"));
+    }
+    drives
+}
+
+/// An encrypted or combined volume leads to the drives below it, and a partition to its drive.
+#[cfg(target_os = "linux")]
+fn add_block_drives(device: &Path, drives: &mut Vec<String>) {
+    let Ok(device) = device.canonicalize() else {
+        return;
+    };
+    let below: Vec<_> = std::fs::read_dir(device.join("slaves"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .collect();
+
+    if !below.is_empty() {
+        for lower_device in below {
+            add_block_drives(&lower_device, drives);
+        }
+        return;
+    }
+
+    let drive = if device.join("partition").exists() {
+        device.parent()
+    } else {
+        Some(device.as_path())
+    };
+    let name = drive.and_then(Path::file_name);
+    drives.extend(name.map(|name| format!("disk:{}", name.to_string_lossy())));
+}
+
+#[cfg(target_os = "linux")]
+fn mounted_device(folder: &Path) -> Option<String> {
+    let folder = folder.canonicalize().ok()?;
+    let mounts = std::fs::read_to_string("/proc/self/mountinfo").ok()?;
+    find_mounted_device(&mounts, &folder)
+}
+
+#[cfg(target_os = "linux")]
+fn find_mounted_device(mounts: &str, folder: &Path) -> Option<String> {
+    let unescape = |text: &str| {
+        [("\\040", " "), ("\\011", "\t"), ("\\012", "\n")]
+            .iter()
+            .fold(text.to_string(), |text, (code, character)| {
+                text.replace(code, character)
+            })
+            .replace("\\134", "\\")
+    };
+
+    mounts
+        .lines()
+        .filter_map(|line| {
+            let (mount, file_system) = line.split_once(" - ")?;
+            let mount_point = unescape(mount.split(' ').nth(4)?);
+            let device = unescape(file_system.split(' ').nth(1)?);
+            folder
+                .starts_with(&mount_point)
+                .then_some((mount_point.len(), device))
+        })
+        // A later mount hides an earlier one at the same place.
+        .max_by_key(|(length, _)| *length)
+        .map(|(_, device)| device)
+}
+
+#[cfg(target_os = "macos")]
+pub fn physical_drives(folder: &Path) -> Vec<String> {
+    use std::os::unix::ffi::OsStrExt;
+
+    let Ok(folder) = std::ffi::CString::new(folder.as_os_str().as_bytes()) else {
+        return Vec::new();
+    };
+    let mut stats: libc::statfs = unsafe { std::mem::zeroed() };
+    if unsafe { libc::statfs(folder.as_ptr(), &mut stats) } != 0 {
+        return Vec::new();
+    }
+    let device = unsafe { std::ffi::CStr::from_ptr(stats.f_mntfromname.as_ptr()) };
+    let device = device.to_string_lossy();
+
+    if let Some(host) = network_host(&device) {
+        return vec![format!("net:{host}")];
+    }
+
+    // "disk3s1" is a volume of "disk3".
+    let name = device.trim_start_matches("/dev/");
+    let number = name.trim_start_matches("disk");
+    let digits = number
+        .find(|character: char| !character.is_ascii_digit())
+        .unwrap_or(number.len());
+    vec![if number.len() < name.len() && digits > 0 {
+        format!("disk:{}", &number[..digits])
+    } else {
+        format!("volume:{name}")
+    }]
+}
+
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
+pub fn physical_drives(_folder: &Path) -> Vec<String> {
+    Vec::new()
+}
+
+/// Reads `//user@server/share` and `user@server:/folder`.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn network_host(device: &str) -> Option<String> {
+    let address = match device.strip_prefix("//") {
+        Some(share) => share.split('/').next()?,
+        None if device.starts_with('/') => return None,
+        None => device.split_once(":/")?.0,
+    };
+    let host = address.rsplit('@').next()?;
+    (!host.is_empty()).then(|| host.to_lowercase())
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn network_folders_are_known_by_their_server() {
+        assert_eq!(network_host("//me@NAS/photos").as_deref(), Some("nas"));
+        assert_eq!(network_host("me@nas:/photos").as_deref(), Some("nas"));
+        assert_eq!(network_host("/dev/sda1"), None);
+        assert_eq!(network_host("tmpfs"), None);
+    }
+
+    #[test]
+    fn the_innermost_mount_wins() {
+        let mounts = "22 1 0:20 / / rw shared:1 - btrfs /dev/sda2 rw\n\
+                      30 22 0:45 / /mnt/my\\040disk rw - btrfs /dev/mapper/data rw\n\
+                      31 22 0:46 / /mnt/my\\040disks rw - nfs4 nas:/x rw\n";
+        let device = |folder: &str| find_mounted_device(mounts, Path::new(folder)).unwrap();
+        assert_eq!(device("/home/me"), "/dev/sda2");
+        assert_eq!(device("/mnt/my disk/photos"), "/dev/mapper/data");
+    }
+
+    #[test]
+    fn folders_of_one_drive_share_its_name() {
+        let temp = tempfile::tempdir().unwrap();
+        let folder = temp.path().join("folder");
+        std::fs::create_dir(&folder).unwrap();
+        let drives = physical_drives(temp.path());
+        assert!(!drives.is_empty());
+        assert_eq!(physical_drives(&folder), drives);
+    }
 }
