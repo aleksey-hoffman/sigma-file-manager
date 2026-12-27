@@ -145,13 +145,13 @@ impl SourceReader {
 }
 
 #[derive(Clone, Copy)]
-enum ByteOrder {
+pub(crate) enum ByteOrder {
     Little,
     Big,
 }
 
 impl ByteOrder {
-    fn from_marker(marker: &[u8]) -> Option<Self> {
+    pub(crate) fn from_marker(marker: &[u8]) -> Option<Self> {
         match marker {
             b"II" => Some(Self::Little),
             b"MM" => Some(Self::Big),
@@ -159,7 +159,7 @@ impl ByteOrder {
         }
     }
 
-    fn u16(self, bytes: &[u8]) -> u16 {
+    pub(crate) fn u16(self, bytes: &[u8]) -> u16 {
         let bytes = [bytes[0], bytes[1]];
 
         match self {
@@ -168,7 +168,7 @@ impl ByteOrder {
         }
     }
 
-    fn u32(self, bytes: &[u8]) -> u32 {
+    pub(crate) fn u32(self, bytes: &[u8]) -> u32 {
         let bytes = [bytes[0], bytes[1], bytes[2], bytes[3]];
 
         match self {

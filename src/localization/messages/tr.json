@@ -270,6 +270,34 @@
       "mime": "MIME türü metninde ara."
     }
   },
+  "searchFilters": {
+    "title": "Filtreler",
+    "byKind": "Türe göre",
+    "byExtension": "Uzantıya göre",
+    "excluded": "{name} hariç",
+    "removeFilter": "Filtreyi kaldır: {name}",
+    "missingKind": "İki noktadan sonra bir tür yazın: {kinds}",
+    "unknownKind": "\"{value}\" bilinen bir tür değil. Şunları deneyin: {kinds}",
+    "missingExtension": "İki noktadan sonra bir uzantı yazın, örneğin {example}",
+    "unknownExtension": "\"{value}\" bir uzantı değil",
+    "searchAsText": "Metin olarak ara",
+    "activeFilters": "Etkin filtreler: {filters}",
+    "removeAll": "Filtreleri kaldır",
+    "filesHidden": "Dosyalar arama seçeneklerinde gizlenmiş.",
+    "foldersHidden": "Klasörler arama seçeneklerinde gizlenmiş.",
+    "examples": {
+      "title": "Aramayı bir filtreyle daraltın",
+      "kind": "Yalnızca görüntüler",
+      "extension": "PDF dosyaları",
+      "exclude": "Geçici dosyalar hariç"
+    },
+    "kinds": {
+      "audio": "Ses",
+      "code": "Kod",
+      "app": "Uygulamalar",
+      "font": "Yazı tipleri"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "Yeni klasör / dosya",
@@ -377,6 +405,92 @@
     },
     "linkMetadataPerformanceWarning": "Bellek kullanımını artırabilir ve performansı düşürebilir."
   },
+  "bulkRename": {
+    "renameNItems": "0 öğeyi yeniden adlandır | 1 öğeyi yeniden adlandır | {count} öğeyi yeniden adlandır | {count} öğeyi yeniden adlandır",
+    "description": "Kurallar yukarıdan aşağıya uygulanır.",
+    "addRule": "Kural ekle",
+    "moveUp": "Yukarı taşı",
+    "moveDown": "Aşağı taşı",
+    "removeRule": "Kuralı kaldır",
+    "rules": {
+      "replace": "Bul ve değiştir",
+      "pattern": "Ad kalıbı",
+      "insert": "Metin ekle",
+      "remove": "Metin kaldır",
+      "case": "Büyük/küçük harf"
+    },
+    "find": "Bul",
+    "replaceWith": "Şununla değiştir",
+    "matchCase": "Büyük/küçük harf eşleştir",
+    "regex": "Normal ifade",
+    "regexHint": "{first} ilk grubu, {named} adlandırılmış bir grubu ekler.",
+    "invalidRegex": "Geçersiz normal ifade: {reason}",
+    "slowRegex": "Bu ifade çok uzun sürüyor. Daha basit bir tane deneyin.",
+    "tokens": {
+      "name": "Ad",
+      "counter": "Sayaç",
+      "date": "Değiştirilme tarihi",
+      "ext": "Uzantı",
+      "folder": "Üst klasör"
+    },
+    "counterStart": "Başlangıç",
+    "counterStep": "Adım",
+    "counterDigits": "Basamak",
+    "order": "Sayma sırası",
+    "orders": {
+      "shown": "Gösterildiği gibi",
+      "reversed": "Ters",
+      "name": "Ada göre",
+      "oldest": "Önce en eski",
+      "newest": "Önce en yeni"
+    },
+    "letterCases": {
+      "lower": "küçük harf",
+      "upper": "BÜYÜK HARF",
+      "title": "Her Sözcük Büyük Harfle",
+      "sentence": "İlk harf büyük"
+    },
+    "text": "Metin",
+    "removeCount": "Karakter",
+    "offset": "Atla",
+    "side": "Nereden",
+    "sides": {
+      "start": "Baştan",
+      "end": "Sondan"
+    },
+    "applyTo": "Uygula",
+    "targets": {
+      "name": "Ad",
+      "extension": "Uzantı",
+      "both": "Ad ve uzantı"
+    },
+    "preview": "Önizleme",
+    "filters": {
+      "all": "Tümü",
+      "changed": "Değişen",
+      "unchanged": "Değişmeyen",
+      "problems": "Sorunlar"
+    },
+    "includeAll": "Tümünü dahil et",
+    "includeItem": "{name} öğesini dahil et",
+    "noItems": "Burada öğe yok",
+    "excluded": "Atlandı",
+    "noChange": "Değişiklik yok",
+    "fixRule": "Hatalı kuralı düzeltin",
+    "problemCount": "Çözülecek 0 sorun | Çözülecek 1 sorun | Çözülecek {count} sorun | Çözülecek {count} sorun",
+    "nothingChanges": "Bu kurallar henüz bir şey değiştirmiyor",
+    "showProblems": "Göster",
+    "problems": {
+      "empty": "Ad boş",
+      "invalidCharacter": "“{character}” kullanılamaz",
+      "reserved": "Bu ad sistem tarafından ayrılmıştır",
+      "trailing": "Ad nokta veya boşlukla bitemez",
+      "tooLong": "Ad çok uzun",
+      "duplicate": "Bu listedeki başka bir öğe aynı adı alıyor",
+      "taken": "Klasördeki başka bir öğe zaten bu ada sahip",
+      "missing": "Artık orada değil"
+    }
+  },
   "clipboard": {
     "remove": "Panodan kaldır",
     "preparedForCopying": "Kopyalamaya hazır",
@@ -426,7 +540,15 @@
       "pathAlreadyExists": "Yol zaten mevcut",
       "destinationInsideSelectedFolder": "Hedef arşiv seçilen bir klasörün içinde",
       "wrongPassword": "Yanlış parola. Arşiv şifresi çözülemedi.",
-      "encodingError": "Seçilen kodlama ile dosya adları çözülemedi."
+      "encodingError": "Seçilen kodlama ile dosya adları çözülemedi.",
+      "passwordRequired": "Bu arşiv için parola gerekiyor.",
+      "corrupted": "Arşiv hasarlı veya bu bir arşiv değil.",
+      "unsafePath": "Arşivde seçilen klasörün dışına çıkacak öğeler var, bu yüzden hiçbir şey çıkarılmadı.",
+      "unsupported": "Arşiv desteklenmeyen bir özellik kullanıyor.",
+      "rarNeedsProgram": "Bu tür RAR arşivleri için bu bilgisayarda 7-Zip veya WinRAR gerekir. Birini yükleyip yeniden deneyin.",
+      "missingVolume": "Arşivin bir parçası eksik. Tüm parçaları tek bir klasörde tutun ve ilkini açın.",
+      "notEnoughSpace": "Sürücüde yeterli boş alan yok.",
+      "entryNotFound": "Bu öğe artık arşivde değil."
     },
     "extract": "Çıkar",
     "compress": "Sıkıştır",
@@ -436,20 +558,29 @@
     "pickExtractFolderTitle": "Çıkarma klasörünü seçin",
     "compressWithDialog": "Arşiv oluştur…",
     "compressQuick": "{name} oluştur",
-    "zipFilterName": "Zip arşivi",
-    "saveArchiveTitle": "Zip arşivini kaydet",
+    "archiveFilterName": "{format} arşivi",
+    "saveArchiveTitle": "Arşivi kaydet",
     "multiSelectionArchiveFileName": "Arşiv.zip",
     "unknownError": "Bilinmeyen hata",
     "operationErrorTitle": "Arşiv işlemi başarısız",
+    "browse": {
+      "extractAll": "Tümünü ayıkla",
+      "extractBesideArchive": "Arşivin yanına ayıkla",
+      "extracted": "\"{name}\" klasörüne ayıklandı",
+      "enterPassword": "Parolayı gir",
+      "readOnly": "Arşivin içeriği değiştirilemez. Önce dosyaları ayıklayın.",
+      "gettingFiles": "Dosyalar ayıklanıyor",
+      "dragAgain": "Dosyalar hazır. Onları yeniden sürükleyin.",
+      "previewHint": "Önizleme için önce bu dosyanın ayıklanması gerekiyor"
+    },
     "optionsDialog": {
-      "title": "Arşiv çıkarma seçenekleri",
-      "description": "Parola korumalı veya UTF-8 dışı kodlamalı arşivler için çıkarma ayarlarını yapılandırın",
       "passwordTitle": "Arşiv parolası gerekli",
       "passwordDescription": "Bu arşiv şifrelenmiş. İçeriği çıkarmak için parolayı girin.",
       "encodingTitle": "Dosya adı kodlaması",
       "encodingDescription": "Bu arşivdeki bazı dosya adları UTF-8 olmayan bir kodlama kullanıyor. Doğru kodlamayı seçin.",
       "passwordLabel": "Parola",
       "passwordPlaceholder": "Arşiv parolasını girin",
+      "unlock": "Kilidi aç",
       "encodingLabel": "Dosya adı kodlaması",
       "encodingSystemDefault": "Sistem varsayılanı",
       "encodingGroup": {
@@ -473,6 +604,45 @@
       "tooLarge": "Büyük dosya ({size}). Önizleme otomatik olarak yüklenmez",
       "onlineOnly": "Bu dosya yalnızca çevrimiçi. Önizlemeyi yüklemek dosyayı indirir",
       "quickViewHint": "Veya Hızlı Görünüm'de açmak için {shortcut} tuşuna basın"
+    }
+  },
+  "mediaDetails": {
+    "heading": "Medya ayrıntıları",
+    "title": "Başlık",
+    "artist": "Sanatçı",
+    "album": "Albüm",
+    "track": "Parça",
+    "year": "Yıl",
+    "duration": "Süre",
+    "totalDuration": "Toplam süre: {duration}",
+    "dimensions": "Görüntü boyutu",
+    "dateTaken": "Çekim tarihi",
+    "camera": "Kamera",
+    "lens": "Lens",
+    "exposure": "Pozlama",
+    "focalLength": "Odak uzaklığı",
+    "focalLengthWithEquivalent": "{value} mm (35 mm formatında {equivalent} mm)",
+    "location": "Konum",
+    "frameRate": "Kare hızı",
+    "videoCodec": "Video kodeği",
+    "audioCodec": "Ses kodeği",
+    "bitrate": "Bit hızı",
+    "sampleRate": "Örnekleme hızı",
+    "channels": "Kanallar",
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "colorDepth": "Renk derinliği",
+    "resolution": "Çözünürlük",
+    "units": {
+      "seconds": "{value} sn",
+      "millimeters": "{value} mm",
+      "megapixels": "{value} MP",
+      "framesPerSecond": "{value} fps",
+      "kbps": "{value} kb/sn",
+      "mbps": "{value} Mb/sn",
+      "kilohertz": "{value} kHz",
+      "bits": "{value} bit",
+      "dpi": "{value} dpi"
     }
   },
   "dirSizeHints": {
@@ -540,7 +710,10 @@
       "missing": "Artık orada değil",
       "placeTaken": "Özgün konumunda artık aynı adlı başka bir öğe var",
       "noRecycleBin": "Bu sürücüde geri dönüşüm kutusu yok ve özgün öğe artık mevcut değil, bu yüzden korundu",
-      "throughLink": "Yolu bir bağlantıdan geçtiği için yönetici olarak değiştirilmedi"
+      "throughLink": "Yolu bir bağlantıdan geçtiği için yönetici olarak değiştirilmedi",
+      "nameTaken": "Başka bir öğe zaten yeni ada sahip",
+      "replaced": "Önizlemeden sonra yerine başka bir öğe geldiği için değiştirilmedi",
+      "swapFailed": "Ad değiştirdiği öğelerden biri yeniden adlandırılamadı"
     }
   },
   "quickView": {
@@ -725,7 +898,8 @@
       "archive": "Arşiv",
       "dirSize": "Klasör boyutu",
       "undo": "Geri alma",
-      "redo": "Yineleme"
+      "redo": "Yineleme",
+      "rename": "Yeniden adlandırma"
     },
     "operationStatusShort": {
       "completed": "Başarılı",
@@ -787,7 +961,10 @@
     "redoIncomplete": "Bazı öğeler yinelenemedi",
     "nothingToUndo": "Geri alınacak bir şey yok",
     "nothingToRedo": "Yinelenecek bir şey yok",
-    "replacedItemsNotRestored": "Değiştirilen öğeler geri getirilemedi"
+    "replacedItemsNotRestored": "Değiştirilen öğeler geri getirilemedi",
+    "renamingNItems": "0 öğe yeniden adlandırılıyor | 1 öğe yeniden adlandırılıyor | {count} öğe yeniden adlandırılıyor | {count} öğe yeniden adlandırılıyor",
+    "renamedNItems": "0 öğe yeniden adlandırıldı | 1 öğe yeniden adlandırıldı | {count} öğe yeniden adlandırıldı | {count} öğe yeniden adlandırıldı",
+    "failedToRenameItems": "Öğeler yeniden adlandırılamadı"
   },
   "filter": {
     "placeholder": "Filtre",
@@ -1081,6 +1258,8 @@
         "title": "Dosya görünümü",
         "pinFavorites": "Favorileri üste sabitle",
         "pinFavoritesDescription": "Favori dosya ve klasörleri bulundukları klasörün en üstünde ayrı bir bölümde gösterir.",
+        "browseArchives": "Arşivleri klasör gibi aç",
+        "browseArchivesDescription": "Kapalıyken arşivler varsayılan programlarında açılır.",
         "enableBoxSelection": "Kutu seçimini etkinleştir",
         "enableBoxSelectionDescription": "Boş alanda sürükleyerek bir seçim kutusuyla birden fazla öğe seçin. Seçime eklemek için Ctrl veya Shift'i basılı tutun; tersine çevirmek için Alt.",
         "increaseFileViewGaps": "Dosya görünümü boşluklarını artır",
@@ -1369,7 +1548,7 @@
       "whatsNew": "yenilikler, değişiklik günlüğü, sürüm notları, sürüm, güncelleme, haberler",
       "autostart": "otomatik başlatma, başlangıç, oturum açma, sistem, açılış",
       "performance": "performans, bellek, hızlı görünüm, yazdır, pencere, başlatma, önceden yükleme",
-      "fileView": "dosya görünümü, kutu seçimi, sürükleme seçimi, liste, ızgara, boşluklar, dolgu, küçük resim, kırp, sığdır, en boy oranı",
+      "fileView": "dosya görünümü, kutu seçimi, sürükleme seçimi, liste, ızgara, boşluklar, dolgu, küçük resim, kırp, sığdır, en boy oranı, zip, rar, 7z",
       "defaultTerminal": "terminal, konsol, kabuk, komut, varsayılan, terminalde aç",
       "shellExtensions": "kabuk uzantıları, bağlam menüsü, sağ tık, takıldı, yanıt vermiyor",
       "extensions": "uzantılar, eklentiler, yapılandırma, ayarlar"

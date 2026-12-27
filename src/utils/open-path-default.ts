@@ -3,6 +3,8 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { invoke } from '@tauri-apps/api/core';
+import { isInsideArchive } from '@/utils/archive-paths';
+import { getPathsOnDisk } from '@/utils/archive-temp-copies';
 
 export interface OpenPathDefaultResult {
   success: boolean;
@@ -21,6 +23,11 @@ const DEFAULT_PICTURE_ORDER: PictureOrder = {
 
 /** Windows only, for any file. If it is a picture, the viewer can then go to the next one in the folder. */
 export async function openFileWithNeighbors(filePath: string, order: PictureOrder = DEFAULT_PICTURE_ORDER): Promise<void> {
+  if (isInsideArchive(filePath)) {
+    await openPathsDefault([filePath]);
+    return;
+  }
+
   const isOpened = await invoke<boolean>('open_picture_with_neighbors', {
     filePath,
     order,
@@ -32,8 +39,14 @@ export async function openFileWithNeighbors(filePath: string, order: PictureOrde
 }
 
 export async function openPathsDefault(filePaths: string[]): Promise<void> {
+  const pathsOnDisk = await getPathsOnDisk(filePaths);
+
+  if (!pathsOnDisk) {
+    return;
+  }
+
   const result = await invoke<OpenPathDefaultResult>('open_with_default', {
-    filePaths,
+    filePaths: pathsOnDisk,
   });
 
   if (!result.success) {

@@ -261,13 +261,7 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('paste', () => callPane(pane => void pane.pasteItems(pane.currentPath)));
   shortcutsStore.registerHandler('delete', () => callPaneWithSelection((pane, entries) => void pane.deleteItems(entries, true)));
   shortcutsStore.registerHandler('deletePermanently', () => callPaneWithSelection((pane, entries) => void pane.deleteItems(entries, false)));
-  shortcutsStore.registerHandler('rename', () => callPane((pane) => {
-    const [firstSelected] = pane.selectedEntries;
-
-    if (firstSelected) {
-      pane.startRename(firstSelected);
-    }
-  }));
+  shortcutsStore.registerHandler('rename', () => callPaneWithSelection((pane, entries) => pane.startRename(entries)));
   shortcutsStore.registerHandler('createNewFile', () => callPane(pane => pane.openNewItemDialog('file')));
   shortcutsStore.registerHandler('createNewDirectory', () => callPane(pane => pane.openNewItemDialog('directory')));
   shortcutsStore.registerHandler('toggleFilter', () => callPane(() => toolbarRef.value?.focusSearch()));
@@ -370,7 +364,7 @@ onUnmounted(() => {
                 :is-entry-dimmed="fileDialog.isEntryDimmed"
                 :intercept-file-open="true"
                 :selects-first-match="fileDialog.mode.value !== 'save'"
-                :rejects-path="fileDialog.rejectRecycleBin"
+                :rejects-path="fileDialog.rejectNonFolder"
                 hide-toolbar
                 hide-status-bar
                 @update:selected-entries="fileDialog.handleSelectionChange"

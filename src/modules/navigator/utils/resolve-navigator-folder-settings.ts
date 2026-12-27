@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { normalizePathForComparison, replacePathPrefix } from '@/utils/file-operation-paths';
+import { normalizePathForComparison, type PathResolver } from '@/utils/file-operation-paths';
 import { isRecord } from '@/stores/schemas/schema-utils';
 import { getFileBrowserSortColumns } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import { isRecycleBinVirtualPath } from '@/utils/virtual-path-constants';
@@ -281,47 +281,33 @@ export function createNavigatorFolderSettingsWriteSnapshot(
   };
 }
 
-function folderSettingsKeyExists(
-  folderSettings: StoredNavigatorFolderSettingsMap,
-  path: string,
-  excludedPath: string,
-): boolean {
-  const comparablePath = normalizePathForComparison(path);
-  const comparableExcludedPath = normalizePathForComparison(excludedPath);
-
-  return Object.keys(folderSettings).some((existingPath) => {
-    const comparableExistingPath = normalizePathForComparison(existingPath);
-    return comparableExistingPath === comparablePath
-      && comparableExistingPath !== comparableExcludedPath;
-  });
-}
-
 export function remapNavigatorFolderSettingsPaths(
   folderSettings: StoredNavigatorFolderSettingsMap,
-  oldPath: string,
-  newPath: string,
+  resolvePath: PathResolver,
 ): StoredNavigatorFolderSettingsMap | null {
-  let didChange = false;
-  const nextMap: StoredNavigatorFolderSettingsMap = {};
+  const movedSettings: typeof folderSettings = {};
+  const nextMap: typeof folderSettings = {};
 
   for (const [path, settings] of Object.entries(folderSettings)) {
-    const remappedPath = replacePathPrefix(path, oldPath, newPath);
+    const remappedPath = resolvePath(path);
 
     if (remappedPath === null || remappedPath === path) {
       nextMap[path] = settings;
-      continue;
     }
-
-    didChange = true;
-
-    if (folderSettingsKeyExists(folderSettings, remappedPath, path)) {
-      continue;
+    else {
+      movedSettings[remappedPath] = settings;
     }
-
-    nextMap[remappedPath] = settings;
   }
 
-  return didChange ? nextMap : null;
+  const takenPaths = new Set(Object.keys(nextMap).map(normalizePathForComparison));
+
+  for (const [path, settings] of Object.entries(movedSettings)) {
+    if (!takenPaths.has(normalizePathForComparison(path))) {
+      nextMap[path] = settings;
+    }
+  }
+
+  return Object.keys(movedSettings).length > 0 ? nextMap : null;
 }
 
 export function removeNavigatorFolderSettingsPaths(

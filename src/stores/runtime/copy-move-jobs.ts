@@ -89,7 +89,7 @@ type JobState = 'waiting' | 'held' | 'running' | 'paused';
 interface ActiveJob {
   jobId: string;
   state: JobState;
-  kind: 'copy' | 'move' | 'undo';
+  kind: 'copy' | 'move' | 'rename' | 'undo';
   sourcePaths: string[];
   destinationPath: string;
 }
@@ -489,7 +489,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
       }
 
       const { kind, sourcePaths, destinationPath } = job;
-      const isUndo = kind === 'undo';
+      const isTransfer = kind === 'copy' || kind === 'move';
       statusCenterStore.addOperation({
         id: job.jobId,
         type: kind,
@@ -497,12 +497,12 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
         label: i18n.global.t(`statusCenter.operationTypeShort.${kind}`),
         path: basenameFromPath(destinationPath),
         message: i18n.global.t('statusCenter.preparing'),
-        sourceDisplayName: isUndo ? undefined : sourceDisplayNameFromPaths(sourcePaths),
+        sourceDisplayName: isTransfer ? sourceDisplayNameFromPaths(sourcePaths) : undefined,
         isPausable: true,
       });
       applyJobState(job.jobId, job.state, waitingIds.indexOf(job.jobId));
 
-      if (!isUndo) {
+      if (isTransfer) {
         completionHandlers.set(job.jobId, {
           resolve: result => void recordTransferResult(sourcePaths, destinationPath, kind === 'move', result),
           reject: () => {},

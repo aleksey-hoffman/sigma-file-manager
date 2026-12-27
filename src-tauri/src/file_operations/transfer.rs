@@ -337,6 +337,26 @@ impl Stamp {
         )
     }
 
+    /// Finds the item again after its name or its content changed, or after a program saved the same
+    /// content as a new file.
+    pub(super) fn item_token(&self) -> String {
+        let content = self
+            .modified
+            .map(|modified| format!("{}:{modified:?}:{:?}", self.size, self.created))
+            .unwrap_or_default();
+        format!(
+            "{:?}|{}:{}|{content}",
+            self.kind, self.identity.0, self.identity.1
+        )
+    }
+
+    pub(super) fn is_same_item(&self, item_token: &str) -> bool {
+        let token = self.item_token();
+        let mut parts = token.split('|').zip(item_token.split('|'));
+        parts.next().is_some_and(|(left, right)| left == right)
+            && parts.any(|(left, right)| !left.is_empty() && left == right)
+    }
+
     /// FAT drives identify an entry by its place in the folder, so a rename gives it a new identity.
     pub(super) fn token_after_rename(&self, renamed: &Path) -> String {
         match Self::read(renamed) {

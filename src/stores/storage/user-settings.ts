@@ -49,6 +49,7 @@ import {
   DEFAULT_INFUSION_BLEND_TINT,
   normalizeInfusionBlendSettings,
 } from '@/utils/infusion-blend';
+import { createMovedPathResolver } from '@/utils/file-operation-paths';
 import {
   canUseStartupStorageFastPath,
   getStartupStorageFile,
@@ -166,6 +167,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
         widthPx: null,
       },
       showHiddenFiles: false,
+      browseArchives: true,
       splitViewMode: 'split',
       folderSettings: {},
       folderIconTheme: BUILTIN_NAVIGATOR_ICON_THEME_IDS.system,
@@ -752,7 +754,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     await run;
   }
 
-  async function handlePathRenamed(oldPath: string, newPath: string) {
+  async function handlePathsMoved(movedPaths: MovedPathPair[]) {
     await updateFolderSettings(() => {
       const folderSettings = userSettings.value.navigator.folderSettings;
 
@@ -762,16 +764,9 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
 
       return remapNavigatorFolderSettingsPaths(
         folderSettings as StoredNavigatorFolderSettingsMap,
-        oldPath,
-        newPath,
+        createMovedPathResolver(movedPaths),
       );
     });
-  }
-
-  async function handlePathsMoved(movedPaths: MovedPathPair[]) {
-    for (const movedPath of movedPaths) {
-      await handlePathRenamed(movedPath.from, movedPath.to);
-    }
   }
 
   function getFolderSettingsUnderPaths(
@@ -874,7 +869,6 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     setLanguage,
     setThemeTransitionOrigin,
     toggleInfoPanel,
-    handlePathRenamed,
     handlePathsMoved,
     getFolderSettingsUnderPaths,
     restoreFolderSettings,

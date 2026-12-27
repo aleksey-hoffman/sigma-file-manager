@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+import { createPinia, setActivePinia } from 'pinia';
 import { mount } from '@vue/test-utils';
 import {
   afterEach, beforeEach, describe, expect, it, vi,
@@ -11,6 +12,8 @@ import { invoke } from '@tauri-apps/api/core';
 import { sharedDrives } from '@/modules/home/composables/use-drives';
 import type { DirContents } from '@/types/dir-entry';
 import type { DriveInfo } from '@/types/drive-info';
+import { useArchivePasswordStore } from '@/stores/runtime/archive-password';
+import { rememberArchiveListing } from '@/utils/archive-paths';
 import { useFileBrowserNavigation } from '../use-file-browser-navigation';
 
 const READ_TIME_MS = 3000;
@@ -21,7 +24,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const workspacesStore = reactive({
-  lastRenamedPath: null,
+  lastRenamedPaths: null,
   lastMovedPaths: null,
   lastDeletedPaths: null as string[] | null,
   lastModifiedDirectoryPaths: null,
@@ -195,5 +198,76 @@ describe('useFileBrowserNavigation', () => {
     expect(navigation.dirContents.value?.path).toBe('/media/usb/photos');
     expect(navigation.history.value).toEqual(['/docs', '/media/usb/photos']);
     wrapper.unmount();
+  });
+
+  describe('in an archive', () => {
+    const archivePath = '/docs/photos.zip';
+    let archiveFile = {
+      is_file: true,
+      size: 10,
+      modified_time: 1,
+    };
+
+    function createArchiveContents(path: string): DirContents {
+      const contents = {
+        ...createContents(path),
+        archive: {
+          archivePath,
+          innerPath: '',
+          needsPassword: false,
+        },
+      };
+      rememberArchiveListing(contents);
+      return contents;
+    }
+
+    beforeEach(() => {
+      setActivePinia(createPinia());
+      archiveFile = {
+        ...archiveFile,
+        modified_time: 1,
+      };
+      vi.mocked(invoke).mockImplementation(async command =>
+        command === 'get_dir_entry_with_timeout' ? archiveFile : undefined);
+    });
+
+    it('watches the folder around it and reads it again only when its file changed', async () => {
+      const { navigation, wrapper } = await openDirectory();
+      mocks.readDirectory.mockImplementation(async (path: string) => createArchiveContents(path));
+      await navigation.navigateToPath(`${archivePath}/2024`);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(invoke).toHaveBeenCalledWith('watch_directory', { path: '/docs' });
+      mocks.readDirectory.mockClear();
+
+      mocks.emitDirectoryChange({ watchedPath: '/docs' });
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(mocks.readDirectory).not.toHaveBeenCalled();
+
+      archiveFile = {
+        ...archiveFile,
+        modified_time: 2,
+      };
+      mocks.emitDirectoryChange({ watchedPath: '/docs' });
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(mocks.readDirectory).toHaveBeenCalledOnce();
+      wrapper.unmount();
+    });
+
+    it('asks for the password and then opens it', async () => {
+      const { navigation, wrapper } = await openDirectory();
+      const passwordStore = useArchivePasswordStore();
+      mocks.readDirectory.mockRejectedValueOnce('__ARCHIVE_PASSWORD_REQUIRED__');
+      const opening = navigation.navigateToPath(archivePath);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(passwordStore.archivePath).toBe(archivePath);
+      expect(navigation.error.value).toBe('__ARCHIVE_PASSWORD_REQUIRED__');
+
+      mocks.readDirectory.mockImplementation(async (path: string) => createArchiveContents(path));
+      await passwordStore.submit('secret');
+      await opening;
+      expect(navigation.error.value).toBeNull();
+      expect(navigation.currentPath.value).toBe(archivePath);
+      wrapper.unmount();
+    });
   });
 });

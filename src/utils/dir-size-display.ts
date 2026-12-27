@@ -6,6 +6,7 @@ import { formatBytes } from '@/modules/navigator/components/file-browser/utils';
 import type { DirEntry } from '@/types/dir-entry';
 import { getDriveEntryVolumeSizeBytes } from '@/utils/drive-icon';
 import type { DirSizeInfo } from '@/stores/runtime/dir-sizes';
+import { isInsideArchive } from '@/utils/archive-paths';
 
 export const UNKNOWN_DIR_SIZE = '—';
 
@@ -25,6 +26,10 @@ export const DIR_SIZE_HINT_MESSAGE_KEYS: Record<DirSizeHint, string> = {
 
 /** The size of a folder that came with its listing, so it doesn't have to be measured. */
 export function getKnownDirSizeBytes(entry: DirEntry): number | null {
+  if (entry.is_dir && isInsideArchive(entry.path)) {
+    return entry.size;
+  }
+
   return entry.trash_metadata?.size ?? getDriveEntryVolumeSizeBytes(entry);
 }
 

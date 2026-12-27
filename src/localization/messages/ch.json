@@ -270,6 +270,34 @@
       "mime": "在 MIME 类型文本中搜索。"
     }
   },
+  "searchFilters": {
+    "title": "筛选条件",
+    "byKind": "按种类",
+    "byExtension": "按扩展名",
+    "excluded": "排除{name}",
+    "removeFilter": "移除筛选条件：{name}",
+    "missingKind": "请在冒号后输入种类：{kinds}",
+    "unknownKind": "“{value}”不是已知的种类。可以使用：{kinds}",
+    "missingExtension": "请在冒号后输入扩展名，例如 {example}",
+    "unknownExtension": "“{value}”不是扩展名",
+    "searchAsText": "作为文本搜索",
+    "activeFilters": "当前筛选条件：{filters}",
+    "removeAll": "移除筛选条件",
+    "filesHidden": "搜索选项中已关闭显示文件。",
+    "foldersHidden": "搜索选项中已关闭显示文件夹。",
+    "examples": {
+      "title": "使用筛选条件缩小搜索范围",
+      "kind": "仅图片",
+      "extension": "PDF 文件",
+      "exclude": "排除临时文件"
+    },
+    "kinds": {
+      "audio": "音频",
+      "code": "代码",
+      "app": "应用",
+      "font": "字体"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "新建文件夹/文件",
@@ -377,6 +405,92 @@
     },
     "linkMetadataPerformanceWarning": "可能会增加内存使用量并降低性能。"
   },
+  "bulkRename": {
+    "renameNItems": "重命名 0 项 | 重命名 1 项 | 重命名 {count} 项 | 重命名 {count} 项",
+    "description": "规则按从上到下的顺序应用。",
+    "addRule": "添加规则",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "removeRule": "移除规则",
+    "rules": {
+      "replace": "查找和替换",
+      "pattern": "名称模式",
+      "insert": "插入文本",
+      "remove": "移除文本",
+      "case": "字母大小写"
+    },
+    "find": "查找",
+    "replaceWith": "替换为",
+    "matchCase": "区分大小写",
+    "regex": "正则表达式",
+    "regexHint": "{first} 插入第一个分组，{named} 插入命名分组。",
+    "invalidRegex": "正则表达式无效：{reason}",
+    "slowRegex": "此表达式耗时过长，请尝试更简单的表达式。",
+    "tokens": {
+      "name": "名称",
+      "counter": "计数器",
+      "date": "修改日期",
+      "ext": "扩展名",
+      "folder": "上级文件夹"
+    },
+    "counterStart": "起始值",
+    "counterStep": "步长",
+    "counterDigits": "位数",
+    "order": "计数顺序",
+    "orders": {
+      "shown": "按显示顺序",
+      "reversed": "倒序",
+      "name": "按名称",
+      "oldest": "最旧优先",
+      "newest": "最新优先"
+    },
+    "letterCases": {
+      "lower": "小写",
+      "upper": "大写",
+      "title": "单词首字母大写",
+      "sentence": "句首字母大写"
+    },
+    "text": "文本",
+    "removeCount": "字符数",
+    "offset": "跳过",
+    "side": "起点",
+    "sides": {
+      "start": "开头",
+      "end": "结尾"
+    },
+    "applyTo": "应用于",
+    "targets": {
+      "name": "名称",
+      "extension": "扩展名",
+      "both": "名称和扩展名"
+    },
+    "preview": "预览",
+    "filters": {
+      "all": "全部",
+      "changed": "已更改",
+      "unchanged": "未更改",
+      "problems": "问题"
+    },
+    "includeAll": "包含全部",
+    "includeItem": "包含 {name}",
+    "noItems": "此处没有项目",
+    "excluded": "已跳过",
+    "noChange": "无更改",
+    "fixRule": "请修正有错误的规则",
+    "problemCount": "有 0 个问题需要解决 | 有 1 个问题需要解决 | 有 {count} 个问题需要解决 | 有 {count} 个问题需要解决",
+    "nothingChanges": "这些规则尚未更改任何内容",
+    "showProblems": "显示",
+    "problems": {
+      "empty": "名称为空",
+      "invalidCharacter": "不允许使用“{character}”",
+      "reserved": "此名称由系统保留",
+      "trailing": "名称不能以句点或空格结尾",
+      "tooLong": "名称过长",
+      "duplicate": "此列表中的另一项目会得到相同的名称",
+      "taken": "文件夹中已有同名项目",
+      "missing": "已不在原处"
+    }
+  },
   "clipboard": {
     "remove": "从剪贴板中移除",
     "preparedForCopying": "准备复制",
@@ -426,7 +540,15 @@
       "pathAlreadyExists": "路径已存在",
       "destinationInsideSelectedFolder": "目标归档位于所选文件夹内",
       "wrongPassword": "密码错误，无法解密压缩包。",
-      "encodingError": "无法使用所选编码解码文件名。"
+      "encodingError": "无法使用所选编码解码文件名。",
+      "passwordRequired": "此压缩包需要密码。",
+      "corrupted": "压缩包已损坏，或者不是压缩包。",
+      "unsafePath": "压缩包中有项目会被放到所选文件夹之外，因此未解压任何内容。",
+      "unsupported": "压缩包使用了不支持的功能。",
+      "rarNeedsProgram": "打开这种 RAR 压缩包需要在此电脑上安装 7-Zip 或 WinRAR。请安装其中一个，然后重试。",
+      "missingVolume": "缺少压缩包的一个分卷。请将所有分卷放在同一文件夹中，然后打开第一个。",
+      "notEnoughSpace": "驱动器上的可用空间不足。",
+      "entryNotFound": "此项目已不在压缩包中。"
     },
     "extract": "解压",
     "compress": "压缩",
@@ -436,20 +558,29 @@
     "pickExtractFolderTitle": "选择解压目标文件夹",
     "compressWithDialog": "创建压缩包…",
     "compressQuick": "创建 {name}",
-    "zipFilterName": "Zip 压缩包",
-    "saveArchiveTitle": "保存 Zip 压缩包",
+    "archiveFilterName": "{format} 压缩包",
+    "saveArchiveTitle": "保存压缩包",
     "multiSelectionArchiveFileName": "压缩包.zip",
     "unknownError": "未知错误",
     "operationErrorTitle": "归档操作失败",
+    "browse": {
+      "extractAll": "全部解压",
+      "extractBesideArchive": "解压到压缩包旁边",
+      "extracted": "已解压到“{name}”",
+      "enterPassword": "输入密码",
+      "readOnly": "压缩包中的内容无法修改。请先解压文件。",
+      "gettingFiles": "正在解压文件",
+      "dragAgain": "文件已准备好,请再次拖动。",
+      "previewHint": "需要先解压此文件才能预览"
+    },
     "optionsDialog": {
-      "title": "压缩包解压选项",
-      "description": "为受密码保护或非 UTF-8 编码的压缩包配置解压设置",
       "passwordTitle": "需要压缩包密码",
       "passwordDescription": "此压缩包已加密。请输入密码以解压其内容。",
       "encodingTitle": "文件名编码",
       "encodingDescription": "此压缩包中的部分文件名使用非 UTF-8 编码。请选择正确的编码以正常显示。",
       "passwordLabel": "密码",
       "passwordPlaceholder": "输入压缩包密码",
+      "unlock": "解锁",
       "encodingLabel": "文件名编码",
       "encodingSystemDefault": "系统默认",
       "encodingGroup": {
@@ -473,6 +604,45 @@
       "tooLarge": "大文件 ({size})，不会自动加载预览",
       "onlineOnly": "此文件仅在线可用，加载预览会下载该文件",
       "quickViewHint": "或按 {shortcut} 在快速查看中打开"
+    }
+  },
+  "mediaDetails": {
+    "heading": "媒体信息",
+    "title": "标题",
+    "artist": "艺术家",
+    "album": "专辑",
+    "track": "音轨",
+    "year": "年份",
+    "duration": "时长",
+    "totalDuration": "总时长：{duration}",
+    "dimensions": "尺寸",
+    "dateTaken": "拍摄日期",
+    "camera": "相机",
+    "lens": "镜头",
+    "exposure": "曝光",
+    "focalLength": "焦距",
+    "focalLengthWithEquivalent": "{value} mm（35 mm 等效焦距 {equivalent} mm）",
+    "location": "位置",
+    "frameRate": "帧率",
+    "videoCodec": "视频编码",
+    "audioCodec": "音频编码",
+    "bitrate": "比特率",
+    "sampleRate": "采样率",
+    "channels": "声道",
+    "mono": "单声道",
+    "stereo": "立体声",
+    "colorDepth": "颜色深度",
+    "resolution": "分辨率",
+    "units": {
+      "seconds": "{value} 秒",
+      "millimeters": "{value} mm",
+      "megapixels": "{value} MP",
+      "framesPerSecond": "{value} fps",
+      "kbps": "{value} kbps",
+      "mbps": "{value} Mbps",
+      "kilohertz": "{value} kHz",
+      "bits": "{value} 位",
+      "dpi": "{value} dpi"
     }
   },
   "dirSizeHints": {
@@ -540,7 +710,10 @@
       "missing": "已不在原处",
       "placeTaken": "原位置已有同名项目",
       "noRecycleBin": "此驱动器没有回收站且原始项目已不存在，因此已保留",
-      "throughLink": "其路径经过链接，因此未以管理员身份更改"
+      "throughLink": "其路径经过链接，因此未以管理员身份更改",
+      "nameTaken": "新名称已被其他项目使用",
+      "replaced": "预览后原位置出现了另一个项目，因此未作更改",
+      "swapFailed": "与其互换名称的某个项目无法重命名"
     }
   },
   "quickView": {
@@ -725,7 +898,8 @@
       "archive": "归档",
       "dirSize": "文件夹大小",
       "undo": "撤销",
-      "redo": "重做"
+      "redo": "重做",
+      "rename": "重命名"
     },
     "operationStatusShort": {
       "completed": "成功",
@@ -787,7 +961,10 @@
     "redoIncomplete": "部分项目无法重做",
     "nothingToUndo": "没有可撤销的操作",
     "nothingToRedo": "没有可重做的操作",
-    "replacedItemsNotRestored": "已被替换的项目无法恢复"
+    "replacedItemsNotRestored": "已被替换的项目无法恢复",
+    "renamingNItems": "正在重命名 0 项 | 正在重命名 1 项 | 正在重命名 {count} 项 | 正在重命名 {count} 项",
+    "renamedNItems": "已重命名 0 项 | 已重命名 1 项 | 已重命名 {count} 项 | 已重命名 {count} 项",
+    "failedToRenameItems": "无法重命名项目"
   },
   "filter": {
     "placeholder": "筛选",
@@ -1081,6 +1258,8 @@
         "title": "文件视图",
         "pinFavorites": "置顶收藏项",
         "pinFavoritesDescription": "在每个文件夹顶部单独显示收藏的文件和文件夹。",
+        "browseArchives": "像文件夹一样打开压缩包",
+        "browseArchivesDescription": "关闭后,压缩包将用默认程序打开。",
         "enableBoxSelection": "启用框选",
         "enableBoxSelectionDescription": "在空白区域拖动即可用选择框选中多个项目。按住 Ctrl 或 Shift 可添加到选择；按住 Alt 可反选。",
         "increaseFileViewGaps": "增大文件视图间距",
@@ -1369,7 +1548,7 @@
       "whatsNew": "新功能, 更新日志, 版本说明, 版本, 更新, 新闻",
       "autostart": "自动启动, 启动, 登录, 系统, 开机启动",
       "performance": "性能, 内存, 快速查看, 打印, 窗口, 启动, 预加载",
-      "fileView": "文件视图, 框选, 拖动选择, 列表, 网格, 间距, 内边距, 缩略图, 裁剪, 适应, 比例, 宽高比",
+      "fileView": "文件视图, 框选, 拖动选择, 列表, 网格, 间距, 内边距, 缩略图, 裁剪, 适应, 比例, 宽高比, zip, rar, 7z",
       "defaultTerminal": "终端, 控制台, shell, 命令, 默认, 在终端中打开",
       "shellExtensions": "外壳扩展, 右键菜单, 上下文菜单, 无响应, 卡住",
       "extensions": "扩展, 插件, 附加组件, 配置, 设置"

@@ -6,7 +6,7 @@ import { defineStore } from 'pinia';
 import { ref, shallowRef } from 'vue';
 import { i18n } from '@/localization';
 
-export type FailureKind = 'changed' | 'missing' | 'placeTaken' | 'noRecycleBin' | 'throughLink';
+export type FailureKind = 'changed' | 'missing' | 'placeTaken' | 'noRecycleBin' | 'throughLink' | 'nameTaken' | 'replaced' | 'swapFailed';
 
 export interface FailedItem {
   path: string;

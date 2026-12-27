@@ -808,6 +808,10 @@ pub fn resolve_windows_directory_shortcut(path: String) -> Result<Option<String>
 pub fn get_dir_entry(path: String) -> Result<DirEntry, String> {
     let entry_path = Path::new(&path);
 
+    if let Some(entry) = crate::archive::archive_dir_entry(entry_path) {
+        return entry;
+    }
+
     match entry_path.try_exists() {
         Ok(true) => {}
         Ok(false) => {
@@ -923,7 +927,15 @@ pub fn read_dir(path: String, options: Option<ReadDirOptions>) -> Result<DirCont
         .and_then(|options| options.directories_only)
         .unwrap_or(false);
 
-    let self_metadata = match fs::metadata(directory) {
+    let self_metadata = fs::metadata(directory);
+
+    if !self_metadata.as_ref().is_ok_and(fs::Metadata::is_dir) {
+        if let Some(contents) = crate::archive::read_archive_dir(directory, directories_only) {
+            return contents;
+        }
+    }
+
+    let self_metadata = match self_metadata {
         Ok(metadata) => metadata,
         Err(io_error) if io_error.kind() == std::io::ErrorKind::NotFound => {
             return Err(format!("Path does not exist: {}", path));
@@ -987,6 +999,7 @@ pub fn read_dir(path: String, options: Option<ReadDirOptions>) -> Result<DirCont
             accessed_time: self_accessed,
             created_time: self_created,
         },
+        archive: None,
     })
 }
 

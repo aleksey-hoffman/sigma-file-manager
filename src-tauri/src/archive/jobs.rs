@@ -15,16 +15,13 @@ use crate::file_operations::{path_resolution_from_entries, ConflictItem, PathRes
 use crate::keep_awake::KeepAwake;
 use crate::utils::normalize_path;
 
-use super::compress::{create_zip_from_sources_with_sink, unique_zip_destination};
+use super::compress::{create_archive_from_sources, unique_archive_destination};
+use super::errors::ARCHIVE_JOB_CANCELLED;
 use super::extract::{
-    extract_zip_to_directory_with_options, list_extract_conflicts, ExtractOptions, RootFolder,
+    extract_archive, list_extract_conflicts, ExtractOptions, RootFolder, Selection,
 };
-
-pub const ARCHIVE_JOB_CANCELLED: &str = "__ARCHIVE_JOB_CANCELLED__";
-pub const ARCHIVE_ERROR_DESTINATION_INSIDE_SELECTED_FOLDER: &str =
-    "__ARCHIVE_DESTINATION_INSIDE_SELECTED_FOLDER__";
-pub const ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS: &str = "__ARCHIVE_OUTPUT_ALREADY_EXISTS__";
-pub const ARCHIVE_ERROR_WRONG_PASSWORD: &str = "__ARCHIVE_WRONG_PASSWORD__";
+use super::format::split_archive_name;
+use super::session::{self, group_by_archive};
 
 #[derive(Debug, Deserialize)]
 #[serde(
@@ -48,7 +45,14 @@ pub enum ArchiveJobRequest {
     },
     Compress {
         source_paths: Vec<String>,
-        destination_zip_path: String,
+        /// The format comes from its name.
+        destination_path: String,
+    },
+    /// Files and folders picked inside of an archive that is shown as a folder.
+    ExtractEntries {
+        entry_paths: Vec<String>,
+        destination_dir: String,
+        per_path_resolutions: Option<Vec<PathResolution>>,
     },
 }
 
@@ -77,6 +81,14 @@ pub struct ProgressSink {
 }
 
 impl ProgressSink {
+    #[cfg(test)]
+    pub fn for_test(
+        cancel: Arc<AtomicBool>,
+    ) -> (Self, tokio::sync::mpsc::UnboundedReceiver<(u32, String)>) {
+        let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+        (Self { cancel, tx }, rx)
+    }
+
     pub fn check_cancelled(&self) -> Result<(), String> {
         if self.cancel.load(Ordering::Relaxed) {
             Err(ARCHIVE_JOB_CANCELLED.to_string())
@@ -112,8 +124,17 @@ fn new_archive_job_id() -> String {
 
 fn named_folder_destination(archive: &Path) -> Result<PathBuf, String> {
     let parent = archive.parent().ok_or("Invalid archive path")?;
-    let stem = archive.file_stem().ok_or("Invalid archive name")?;
-    Ok(parent.join(stem))
+    let name = archive
+        .file_name()
+        .ok_or("Invalid archive name")?
+        .to_string_lossy();
+    Ok(parent.join(split_archive_name(&name).0))
+}
+
+fn password_or_remembered(archive: &Path, password: Option<String>) -> Option<Vec<u8>> {
+    password
+        .map(String::into_bytes)
+        .or_else(|| session::password_for(archive))
 }
 
 /// Without `destination_dir` the archive goes to the folder named after it.
@@ -121,6 +142,7 @@ fn named_folder_destination(archive: &Path) -> Result<PathBuf, String> {
 pub async fn check_extract_conflicts(
     archive_path: String,
     destination_dir: Option<String>,
+    password: Option<String>,
     encoding: Option<String>,
 ) -> Result<Vec<ConflictItem>, String> {
     tokio::task::spawn_blocking(move || {
@@ -129,10 +151,95 @@ pub async fn check_extract_conflicts(
             Some(path) => (PathBuf::from(normalize_path(&path)), RootFolder::Keep),
             None => (named_folder_destination(&archive)?, RootFolder::Strip),
         };
-        list_extract_conflicts(&archive, &destination, encoding.as_deref(), root_folder)
+        let password = password_or_remembered(&archive, password);
+        list_extract_conflicts(
+            &archive,
+            &destination,
+            &ExtractOptions {
+                password: password.as_deref(),
+                encoding: encoding.as_deref(),
+                root_folder,
+                keeps_times: true,
+                selection: None,
+                conflict_resolutions: None,
+                sink: None,
+            },
+        )
     })
     .await
     .map_err(|error| format!("Conflict check failed: {}", error))?
+}
+
+#[tauri::command]
+pub async fn check_extract_entries_conflicts(
+    entry_paths: Vec<String>,
+    destination_dir: String,
+) -> Result<Vec<ConflictItem>, String> {
+    tokio::task::spawn_blocking(move || {
+        let destination = PathBuf::from(normalize_path(&destination_dir));
+        let mut conflicts = Vec::new();
+
+        for (archive, selection) in group_by_archive(&entry_paths)? {
+            let password = session::password_for(&archive);
+            let encoding = session::browsing_encoding(&archive, password.as_deref())?;
+            conflicts.extend(list_extract_conflicts(
+                &archive,
+                &destination,
+                &selection_options(password.as_deref(), encoding.as_deref(), &selection),
+            )?);
+        }
+        Ok(conflicts)
+    })
+    .await
+    .map_err(|error| format!("Conflict check failed: {}", error))?
+}
+
+pub fn selection_options<'a>(
+    password: Option<&'a [u8]>,
+    encoding: Option<&'a str>,
+    selection: &'a Selection,
+) -> ExtractOptions<'a> {
+    ExtractOptions {
+        password,
+        encoding,
+        root_folder: RootFolder::Keep,
+        keeps_times: true,
+        selection: Some(selection),
+        conflict_resolutions: None,
+        sink: None,
+    }
+}
+
+struct WholeArchive {
+    archive: PathBuf,
+    destination: PathBuf,
+    root_folder: RootFolder,
+    password: Option<String>,
+    encoding: Option<String>,
+    resolutions: Option<Vec<PathResolution>>,
+}
+
+fn extract_whole_archive(request: WholeArchive, sink: &ProgressSink) -> Result<(), String> {
+    let conflict_resolutions = request.resolutions.map(path_resolution_from_entries);
+    let password = password_or_remembered(&request.archive, request.password);
+
+    extract_archive(
+        &request.archive,
+        &request.destination,
+        ExtractOptions {
+            password: password.as_deref(),
+            encoding: request.encoding.as_deref(),
+            root_folder: request.root_folder,
+            keeps_times: true,
+            selection: None,
+            conflict_resolutions: conflict_resolutions.as_ref(),
+            sink: Some(sink),
+        },
+    )?;
+    if let Some(password) = password {
+        session::remember_password(&request.archive, password);
+    }
+    Ok(())
 }
 
 fn run_archive_job_blocking(
@@ -147,24 +254,20 @@ fn run_archive_job_blocking(
             encoding,
             per_path_resolutions,
         } => {
-            let archive = PathBuf::from(normalize_path(&archive_path));
             let destination = PathBuf::from(normalize_path(&destination_dir));
-            let password_bytes = password.as_deref().map(str::as_bytes);
-            let encoding_label = encoding.as_deref();
-            let conflict_resolutions = per_path_resolutions.map(path_resolution_from_entries);
-            let result = extract_zip_to_directory_with_options(
-                &archive,
-                &destination,
-                ExtractOptions {
-                    password: password_bytes,
-                    encoding: encoding_label,
+            let result = extract_whole_archive(
+                WholeArchive {
+                    archive: PathBuf::from(normalize_path(&archive_path)),
+                    destination: destination.clone(),
                     root_folder: RootFolder::Keep,
-                    conflict_resolutions: conflict_resolutions.as_ref(),
-                    sink: Some(sink),
+                    password,
+                    encoding,
+                    resolutions: per_path_resolutions,
                 },
+                sink,
             );
             crate::global_search::queue_subtree_sync([&destination]);
-            result.map(|()| None)
+            result.map(|()| Some(normalize_path(&destination.to_string_lossy())))
         }
         ArchiveJobRequest::ExtractToNamedFolder {
             archive_path,
@@ -173,9 +276,6 @@ fn run_archive_job_blocking(
             per_path_resolutions,
         } => {
             let archive = PathBuf::from(normalize_path(&archive_path));
-            let password_bytes = password.as_deref().map(str::as_bytes);
-            let encoding_label = encoding.as_deref();
-            let conflict_resolutions = per_path_resolutions.map(path_resolution_from_entries);
             let destination = named_folder_destination(&archive)?;
             if destination.exists() && !destination.is_dir() {
                 return Err(format!(
@@ -183,58 +283,84 @@ fn run_archive_job_blocking(
                     destination.display()
                 ));
             }
-            let result = extract_zip_to_directory_with_options(
-                &archive,
-                &destination,
-                ExtractOptions {
-                    password: password_bytes,
-                    encoding: encoding_label,
+            let result = extract_whole_archive(
+                WholeArchive {
+                    archive,
+                    destination: destination.clone(),
                     root_folder: RootFolder::Strip,
-                    conflict_resolutions: conflict_resolutions.as_ref(),
-                    sink: Some(sink),
+                    password,
+                    encoding,
+                    resolutions: per_path_resolutions,
                 },
+                sink,
             );
             crate::global_search::queue_parent_folder_sync([&destination]);
             crate::global_search::queue_subtree_sync([&destination]);
-            result.map(|()| None)
+            result.map(|()| Some(normalize_path(&destination.to_string_lossy())))
         }
         ArchiveJobRequest::Compress {
             source_paths,
-            destination_zip_path,
+            destination_path,
         } => {
             let sources: Vec<PathBuf> = source_paths
                 .into_iter()
                 .map(|path| PathBuf::from(normalize_path(&path)))
                 .collect();
-            let destination = PathBuf::from(normalize_path(&destination_zip_path));
-            let destination = unique_zip_destination(&destination);
-            let result = create_zip_from_sources_with_sink(&sources, &destination, Some(sink));
+            let destination = PathBuf::from(normalize_path(&destination_path));
+            let destination = unique_archive_destination(&destination);
+            let result = create_archive_from_sources(&sources, &destination, Some(sink));
             crate::global_search::queue_parent_folder_sync([&destination]);
             result?;
             Ok(Some(normalize_path(&destination.to_string_lossy())))
         }
+        ArchiveJobRequest::ExtractEntries {
+            entry_paths,
+            destination_dir,
+            per_path_resolutions,
+        } => {
+            let destination = PathBuf::from(normalize_path(&destination_dir));
+            let conflict_resolutions = per_path_resolutions.map(path_resolution_from_entries);
+            let result =
+                group_by_archive(&entry_paths)?
+                    .into_iter()
+                    .try_for_each(|(archive, selection)| {
+                        let password = session::password_for(&archive);
+                        let encoding = session::browsing_encoding(&archive, password.as_deref())?;
+                        extract_archive(
+                            &archive,
+                            &destination,
+                            ExtractOptions {
+                                conflict_resolutions: conflict_resolutions.as_ref(),
+                                sink: Some(sink),
+                                ..selection_options(
+                                    password.as_deref(),
+                                    encoding.as_deref(),
+                                    &selection,
+                                )
+                            },
+                        )
+                    });
+            crate::global_search::queue_subtree_sync([&destination]);
+            result.map(|()| None)
+        }
     }
 }
 
-#[tauri::command]
-pub async fn start_archive_job(
-    app: AppHandle,
-    request: ArchiveJobRequest,
-    job_id: Option<String>,
-) -> Result<String, String> {
-    let job_id = job_id.unwrap_or_else(new_archive_job_id);
+/// Runs the work off the main thread, with progress events and a way to cancel it by its id.
+pub async fn run_with_progress<T: Send + 'static>(
+    app: &AppHandle,
+    job_id: &str,
+    work: impl FnOnce(&ProgressSink) -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
     let cancel = Arc::new(AtomicBool::new(false));
-    {
-        let mut guard = ARCHIVE_JOBS
-            .lock()
-            .map_err(|_| "Archive job registry lock failed".to_string())?;
-        guard.insert(job_id.clone(), cancel.clone());
-    }
+    ARCHIVE_JOBS
+        .lock()
+        .map_err(|_| "Archive job registry lock failed".to_string())?
+        .insert(job_id.to_string(), cancel.clone());
 
     let (progress_tx, mut progress_rx) = tokio::sync::mpsc::unbounded_channel::<(u32, String)>();
-
     let app_progress = app.clone();
-    let job_id_progress = job_id.clone();
+    let job_id_progress = job_id.to_string();
     let emit_progress = tokio::spawn(async move {
         while let Some((percent, detail)) = progress_rx.recv().await {
             let payload = ArchiveJobProgressPayload {
@@ -246,65 +372,57 @@ pub async fn start_archive_job(
         }
     });
 
-    let app_done = app.clone();
-    let job_id_done = job_id.clone();
+    let result = tokio::task::spawn_blocking(move || {
+        let _keep_awake = KeepAwake::hold();
+        work(&ProgressSink {
+            cancel,
+            tx: progress_tx,
+        })
+    })
+    .await
+    .unwrap_or_else(|error| Err(format!("Archive task failed: {}", error)));
+
+    let _ = emit_progress.await;
+    if let Ok(mut guard) = ARCHIVE_JOBS.lock() {
+        guard.remove(job_id);
+    }
+    result
+}
+
+#[tauri::command]
+pub async fn start_archive_job(
+    app: AppHandle,
+    request: ArchiveJobRequest,
+    job_id: Option<String>,
+) -> Result<String, String> {
+    let job_id = job_id.unwrap_or_else(new_archive_job_id);
+    let started_job_id = job_id.clone();
+
     tokio::spawn(async move {
-        let work_result = tokio::task::spawn_blocking(move || {
-            let _keep_awake = KeepAwake::hold();
-            let sink = ProgressSink {
-                cancel: cancel.clone(),
-                tx: progress_tx,
-            };
-            run_archive_job_blocking(request, &sink)
+        let result = run_with_progress(&app, &job_id, move |sink| {
+            run_archive_job_blocking(request, sink)
         })
         .await;
-
-        let _ = emit_progress.await;
-
-        let finished = match work_result {
-            Ok(Ok(result_path)) => ArchiveJobFinishedPayload {
-                job_id: job_id_done.clone(),
-                success: true,
-                cancelled: false,
-                error: None,
-                result_path,
-            },
-            Ok(Err(message)) => {
-                if message == ARCHIVE_JOB_CANCELLED {
-                    ArchiveJobFinishedPayload {
-                        job_id: job_id_done.clone(),
-                        success: false,
-                        cancelled: true,
-                        error: None,
-                        result_path: None,
-                    }
-                } else {
-                    ArchiveJobFinishedPayload {
-                        job_id: job_id_done.clone(),
-                        success: false,
-                        cancelled: false,
-                        error: Some(message),
-                        result_path: None,
-                    }
-                }
-            }
-            Err(join_error) => ArchiveJobFinishedPayload {
-                job_id: job_id_done.clone(),
-                success: false,
-                cancelled: false,
-                error: Some(format!("Archive task failed: {}", join_error)),
-                result_path: None,
-            },
+        let is_cancelled = matches!(&result, Err(message) if message == ARCHIVE_JOB_CANCELLED);
+        let success = result.is_ok();
+        let (result_path, error) = match result {
+            Ok(result_path) => (result_path, None),
+            Err(message) => (None, (!is_cancelled).then_some(message)),
         };
 
-        let _ = app_done.emit("archive-job-finished", &finished);
-
-        if let Ok(mut guard) = ARCHIVE_JOBS.lock() {
-            guard.remove(&job_id_done);
-        }
+        let _ = app.emit(
+            "archive-job-finished",
+            &ArchiveJobFinishedPayload {
+                job_id,
+                success,
+                cancelled: is_cancelled,
+                error,
+                result_path,
+            },
+        );
     });
 
-    Ok(job_id)
+    Ok(started_job_id)
 }
 
 #[tauri::command]
@@ -317,5 +435,24 @@ pub fn cancel_archive_job(job_id: String) -> bool {
         true
     } else {
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn named_folder_leaves_out_both_extensions() {
+        for (archive, folder) in [
+            ("/home/me/photos.tar.gz", "/home/me/photos"),
+            ("/home/me/photos.v2.7z", "/home/me/photos.v2"),
+            ("/home/me/notes.txt.xz", "/home/me/notes.txt"),
+        ] {
+            assert_eq!(
+                named_folder_destination(Path::new(archive)).unwrap(),
+                Path::new(folder)
+            );
+        }
     }
 }

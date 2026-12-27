@@ -7,6 +7,7 @@
 //!
 //! Every item is compared with how the operation left it. An item that changed is kept.
 
+use super::bulk_rename::RenameBatch;
 use super::tracker::{
     read_tree_summary, CreatedItem, FailureKind, ItemFailure, TransferError, TransferTracker,
 };
@@ -34,6 +35,8 @@ pub(crate) enum UndoRecord {
     /// Removes the items that an operation created.
     Remove(Vec<CreatedItem>),
     Restore(TrashedItems),
+    /// Gives items their previous names back.
+    Rename(RenameBatch),
 }
 
 #[derive(Debug, Clone, Default)]
@@ -120,6 +123,7 @@ impl UndoRecord {
             Self::MoveBack(record) => record.steps.is_empty() && record.missing_folders.is_empty(),
             Self::Remove(items) => items.is_empty(),
             Self::Restore(items) => items.paths.is_empty(),
+            Self::Rename(batch) => batch.is_empty(),
         }
     }
 
@@ -196,6 +200,14 @@ pub(crate) fn run_undo(record_id: u32, tracker: &TransferTracker) -> Result<Undo
         UndoRecord::MoveBack(record) => move_back(record, tracker, &mut outcome),
         UndoRecord::Remove(items) => remove_items(items, tracker, &mut outcome),
         UndoRecord::Restore(items) => (restore_items(items, tracker, &mut outcome), None),
+        UndoRecord::Rename(batch) => {
+            let result = batch.run(tracker, true);
+            outcome.moved_paths = result.moved_paths;
+            (
+                Some(UndoRecord::Rename(result.reverse)),
+                Some(UndoRecord::Rename(result.remaining)),
+            )
+        }
     };
 
     outcome.cancelled = tracker.is_cancelled_by_user();

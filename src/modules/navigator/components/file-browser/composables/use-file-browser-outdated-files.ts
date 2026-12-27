@@ -57,7 +57,7 @@ export function useFileBrowserOutdatedFiles(options: UseFileBrowserOutdatedFiles
   async function checkVisibleFiles(): Promise<void> {
     const contents = options.dirContents.value;
 
-    if (isDisposed || isChecking || !contents || !platformStore.isWindows) {
+    if (isDisposed || isChecking || !contents || contents.archive || !platformStore.isWindows) {
       return;
     }
 

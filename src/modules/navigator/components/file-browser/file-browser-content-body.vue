@@ -38,6 +38,7 @@ const isRecycleBin = computed(() => isRecycleBinVirtualPath(ctx.currentPath.valu
       v-else-if="ctx.error.value"
       :error="ctx.error.value"
       @go-home="ctx.navigateToHome"
+      @unlock-archive="ctx.unlockCurrentArchive"
     />
 
     <ContextMenu

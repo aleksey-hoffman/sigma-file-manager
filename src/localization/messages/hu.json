@@ -270,6 +270,34 @@
       "mime": "Keresés a MIME-típus szövegében."
     }
   },
+  "searchFilters": {
+    "title": "Szűrők",
+    "byKind": "Fajta szerint",
+    "byExtension": "Kiterjesztés szerint",
+    "excluded": "Kivéve: {name}",
+    "removeFilter": "Szűrő eltávolítása: {name}",
+    "missingKind": "Adjon meg egy fajtát a kettőspont után: {kinds}",
+    "unknownKind": "A(z) „{value}” nem ismert fajta. Próbálja ezeket: {kinds}",
+    "missingExtension": "Adjon meg egy kiterjesztést a kettőspont után, például {example}",
+    "unknownExtension": "A(z) „{value}” nem kiterjesztés",
+    "searchAsText": "Keresés szövegként",
+    "activeFilters": "Aktív szűrők: {filters}",
+    "removeAll": "Szűrők eltávolítása",
+    "filesHidden": "A fájlok el vannak rejtve a keresési beállításokban.",
+    "foldersHidden": "A mappák el vannak rejtve a keresési beállításokban.",
+    "examples": {
+      "title": "Szűkítse a keresést egy szűrővel",
+      "kind": "Csak képek",
+      "extension": "PDF-fájlok",
+      "exclude": "Ideiglenes fájlok nélkül"
+    },
+    "kinds": {
+      "audio": "Hang",
+      "code": "Kód",
+      "app": "Alkalmazások",
+      "font": "Betűtípusok"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "Új mappa vagy fájl",
@@ -377,6 +405,92 @@
     },
     "linkMetadataPerformanceWarning": "Növelheti a memóriahasználatot és csökkentheti a teljesítményt."
   },
+  "bulkRename": {
+    "renameNItems": "0 elem átnevezése | 1 elem átnevezése | {count} elem átnevezése | {count} elem átnevezése",
+    "description": "A szabályok fentről lefelé érvényesülnek.",
+    "addRule": "Szabály hozzáadása",
+    "moveUp": "Mozgatás felfelé",
+    "moveDown": "Mozgatás lefelé",
+    "removeRule": "Szabály eltávolítása",
+    "rules": {
+      "replace": "Keresés és csere",
+      "pattern": "Névminta",
+      "insert": "Szöveg beszúrása",
+      "remove": "Szöveg eltávolítása",
+      "case": "Kis- és nagybetűk"
+    },
+    "find": "Keresés",
+    "replaceWith": "Csere erre",
+    "matchCase": "Kis- és nagybetűk megkülönböztetése",
+    "regex": "Reguláris kifejezés",
+    "regexHint": "{first} az első csoportot, {named} egy elnevezett csoportot szúr be.",
+    "invalidRegex": "Érvénytelen reguláris kifejezés: {reason}",
+    "slowRegex": "Ez a kifejezés túl sokáig tart. Próbálj egyszerűbbet.",
+    "tokens": {
+      "name": "Név",
+      "counter": "Számláló",
+      "date": "Módosítás dátuma",
+      "ext": "Kiterjesztés",
+      "folder": "Szülőmappa"
+    },
+    "counterStart": "Kezdet",
+    "counterStep": "Lépés",
+    "counterDigits": "Számjegyek",
+    "order": "Számozás sorrendje",
+    "orders": {
+      "shown": "Ahogy látható",
+      "reversed": "Fordított",
+      "name": "Név szerint",
+      "oldest": "Legrégebbi elöl",
+      "newest": "Legújabb elöl"
+    },
+    "letterCases": {
+      "lower": "kisbetűs",
+      "upper": "NAGYBETŰS",
+      "title": "Minden Szó Nagybetűvel",
+      "sentence": "Első betű nagy"
+    },
+    "text": "Szöveg",
+    "removeCount": "Karakterek",
+    "offset": "Kihagyás",
+    "side": "Honnan",
+    "sides": {
+      "start": "Az elejétől",
+      "end": "A végétől"
+    },
+    "applyTo": "Alkalmazás erre",
+    "targets": {
+      "name": "Név",
+      "extension": "Kiterjesztés",
+      "both": "Név és kiterjesztés"
+    },
+    "preview": "Előnézet",
+    "filters": {
+      "all": "Mind",
+      "changed": "Változó",
+      "unchanged": "Változatlan",
+      "problems": "Problémák"
+    },
+    "includeAll": "Összes belefoglalása",
+    "includeItem": "{name} belefoglalása",
+    "noItems": "Nincsenek itt elemek",
+    "excluded": "Kihagyva",
+    "noChange": "Nincs változás",
+    "fixRule": "Javítsd ki a hibás szabályt",
+    "problemCount": "0 megoldandó probléma | 1 megoldandó probléma | {count} megoldandó probléma | {count} megoldandó probléma",
+    "nothingChanges": "Ezek a szabályok még semmit sem változtatnak",
+    "showProblems": "Megjelenítés",
+    "problems": {
+      "empty": "A név üres",
+      "invalidCharacter": "A(z) „{character}” nem megengedett",
+      "reserved": "Ezt a nevet a rendszer foglalja",
+      "trailing": "A név nem végződhet pontra vagy szóközre",
+      "tooLong": "A név túl hosszú",
+      "duplicate": "A lista egy másik eleme ugyanezt a nevet kapja",
+      "taken": "A mappában már van ilyen nevű elem",
+      "missing": "Már nincs ott"
+    }
+  },
   "clipboard": {
     "remove": "Eltávolítás a vágólapról",
     "preparedForCopying": "Másolásra előkészítve",
@@ -426,7 +540,15 @@
       "pathAlreadyExists": "Az útvonal már létezik",
       "destinationInsideSelectedFolder": "A célarchívum kijelölt mappán belül van",
       "wrongPassword": "Helytelen jelszó. Az archívum nem fejthető vissza.",
-      "encodingError": "A fájlnevek dekódolása a kiválasztott kódolással nem sikerült."
+      "encodingError": "A fájlnevek dekódolása a kiválasztott kódolással nem sikerült.",
+      "passwordRequired": "Ehhez az archívumhoz jelszó kell.",
+      "corrupted": "Az archívum sérült, vagy nem archívum.",
+      "unsafePath": "Az archívumban olyan elemek vannak, amelyek a kiválasztott mappán kívülre kerülnének, ezért semmi sem lett kibontva.",
+      "unsupported": "Az archívum nem támogatott funkciót használ.",
+      "rarNeedsProgram": "Az ilyen RAR archívumhoz 7-Zip vagy WinRAR szükséges ezen a számítógépen. Telepítse az egyiket, és próbálja újra.",
+      "missingVolume": "Az archívum egyik része hiányzik. Tartsa az összes részt egy mappában, és nyissa meg az elsőt.",
+      "notEnoughSpace": "Nincs elég szabad hely a meghajtón.",
+      "entryNotFound": "Ez az elem már nincs az archívumban."
     },
     "extract": "Kibontás",
     "compress": "Tömörítés",
@@ -436,20 +558,29 @@
     "pickExtractFolderTitle": "Válassza ki a kibontás mappáját",
     "compressWithDialog": "Archívum létrehozása…",
     "compressQuick": "Létrehozás: {name}",
-    "zipFilterName": "Zip-archívum",
-    "saveArchiveTitle": "Zip-archívum mentése",
+    "archiveFilterName": "{format} archívum",
+    "saveArchiveTitle": "Archívum mentése",
     "multiSelectionArchiveFileName": "Archívum.zip",
     "unknownError": "Ismeretlen hiba",
     "operationErrorTitle": "Az archívumművelet nem sikerült",
+    "browse": {
+      "extractAll": "Összes kibontása",
+      "extractBesideArchive": "Kibontás az archívum mellé",
+      "extracted": "Kibontva ide: „{name}”",
+      "enterPassword": "Jelszó megadása",
+      "readOnly": "Az archívum tartalma nem módosítható. Előbb bontsa ki a fájlokat.",
+      "gettingFiles": "Fájlok kibontása",
+      "dragAgain": "A fájlok készen állnak. Húzza őket újra.",
+      "previewHint": "Az előnézethez előbb ki kell bontani ezt a fájlt"
+    },
     "optionsDialog": {
-      "title": "Archívum kibontási beállításai",
-      "description": "Állítsa be a kibontást jelszóval védett vagy nem UTF-8 kódolású archívumokhoz",
       "passwordTitle": "Archívumjelszó szükséges",
       "passwordDescription": "Ez az archívum titkosított. Adja meg a jelszót a tartalom kibontásához.",
       "encodingTitle": "Fájlnév-kódolás",
       "encodingDescription": "Az archívum egyes fájlnevei nem UTF-8 kódolást használnak. Válassza ki a helyes kódolást a megfelelő megjelenítéshez.",
       "passwordLabel": "Jelszó",
       "passwordPlaceholder": "Adja meg az archívum jelszavát",
+      "unlock": "Feloldás",
       "encodingLabel": "Fájlnév-kódolás",
       "encodingSystemDefault": "Rendszer alapértelmezett",
       "encodingGroup": {
@@ -473,6 +604,45 @@
       "tooLarge": "Nagy fájl ({size}). Az előnézet nem töltődik be automatikusan",
       "onlineOnly": "Ez a fájl csak online érhető el. Az előnézet betöltésekor letöltődik",
       "quickViewHint": "Vagy nyomja meg a(z) {shortcut} billentyűt a Gyorsnézetben való megnyitáshoz"
+    }
+  },
+  "mediaDetails": {
+    "heading": "Médiaadatok",
+    "title": "Cím",
+    "artist": "Előadó",
+    "album": "Album",
+    "track": "Sáv",
+    "year": "Év",
+    "duration": "Hossz",
+    "totalDuration": "Teljes hossz: {duration}",
+    "dimensions": "Képméret",
+    "dateTaken": "Készítés dátuma",
+    "camera": "Fényképezőgép",
+    "lens": "Objektív",
+    "exposure": "Expozíció",
+    "focalLength": "Fókusztávolság",
+    "focalLengthWithEquivalent": "{value} mm (35 mm-es formátumban {equivalent} mm)",
+    "location": "Hely",
+    "frameRate": "Képkockasebesség",
+    "videoCodec": "Videokodek",
+    "audioCodec": "Hangkodek",
+    "bitrate": "Bitsebesség",
+    "sampleRate": "Mintavételi frekvencia",
+    "channels": "Csatornák",
+    "mono": "Monó",
+    "stereo": "Sztereó",
+    "colorDepth": "Színmélység",
+    "resolution": "Felbontás",
+    "units": {
+      "seconds": "{value} mp",
+      "millimeters": "{value} mm",
+      "megapixels": "{value} MP",
+      "framesPerSecond": "{value} fps",
+      "kbps": "{value} kbit/s",
+      "mbps": "{value} Mbit/s",
+      "kilohertz": "{value} kHz",
+      "bits": "{value} bit",
+      "dpi": "{value} dpi"
     }
   },
   "dirSizeHints": {
@@ -540,7 +710,10 @@
       "missing": "Már nincs ott",
       "placeTaken": "Az eredeti helyén már van egy másik ilyen nevű elem",
       "noRecycleBin": "Ezen a meghajtón nincs lomtár, és az eredeti már nem létezik, ezért megmaradt",
-      "throughLink": "Az útvonala hivatkozáson halad át, ezért rendszergazdaként nem módosult"
+      "throughLink": "Az útvonala hivatkozáson halad át, ezért rendszergazdaként nem módosult",
+      "nameTaken": "Egy másik elem már viseli az új nevet",
+      "replaced": "Az előnézet óta egy másik elem került a helyére, ezért nem módosult",
+      "swapFailed": "Egy elemet, amellyel nevet cserél, nem sikerült átnevezni"
     }
   },
   "quickView": {
@@ -725,7 +898,8 @@
       "archive": "Archívum",
       "dirSize": "Mappaméret",
       "undo": "Visszavonás",
-      "redo": "Ismétlés"
+      "redo": "Ismétlés",
+      "rename": "Átnevezés"
     },
     "operationStatusShort": {
       "completed": "Siker",
@@ -787,7 +961,10 @@
     "redoIncomplete": "Néhány elemnél nem sikerült az ismétlés",
     "nothingToUndo": "Nincs mit visszavonni",
     "nothingToRedo": "Nincs mit megismételni",
-    "replacedItemsNotRestored": "A lecserélt elemeket nem lehetett visszaállítani"
+    "replacedItemsNotRestored": "A lecserélt elemeket nem lehetett visszaállítani",
+    "renamingNItems": "0 elem átnevezése | 1 elem átnevezése | {count} elem átnevezése | {count} elem átnevezése",
+    "renamedNItems": "0 elem átnevezve | 1 elem átnevezve | {count} elem átnevezve | {count} elem átnevezve",
+    "failedToRenameItems": "Az elemek átnevezése nem sikerült"
   },
   "filter": {
     "placeholder": "Szűrő",
@@ -1081,6 +1258,8 @@
         "title": "Fájlnézet",
         "pinFavorites": "Kedvencek rögzítése felülre",
         "pinFavoritesDescription": "A kedvenc fájlok és mappák külön részben jelennek meg a szülőmappájuk tetején.",
+        "browseArchives": "Archívumok megnyitása mappaként",
+        "browseArchivesDescription": "Kikapcsolva az archívumok az alapértelmezett programjukban nyílnak meg.",
         "enableBoxSelection": "Dobozos kijelölés engedélyezése",
         "enableBoxSelectionDescription": "Húzzon üres területen több elem kijelöléséhez kijelölődobozzal. A kijelölés bővítéséhez tartsa nyomva a Ctrl vagy Shift billentyűt; a megfordításhoz tartsa nyomva az Alt billentyűt.",
         "increaseFileViewGaps": "Fájlnézet hézagainak növelése",
@@ -1369,7 +1548,7 @@
       "whatsNew": "újdonságok, változásnapló, kiadási megjegyzések, verzió, frissítés, hírek",
       "autostart": "automatikus indítás, indítás, rendszerindítás, bejelentkezés, ébresztés",
       "performance": "teljesítmény, memória, gyorsnézet, nyomtatás, ablak, indítás, előtöltés",
-      "fileView": "fájlnézet, dobozos kijelölés, húzásos kijelölés, lista, rács, hézagok, térköz, bélyegkép, vágás, illesztés, arány, képarány",
+      "fileView": "fájlnézet, dobozos kijelölés, húzásos kijelölés, lista, rács, hézagok, térköz, bélyegkép, vágás, illesztés, arány, képarány, zip, rar, 7z",
       "defaultTerminal": "terminál, konzol, shell, parancs, parancssor, alapértelmezett, megnyitás terminálban",
       "shellExtensions": "rendszerhéj-bővítmények, helyi menü, jobb kattintás, lefagyott, nem válaszol",
       "extensions": "bővítmények, beépülő modulok, kiegészítők, konfiguráció, beállítások"

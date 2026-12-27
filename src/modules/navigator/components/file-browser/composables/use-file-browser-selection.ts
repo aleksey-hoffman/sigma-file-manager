@@ -14,6 +14,7 @@ import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
+import { useBulkRenameStore } from '@/stores/runtime/bulk-rename';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
@@ -32,9 +33,10 @@ import { isRecycleBinVirtualPath, isVirtualLocationPath } from '@/utils/virtual-
 import { isTrashedEntry } from '@/utils/trash-entry';
 import {
   arePathsEquivalent,
+  createMovedPathResolver,
   isDestinationInsideAnySourceDirectory,
   normalizePathForComparison,
-  remapDirEntry,
+  relocateDirEntry,
 } from '@/utils/file-operation-paths';
 import { getRenameConflictError } from '@/utils/rename-conflict';
 import { useFileBrowserClickSelection } from '@/modules/navigator/components/file-browser/composables/use-file-browser-click-selection';
@@ -44,6 +46,7 @@ import { useDeleteItems } from '@/composables/use-delete-items';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { isContextMenuActionVisible } from '@/modules/navigator/components/file-browser/utils/context-menu-action-visibility';
 import { applyBackgroundContextMenu } from '@/modules/navigator/components/file-browser/utils/file-browser-background-context-menu';
+import { rejectArchiveDestination } from '@/utils/reject-archive-destination';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import type { CreateLinksResult, LinkCreationKind } from '@/utils/link-operations';
 import {
@@ -117,6 +120,7 @@ export function useFileBrowserSelection(
       type: 'path';
       targetPath: string;
       path: string;
+      keepsSelection?: boolean;
     }
     | {
       type: 'diff';
@@ -149,27 +153,40 @@ export function useFileBrowserSelection(
     };
   }
 
-  watch(() => workspacesStore.lastRenamedPath, (renamed) => {
-    if (!renamed) {
+  watch(() => workspacesStore.lastRenamedPaths, (renamedPaths) => {
+    if (!renamedPaths) {
       return;
     }
 
-    const nextEntries = selectedEntries.value.map(entry => remapDirEntry(entry, renamed.oldPath, renamed.newPath));
+    const resolvePath = createMovedPathResolver(renamedPaths);
+    const nextEntries = selectedEntries.value.map(entry => relocateDirEntry(entry, resolvePath));
     const selectionChanged = nextEntries.some((entry, index) => entry !== selectedEntries.value[index]);
 
     if (selectionChanged) {
       selectedEntries.value = nextEntries;
       lastSelectedEntry.value = lastSelectedEntry.value
-        ? remapDirEntry(lastSelectedEntry.value, renamed.oldPath, renamed.newPath)
+        ? relocateDirEntry(lastSelectedEntry.value, resolvePath)
         : null;
       focusedEntry.value = focusedEntry.value
-        ? remapDirEntry(focusedEntry.value, renamed.oldPath, renamed.newPath)
+        ? relocateDirEntry(focusedEntry.value, resolvePath)
         : null;
       onSelect(selectedEntries.value);
     }
 
-    if (arePathsEquivalent(getParentDirectory(renamed.oldPath), currentPathRef.value)) {
-      requestFocusEntryAfterRefresh(currentPathRef.value, renamed.newPath);
+    const visiblePath = renamedPaths.find(
+      ({ from }) => arePathsEquivalent(getParentDirectory(from), currentPathRef.value),
+    )?.to;
+
+    if (visiblePath && renamedPaths.length === 1) {
+      requestFocusEntryAfterRefresh(currentPathRef.value, visiblePath);
+    }
+    else if (visiblePath && selectionChanged) {
+      pendingFocusRequest.value = {
+        type: 'path',
+        targetPath: normalizePath(currentPathRef.value),
+        path: normalizePath(focusedEntry.value?.path ?? visiblePath),
+        keepsSelection: true,
+      };
     }
   }, { flush: 'sync' });
 
@@ -396,9 +413,9 @@ export function useFileBrowserSelection(
     }
 
     for (const entry of entries) {
-      const navigableItemTarget = await resolveNavigableItemTarget(entry.path, entry.is_file);
+      const navigableItemTarget = await resolveNavigableItemTarget(entry.path, entry.is_file, { browseArchives: true });
 
-      if (!navigableItemTarget.opensAsFile) {
+      if (navigableItemTarget && !navigableItemTarget.opensAsFile) {
         await workspacesStore.openNewTabGroup(navigableItemTarget.targetPath, { activate: false });
       }
     }
@@ -575,7 +592,7 @@ export function useFileBrowserSelection(
       return false;
     }
 
-    if (isVirtualLocationPath(targetPath) && !isRecycleBinVirtualPath(targetPath)) {
+    if ((isVirtualLocationPath(targetPath) && !isRecycleBinVirtualPath(targetPath)) || rejectArchiveDestination(targetPath)) {
       return false;
     }
 
@@ -620,7 +637,7 @@ export function useFileBrowserSelection(
   }
 
   async function pasteSystemClipboardImage(targetPath: string): Promise<boolean> {
-    if (isVirtualLocationPath(targetPath)) {
+    if (isVirtualLocationPath(targetPath) || rejectArchiveDestination(targetPath)) {
       return false;
     }
 
@@ -677,7 +694,7 @@ export function useFileBrowserSelection(
       return operation === 'move' && await moveToRecycleBin(sourcePaths);
     }
 
-    if (isVirtualLocationPath(targetPath)) {
+    if (isVirtualLocationPath(targetPath) || rejectArchiveDestination(targetPath)) {
       return false;
     }
 
@@ -723,7 +740,7 @@ export function useFileBrowserSelection(
   }
 
   async function handleExternalUrlDrop(urls: string[], targetPath: string): Promise<boolean> {
-    if (urls.length === 0 || isVirtualLocationPath(targetPath)) {
+    if (urls.length === 0 || isVirtualLocationPath(targetPath) || rejectArchiveDestination(targetPath)) {
       return false;
     }
 
@@ -855,14 +872,23 @@ export function useFileBrowserSelection(
     }
   }
 
-  function startRename(entry: DirEntry) {
-    if (!canPerformAction('rename', [entry])) {
+  function startRename(entries: DirEntry[]) {
+    if (entries.length === 0 || !canPerformAction('rename', entries)) {
+      return;
+    }
+
+    if (entries.length > 1) {
+      const paths = new Set(entries.map(entry => normalizePathForComparison(entry.path)));
+      const shownEntries = entriesRef.value.filter(
+        entry => paths.has(normalizePathForComparison(entry.path)),
+      );
+      useBulkRenameStore().open(shownEntries.length === entries.length ? shownEntries : entries);
       return;
     }
 
     renameState.value = {
       isActive: true,
-      entry,
+      entry: entries[0],
     };
   }
 
@@ -948,7 +974,7 @@ export function useFileBrowserSelection(
       ? targetPaths
       : [currentPathRef.value];
 
-    if (directoryPaths.some(directoryPath => isVirtualLocationPath(directoryPath))) {
+    if (directoryPaths.some(directoryPath => isVirtualLocationPath(directoryPath) || rejectArchiveDestination(directoryPath))) {
       return false;
     }
 
@@ -979,10 +1005,7 @@ export function useFileBrowserSelection(
 
     switch (action) {
       case 'rename':
-        if (entries.length === 1) {
-          startRename(entries[0]);
-        }
-
+        startRename(entries);
         break;
       case 'copy':
         if (entries.length > 0) {

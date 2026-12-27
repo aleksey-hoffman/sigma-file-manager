@@ -8,6 +8,7 @@ import { isProtectedSystemPath } from '@/utils/is-protected-system-path';
 import { getParentPath, isUncShareRootPath } from '@/utils/normalize-path';
 import { isTrashedEntry } from '@/utils/trash-entry';
 import { getUncServerName, isVirtualDirectoryPath } from '@/utils/virtual-path-constants';
+import { isArchiveEntry } from '@/utils/archive-paths';
 
 export type EntryActionPolicy = 'virtual-location' | 'system-mount-root' | 'normal';
 
@@ -39,6 +40,23 @@ const VIRTUAL_LOCATION_BLOCKED_ACTIONS = new Set<ContextMenuAction>([
   'unlock',
 ]);
 
+/** The content of an archive can be read and copied out, but not changed. */
+const ARCHIVE_BLOCKED_ACTIONS = new Set<ContextMenuAction>([
+  'toggle-pin',
+  'toggle-favorite',
+  'toggle-shelf',
+  'edit-tags',
+  'rename',
+  'cut',
+  'link',
+  'paste',
+  'delete',
+  'delete-permanently',
+  'properties',
+  'share',
+  'unlock',
+]);
+
 const SYSTEM_MOUNT_ROOT_BLOCKED_ACTIONS = new Set<ContextMenuAction>([
   'toggle-pin',
   'rename',
@@ -64,7 +82,9 @@ export function getEntryActionPolicy(path: string, platform: string | null): Ent
 
 /** Whether the selection has entries that are not regular items of a folder on a drive. */
 export function hasVirtualOrTrashedEntry(entries: DirEntry[]): boolean {
-  return entries.some(entry => isTrashedEntry(entry) || isVirtualDirectoryPath(entry.path));
+  return entries.some(entry => (
+    isTrashedEntry(entry) || isVirtualDirectoryPath(entry.path) || isArchiveEntry(entry)
+  ));
 }
 
 export function isActionBlockedByEntryPolicy(
@@ -81,6 +101,10 @@ export function isActionBlockedByEntryPolicy(
 
   for (const entry of entries) {
     if (isTrashedEntry(entry) && !TRASHED_ENTRY_ACTIONS.has(action)) {
+      return true;
+    }
+
+    if (isArchiveEntry(entry) && ARCHIVE_BLOCKED_ACTIONS.has(action)) {
       return true;
     }
 

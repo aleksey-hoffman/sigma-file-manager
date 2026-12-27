@@ -4,6 +4,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   InfoIcon,
@@ -16,6 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import FileBrowserListHeaderCell from './file-browser-list-header-cell.vue';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
+import { isMediaListColumnId } from '@/utils/media-details';
 import { getAriaSort, getFileBrowserListColumnLabel } from './utils/file-browser-sort-columns';
 
 const props = defineProps<{
@@ -31,6 +33,14 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const ctx = useFileBrowserContext();
 const legendSizeText = '1.5 GB';
+
+const isLoading = computed(() => {
+  if (isMediaListColumnId(props.columnId)) {
+    return props.columnId === props.listSortColumn && ctx.isMediaSortLoading.value;
+  }
+
+  return ['kind', 'links', 'linkStatus'].includes(props.columnId) && ctx.isLinkMetadataLoading.value;
+});
 
 function getColumnLabel() {
   return getFileBrowserListColumnLabel(t, props.columnId);
@@ -112,7 +122,7 @@ function getColumnLabel() {
         :title="getColumnLabel()"
       >{{ getColumnLabel() }}</span>
       <LoaderCircleIcon
-        v-if="(props.columnId === 'kind' || props.columnId === 'links' || props.columnId === 'linkStatus') && ctx.isLinkMetadataLoading.value"
+        v-if="isLoading"
         :size="12"
         class="file-browser-list-view__header-loading-icon"
       />

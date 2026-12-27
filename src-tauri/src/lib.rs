@@ -36,6 +36,7 @@ mod lan_share;
 mod link_operations;
 mod main_window;
 mod main_window_state;
+mod media_details;
 mod open_folder;
 mod open_with;
 mod permanent_delete;
@@ -489,6 +490,9 @@ pub fn run() {
             archive::jobs::start_archive_job,
             archive::jobs::cancel_archive_job,
             archive::jobs::check_extract_conflicts,
+            archive::jobs::check_extract_entries_conflicts,
+            archive::session::unlock_archive,
+            archive::session::copy_archive_entries_to_temp,
             archive::encoding::check_archive,
             transfer_queue::configure_transfers,
             transfer_queue::list_copy_move_jobs,
@@ -499,6 +503,8 @@ pub fn run() {
             transfer_queue::start_queued_copy_move_job,
             copy_move_job::start_copy_move_job,
             copy_move_job::undo_file_operation,
+            copy_move_job::read_rename_targets,
+            copy_move_job::rename_items,
             copy_move_job::retry_as_administrator,
             copy_move_job::cancel_copy_move_job,
             delete_job::recycle_bin_unavailable_paths,
@@ -520,6 +526,8 @@ pub fn run() {
             image_thumbnails::generate_shell_thumbnail,
             image_thumbnails::has_shell_thumbnail_handler,
             image_thumbnails::get_image_dimensions,
+            media_details::get_media_details,
+            media_details::cancel_media_details,
             image_thumbnails::generate_image_view,
             image_thumbnails::get_cached_video_thumbnail,
             open_with::get_associated_programs,
@@ -789,6 +797,7 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
     {
         eprintln!("Failed to migrate legacy default file manager integration: {error}");
     }
+    std::thread::spawn(archive::session::remove_old_copies);
     match app_dirs::app_data_dir(app.handle()) {
         Ok(app_data_dir) => dir_size::start_saving_measured_sizes(&app_data_dir),
         Err(error) => log::warn!("Folder sizes will not be saved: {error}"),

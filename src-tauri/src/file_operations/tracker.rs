@@ -25,7 +25,7 @@ pub(crate) enum TransferError {
     DiskFull(String),
     /// Something else is at the path that should get a new item.
     NameTaken(String),
-    /// An undo that would lose something leaves the item alone.
+    /// The item was left alone, because something would be lost otherwise.
     Kept(FailureKind),
     Failed(String),
 }
@@ -38,6 +38,9 @@ pub enum FailureKind {
     Missing,
     PlaceTaken,
     NoRecycleBin,
+    NameTaken,
+    Replaced,
+    SwapFailed,
     ThroughLink,
 }
 
@@ -49,6 +52,11 @@ impl FailureKind {
             Self::PlaceTaken => "There is another item in its original place",
             Self::NoRecycleBin => {
                 "There is no recycle bin for it and the original is gone, so it was kept"
+            }
+            Self::NameTaken => "Another item already has this name",
+            Self::Replaced => "Another item has taken its place since the names were chosen",
+            Self::SwapFailed => {
+                "It trades names with an item that could not be renamed, so it was left alone"
             }
             Self::ThroughLink => {
                 "The path leads through a link, so it was not changed as administrator"

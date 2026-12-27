@@ -28,7 +28,6 @@ import { i18n } from '@/localization';
 import {
   createMovedPathResolver,
   normalizePathForComparison,
-  replacePathPrefix,
 } from '@/utils/file-operation-paths';
 import { getTagsByIdsInListOrder } from '@/utils/item-tag-order';
 import { reconcileMissingTagDefinitions as mergeTagDefinitionsFromTaggedItems } from '@/utils/reconcile-user-stats-tags';
@@ -676,10 +675,6 @@ export const useUserStatsStore = defineStore('userStats', () => {
     await saveStats('frequentItems');
   }
 
-  async function handlePathRenamed(oldPath: string, newPath: string) {
-    await remapStoredPaths(path => replacePathPrefix(path, oldPath, newPath));
-  }
-
   async function handlePathsMoved(movedPaths: MovedPathPair[]) {
     await remapStoredPaths(createMovedPathResolver(movedPaths));
   }
@@ -940,7 +935,6 @@ export const useUserStatsStore = defineStore('userStats', () => {
     clearAllFavorites: withLatest(['favorites'], clearAllFavorites),
     clearAllTagged: withLatest(['taggedItems'], clearAllTagged),
     clearAllFrequent: withLatest(['frequentItems'], clearAllFrequent),
-    handlePathRenamed: withLatest(pathFields, handlePathRenamed),
     handlePathsMoved: withLatest(pathFields, handlePathsMoved),
     getProtectedPaths,
     getItemsUnderPaths,

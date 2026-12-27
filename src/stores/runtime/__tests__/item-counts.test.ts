@@ -95,7 +95,10 @@ describe('item counts store', () => {
       }),
     ], { includeHiddenFiles: false });
 
-    store.remapPath('/tmp/notes', '/tmp/Notes');
+    store.remapPaths([{
+      from: '/tmp/notes',
+      to: '/tmp/Notes',
+    }]);
 
     expect(store.getItemCount('/tmp/notes')).toBeUndefined();
     expect(store.getItemCount('/tmp/Notes')).toBe(4);

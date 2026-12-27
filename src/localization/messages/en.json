@@ -270,6 +270,34 @@
       "mime": "Search in the MIME type text."
     }
   },
+  "searchFilters": {
+    "title": "Filters",
+    "byKind": "By kind",
+    "byExtension": "By extension",
+    "excluded": "Not {name}",
+    "removeFilter": "Remove filter: {name}",
+    "missingKind": "Add a kind after the colon: {kinds}",
+    "unknownKind": "\"{value}\" is not a known kind. Try: {kinds}",
+    "missingExtension": "Add an extension after the colon, such as {example}",
+    "unknownExtension": "\"{value}\" is not an extension",
+    "searchAsText": "Search for it as text",
+    "activeFilters": "Active filters: {filters}",
+    "removeAll": "Remove filters",
+    "filesHidden": "Files are hidden in the search options.",
+    "foldersHidden": "Folders are hidden in the search options.",
+    "examples": {
+      "title": "Narrow the search with a filter",
+      "kind": "Images only",
+      "extension": "PDF files",
+      "exclude": "Without temporary files"
+    },
+    "kinds": {
+      "audio": "Audio",
+      "code": "Code",
+      "app": "Apps",
+      "font": "Fonts"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "New directory or file",
@@ -377,6 +405,92 @@
     },
     "linkMetadataPerformanceWarning": "May increase memory usage and reduce performance."
   },
+  "bulkRename": {
+    "renameNItems": "Rename 0 items | Rename 1 item | Rename {count} items | Rename {count} items",
+    "description": "Rules apply from top to bottom.",
+    "addRule": "Add a rule",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "removeRule": "Remove rule",
+    "rules": {
+      "replace": "Find and replace",
+      "pattern": "Name pattern",
+      "insert": "Insert text",
+      "remove": "Remove text",
+      "case": "Letter case"
+    },
+    "find": "Find",
+    "replaceWith": "Replace with",
+    "matchCase": "Match case",
+    "regex": "Regular expression",
+    "regexHint": "{first} inserts the first group, {named} a named group.",
+    "invalidRegex": "Invalid regular expression: {reason}",
+    "slowRegex": "This expression takes too long. Try a simpler one.",
+    "tokens": {
+      "name": "Name",
+      "counter": "Counter",
+      "date": "Date modified",
+      "ext": "Extension",
+      "folder": "Parent folder"
+    },
+    "counterStart": "Start",
+    "counterStep": "Step",
+    "counterDigits": "Digits",
+    "order": "Count in order",
+    "orders": {
+      "shown": "As shown",
+      "reversed": "Reversed",
+      "name": "By name",
+      "oldest": "Oldest first",
+      "newest": "Newest first"
+    },
+    "letterCases": {
+      "lower": "lowercase",
+      "upper": "UPPERCASE",
+      "title": "Title Case",
+      "sentence": "Sentence case"
+    },
+    "text": "Text",
+    "removeCount": "Characters",
+    "offset": "Skip",
+    "side": "From",
+    "sides": {
+      "start": "The start",
+      "end": "The end"
+    },
+    "applyTo": "Apply to",
+    "targets": {
+      "name": "Name",
+      "extension": "Extension",
+      "both": "Name and extension"
+    },
+    "preview": "Preview",
+    "filters": {
+      "all": "All",
+      "changed": "Changed",
+      "unchanged": "Unchanged",
+      "problems": "Problems"
+    },
+    "includeAll": "Include all",
+    "includeItem": "Include {name}",
+    "noItems": "No items here",
+    "excluded": "Skipped",
+    "noChange": "No change",
+    "fixRule": "Fix the rule that has an error",
+    "problemCount": "0 problems to fix | 1 problem to fix | {count} problems to fix | {count} problems to fix",
+    "nothingChanges": "These rules don't change anything yet",
+    "showProblems": "Show",
+    "problems": {
+      "empty": "The name is empty",
+      "invalidCharacter": "“{character}” is not allowed",
+      "reserved": "This name is reserved by the system",
+      "trailing": "The name can't end with a dot or a space",
+      "tooLong": "The name is too long",
+      "duplicate": "Another item in this list gets the same name",
+      "taken": "Another item in the folder already has this name",
+      "missing": "It is no longer there"
+    }
+  },
   "clipboard": {
     "remove": "Remove from clipboard",
     "preparedForCopying": "Prepared for copying",
@@ -426,7 +540,15 @@
       "pathAlreadyExists": "Path already exists",
       "destinationInsideSelectedFolder": "Destination archive is inside a selected folder",
       "wrongPassword": "Incorrect password. The archive could not be decrypted.",
-      "encodingError": "Failed to decode file names with the selected encoding."
+      "encodingError": "Failed to decode file names with the selected encoding.",
+      "passwordRequired": "This archive needs a password.",
+      "corrupted": "The archive is damaged, or it isn't an archive.",
+      "unsafePath": "The archive has items that would end up outside of the chosen folder, so nothing was extracted.",
+      "unsupported": "The archive uses a feature that isn't supported.",
+      "rarNeedsProgram": "This kind of RAR archive needs 7-Zip or WinRAR on this computer. Install one of them and try again.",
+      "missingVolume": "A part of the archive is missing. Keep all the parts in one folder and open the first one.",
+      "notEnoughSpace": "There isn't enough free space on the drive.",
+      "entryNotFound": "This item is no longer in the archive."
     },
     "extract": "Extract",
     "compress": "Compress",
@@ -436,20 +558,29 @@
     "pickExtractFolderTitle": "Choose folder to extract into",
     "compressWithDialog": "Create archive…",
     "compressQuick": "Create {name}",
-    "zipFilterName": "Zip archive",
-    "saveArchiveTitle": "Save zip archive",
+    "archiveFilterName": "{format} archive",
+    "saveArchiveTitle": "Save archive",
     "multiSelectionArchiveFileName": "Archive.zip",
     "unknownError": "Unknown error",
     "operationErrorTitle": "Archive operation failed",
+    "browse": {
+      "extractAll": "Extract all",
+      "extractBesideArchive": "Extract next to the archive",
+      "extracted": "Extracted to \"{name}\"",
+      "enterPassword": "Enter password",
+      "readOnly": "The contents of an archive can't be changed. Extract the files first.",
+      "gettingFiles": "Unpacking files",
+      "dragAgain": "The files are ready. Drag them again.",
+      "previewHint": "This file has to be unpacked first to show a preview"
+    },
     "optionsDialog": {
-      "title": "Archive extraction options",
-      "description": "Configure extraction settings for password-protected or non-UTF-8 encoded archives",
       "passwordTitle": "Archive password required",
       "passwordDescription": "This archive is encrypted. Enter the password to extract its contents.",
       "encodingTitle": "File name encoding",
       "encodingDescription": "Some file names in this archive use a non-UTF-8 encoding. Select the correct encoding to display them properly.",
       "passwordLabel": "Password",
       "passwordPlaceholder": "Enter archive password",
+      "unlock": "Unlock",
       "encodingLabel": "File name encoding",
       "encodingSystemDefault": "System default",
       "encodingGroup": {
@@ -473,6 +604,45 @@
       "tooLarge": "Large file ({size}). The preview is not loaded automatically",
       "onlineOnly": "This file is online-only. Loading the preview downloads it",
       "quickViewHint": "Or press {shortcut} to open it in Quick view"
+    }
+  },
+  "mediaDetails": {
+    "heading": "Media details",
+    "title": "Title",
+    "artist": "Artist",
+    "album": "Album",
+    "track": "Track",
+    "year": "Year",
+    "duration": "Duration",
+    "totalDuration": "Total duration: {duration}",
+    "dimensions": "Dimensions",
+    "dateTaken": "Date taken",
+    "camera": "Camera",
+    "lens": "Lens",
+    "exposure": "Exposure",
+    "focalLength": "Focal length",
+    "focalLengthWithEquivalent": "{value} mm ({equivalent} mm in 35 mm format)",
+    "location": "Location",
+    "frameRate": "Frame rate",
+    "videoCodec": "Video codec",
+    "audioCodec": "Audio codec",
+    "bitrate": "Bitrate",
+    "sampleRate": "Sample rate",
+    "channels": "Channels",
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "colorDepth": "Color depth",
+    "resolution": "Resolution",
+    "units": {
+      "seconds": "{value} s",
+      "millimeters": "{value} mm",
+      "megapixels": "{value} MP",
+      "framesPerSecond": "{value} fps",
+      "kbps": "{value} kbps",
+      "mbps": "{value} Mbps",
+      "kilohertz": "{value} kHz",
+      "bits": "{value}-bit",
+      "dpi": "{value} dpi"
     }
   },
   "dirSizeHints": {
@@ -540,7 +710,10 @@
       "missing": "It is no longer there",
       "placeTaken": "Another item now has its original name and place",
       "noRecycleBin": "This drive has no recycle bin and the original is gone, so it was kept",
-      "throughLink": "Its path leads through a link, so it was not changed as administrator"
+      "throughLink": "Its path leads through a link, so it was not changed as administrator",
+      "nameTaken": "Another item already has the new name",
+      "replaced": "Another item took its place after the preview, so it was left alone",
+      "swapFailed": "An item it trades names with couldn't be renamed"
     }
   },
   "quickView": {
@@ -725,7 +898,8 @@
       "archive": "Archive",
       "dirSize": "Folder size",
       "undo": "Undo",
-      "redo": "Redo"
+      "redo": "Redo",
+      "rename": "Rename"
     },
     "operationStatusShort": {
       "completed": "Success",
@@ -787,7 +961,10 @@
     "redoIncomplete": "Some items could not be redone",
     "nothingToUndo": "Nothing to undo",
     "nothingToRedo": "Nothing to redo",
-    "replacedItemsNotRestored": "Items that were replaced could not be brought back"
+    "replacedItemsNotRestored": "Items that were replaced could not be brought back",
+    "renamingNItems": "Renaming 0 items | Renaming 1 item | Renaming {count} items | Renaming {count} items",
+    "renamedNItems": "Renamed 0 items | Renamed 1 item | Renamed {count} items | Renamed {count} items",
+    "failedToRenameItems": "Failed to rename items"
   },
   "filter": {
     "placeholder": "Filter",
@@ -1081,6 +1258,8 @@
         "title": "File view",
         "pinFavorites": "Pin favorites to the top",
         "pinFavoritesDescription": "Show favorite files and folders in a separate section at the top of their parent folder.",
+        "browseArchives": "Open archives like folders",
+        "browseArchivesDescription": "When off, archives open in their default program.",
         "enableBoxSelection": "Enable box selection",
         "enableBoxSelectionDescription": "Drag on empty space to select multiple items with a selection box. Hold Ctrl or Shift to add to the selection; hold Alt to invert.",
         "increaseFileViewGaps": "Increase file view gaps",
@@ -1369,7 +1548,7 @@
       "whatsNew": "what's new, changelog, release notes, version, update, news",
       "autostart": "autostart, startup, boot, login, launch, system, wake",
       "performance": "performance, memory, quick view, print, window, launch, preload",
-      "fileView": "file view, box selection, drag selection, list, grid, gaps, padding, spacing, thumbnail, crop, fit, ratio, aspect ratio",
+      "fileView": "file view, box selection, drag selection, list, grid, gaps, padding, spacing, thumbnail, crop, fit, ratio, aspect ratio, zip, rar, 7z",
       "defaultTerminal": "terminal, console, shell, command, prompt, default, open in terminal",
       "shellExtensions": "shell extensions, context menu, right click, stuck, not responding, slow menu",
       "extensions": "extensions, plugins, addons, configuration, settings"

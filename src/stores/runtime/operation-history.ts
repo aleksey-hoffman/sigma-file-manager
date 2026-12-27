@@ -210,8 +210,15 @@ export const useOperationHistoryStore = defineStore('operation-history', () => {
     return queue;
   }
 
+  /** For a dialog that is large enough to end up below the toasts. The operations can still be undone. */
+  function hideToasts() {
+    entries.undo.value.forEach(dismissToast);
+    entries.redo.value.forEach(dismissToast);
+  }
+
   return {
     record,
+    hideToasts,
     undo: () => enqueue('undo'),
     redo: () => enqueue('redo'),
   };

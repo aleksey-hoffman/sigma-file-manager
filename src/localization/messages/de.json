@@ -270,6 +270,34 @@
       "mime": "Im MIME-Typ-Text suchen."
     }
   },
+  "searchFilters": {
+    "title": "Filter",
+    "byKind": "Nach Art",
+    "byExtension": "Nach Dateiendung",
+    "excluded": "Nicht {name}",
+    "removeFilter": "Filter entfernen: {name}",
+    "missingKind": "Nach dem Doppelpunkt eine Art angeben: {kinds}",
+    "unknownKind": "„{value}“ ist keine bekannte Art. Möglich sind: {kinds}",
+    "missingExtension": "Nach dem Doppelpunkt eine Dateiendung angeben, zum Beispiel {example}",
+    "unknownExtension": "„{value}“ ist keine Dateiendung",
+    "searchAsText": "Als Text suchen",
+    "activeFilters": "Aktive Filter: {filters}",
+    "removeAll": "Filter entfernen",
+    "filesHidden": "Dateien sind in den Suchoptionen ausgeblendet.",
+    "foldersHidden": "Ordner sind in den Suchoptionen ausgeblendet.",
+    "examples": {
+      "title": "Suche mit einem Filter eingrenzen",
+      "kind": "Nur Bilder",
+      "extension": "PDF-Dateien",
+      "exclude": "Ohne temporäre Dateien"
+    },
+    "kinds": {
+      "audio": "Audio",
+      "code": "Code",
+      "app": "Apps",
+      "font": "Schriftarten"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "Neuer Ordner oder neue Datei",
@@ -377,6 +405,92 @@
     },
     "linkMetadataPerformanceWarning": "Kann die Speichernutzung erhöhen und die Leistung verringern."
   },
+  "bulkRename": {
+    "renameNItems": "0 Elemente umbenennen | 1 Element umbenennen | {count} Elemente umbenennen | {count} Elemente umbenennen",
+    "description": "Regeln werden von oben nach unten angewendet.",
+    "addRule": "Regel hinzufügen",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "removeRule": "Regel entfernen",
+    "rules": {
+      "replace": "Suchen und ersetzen",
+      "pattern": "Namensmuster",
+      "insert": "Text einfügen",
+      "remove": "Text entfernen",
+      "case": "Groß-/Kleinschreibung"
+    },
+    "find": "Suchen",
+    "replaceWith": "Ersetzen durch",
+    "matchCase": "Groß-/Kleinschreibung beachten",
+    "regex": "Regulärer Ausdruck",
+    "regexHint": "{first} fügt die erste Gruppe ein, {named} eine benannte Gruppe.",
+    "invalidRegex": "Ungültiger regulärer Ausdruck: {reason}",
+    "slowRegex": "Dieser Ausdruck braucht zu lange. Versuche einen einfacheren.",
+    "tokens": {
+      "name": "Name",
+      "counter": "Zähler",
+      "date": "Änderungsdatum",
+      "ext": "Erweiterung",
+      "folder": "Übergeordneter Ordner"
+    },
+    "counterStart": "Start",
+    "counterStep": "Schritt",
+    "counterDigits": "Ziffern",
+    "order": "Zählen in",
+    "orders": {
+      "shown": "Angezeigter Reihenfolge",
+      "reversed": "Umgekehrter Reihenfolge",
+      "name": "Reihenfolge der Namen",
+      "oldest": "Älteste zuerst",
+      "newest": "Neueste zuerst"
+    },
+    "letterCases": {
+      "lower": "kleinbuchstaben",
+      "upper": "GROSSBUCHSTABEN",
+      "title": "Jedes Wort Groß",
+      "sentence": "Erster Buchstabe groß"
+    },
+    "text": "Text",
+    "removeCount": "Zeichen",
+    "offset": "Überspringen",
+    "side": "Gezählt ab",
+    "sides": {
+      "start": "Anfang",
+      "end": "Ende"
+    },
+    "applyTo": "Anwenden auf",
+    "targets": {
+      "name": "Name",
+      "extension": "Erweiterung",
+      "both": "Name und Erweiterung"
+    },
+    "preview": "Vorschau",
+    "filters": {
+      "all": "Alle",
+      "changed": "Geändert",
+      "unchanged": "Unverändert",
+      "problems": "Probleme"
+    },
+    "includeAll": "Alle einbeziehen",
+    "includeItem": "{name} einbeziehen",
+    "noItems": "Hier gibt es keine Elemente",
+    "excluded": "Übersprungen",
+    "noChange": "Keine Änderung",
+    "fixRule": "Korrigiere die Regel mit dem Fehler",
+    "problemCount": "0 Probleme zu beheben | 1 Problem zu beheben | {count} Probleme zu beheben | {count} Probleme zu beheben",
+    "nothingChanges": "Mit diesen Regeln ändert sich noch nichts",
+    "showProblems": "Anzeigen",
+    "problems": {
+      "empty": "Der Name ist leer",
+      "invalidCharacter": "„{character}“ ist nicht erlaubt",
+      "reserved": "Dieser Name ist vom System reserviert",
+      "trailing": "Der Name darf nicht mit einem Punkt oder Leerzeichen enden",
+      "tooLong": "Der Name ist zu lang",
+      "duplicate": "Ein anderes Element in dieser Liste erhält denselben Namen",
+      "taken": "Ein anderes Element im Ordner hat bereits diesen Namen",
+      "missing": "Es ist nicht mehr vorhanden"
+    }
+  },
   "clipboard": {
     "remove": "Aus Zwischenablage entfernen",
     "preparedForCopying": "Zum Kopieren vorbereitet",
@@ -426,7 +540,15 @@
       "pathAlreadyExists": "Pfad existiert bereits",
       "destinationInsideSelectedFolder": "Das Ziel-Archiv liegt in einem ausgewählten Ordner",
       "wrongPassword": "Falsches Passwort. Das Archiv konnte nicht entschlüsselt werden.",
-      "encodingError": "Dateinamen konnten mit der gewählten Kodierung nicht dekodiert werden."
+      "encodingError": "Dateinamen konnten mit der gewählten Kodierung nicht dekodiert werden.",
+      "passwordRequired": "Dieses Archiv benötigt ein Passwort.",
+      "corrupted": "Das Archiv ist beschädigt oder kein Archiv.",
+      "unsafePath": "Das Archiv enthält Elemente, die außerhalb des gewählten Ordners landen würden. Es wurde nichts entpackt.",
+      "unsupported": "Das Archiv verwendet eine nicht unterstützte Funktion.",
+      "rarNeedsProgram": "Für diese Art von RAR-Archiv muss 7-Zip oder WinRAR auf diesem Computer installiert sein. Installieren Sie eines davon und versuchen Sie es erneut.",
+      "missingVolume": "Ein Teil des Archivs fehlt. Legen Sie alle Teile in einen Ordner und öffnen Sie den ersten.",
+      "notEnoughSpace": "Auf dem Laufwerk ist nicht genügend Speicherplatz frei.",
+      "entryNotFound": "Dieses Element befindet sich nicht mehr im Archiv."
     },
     "extract": "Entpacken",
     "compress": "Komprimieren",
@@ -436,20 +558,29 @@
     "pickExtractFolderTitle": "Zielordner zum Entpacken wählen",
     "compressWithDialog": "Archiv erstellen…",
     "compressQuick": "{name} erstellen",
-    "zipFilterName": "Zip-Archiv",
-    "saveArchiveTitle": "Zip-Archiv speichern",
+    "archiveFilterName": "{format}-Archiv",
+    "saveArchiveTitle": "Archiv speichern",
     "multiSelectionArchiveFileName": "Archiv.zip",
     "unknownError": "Unbekannter Fehler",
     "operationErrorTitle": "Archivvorgang fehlgeschlagen",
+    "browse": {
+      "extractAll": "Alles entpacken",
+      "extractBesideArchive": "Neben dem Archiv entpacken",
+      "extracted": "Entpackt nach „{name}“",
+      "enterPassword": "Passwort eingeben",
+      "readOnly": "Der Inhalt eines Archivs kann nicht geändert werden. Entpacke die Dateien zuerst.",
+      "gettingFiles": "Dateien werden entpackt",
+      "dragAgain": "Die Dateien sind bereit. Ziehe sie noch einmal.",
+      "previewHint": "Für die Vorschau muss die Datei erst entpackt werden"
+    },
     "optionsDialog": {
-      "title": "Archiv-Entpackoptionen",
-      "description": "Entpack-Einstellungen für passwortgeschützte oder nicht-UTF-8-kodierte Archive konfigurieren",
       "passwordTitle": "Archivpasswort erforderlich",
       "passwordDescription": "Dieses Archiv ist verschlüsselt. Geben Sie das Passwort ein, um den Inhalt zu entpacken.",
       "encodingTitle": "Dateinamen-Kodierung",
       "encodingDescription": "Einige Dateinamen in diesem Archiv verwenden eine Nicht-UTF-8-Kodierung. Wählen Sie die richtige Kodierung aus.",
       "passwordLabel": "Passwort",
       "passwordPlaceholder": "Archivpasswort eingeben",
+      "unlock": "Entsperren",
       "encodingLabel": "Dateinamen-Kodierung",
       "encodingSystemDefault": "Systemstandard",
       "encodingGroup": {
@@ -473,6 +604,45 @@
       "tooLarge": "Große Datei ({size}). Die Vorschau wird nicht automatisch geladen",
       "onlineOnly": "Diese Datei ist nur online verfügbar. Beim Laden der Vorschau wird sie heruntergeladen",
       "quickViewHint": "Oder drücken Sie {shortcut}, um sie in der Schnellansicht zu öffnen"
+    }
+  },
+  "mediaDetails": {
+    "heading": "Mediendetails",
+    "title": "Titel",
+    "artist": "Interpret",
+    "album": "Album",
+    "track": "Titelnummer",
+    "year": "Jahr",
+    "duration": "Dauer",
+    "totalDuration": "Gesamtdauer: {duration}",
+    "dimensions": "Abmessungen",
+    "dateTaken": "Aufnahmedatum",
+    "camera": "Kamera",
+    "lens": "Objektiv",
+    "exposure": "Belichtung",
+    "focalLength": "Brennweite",
+    "focalLengthWithEquivalent": "{value} mm ({equivalent} mm im Kleinbildformat)",
+    "location": "Standort",
+    "frameRate": "Bildrate",
+    "videoCodec": "Video-Codec",
+    "audioCodec": "Audio-Codec",
+    "bitrate": "Bitrate",
+    "sampleRate": "Abtastrate",
+    "channels": "Kanäle",
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "colorDepth": "Farbtiefe",
+    "resolution": "Auflösung",
+    "units": {
+      "seconds": "{value} s",
+      "millimeters": "{value} mm",
+      "megapixels": "{value} MP",
+      "framesPerSecond": "{value} fps",
+      "kbps": "{value} kbit/s",
+      "mbps": "{value} Mbit/s",
+      "kilohertz": "{value} kHz",
+      "bits": "{value} Bit",
+      "dpi": "{value} dpi"
     }
   },
   "dirSizeHints": {
@@ -540,7 +710,10 @@
       "missing": "Nicht mehr vorhanden",
       "placeTaken": "Am ursprünglichen Ort gibt es jetzt ein anderes Element mit diesem Namen",
       "noRecycleBin": "Dieses Laufwerk hat keinen Papierkorb und das Original ist nicht mehr vorhanden, daher wurde es beibehalten",
-      "throughLink": "Der Pfad führt über eine Verknüpfung, daher wurde es nicht als Administrator geändert"
+      "throughLink": "Der Pfad führt über eine Verknüpfung, daher wurde es nicht als Administrator geändert",
+      "nameTaken": "Ein anderes Element hat bereits den neuen Namen",
+      "replaced": "Seit der Vorschau liegt dort ein anderes Element, daher blieb es unverändert",
+      "swapFailed": "Ein Element, mit dem es den Namen tauscht, konnte nicht umbenannt werden"
     }
   },
   "quickView": {
@@ -725,7 +898,8 @@
       "archive": "Archiv",
       "dirSize": "Ordnergröße",
       "undo": "Rückgängig",
-      "redo": "Wiederholen"
+      "redo": "Wiederholen",
+      "rename": "Umbenennen"
     },
     "operationStatusShort": {
       "completed": "Erfolg",
@@ -787,7 +961,10 @@
     "redoIncomplete": "Bei einigen Elementen ist das Wiederholen fehlgeschlagen",
     "nothingToUndo": "Nichts zum Rückgängigmachen",
     "nothingToRedo": "Nichts zum Wiederholen",
-    "replacedItemsNotRestored": "Ersetzte Elemente konnten nicht wiederhergestellt werden"
+    "replacedItemsNotRestored": "Ersetzte Elemente konnten nicht wiederhergestellt werden",
+    "renamingNItems": "0 Elemente werden umbenannt | 1 Element wird umbenannt | {count} Elemente werden umbenannt | {count} Elemente werden umbenannt",
+    "renamedNItems": "0 Elemente umbenannt | 1 Element umbenannt | {count} Elemente umbenannt | {count} Elemente umbenannt",
+    "failedToRenameItems": "Elemente konnten nicht umbenannt werden"
   },
   "filter": {
     "placeholder": "Filter",
@@ -1081,6 +1258,8 @@
         "title": "Dateiansicht",
         "pinFavorites": "Favoriten oben anheften",
         "pinFavoritesDescription": "Zeigt favorisierte Dateien und Ordner oben in ihrem jeweiligen Ordner in einem eigenen Abschnitt an.",
+        "browseArchives": "Archive wie Ordner öffnen",
+        "browseArchivesDescription": "Wenn ausgeschaltet, werden Archive im Standardprogramm geöffnet.",
         "enableBoxSelection": "Auswahlrahmen aktivieren",
         "enableBoxSelectionDescription": "Ziehen Sie auf leerem Bereich, um mehrere Elemente mit einem Auswahlrahmen auszuwählen. Halten Sie Strg oder Umschalttaste gedrückt, um zur Auswahl hinzuzufügen; Alt zum Invertieren.",
         "increaseFileViewGaps": "Abstände in der Dateiansicht vergrößern",
@@ -1369,7 +1548,7 @@
       "whatsNew": "neuigkeiten, änderungsprotokoll, versionshinweise, version, aktualisierung, news",
       "autostart": "Autostart, Start, Systemstart, Boot, Anmeldung, Login, System",
       "performance": "Leistung, Speicher, Schnellansicht, Drucken, Fenster, Start, vorladen",
-      "fileView": "dateiansicht, markierungsrahmen, rahmenauswahl, ziehauswahl, liste, raster, abstände, polsterung, miniatur, zuschneiden, einpassen, seitenverhältnis",
+      "fileView": "dateiansicht, markierungsrahmen, rahmenauswahl, ziehauswahl, liste, raster, abstände, polsterung, miniatur, zuschneiden, einpassen, seitenverhältnis, zip, rar, 7z",
       "defaultTerminal": "terminal, konsole, shell, befehl, eingabeaufforderung, standard, im terminal öffnen",
       "shellExtensions": "Shell-Erweiterungen, Kontextmenü, Rechtsklick, hängt, reagiert nicht",
       "extensions": "Erweiterungen, Plugins, Add-ons, Konfiguration, Einstellungen"

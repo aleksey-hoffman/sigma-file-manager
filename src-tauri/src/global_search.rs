@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 mod commands;
+mod filter;
 mod ignore;
 mod index;
 mod matching;

@@ -11,6 +11,12 @@ import type {
   ConflictResolution,
   PathResolutionEntry,
 } from '@/stores/runtime/clipboard';
+import { getPathLeafName } from '@/utils/normalize-path';
+import { getContainingArchive, isInsideArchive } from '@/utils/archive-paths';
+import { showArchiveErrorToast } from '@/utils/archive-temp-copies';
+import { rejectArchiveDestination } from '@/utils/reject-archive-destination';
+import { useArchiveJobsStore } from '@/stores/runtime/archive-jobs';
+import { useArchivePasswordStore } from '@/stores/runtime/archive-password';
 import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
 import type { MoveFollower } from '@/composables/file-operation-undo';
 import { recordMovedPaths } from '@/composables/record-moved-paths';
@@ -51,14 +57,121 @@ export function useCopyMoveWithConflicts() {
     handleTopLevelNameConflictCancel,
   } = useTopLevelNameConflictDialog();
 
+  /** Items inside of archives are extracted, whichever way they were taken. The archives stay as they are. */
+  async function extractEntries(entryPaths: string[], destinationPath: string): Promise<CopyMoveJobOutcome> {
+    const sourcePathIsDir = entryPaths.map(() => false);
+    const cancelledOutcome = {
+      success: false,
+      copiedCount: 0,
+      cancelled: true,
+      sourcePathIsDir,
+    };
+
+    try {
+      if (!await unlockArchives(entryPaths)) {
+        return cancelledOutcome;
+      }
+
+      const resolutionPayload = await showConflictDialog('copy', () =>
+        invoke<ConflictItem[]>('check_extract_entries_conflicts', {
+          entryPaths,
+          destinationDir: destinationPath,
+        }),
+      );
+
+      if (resolutionPayload === null) {
+        return cancelledOutcome;
+      }
+
+      const { success, cancelled } = await useArchiveJobsStore().runJob(
+        {
+          kind: 'extractEntries',
+          entryPaths,
+          destinationDir: destinationPath,
+          perPathResolutions: resolutionPayload?.perPathResolutions,
+        },
+        {
+          label: t('archive.extract'),
+          displayPath: getPathLeafName(destinationPath) || destinationPath,
+        },
+      );
+
+      return {
+        success,
+        copiedCount: success ? entryPaths.length : 0,
+        cancelled,
+        sourcePathIsDir,
+      };
+    }
+    catch (error) {
+      showArchiveErrorToast(error);
+      return {
+        ...cancelledOutcome,
+        cancelled: false,
+      };
+    }
+  }
+
+  async function unlockArchives(entryPaths: string[]): Promise<boolean> {
+    const archivePaths = new Set(entryPaths.map(getContainingArchive));
+
+    for (const archivePath of archivePaths) {
+      if (!archivePath) {
+        continue;
+      }
+
+      const { encrypted } = await invoke<{ encrypted: boolean }>('check_archive', { archivePath });
+
+      if (encrypted && !await useArchivePasswordStore().unlock(archivePath)) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  async function performMixedCopy(
+    sourcePaths: string[],
+    entryPaths: string[],
+    destinationPath: string,
+    operation: CopyMoveOperationType,
+    follower?: MoveFollower,
+  ): Promise<CopyMoveJobOutcome | null> {
+    const extracted = await extractEntries(entryPaths, destinationPath);
+    const otherPaths = sourcePaths.filter(path => !isInsideArchive(path));
+
+    if (otherPaths.length === 0 || !extracted.success) {
+      return extracted;
+    }
+
+    const copied = await performCopyMoveWithConflicts(otherPaths, destinationPath, operation, follower);
+
+    return {
+      success: copied?.success ?? false,
+      copiedCount: extracted.copiedCount + (copied?.copiedCount ?? 0),
+      cancelled: copied?.cancelled ?? false,
+      sourcePathIsDir: sourcePaths.map(path => copied?.sourcePathIsDir[otherPaths.indexOf(path)] ?? false),
+    };
+  }
+
   async function performCopyMoveWithConflicts(
     sourcePaths: string[],
     destinationPath: string,
     operation: CopyMoveOperationType,
     follower?: MoveFollower,
   ): Promise<CopyMoveJobOutcome | null> {
-    if (sourcePaths.length === 0 || isVirtualLocationPath(destinationPath)) {
+    if (
+      sourcePaths.length === 0
+      || isVirtualLocationPath(destinationPath)
+      || rejectArchiveDestination(destinationPath)
+    ) {
       return null;
+    }
+
+    const entryPaths = sourcePaths.filter(isInsideArchive);
+
+    if (entryPaths.length > 0) {
+      return performMixedCopy(sourcePaths, entryPaths, destinationPath, operation, follower);
     }
 
     const isCopy = operation === 'copy';

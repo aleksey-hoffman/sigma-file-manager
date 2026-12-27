@@ -270,6 +270,34 @@
       "mime": "MIME قسم کے متن میں تلاش کریں۔"
     }
   },
+  "searchFilters": {
+    "title": "فلٹرز",
+    "byKind": "نوعیت کے لحاظ سے",
+    "byExtension": "ایکسٹینشن کے لحاظ سے",
+    "excluded": "{name} کے بغیر",
+    "removeFilter": "فلٹر ہٹائیں: {name}",
+    "missingKind": "کولن کے بعد نوعیت لکھیں: {kinds}",
+    "unknownKind": "\"{value}\" کوئی معلوم نوعیت نہیں ہے۔ یہ آزمائیں: {kinds}",
+    "missingExtension": "کولن کے بعد ایکسٹینشن لکھیں، مثلاً {example}",
+    "unknownExtension": "\"{value}\" ایکسٹینشن نہیں ہے",
+    "searchAsText": "متن کے طور پر تلاش کریں",
+    "activeFilters": "فعال فلٹرز: {filters}",
+    "removeAll": "فلٹرز ہٹائیں",
+    "filesHidden": "تلاش کے اختیارات میں فائلیں چھپی ہوئی ہیں۔",
+    "foldersHidden": "تلاش کے اختیارات میں فولڈر چھپے ہوئے ہیں۔",
+    "examples": {
+      "title": "فلٹر سے تلاش محدود کریں",
+      "kind": "صرف تصاویر",
+      "extension": "PDF فائلیں",
+      "exclude": "عارضی فائلوں کے بغیر"
+    },
+    "kinds": {
+      "audio": "آڈیو",
+      "code": "کوڈ",
+      "app": "ایپس",
+      "font": "فونٹس"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "نیا فولڈر / فائل",
@@ -377,6 +405,92 @@
     },
     "linkMetadataPerformanceWarning": "میموری کے استعمال کو بڑھا سکتا ہے اور کارکردگی کو کم کر سکتا ہے۔"
   },
+  "bulkRename": {
+    "renameNItems": "0 اشیاء کے نام بدلیں | 1 شے کا نام بدلیں | {count} اشیاء کے نام بدلیں | {count} اشیاء کے نام بدلیں",
+    "description": "اصول اوپر سے نیچے لاگو ہوتے ہیں۔",
+    "addRule": "اصول شامل کریں",
+    "moveUp": "اوپر لے جائیں",
+    "moveDown": "نیچے لے جائیں",
+    "removeRule": "اصول ہٹائیں",
+    "rules": {
+      "replace": "تلاش کریں اور بدلیں",
+      "pattern": "نام کا نمونہ",
+      "insert": "متن داخل کریں",
+      "remove": "متن ہٹائیں",
+      "case": "بڑے اور چھوٹے حروف"
+    },
+    "find": "تلاش کریں",
+    "replaceWith": "اس سے بدلیں",
+    "matchCase": "بڑے اور چھوٹے حروف کا فرق رکھیں",
+    "regex": "ریگولر ایکسپریشن",
+    "regexHint": "{first} پہلا گروپ داخل کرتا ہے، {named} نام والا گروپ۔",
+    "invalidRegex": "غلط ریگولر ایکسپریشن: {reason}",
+    "slowRegex": "اس ایکسپریشن میں بہت وقت لگتا ہے۔ کوئی آسان ایکسپریشن آزمائیں۔",
+    "tokens": {
+      "name": "نام",
+      "counter": "کاؤنٹر",
+      "date": "ترمیم کی تاریخ",
+      "ext": "ایکسٹینشن",
+      "folder": "بنیادی فولڈر"
+    },
+    "counterStart": "آغاز",
+    "counterStep": "وقفہ",
+    "counterDigits": "ہندسے",
+    "order": "گنتی کی ترتیب",
+    "orders": {
+      "shown": "جیسے دکھائی گئی ہے",
+      "reversed": "الٹی",
+      "name": "نام کے لحاظ سے",
+      "oldest": "پرانی ترین پہلے",
+      "newest": "تازہ ترین پہلے"
+    },
+    "letterCases": {
+      "lower": "چھوٹے حروف (abc)",
+      "upper": "بڑے حروف (ABC)",
+      "title": "ہر لفظ کا پہلا حرف بڑا",
+      "sentence": "صرف پہلا حرف بڑا"
+    },
+    "text": "متن",
+    "removeCount": "حروف",
+    "offset": "چھوڑیں",
+    "side": "کہاں سے",
+    "sides": {
+      "start": "شروع",
+      "end": "آخر"
+    },
+    "applyTo": "اس پر لاگو کریں",
+    "targets": {
+      "name": "نام",
+      "extension": "ایکسٹینشن",
+      "both": "نام اور ایکسٹینشن"
+    },
+    "preview": "پیش نظارہ",
+    "filters": {
+      "all": "سب",
+      "changed": "تبدیل شدہ",
+      "unchanged": "غیر تبدیل شدہ",
+      "problems": "مسائل"
+    },
+    "includeAll": "سب شامل کریں",
+    "includeItem": "{name} شامل کریں",
+    "noItems": "یہاں کوئی شے نہیں ہے",
+    "excluded": "چھوڑ دی گئی",
+    "noChange": "کوئی تبدیلی نہیں",
+    "fixRule": "غلطی والا اصول درست کریں",
+    "problemCount": "0 مسائل حل کرنے ہیں | 1 مسئلہ حل کرنا ہے | {count} مسائل حل کرنے ہیں | {count} مسائل حل کرنے ہیں",
+    "nothingChanges": "یہ اصول ابھی کچھ نہیں بدلتے",
+    "showProblems": "دکھائیں",
+    "problems": {
+      "empty": "نام خالی ہے",
+      "invalidCharacter": "”{character}“ کی اجازت نہیں ہے",
+      "reserved": "یہ نام سسٹم کے لیے مخصوص ہے",
+      "trailing": "نام نقطے یا خالی جگہ پر ختم نہیں ہو سکتا",
+      "tooLong": "نام بہت لمبا ہے",
+      "duplicate": "اس فہرست کی دوسری شے کو بھی یہی نام مل رہا ہے",
+      "taken": "فولڈر میں دوسری شے کا پہلے سے یہی نام ہے",
+      "missing": "یہ اب وہاں نہیں ہے"
+    }
+  },
   "clipboard": {
     "remove": "کلپ بورڈ سے ہٹائیں",
     "preparedForCopying": "کاپی کے لیے تیار",
@@ -426,7 +540,15 @@
       "pathAlreadyExists": "راستہ پہلے سے موجود ہے",
       "destinationInsideSelectedFolder": "منزل آرکائیو منتخب فولڈرز میں سے ایک کے اندر ہے",
       "wrongPassword": "غلط پاس ورڈ۔ آرکائیو ڈی کرپٹ نہیں ہو سکا۔",
-      "encodingError": "منتخب انکوڈنگ سے فائل نام ڈی کوڈ نہیں ہو سکے۔"
+      "encodingError": "منتخب انکوڈنگ سے فائل نام ڈی کوڈ نہیں ہو سکے۔",
+      "passwordRequired": "اس آرکائیو کے لیے پاس ورڈ درکار ہے۔",
+      "corrupted": "آرکائیو خراب ہے، یا یہ آرکائیو نہیں ہے۔",
+      "unsafePath": "آرکائیو میں ایسے آئٹمز ہیں جو منتخب فولڈر سے باہر چلے جاتے، اس لیے کچھ بھی نہیں نکالا گیا۔",
+      "unsupported": "آرکائیو ایسی خصوصیت استعمال کرتا ہے جو معاون نہیں ہے۔",
+      "rarNeedsProgram": "اس قسم کے RAR آرکائیو کے لیے اس کمپیوٹر پر 7-Zip یا WinRAR درکار ہے۔ ان میں سے ایک انسٹال کریں اور دوبارہ کوشش کریں۔",
+      "missingVolume": "آرکائیو کا ایک حصہ موجود نہیں ہے۔ تمام حصے ایک ہی فولڈر میں رکھیں اور پہلا حصہ کھولیں۔",
+      "notEnoughSpace": "ڈرائیو پر کافی خالی جگہ نہیں ہے۔",
+      "entryNotFound": "یہ آئٹم اب آرکائیو میں نہیں ہے۔"
     },
     "extract": "نکالیں",
     "compress": "کمپریس کریں",
@@ -436,20 +558,29 @@
     "pickExtractFolderTitle": "منزل فولڈر چنیں",
     "compressWithDialog": "آرکائیو بنائیں…",
     "compressQuick": "{name} بنائیں",
-    "zipFilterName": "zip آرکائیو",
-    "saveArchiveTitle": "zip آرکائیو محفوظ",
+    "archiveFilterName": "{format} آرکائیو",
+    "saveArchiveTitle": "آرکائیو محفوظ کریں",
     "multiSelectionArchiveFileName": "Archive.zip",
     "unknownError": "نامعلوم خرابی",
     "operationErrorTitle": "آرکائیو عمل ناکام",
+    "browse": {
+      "extractAll": "سب نکالیں",
+      "extractBesideArchive": "آرکائیو کے ساتھ نکالیں",
+      "extracted": "\"{name}\" میں نکال لیا گیا",
+      "enterPassword": "پاس ورڈ درج کریں",
+      "readOnly": "آرکائیو کا مواد تبدیل نہیں کیا جا سکتا۔ پہلے فائلیں نکالیں۔",
+      "gettingFiles": "فائلیں نکالی جا رہی ہیں",
+      "dragAgain": "فائلیں تیار ہیں۔ انہیں دوبارہ کھینچیں۔",
+      "previewHint": "پیش منظر کے لیے پہلے یہ فائل نکالنی ہوگی"
+    },
     "optionsDialog": {
-      "title": "آرکائیو نکالنے کے اختیارات",
-      "description": "پاس ورڈ سے محفوظ یا غیر UTF-8 انکوڈڈ آرکائیوز کے لیے نکالنے کی ترتیبات ترتیب دیں",
       "passwordTitle": "آرکائیو پاس ورڈ درکار ہے",
       "passwordDescription": "یہ آرکائیو خفیہ شدہ ہے۔ مواد نکالنے کے لیے پاس ورڈ درج کریں۔",
       "encodingTitle": "فائل نام کی انکوڈنگ",
       "encodingDescription": "اس آرکائیو میں کچھ فائل نام غیر UTF-8 انکوڈنگ استعمال کرتے ہیں۔ درست انکوڈنگ منتخب کریں۔",
       "passwordLabel": "پاس ورڈ",
       "passwordPlaceholder": "آرکائیو پاس ورڈ درج کریں",
+      "unlock": "غیر مقفل کریں",
       "encodingLabel": "فائل نام کی انکوڈنگ",
       "encodingSystemDefault": "سسٹم ڈیفالٹ",
       "encodingGroup": {
@@ -473,6 +604,45 @@
       "tooLarge": "بڑی فائل ({size})۔ پیش نظارہ خود بخود لوڈ نہیں ہوتا",
       "onlineOnly": "یہ فائل صرف آن لائن ہے۔ پیش نظارہ لوڈ کرنے سے یہ ڈاؤن لوڈ ہو جائے گی",
       "quickViewHint": "یا فوری منظر میں کھولنے کے لیے {shortcut} دبائیں"
+    }
+  },
+  "mediaDetails": {
+    "heading": "میڈیا کی تفصیلات",
+    "title": "عنوان",
+    "artist": "فنکار",
+    "album": "البم",
+    "track": "ٹریک",
+    "year": "سال",
+    "duration": "دورانیہ",
+    "totalDuration": "کل دورانیہ: {duration}",
+    "dimensions": "ابعاد",
+    "dateTaken": "تصویر لینے کی تاریخ",
+    "camera": "کیمرا",
+    "lens": "لینس",
+    "exposure": "ایکسپوژر",
+    "focalLength": "فوکل لمبائی",
+    "focalLengthWithEquivalent": "{value} ملی میٹر (35 ملی میٹر فارمیٹ میں {equivalent} ملی میٹر)",
+    "location": "مقام",
+    "frameRate": "فریم ریٹ",
+    "videoCodec": "ویڈیو کوڈیک",
+    "audioCodec": "آڈیو کوڈیک",
+    "bitrate": "بٹ ریٹ",
+    "sampleRate": "سیمپل ریٹ",
+    "channels": "چینلز",
+    "mono": "مونو",
+    "stereo": "سٹیریو",
+    "colorDepth": "رنگ کی گہرائی",
+    "resolution": "ریزولوشن",
+    "units": {
+      "seconds": "{value} سیکنڈ",
+      "millimeters": "{value} ملی میٹر",
+      "megapixels": "{value} میگا پکسل",
+      "framesPerSecond": "{value} فریم فی سیکنڈ",
+      "kbps": "{value} کلو بٹ فی سیکنڈ",
+      "mbps": "{value} میگا بٹ فی سیکنڈ",
+      "kilohertz": "{value} کلو ہرٹز",
+      "bits": "{value} بٹ",
+      "dpi": "{value} ڈاٹس فی انچ"
     }
   },
   "dirSizeHints": {
@@ -540,7 +710,10 @@
       "missing": "یہ اب وہاں نہیں ہے",
       "placeTaken": "اب اس کی اصل جگہ پر اسی نام کی دوسری شے موجود ہے",
       "noRecycleBin": "اس ڈرائیو میں ری سائیکل بن نہیں ہے اور اصل شے اب موجود نہیں، اس لیے اسے رکھا گیا",
-      "throughLink": "اس کا راستہ ایک لنک سے گزرتا ہے، اس لیے اسے بطور منتظم تبدیل نہیں کیا گیا"
+      "throughLink": "اس کا راستہ ایک لنک سے گزرتا ہے، اس لیے اسے بطور منتظم تبدیل نہیں کیا گیا",
+      "nameTaken": "دوسری شے کا پہلے سے یہی نیا نام ہے",
+      "replaced": "پیش نظارہ کے بعد اس کی جگہ دوسری شے آ گئی، اس لیے اسے نہیں بدلا گیا",
+      "swapFailed": "جس شے کے ساتھ یہ نام بدل رہی ہے، اس کا نام نہیں بدلا جا سکا"
     }
   },
   "quickView": {
@@ -725,7 +898,8 @@
       "archive": "آرکائیو",
       "dirSize": "فولڈر سائز",
       "undo": "واپسی",
-      "redo": "دوبارہ کرنا"
+      "redo": "دوبارہ کرنا",
+      "rename": "نام کی تبدیلی"
     },
     "operationStatusShort": {
       "completed": "کامیابی",
@@ -787,7 +961,10 @@
     "redoIncomplete": "کچھ اشیاء دوبارہ نہیں کی جا سکیں",
     "nothingToUndo": "واپس کرنے کے لیے کچھ نہیں",
     "nothingToRedo": "دوبارہ کرنے کے لیے کچھ نہیں",
-    "replacedItemsNotRestored": "تبدیل کی گئی اشیاء واپس نہیں لائی جا سکیں"
+    "replacedItemsNotRestored": "تبدیل کی گئی اشیاء واپس نہیں لائی جا سکیں",
+    "renamingNItems": "0 اشیاء کے نام بدلے جا رہے ہیں | 1 شے کا نام بدلا جا رہا ہے | {count} اشیاء کے نام بدلے جا رہے ہیں | {count} اشیاء کے نام بدلے جا رہے ہیں",
+    "renamedNItems": "0 اشیاء کے نام بدلے گئے | 1 شے کا نام بدلا گیا | {count} اشیاء کے نام بدلے گئے | {count} اشیاء کے نام بدلے گئے",
+    "failedToRenameItems": "اشیاء کے نام بدلنے میں ناکامی"
   },
   "filter": {
     "placeholder": "فلٹر",
@@ -1081,6 +1258,8 @@
         "title": "فائل منظر",
         "pinFavorites": "پسندیدہ آئٹمز اوپر پن کریں",
         "pinFavoritesDescription": "پسندیدہ فائلیں اور فولڈرز ان کے اصل فولڈر میں سب سے اوپر ایک الگ حصے میں دکھائیں۔",
+        "browseArchives": "آرکائیوز کو فولڈر کی طرح کھولیں",
+        "browseArchivesDescription": "بند ہونے پر آرکائیوز اپنے ڈیفالٹ پروگرام میں کھلتے ہیں۔",
         "enableBoxSelection": "باکس انتخاب فعال کریں",
         "enableBoxSelectionDescription": "خالی جگہ پر گھسیٹ کر انتخاب باکس سے متعدد آئٹمز منتخب کریں۔ انتخاب میں شامل کرنے کے لیے Ctrl یا Shift دبائے رکھیں؛ الٹنے کے لیے Alt۔",
         "increaseFileViewGaps": "فائل منظر کے فاصلے بڑھائیں",
@@ -1369,7 +1548,7 @@
       "whatsNew": "نیا کیا ہے, changelog, ریلیز",
       "autostart": "سٹارٹ اپ, بوٹ, لاگ ان",
       "performance": "کارکردگی, میموری, فوری منظر, پرنٹ, ونڈو, لانچ, پری لوڈ",
-      "fileView": "فائل منظر, باکس انتخاب, گھسیٹ کر انتخاب, فہرست, گرڈ, فاصلے, padding, تھمب نیل, کراپ, فٹ, تناسب",
+      "fileView": "فائل منظر, باکس انتخاب, گھسیٹ کر انتخاب, فہرست, گرڈ, فاصلے, padding, تھمب نیل, کراپ, فٹ, تناسب, zip, rar, 7z",
       "defaultTerminal": "ٹرمینل, کنسول, شیل, کمانڈ, طے شدہ, ٹرمینل میں کھولیں",
       "shellExtensions": "شیل ایکسٹینشنز, سیاق و سباق کا مینو, دائیں کلک, جواب نہیں",
       "extensions": "ایکسٹینشن, plugins, addons"

@@ -330,7 +330,7 @@ export type ListColumnVisibility = {
   tags: boolean;
   originalLocation?: boolean;
   deletedAt?: boolean;
-};
+} & Partial<Record<MediaListColumnId, boolean>>;
 
 export type ListColumnWidths = {
   name?: number;
@@ -344,7 +344,7 @@ export type ListColumnWidths = {
   linkStatus?: number;
   originalLocation?: number;
   deletedAt?: number;
-};
+} & Partial<Record<MediaListColumnId, number>>;
 
 export type ListColumnFlexWeights = {
   name?: number;
@@ -358,7 +358,10 @@ export type ListColumnFlexWeights = {
   linkStatus?: number;
   originalLocation?: number;
   deletedAt?: number;
-};
+} & Partial<Record<MediaListColumnId, number>>;
+
+/** Columns with details that are read from the files themselves. */
+export type MediaListColumnId = 'dimensions' | 'duration' | 'dateTaken' | 'camera' | 'artist' | 'album' | 'bitrate';
 
 /** Columns that exist only in the recycle bin. */
 export type RecycleBinColumnId = 'originalLocation' | 'deletedAt';
@@ -375,11 +378,12 @@ export type ListReorderableColumnId
     | 'kind'
     | 'links'
     | 'linkStatus'
+    | MediaListColumnId
     | RecycleBinColumnId;
 
 export type ListColumnOrder = ListReorderableColumnId[];
 
-export type ListSortColumn = 'name' | 'kind' | 'links' | 'items' | 'size' | 'modified' | 'created' | 'linkStatus' | 'tags' | RecycleBinColumnId;
+export type ListSortColumn = 'name' | 'kind' | 'links' | 'items' | 'size' | 'modified' | 'created' | 'linkStatus' | 'tags' | MediaListColumnId | RecycleBinColumnId;
 
 export type ListSortDirection = 'asc' | 'desc';
 
@@ -441,6 +445,7 @@ export type UserSettingsNavigator = {
   infoPanel: UserSettingsNavigatorInfoPanel;
   navigationPanel: UserSettingsNavigatorNavigationPanel;
   showHiddenFiles: boolean;
+  browseArchives: boolean;
   splitViewMode: SplitViewMode;
   folderSettings: NavigatorFolderSettingsMap;
   folderIconTheme: NavigatorIconTheme;

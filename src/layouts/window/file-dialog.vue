@@ -6,7 +6,9 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 <script setup lang="ts">
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/toaster';
+import { BulkRenameDialog } from '@/modules/bulk-rename';
 import { FileUnlockDialog } from '@/modules/file-unlock';
+import { ArchivePasswordDialog } from '@/modules/archives';
 import { FailedItemsDialog, MissingSpaceDialog, TransferReviewDialog } from '@/modules/status-center';
 import { RecycleBinDeleteDialog } from '@/modules/recycle-bin';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
@@ -22,10 +24,12 @@ const userSettingsStore = useUserSettingsStore();
     <Toaster />
     <TooltipProvider :delay-duration="userSettingsStore.userSettings.tooltipDelayMs">
       <RouterView />
+      <BulkRenameDialog />
       <FileUnlockDialog />
       <FailedItemsDialog />
       <MissingSpaceDialog />
       <TransferReviewDialog />
+      <ArchivePasswordDialog />
       <RecycleBinDeleteDialog />
     </TooltipProvider>
   </div>

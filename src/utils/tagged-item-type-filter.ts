@@ -2,8 +2,8 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { FILE_EXTENSIONS } from '@/constants';
 import type { TaggedItem } from '@/types/user-stats';
+import { FILE_KIND_EXTENSIONS } from '@/utils/file-kinds';
 import { getPathOrUrlExtension } from '@/utils/remote-file';
 
 export const TAGGED_ITEM_TYPE_FILTERS = [
@@ -31,13 +31,13 @@ function matchesTaggedItemTypeFilter(item: TaggedItem, filter: TaggedItemTypeFil
     case 'files':
       return item.isFile;
     case 'documents':
-      return isFileWithExtension(item, FILE_EXTENSIONS.DOCUMENT);
+      return isFileWithExtension(item, FILE_KIND_EXTENSIONS.document);
     case 'images':
-      return isFileWithExtension(item, FILE_EXTENSIONS.IMAGE);
+      return isFileWithExtension(item, FILE_KIND_EXTENSIONS.image);
     case 'videos':
-      return isFileWithExtension(item, FILE_EXTENSIONS.VIDEO);
+      return isFileWithExtension(item, FILE_KIND_EXTENSIONS.video);
     case 'archives':
-      return isFileWithExtension(item, FILE_EXTENSIONS.ARCHIVE);
+      return isFileWithExtension(item, FILE_KIND_EXTENSIONS.archive);
 
     default: {
       const exhaustiveCheck: never = filter;

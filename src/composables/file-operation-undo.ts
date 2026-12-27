@@ -4,21 +4,19 @@
 
 import { invoke } from '@tauri-apps/api/core';
 import { recordMovedPaths } from '@/composables/record-moved-paths';
-import { recordRenamedPath } from '@/composables/record-renamed-path';
+import { recordRenamedPaths } from '@/composables/record-renamed-path';
+import { runFileJob } from '@/composables/run-file-job';
 import { i18n } from '@/localization';
 import type { MovedPathPair } from '@/stores/runtime/clipboard';
-import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { explainFailures, type FailedItem } from '@/stores/runtime/failed-items';
 import type { HistoryDirection, HistoryStep, HistoryStepResult } from '@/stores/runtime/operation-history';
-import { useStatusCenterStore } from '@/stores/runtime/status-center';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import { normalizePathForComparison } from '@/utils/file-operation-paths';
+import { getParentDirectory } from '@/utils/normalize-path';
 import { summarizeMovedPaths, type OperationToastPaths } from '@/utils/operation-toast';
-import uniqueId from '@/utils/unique-id';
-
-const STATUS_DELAY_MS = 300;
 
 interface UndoOutcome {
   cancelled: boolean;
@@ -85,10 +83,7 @@ async function followMovedPaths(
   options: RecordStepOptions,
 ) {
   if (options.isRename) {
-    for (const { from, to } of movedPaths) {
-      await recordRenamedPath(from, to);
-    }
-
+    await recordRenamedPaths(movedPaths);
     return;
   }
 
@@ -103,6 +98,16 @@ async function followMovedPaths(
   }
 }
 
+/** Renames refresh their folders themselves. Doing it twice would clear the selection. */
+function getFoldersToRefresh({ changedFolders, movedPaths }: UndoOutcome, { isRename }: RecordStepOptions) {
+  if (!isRename) {
+    return changedFolders;
+  }
+
+  const refreshedFolders = new Set(movedPaths.map(({ to }) => normalizePathForComparison(getParentDirectory(to))));
+  return changedFolders.filter(path => !refreshedFolders.has(normalizePathForComparison(path)));
+}
+
 function getChangedPaths(outcome: UndoOutcome): OperationToastPaths | undefined {
   if (outcome.movedPaths.length > 0) {
     return summarizeMovedPaths(outcome.movedPaths);
@@ -110,46 +115,6 @@ function getChangedPaths(outcome: UndoOutcome): OperationToastPaths | undefined 
 
   const paths = [...outcome.removedPaths, ...outcome.restoredPaths];
   return paths.length > 0 ? { sources: paths } : undefined;
-}
-
-/** Shows an undo that takes longer than a moment in the status center, where it can be cancelled. */
-async function runRecord(recordId: number, direction: HistoryDirection, title: string): Promise<UndoOutcome> {
-  const statusCenterStore = useStatusCenterStore();
-  const jobId = uniqueId();
-  await useCopyMoveJobsStore().ensureEventListeners();
-  const statusTimer = setTimeout(() => {
-    statusCenterStore.addOperation({
-      id: jobId,
-      type: direction,
-      status: 'in-progress',
-      label: title,
-      path: '',
-      message: i18n.global.t('statusCenter.preparing'),
-      sourceDisplayName: title,
-      isPausable: true,
-    });
-  }, STATUS_DELAY_MS);
-
-  try {
-    const outcome = await invoke<UndoOutcome>('undo_file_operation', {
-      recordId,
-      jobId,
-    });
-    const failedItems = explainFailures(outcome.failures, outcome.failedCount);
-    statusCenterStore.updateOperation(jobId, { failedItems });
-    statusCenterStore.completeOperation(
-      jobId,
-      outcome.cancelled ? 'cancelled' : outcome.failedCount > 0 ? 'error' : 'completed',
-    );
-    return outcome;
-  }
-  catch (error) {
-    statusCenterStore.completeOperation(jobId, 'error', String(error));
-    throw error;
-  }
-  finally {
-    clearTimeout(statusTimer);
-  }
 }
 
 export function createRecordStep(
@@ -161,7 +126,10 @@ export function createRecordStep(
   }
 
   async function run(direction: HistoryDirection): Promise<HistoryStepResult> {
-    const outcome = await runRecord(record!.recordId, direction, options.title);
+    const outcome = await runFileJob(direction, options.title, jobId => invoke<UndoOutcome>('undo_file_operation', {
+      recordId: record!.recordId,
+      jobId,
+    }));
     const { movedPaths, removedPaths, restoredPaths } = outcome;
     let { storedData } = options;
 
@@ -179,7 +147,11 @@ export function createRecordStep(
     }
 
     await useDirSizesStore().invalidate([...removedPaths, ...restoredPaths]);
-    await refreshDirectories(outcome.changedFolders);
+    const foldersToRefresh = getFoldersToRefresh(outcome, options);
+
+    if (foldersToRefresh.length > 0) {
+      await refreshDirectories(foldersToRefresh);
+    }
 
     function createNextStep(recordId: number | null) {
       const nextRecord = recordId === null

@@ -16,6 +16,7 @@ use tauri::{AppHandle, Emitter};
 use tokio::sync::oneshot;
 
 pub(crate) const UNDO: &str = "undo";
+pub(crate) const RENAME: &str = "rename";
 /// The administrator helper can be cancelled but not paused.
 pub(crate) const ADMINISTRATOR_RETRY: &str = "administratorRetry";
 /// A transfer up to this size is done in a moment and never waits.
@@ -311,7 +312,8 @@ pub(crate) fn cancel_job(app: &AppHandle, job_id: &str) -> bool {
 pub(crate) fn has_unpaused_jobs() -> bool {
     with_queue(|queue| {
         queue.jobs.iter().any(|job| {
-            matches!(job.state, JobState::Waiting | JobState::Running) || job.info.kind == UNDO
+            matches!(job.state, JobState::Waiting | JobState::Running)
+                || matches!(job.info.kind.as_str(), UNDO | RENAME)
         })
     })
 }

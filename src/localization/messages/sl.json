@@ -270,6 +270,34 @@
       "mime": "Išči v besedilu vrste MIME."
     }
   },
+  "searchFilters": {
+    "title": "Filtri",
+    "byKind": "Po vrsti",
+    "byExtension": "Po končnici",
+    "excluded": "Brez: {name}",
+    "removeFilter": "Odstrani filter: {name}",
+    "missingKind": "Za dvopičjem navedite vrsto: {kinds}",
+    "unknownKind": "»{value}« ni znana vrsta. Poskusite: {kinds}",
+    "missingExtension": "Za dvopičjem navedite končnico, na primer {example}",
+    "unknownExtension": "»{value}« ni končnica",
+    "searchAsText": "Išči kot besedilo",
+    "activeFilters": "Aktivni filtri: {filters}",
+    "removeAll": "Odstrani filtre",
+    "filesHidden": "Datoteke so skrite v možnostih iskanja.",
+    "foldersHidden": "Mape so skrite v možnostih iskanja.",
+    "examples": {
+      "title": "Zožite iskanje s filtrom",
+      "kind": "Samo slike",
+      "extension": "Datoteke PDF",
+      "exclude": "Brez začasnih datotek"
+    },
+    "kinds": {
+      "audio": "Zvok",
+      "code": "Koda",
+      "app": "Aplikacije",
+      "font": "Pisave"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "Nova mapa / datoteka",
@@ -377,6 +405,92 @@
     },
     "linkMetadataPerformanceWarning": "Lahko poveča porabo pomnilnika in zmanjša zmogljivost."
   },
+  "bulkRename": {
+    "renameNItems": "Preimenuj 0 predmetov | Preimenuj {count} predmet | Preimenuj {count} predmeta | Preimenuj {count} predmete | Preimenuj {count} predmetov",
+    "description": "Pravila se uporabijo od zgoraj navzdol.",
+    "addRule": "Dodaj pravilo",
+    "moveUp": "Premakni gor",
+    "moveDown": "Premakni dol",
+    "removeRule": "Odstrani pravilo",
+    "rules": {
+      "replace": "Najdi in zamenjaj",
+      "pattern": "Vzorec imena",
+      "insert": "Vstavi besedilo",
+      "remove": "Odstrani besedilo",
+      "case": "Velike in male črke"
+    },
+    "find": "Najdi",
+    "replaceWith": "Zamenjaj z",
+    "matchCase": "Razlikuj velike in male črke",
+    "regex": "Regularni izraz",
+    "regexHint": "{first} vstavi prvo skupino, {named} pa poimenovano.",
+    "invalidRegex": "Neveljaven regularni izraz: {reason}",
+    "slowRegex": "Ta izraz traja predolgo. Poskusite s preprostejšim.",
+    "tokens": {
+      "name": "Ime",
+      "counter": "Števec",
+      "date": "Datum spremembe",
+      "ext": "Končnica",
+      "folder": "Nadrejena mapa"
+    },
+    "counterStart": "Začetek",
+    "counterStep": "Korak",
+    "counterDigits": "Števke",
+    "order": "Vrstni red štetja",
+    "orders": {
+      "shown": "Kot je prikazano",
+      "reversed": "Obrnjen",
+      "name": "Po imenu",
+      "oldest": "Najprej najstarejši",
+      "newest": "Najprej najnovejši"
+    },
+    "letterCases": {
+      "lower": "male črke",
+      "upper": "VELIKE ČRKE",
+      "title": "Vsaka Beseda Z Veliko",
+      "sentence": "Prva črka velika"
+    },
+    "text": "Besedilo",
+    "removeCount": "Znaki",
+    "offset": "Preskoči",
+    "side": "Šteto od",
+    "sides": {
+      "start": "Začetka",
+      "end": "Konca"
+    },
+    "applyTo": "Uporabi za",
+    "targets": {
+      "name": "Ime",
+      "extension": "Končnico",
+      "both": "Ime in končnico"
+    },
+    "preview": "Predogled",
+    "filters": {
+      "all": "Vsi",
+      "changed": "Spremenjeni",
+      "unchanged": "Nespremenjeni",
+      "problems": "Težave"
+    },
+    "includeAll": "Vključi vse",
+    "includeItem": "Vključi {name}",
+    "noItems": "Tukaj ni predmetov",
+    "excluded": "Preskočeno",
+    "noChange": "Brez sprememb",
+    "fixRule": "Popravite pravilo z napako",
+    "problemCount": "Odpraviti je treba 0 težav | Odpraviti je treba {count} težavo | Odpraviti je treba {count} težavi | Odpraviti je treba {count} težave | Odpraviti je treba {count} težav",
+    "nothingChanges": "Ta pravila še ničesar ne spremenijo",
+    "showProblems": "Pokaži",
+    "problems": {
+      "empty": "Ime je prazno",
+      "invalidCharacter": "Znak »{character}« ni dovoljen",
+      "reserved": "To ime je rezervirano za sistem",
+      "trailing": "Ime se ne sme končati s piko ali presledkom",
+      "tooLong": "Ime je predolgo",
+      "duplicate": "Drug predmet na tem seznamu dobi enako ime",
+      "taken": "Drug predmet v mapi že ima to ime",
+      "missing": "Ni ga več tam"
+    }
+  },
   "clipboard": {
     "remove": "Odstrani iz odložišča",
     "preparedForCopying": "Pripravljeno za kopiranje",
@@ -426,7 +540,15 @@
       "pathAlreadyExists": "Pot že obstaja",
       "destinationInsideSelectedFolder": "Ciljni arhiv je znotraj izbrane mape",
       "wrongPassword": "Napačno geslo. Arhiva ni bilo mogoče dešifrirati.",
-      "encodingError": "Imen datotek ni bilo mogoče dekodirati z izbranim kodiranjem."
+      "encodingError": "Imen datotek ni bilo mogoče dekodirati z izbranim kodiranjem.",
+      "passwordRequired": "Ta arhiv potrebuje geslo.",
+      "corrupted": "Arhiv je poškodovan ali pa ni arhiv.",
+      "unsafePath": "Arhiv vsebuje elemente, ki bi pristali zunaj izbrane mape, zato ni bilo nič razširjeno.",
+      "unsupported": "Arhiv uporablja funkcijo, ki ni podprta.",
+      "rarNeedsProgram": "Ta vrsta arhiva RAR potrebuje 7-Zip ali WinRAR v tem računalniku. Namestite enega od njiju in poskusite znova.",
+      "missingVolume": "Manjka del arhiva. Vse dele hranite v eni mapi in odprite prvega.",
+      "notEnoughSpace": "Na pogonu ni dovolj prostora.",
+      "entryNotFound": "Tega elementa ni več v arhivu."
     },
     "extract": "Razširi",
     "compress": "Stisni",
@@ -436,20 +558,29 @@
     "pickExtractFolderTitle": "Izberi mapo za razširitev",
     "compressWithDialog": "Ustvari arhiv…",
     "compressQuick": "Ustvari {name}",
-    "zipFilterName": "Zip arhiv",
-    "saveArchiveTitle": "Shrani zip arhiv",
+    "archiveFilterName": "Arhiv {format}",
+    "saveArchiveTitle": "Shrani arhiv",
     "multiSelectionArchiveFileName": "Arhiv.zip",
     "unknownError": "Neznana napaka",
     "operationErrorTitle": "Arhivska operacija ni uspela",
+    "browse": {
+      "extractAll": "Razširi vse",
+      "extractBesideArchive": "Razširi poleg arhiva",
+      "extracted": "Razširjeno v »{name}«",
+      "enterPassword": "Vnesi geslo",
+      "readOnly": "Vsebine arhiva ni mogoče spreminjati. Najprej razširite datoteke.",
+      "gettingFiles": "Razširjanje datotek",
+      "dragAgain": "Datoteke so pripravljene. Povlecite jih še enkrat.",
+      "previewHint": "Za predogled je treba datoteko najprej razširiti"
+    },
     "optionsDialog": {
-      "title": "Možnosti razširjanja arhiva",
-      "description": "Nastavite razširjanje za arhive, zaščitene z geslom ali kodirane ne v UTF-8",
       "passwordTitle": "Potrebno je geslo arhiva",
       "passwordDescription": "Ta arhiv je šifriran. Vnesite geslo za razširitev vsebine.",
       "encodingTitle": "Kodiranje imen datotek",
       "encodingDescription": "Nekatera imena datotek v tem arhivu uporabljajo kodiranje, ki ni UTF-8. Izberite pravilno kodiranje.",
       "passwordLabel": "Geslo",
       "passwordPlaceholder": "Vnesite geslo arhiva",
+      "unlock": "Odkleni",
       "encodingLabel": "Kodiranje imen datotek",
       "encodingSystemDefault": "Sistemsko privzeto",
       "encodingGroup": {
@@ -473,6 +604,45 @@
       "tooLarge": "Velika datoteka ({size}). Predogled se ne naloži samodejno",
       "onlineOnly": "Ta datoteka je samo v spletu. Nalaganje predogleda jo prenese",
       "quickViewHint": "Ali pritisnite {shortcut}, da jo odprete v hitrem ogledu"
+    }
+  },
+  "mediaDetails": {
+    "heading": "Podrobnosti o predstavnosti",
+    "title": "Naslov",
+    "artist": "Izvajalec",
+    "album": "Album",
+    "track": "Skladba",
+    "year": "Leto",
+    "duration": "Trajanje",
+    "totalDuration": "Skupno trajanje: {duration}",
+    "dimensions": "Mere",
+    "dateTaken": "Datum posnetka",
+    "camera": "Fotoaparat",
+    "lens": "Objektiv",
+    "exposure": "Osvetlitev",
+    "focalLength": "Goriščna razdalja",
+    "focalLengthWithEquivalent": "{value} mm ({equivalent} mm v formatu 35 mm)",
+    "location": "Lokacija",
+    "frameRate": "Hitrost sličic",
+    "videoCodec": "Video kodek",
+    "audioCodec": "Zvočni kodek",
+    "bitrate": "Bitna hitrost",
+    "sampleRate": "Frekvenca vzorčenja",
+    "channels": "Kanali",
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "colorDepth": "Barvna globina",
+    "resolution": "Ločljivost",
+    "units": {
+      "seconds": "{value} s",
+      "millimeters": "{value} mm",
+      "megapixels": "{value} MP",
+      "framesPerSecond": "{value} sl/s",
+      "kbps": "{value} kb/s",
+      "mbps": "{value} Mb/s",
+      "kilohertz": "{value} kHz",
+      "bits": "{value}-bitno",
+      "dpi": "{value} dpi"
     }
   },
   "dirSizeHints": {
@@ -540,7 +710,10 @@
       "missing": "Ni ga več tam",
       "placeTaken": "Na prvotnem mestu je zdaj drug predmet s tem imenom",
       "noRecycleBin": "Ta pogon nima koša, izvirnika pa ni več, zato je bil predmet ohranjen",
-      "throughLink": "Pot vodi prek povezave, zato element ni bil spremenjen kot skrbnik"
+      "throughLink": "Pot vodi prek povezave, zato element ni bil spremenjen kot skrbnik",
+      "nameTaken": "Drug predmet že ima novo ime",
+      "replaced": "Po predogledu je na njegovem mestu drug predmet, zato ni bil spremenjen",
+      "swapFailed": "Predmeta, s katerim si zamenja ime, ni bilo mogoče preimenovati"
     }
   },
   "quickView": {
@@ -725,7 +898,8 @@
       "archive": "Arhiv",
       "dirSize": "Velikost mape",
       "undo": "Razveljavitev",
-      "redo": "Ponovna uveljavitev"
+      "redo": "Ponovna uveljavitev",
+      "rename": "Preimenovanje"
     },
     "operationStatusShort": {
       "completed": "Uspeh",
@@ -787,7 +961,10 @@
     "redoIncomplete": "Pri nekaterih predmetih ponovna uveljavitev ni uspela",
     "nothingToUndo": "Ni ničesar za razveljavitev",
     "nothingToRedo": "Ni ničesar za ponovno uveljavitev",
-    "replacedItemsNotRestored": "Zamenjanih predmetov ni bilo mogoče obnoviti"
+    "replacedItemsNotRestored": "Zamenjanih predmetov ni bilo mogoče obnoviti",
+    "renamingNItems": "Preimenovanje 0 predmetov | Preimenovanje {count} predmeta | Preimenovanje {count} predmetov | Preimenovanje {count} predmetov | Preimenovanje {count} predmetov",
+    "renamedNItems": "Preimenovanih 0 predmetov | Preimenovan {count} predmet | Preimenovana {count} predmeta | Preimenovani {count} predmeti | Preimenovanih {count} predmetov",
+    "failedToRenameItems": "Preimenovanje predmetov ni uspelo"
   },
   "filter": {
     "placeholder": "Filter",
@@ -1081,6 +1258,8 @@
         "title": "Pogled datotek",
         "pinFavorites": "Pripni priljubljene na vrh",
         "pinFavoritesDescription": "Prikaže priljubljene datoteke in mape v ločenem razdelku na vrhu nadrejene mape.",
+        "browseArchives": "Odpiraj arhive kot mape",
+        "browseArchivesDescription": "Če je izklopljeno, se arhivi odprejo v privzetem programu.",
         "enableBoxSelection": "Omogoči izbiro z okvirjem",
         "enableBoxSelectionDescription": "Povlecite po praznem prostoru, da izberete več elementov s kvadratom izbire. Za dodajanje k izbiri držite Ctrl ali Shift, za obrnitev izbire pa Alt.",
         "increaseFileViewGaps": "Povečaj razmike v pogledu datotek",
@@ -1369,7 +1548,7 @@
       "whatsNew": "novosti, dnevnik sprememb, opombe ob izdaji, različica, posodobitev",
       "autostart": "autostart, zagon, sistem, prijava, zagon ob zagonu",
       "performance": "zmogljivost, pomnilnik, hitri ogled, tiskanje, okno, zagon, prednalaganje",
-      "fileView": "pogled datotek, kvadrat, izbira, povleci, seznam, mreža, razmiki, odmik, sličica, obreži, prilagodi, razmerje stranic",
+      "fileView": "pogled datotek, kvadrat, izbira, povleci, seznam, mreža, razmiki, odmik, sličica, obreži, prilagodi, razmerje stranic, zip, rar, 7z",
       "defaultTerminal": "terminal, konzola, lupina, ukaz, privzeti, odpri v terminalu",
       "shellExtensions": "razširitve lupine, priročni meni, desni klik, se ne odziva",
       "extensions": "razširitve, vtičniki, dodatki, konfiguracija, nastavitve"

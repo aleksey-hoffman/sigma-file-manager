@@ -23,6 +23,7 @@ export interface FileBrowserContext {
   showHiddenFiles: ComputedRef<boolean>;
   isLoading: Ref<boolean>;
   isLinkMetadataLoading: ComputedRef<boolean>;
+  isMediaSortLoading: ComputedRef<boolean>;
   isDirectoryEmpty: ComputedRef<boolean>;
   error: Ref<string | null>;
 
@@ -65,6 +66,8 @@ export interface FileBrowserContext {
   createLinksForEntries: (entries: DirEntry[], linkKind: LinkCreationKind, destinationPath?: string) => Promise<boolean>;
   openOpenWithDialog: (entries: DirEntry[]) => void;
   openNewItemDialog: (type: 'file' | 'directory', targetPaths?: string[]) => void;
+  unlockCurrentArchive: () => Promise<void>;
+  navigateToPath: (path: string) => Promise<void>;
   navigateToHome: () => void | Promise<void>;
 
   refresh: () => void;
@@ -75,14 +78,7 @@ export interface FileBrowserContext {
   requestConflictResolution: (
     loadConflicts: () => Promise<ConflictItem[]>,
   ) => Promise<ConflictResolutionPayload | null | undefined>;
-  requestArchiveOptions: (
-    needsPassword?: boolean,
-    needsEncoding?: boolean,
-    detectedEncoding?: string,
-  ) => Promise<{
-    password: string;
-    encoding: string | undefined;
-  } | null>;
+  requestArchiveEncoding: (detectedEncoding?: string) => Promise<{ encoding: string | undefined } | null>;
 }
 
 export const FILE_BROWSER_CONTEXT_KEY: InjectionKey<FileBrowserContext> = Symbol('FileBrowserContext');

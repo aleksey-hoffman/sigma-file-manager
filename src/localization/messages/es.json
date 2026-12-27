@@ -270,6 +270,34 @@
       "mime": "Buscar en el texto del tipo MIME."
     }
   },
+  "searchFilters": {
+    "title": "Filtros",
+    "byKind": "Por clase",
+    "byExtension": "Por extensión",
+    "excluded": "Sin {name}",
+    "removeFilter": "Quitar filtro: {name}",
+    "missingKind": "Añade una clase después de los dos puntos: {kinds}",
+    "unknownKind": "«{value}» no es una clase conocida. Prueba con: {kinds}",
+    "missingExtension": "Añade una extensión después de los dos puntos, por ejemplo {example}",
+    "unknownExtension": "«{value}» no es una extensión",
+    "searchAsText": "Buscar como texto",
+    "activeFilters": "Filtros activos: {filters}",
+    "removeAll": "Quitar filtros",
+    "filesHidden": "Los archivos están ocultos en las opciones de búsqueda.",
+    "foldersHidden": "Las carpetas están ocultas en las opciones de búsqueda.",
+    "examples": {
+      "title": "Acota la búsqueda con un filtro",
+      "kind": "Solo imágenes",
+      "extension": "Archivos PDF",
+      "exclude": "Sin archivos temporales"
+    },
+    "kinds": {
+      "audio": "Audio",
+      "code": "Código",
+      "app": "Aplicaciones",
+      "font": "Fuentes"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "Nueva carpeta o archivo",
@@ -377,6 +405,92 @@
     },
     "linkMetadataPerformanceWarning": "Puede aumentar el uso de memoria y reducir el rendimiento."
   },
+  "bulkRename": {
+    "renameNItems": "Renombrar 0 elementos | Renombrar 1 elemento | Renombrar {count} elementos | Renombrar {count} elementos",
+    "description": "Las reglas se aplican de arriba abajo.",
+    "addRule": "Añadir una regla",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "removeRule": "Quitar regla",
+    "rules": {
+      "replace": "Buscar y reemplazar",
+      "pattern": "Patrón de nombre",
+      "insert": "Insertar texto",
+      "remove": "Quitar texto",
+      "case": "Mayúsculas y minúsculas"
+    },
+    "find": "Buscar",
+    "replaceWith": "Reemplazar con",
+    "matchCase": "Distinguir mayúsculas y minúsculas",
+    "regex": "Expresión regular",
+    "regexHint": "{first} inserta el primer grupo y {named} un grupo con nombre.",
+    "invalidRegex": "Expresión regular no válida: {reason}",
+    "slowRegex": "Esta expresión tarda demasiado. Prueba con una más sencilla.",
+    "tokens": {
+      "name": "Nombre",
+      "counter": "Contador",
+      "date": "Fecha de modificación",
+      "ext": "Extensión",
+      "folder": "Carpeta contenedora"
+    },
+    "counterStart": "Inicio",
+    "counterStep": "Paso",
+    "counterDigits": "Dígitos",
+    "order": "Orden del contador",
+    "orders": {
+      "shown": "Como se muestra",
+      "reversed": "Inverso",
+      "name": "Por nombre",
+      "oldest": "Más antiguos primero",
+      "newest": "Más recientes primero"
+    },
+    "letterCases": {
+      "lower": "minúsculas",
+      "upper": "MAYÚSCULAS",
+      "title": "Cada Palabra En Mayúscula",
+      "sentence": "Primera letra en mayúscula"
+    },
+    "text": "Texto",
+    "removeCount": "Caracteres",
+    "offset": "Omitir",
+    "side": "Desde",
+    "sides": {
+      "start": "El principio",
+      "end": "El final"
+    },
+    "applyTo": "Aplicar a",
+    "targets": {
+      "name": "Nombre",
+      "extension": "Extensión",
+      "both": "Nombre y extensión"
+    },
+    "preview": "Vista previa",
+    "filters": {
+      "all": "Todos",
+      "changed": "Con cambios",
+      "unchanged": "Sin cambios",
+      "problems": "Problemas"
+    },
+    "includeAll": "Incluir todos",
+    "includeItem": "Incluir {name}",
+    "noItems": "No hay elementos aquí",
+    "excluded": "Omitido",
+    "noChange": "Sin cambios",
+    "fixRule": "Corrige la regla que tiene un error",
+    "problemCount": "0 problemas por resolver | 1 problema por resolver | {count} problemas por resolver | {count} problemas por resolver",
+    "nothingChanges": "Estas reglas aún no cambian nada",
+    "showProblems": "Mostrar",
+    "problems": {
+      "empty": "El nombre está vacío",
+      "invalidCharacter": "No se permite «{character}»",
+      "reserved": "El sistema reserva este nombre",
+      "trailing": "El nombre no puede terminar en punto o espacio",
+      "tooLong": "El nombre es demasiado largo",
+      "duplicate": "Otro elemento de esta lista recibe el mismo nombre",
+      "taken": "Otro elemento de la carpeta ya tiene este nombre",
+      "missing": "Ya no está ahí"
+    }
+  },
   "clipboard": {
     "remove": "Quitar del portapapeles",
     "preparedForCopying": "Preparado para copiar",
@@ -426,7 +540,15 @@
       "pathAlreadyExists": "La ruta ya existe",
       "destinationInsideSelectedFolder": "El archivo de destino está dentro de una carpeta seleccionada",
       "wrongPassword": "Contraseña incorrecta. No se pudo descifrar el archivo.",
-      "encodingError": "No se pudieron decodificar los nombres de archivo con la codificación seleccionada."
+      "encodingError": "No se pudieron decodificar los nombres de archivo con la codificación seleccionada.",
+      "passwordRequired": "Este archivo comprimido necesita una contraseña.",
+      "corrupted": "El archivo comprimido está dañado o no es un archivo comprimido.",
+      "unsafePath": "El archivo comprimido contiene elementos que acabarían fuera de la carpeta elegida, así que no se ha extraído nada.",
+      "unsupported": "El archivo comprimido usa una función que no es compatible.",
+      "rarNeedsProgram": "Este tipo de archivo RAR necesita 7-Zip o WinRAR en este equipo. Instala uno de ellos e inténtalo de nuevo.",
+      "missingVolume": "Falta una parte del archivo comprimido. Guarda todas las partes en una carpeta y abre la primera.",
+      "notEnoughSpace": "No hay suficiente espacio libre en la unidad.",
+      "entryNotFound": "Este elemento ya no está en el archivo comprimido."
     },
     "extract": "Extraer",
     "compress": "Comprimir",
@@ -436,20 +558,29 @@
     "pickExtractFolderTitle": "Elegir carpeta de destino",
     "compressWithDialog": "Crear archivo comprimido…",
     "compressQuick": "Crear {name}",
-    "zipFilterName": "Archivo zip",
-    "saveArchiveTitle": "Guardar archivo zip",
+    "archiveFilterName": "Archivo {format}",
+    "saveArchiveTitle": "Guardar archivo comprimido",
     "multiSelectionArchiveFileName": "Archivo.zip",
     "unknownError": "Error desconocido",
     "operationErrorTitle": "Error en la operación de archivo",
+    "browse": {
+      "extractAll": "Extraer todo",
+      "extractBesideArchive": "Extraer junto al archivo comprimido",
+      "extracted": "Extraído en «{name}»",
+      "enterPassword": "Introducir contraseña",
+      "readOnly": "El contenido de un archivo comprimido no se puede cambiar. Extrae primero los archivos.",
+      "gettingFiles": "Extrayendo archivos",
+      "dragAgain": "Los archivos están listos. Arrástralos de nuevo.",
+      "previewHint": "Para la vista previa hay que extraer primero el archivo"
+    },
     "optionsDialog": {
-      "title": "Opciones de extracción del archivo",
-      "description": "Configura la extracción para archivos protegidos con contraseña o codificados sin UTF-8",
       "passwordTitle": "Se requiere contraseña del archivo",
       "passwordDescription": "Este archivo está cifrado. Introduce la contraseña para extraer su contenido.",
       "encodingTitle": "Codificación de nombres de archivo",
       "encodingDescription": "Algunos nombres de archivo de este archivo usan una codificación distinta de UTF-8. Selecciona la codificación correcta.",
       "passwordLabel": "Contraseña",
       "passwordPlaceholder": "Introducir contraseña del archivo",
+      "unlock": "Desbloquear",
       "encodingLabel": "Codificación de nombres de archivo",
       "encodingSystemDefault": "Predeterminado del sistema",
       "encodingGroup": {
@@ -473,6 +604,45 @@
       "tooLarge": "Archivo grande ({size}). La vista previa no se carga automáticamente",
       "onlineOnly": "Este archivo solo está en línea. Al cargar la vista previa se descargará",
       "quickViewHint": "O pulsa {shortcut} para abrirlo en Vista rápida"
+    }
+  },
+  "mediaDetails": {
+    "heading": "Detalles multimedia",
+    "title": "Título",
+    "artist": "Artista",
+    "album": "Álbum",
+    "track": "Pista",
+    "year": "Año",
+    "duration": "Duración",
+    "totalDuration": "Duración total: {duration}",
+    "dimensions": "Dimensiones",
+    "dateTaken": "Fecha de captura",
+    "camera": "Cámara",
+    "lens": "Objetivo",
+    "exposure": "Exposición",
+    "focalLength": "Distancia focal",
+    "focalLengthWithEquivalent": "{value} mm ({equivalent} mm en formato de 35 mm)",
+    "location": "Ubicación",
+    "frameRate": "Fotogramas por segundo",
+    "videoCodec": "Códec de vídeo",
+    "audioCodec": "Códec de audio",
+    "bitrate": "Tasa de bits",
+    "sampleRate": "Frecuencia de muestreo",
+    "channels": "Canales",
+    "mono": "Mono",
+    "stereo": "Estéreo",
+    "colorDepth": "Profundidad de color",
+    "resolution": "Resolución",
+    "units": {
+      "seconds": "{value} s",
+      "millimeters": "{value} mm",
+      "megapixels": "{value} MP",
+      "framesPerSecond": "{value} fps",
+      "kbps": "{value} kbps",
+      "mbps": "{value} Mbps",
+      "kilohertz": "{value} kHz",
+      "bits": "{value} bits",
+      "dpi": "{value} ppp"
     }
   },
   "dirSizeHints": {
@@ -540,7 +710,10 @@
       "missing": "Ya no está ahí",
       "placeTaken": "Ahora hay otro elemento con su nombre y ubicación originales",
       "noRecycleBin": "Esta unidad no tiene papelera y el original ya no existe, por lo que se conservó",
-      "throughLink": "Su ruta pasa por un enlace, así que no se modificó como administrador"
+      "throughLink": "Su ruta pasa por un enlace, así que no se modificó como administrador",
+      "nameTaken": "Otro elemento ya tiene el nombre nuevo",
+      "replaced": "Otro elemento ocupó su lugar después de la vista previa, por lo que no se modificó",
+      "swapFailed": "No se pudo renombrar un elemento con el que intercambia el nombre"
     }
   },
   "quickView": {
@@ -725,7 +898,8 @@
       "archive": "Archivo",
       "dirSize": "Tamaño de carpeta",
       "undo": "Deshacer",
-      "redo": "Rehacer"
+      "redo": "Rehacer",
+      "rename": "Renombrar"
     },
     "operationStatusShort": {
       "completed": "Correcto",
@@ -787,7 +961,10 @@
     "redoIncomplete": "Algunos elementos no se pudieron rehacer",
     "nothingToUndo": "No hay nada que deshacer",
     "nothingToRedo": "No hay nada que rehacer",
-    "replacedItemsNotRestored": "Los elementos reemplazados no se pudieron recuperar"
+    "replacedItemsNotRestored": "Los elementos reemplazados no se pudieron recuperar",
+    "renamingNItems": "Renombrando 0 elementos | Renombrando 1 elemento | Renombrando {count} elementos | Renombrando {count} elementos",
+    "renamedNItems": "0 elementos renombrados | 1 elemento renombrado | {count} elementos renombrados | {count} elementos renombrados",
+    "failedToRenameItems": "No se pudieron renombrar los elementos"
   },
   "filter": {
     "placeholder": "Filtrar",
@@ -1081,6 +1258,8 @@
         "title": "Vista de archivos",
         "pinFavorites": "Fijar favoritos al principio",
         "pinFavoritesDescription": "Muestra los archivos y carpetas favoritos en una sección al principio de la carpeta que los contiene.",
+        "browseArchives": "Abrir archivos comprimidos como carpetas",
+        "browseArchivesDescription": "Si está desactivado, se abren con su programa predeterminado.",
         "enableBoxSelection": "Activar selección con cuadro",
         "enableBoxSelectionDescription": "Arrastre en un espacio vacío para seleccionar varios elementos con un cuadro de selección. Mantenga Ctrl o Mayús para añadir a la selección; Alt para invertir.",
         "increaseFileViewGaps": "Aumentar espacios en la vista de archivos",
@@ -1369,7 +1548,7 @@
       "whatsNew": "novedades, registro de cambios, notas de versión, versión, actualización, noticias",
       "autostart": "inicio automático, arranque, inicio de sesión, sistema, arranque del sistema",
       "performance": "rendimiento, memoria, vista rápida, imprimir, ventana, inicio, precarga",
-      "fileView": "vista archivos, cuadro, selección, arrastrar, lista, cuadrícula, espacios, relleno, miniatura, recortar, ajustar, proporción, relación de aspecto",
+      "fileView": "vista archivos, cuadro, selección, arrastrar, lista, cuadrícula, espacios, relleno, miniatura, recortar, ajustar, proporción, relación de aspecto, zip, rar, 7z",
       "defaultTerminal": "terminal, consola, shell, comando, predeterminada, abrir en la terminal",
       "shellExtensions": "extensiones de shell, menú contextual, clic derecho, bloqueado, no responde",
       "extensions": "extensiones, complementos, plugins, configuración, ajustes"

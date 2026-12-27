@@ -17,7 +17,7 @@ import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useScrollRestoration } from '@/composables/use-scroll-restoration';
 import { i18n } from '@/localization';
 import type { DirEntry, DirContents } from '@/types/dir-entry';
-import type { NavigatorGrouping } from '@/types/user-settings';
+import type { ListSortColumn, NavigatorGrouping } from '@/types/user-settings';
 import type { Tab } from '@/types/workspaces';
 import { showOperationToast } from '@/utils/operation-toast';
 import { isTrashedEntry } from '@/utils/trash-entry';
@@ -33,6 +33,7 @@ import { useFileBrowserKeyboardNavigation } from './use-file-browser-keyboard-na
 import { useFileBrowserLifecycle } from './use-file-browser-lifecycle';
 import { useFileBrowserLinkMetadata } from './use-file-browser-link-metadata';
 import { useFileBrowserOutdatedFiles } from './use-file-browser-outdated-files';
+import { useFileBrowserMediaDetails } from './use-file-browser-media-details';
 import { useFileBrowserItemCounts } from './use-file-browser-item-counts';
 import { useFileBrowserDirSizes } from './use-file-browser-dir-sizes';
 import { useFileBrowserDrag } from './use-file-browser-drag';
@@ -51,6 +52,7 @@ import {
   type NavigatorSortSource,
 } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import { rejectArchiveDestination } from '@/utils/reject-archive-destination';
 
 function createNavigatorSortSettingsComputed(
   getSource: () => NavigatorSortSource,
@@ -87,6 +89,7 @@ interface DataSource {
   entries: ComputedRef<DirEntry[]>;
   entriesBeforeEntryFilter: ComputedRef<DirEntry[]>;
   grouping: ComputedRef<NavigatorGrouping>;
+  sortColumn: ComputedRef<ListSortColumn | null>;
   showHiddenFiles: ComputedRef<boolean>;
   currentPath: ComputedRef<string>;
   isDirectoryEmpty: ComputedRef<boolean>;
@@ -101,6 +104,7 @@ interface DataSource {
   navigateToPath: (path: string) => Promise<void>;
   navigateToEntry: (entry: DirEntry) => Promise<void>;
   navigateToParent: () => Promise<void>;
+  unlockCurrentArchive: () => Promise<void>;
   navigateToHome: () => Promise<void>;
   goBack: () => void;
   goForward: () => void;
@@ -195,6 +199,7 @@ function setupNavigationDataSource(
     }),
     entriesBeforeEntryFilter: filteredEntries,
     grouping,
+    sortColumn,
     showHiddenFiles,
     currentPath: computed(() => navigation.currentPath.value),
     isDirectoryEmpty: computed(() => filteredIsDirectoryEmpty.value),
@@ -209,6 +214,7 @@ function setupNavigationDataSource(
     navigateToPath: navigation.navigateToPath,
     navigateToEntry: navigation.navigateToEntry,
     navigateToParent: navigation.navigateToParent,
+    unlockCurrentArchive: navigation.unlockCurrentArchive,
     navigateToHome: navigation.navigateToHome,
     goBack: navigation.goBack,
     goForward: navigation.goForward,
@@ -268,6 +274,7 @@ function setupExternalDataSource(options: UseFileBrowserOptions): DataSource {
     entries: sortedEntries,
     entriesBeforeEntryFilter: sortedEntries,
     grouping,
+    sortColumn,
     showHiddenFiles: showAllEntries,
     currentPath: computed(() => getBasePath()),
     isDirectoryEmpty,
@@ -282,6 +289,7 @@ function setupExternalDataSource(options: UseFileBrowserOptions): DataSource {
     navigateToPath: async () => {},
     navigateToEntry: async () => {},
     navigateToParent: async () => {},
+    unlockCurrentArchive: async () => {},
     navigateToHome: async () => {},
     goBack: () => {},
     goForward: () => {},
@@ -415,6 +423,13 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     visibleRows: virtualLayout.visibleRows,
     layout: options.layout,
   });
+  const mediaDetails = useFileBrowserMediaDetails({
+    currentPath: dataSource.currentPath,
+    directoryEntries: computed(() => options.externalEntries?.() ?? dataSource.dirContents.value?.entries ?? []),
+    visibleRows: virtualLayout.visibleRows,
+    layout: options.layout,
+    sortColumn: dataSource.sortColumn,
+  });
   useFileBrowserItemCounts({
     enabled: !isExternalMode,
     currentPath: dataSource.currentPath,
@@ -482,6 +497,10 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   });
 
   function openNewItemDialog(type: 'directory' | 'file', targetPaths?: string[]) {
+    if (rejectArchiveDestination(targetPaths?.[0] ?? dataSource.currentPath.value)) {
+      return;
+    }
+
     if (targetPaths || !isRecycleBinVirtualPath(dataSource.currentPath.value)) {
       dialogs.openNewItemDialog(type, targetPaths);
     }
@@ -706,6 +725,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     dirContents: dataSource.dirContents,
     isLoading: dataSource.isLoading,
     isLinkMetadataLoading: linkMetadata.isLinkMetadataLoading,
+    isMediaSortLoading: mediaDetails.isMediaSortLoading,
     isRefreshing: dataSource.isRefreshing,
     error: dataSource.error,
 
@@ -715,6 +735,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     parentPath: dataSource.parentPath,
     navigateToPath: dataSource.navigateToPath,
     navigateToParent: dataSource.navigateToParent,
+    unlockCurrentArchive: dataSource.unlockCurrentArchive,
     navigateToHome: dataSource.navigateToHome,
     goBack: dataSource.goBack,
     goForward: dataSource.goForward,

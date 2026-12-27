@@ -13,6 +13,7 @@ type PendingFocusRequest
     type: 'path';
     targetPath: string;
     path: string;
+    keepsSelection?: boolean;
   }
   | {
     type: 'diff';
@@ -94,7 +95,7 @@ export function useFileBrowserFocus(options: {
         return;
       }
 
-      if (!options.selectEntryByPath(targetEntry.path)) {
+      if (!request.keepsSelection && !options.selectEntryByPath(targetEntry.path)) {
         return;
       }
 

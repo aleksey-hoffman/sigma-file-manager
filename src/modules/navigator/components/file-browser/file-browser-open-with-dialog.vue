@@ -29,6 +29,7 @@ import {
   PlayIcon,
   FileIcon,
 } from '@lucide/vue';
+import { getPathsOnDisk } from '@/utils/archive-temp-copies';
 
 interface CustomCommand {
   id: string;
@@ -226,9 +227,14 @@ async function runCommand(command: CustomCommand) {
 
   try {
     const args = parseArguments(command.arguments);
+    const filePaths = await getPathsOnDisk(props.entries.map(entry => entry.path));
+
+    if (!filePaths) {
+      return;
+    }
 
     const result = await invoke<OpenWithResult>('open_with_program', {
-      filePaths: props.entries.map(entry => entry.path),
+      filePaths,
       programPath: command.programPath,
       arguments: args,
     });

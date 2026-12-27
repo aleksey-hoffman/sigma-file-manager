@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { isInsideArchive } from '@/utils/archive-paths';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import {
   Popover,
@@ -38,6 +39,7 @@ import type { ContextMenuItemRegistration } from '@/types/extension';
 import type { ContextMenuAction } from './types';
 import FileBrowserActionsMenu from './file-browser-actions-menu.vue';
 import FileBrowserExtensionMenuItems from './file-browser-extension-menu-items.vue';
+import { useSelectionDuration } from './composables/use-selection-duration';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { formatBytes } from './utils';
 import type { LinkCreationKind } from '@/utils/link-operations';
@@ -85,6 +87,8 @@ const showActivePaneIndicator = computed(() => props.isSplitView && props.isActi
 
 const selectedEntriesArray = computed(() => props.selectedEntries ?? []);
 
+const selectionDuration = useSelectionDuration(() => selectedEntriesArray.value);
+
 const canRestoreSelection = computed(() =>
   selectedEntriesArray.value.length > 0 && selectedEntriesArray.value.every(isTrashedEntry));
 
@@ -105,10 +109,10 @@ const selectionStats = computed(() => {
     else if (entry.is_dir) {
       dirCount++;
       const dirSizeInfo = dirSizesStore.getSize(entry.path);
-      const trashedSize = entry.trash_metadata?.size;
+      const listedSize = isInsideArchive(entry.path) ? entry.size : entry.trash_metadata?.size;
 
-      if (typeof trashedSize === 'number') {
-        totalSize += trashedSize;
+      if (typeof listedSize === 'number') {
+        totalSize += listedSize;
       }
       else if (dirSizeInfo && dirSizeInfo.status === 'Complete') {
         totalSize += dirSizeInfo.size;
@@ -313,6 +317,10 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
                 {{ selectionSizeDisplay.countStr }}
               </template>
             </span>
+          </template>
+          <template v-if="selectionDuration">
+            <span class="file-browser-status-bar__separator">·</span>
+            <span>{{ t('mediaDetails.totalDuration', { duration: selectionDuration }) }}</span>
           </template>
         </span>
         <Popover v-model:open="showItemsPopoverOpen">

@@ -9,6 +9,12 @@ import type { FileBrowserEntryRank } from '@/modules/navigator/components/file-b
 const LITERAL_MATCH_RANK = 0;
 const TYPO_MATCH_RANK = 5;
 
+/** What a filter without a name found is all equally good, so the newest entries go first. */
+function createNewestFirstRank(results: readonly GlobalSearchResult[]): FileBrowserEntryRank {
+  const positions = new Map(results.map((result, index) => [result.path, index]));
+  return entry => positions.get(entry.path) ?? results.length;
+}
+
 /**
  * Better matches go first while the list is unsorted or sorted by name. With another sort
  * column only the matches with typos stay below the rest, so the order the user picked is kept.
@@ -16,7 +22,12 @@ const TYPO_MATCH_RANK = 5;
 export function createGlobalSearchMatchRank(
   results: readonly GlobalSearchResult[],
   sortColumn: ListSortColumn | null,
+  isFilterOnly = false,
 ): FileBrowserEntryRank {
+  if (isFilterOnly && (sortColumn === null || sortColumn === 'name')) {
+    return createNewestFirstRank(results);
+  }
+
   const matchRanks = new Map(results.map(result => [result.path, result.match_rank]));
 
   return (entry) => {

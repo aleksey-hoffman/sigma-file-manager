@@ -486,7 +486,7 @@ function handleCreateLink(linkKind: LinkCreationKind) {
   </component>
   <component
     :is="menuSeparatorComponent"
-    v-if="!hasTrashedSelection"
+    v-if="isActionVisible('toggle-favorite')"
   />
   <component
     :is="menuItemComponent"

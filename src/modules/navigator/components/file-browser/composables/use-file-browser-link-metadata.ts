@@ -17,6 +17,7 @@ import {
 } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import { getFileBrowserListColumnSettings } from '../utils/file-browser-list-column-settings';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import { isArchiveLocation } from '@/utils/archive-paths';
 
 interface UseFileBrowserLinkMetadataOptions {
   enabled: boolean;
@@ -65,7 +66,7 @@ export function useFileBrowserLinkMetadata(options: UseFileBrowserLinkMetadataOp
   });
 
   const shouldLoadVisibleMetadata = computed(() => {
-    if (getUncServerName(options.currentPath.value)) {
+    if (getUncServerName(options.currentPath.value) || isArchiveLocation(options.currentPath.value)) {
       return false;
     }
 
@@ -82,7 +83,7 @@ export function useFileBrowserLinkMetadata(options: UseFileBrowserLinkMetadataOp
     );
   });
   const shouldHydrateDirectoryMetadata = computed(() => {
-    if (getUncServerName(options.currentPath.value)) {
+    if (getUncServerName(options.currentPath.value) || isArchiveLocation(options.currentPath.value)) {
       return false;
     }
 

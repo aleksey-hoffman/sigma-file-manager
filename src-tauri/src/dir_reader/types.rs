@@ -98,6 +98,9 @@ pub struct DirContents {
     pub dir_count: usize,
     pub file_count: usize,
     pub opened_directory_times: OpenedDirectoryTimes,
+    /// Set when the folder is inside of an archive.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub archive: Option<crate::archive::ArchiveLocation>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]

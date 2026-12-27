@@ -13,6 +13,7 @@ import { isTrashedEntry } from '@/utils/trash-entry';
 import { getKeybindingForContextMenuItem, formatKeybindingKeys } from '@/modules/extensions/api';
 import { getLucideIcon } from '@/utils/lucide-icons';
 import { ContextMenuShortcut } from '@/components/ui/context-menu';
+import { isArchiveEntry } from '@/utils/archive-paths';
 
 const props = defineProps<{
   selectedEntries: DirEntry[];
@@ -25,7 +26,7 @@ const { t } = useI18n();
 const extensionsStore = useExtensionsStore();
 
 const extensionMenuItems = computed(() => {
-  if (props.selectedEntries.some(isTrashedEntry)) {
+  if (props.selectedEntries.some(entry => isTrashedEntry(entry) || isArchiveEntry(entry))) {
     return [];
   }
 

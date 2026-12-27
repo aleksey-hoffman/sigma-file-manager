@@ -508,7 +508,10 @@ describe('workspaces storage duplicate tabs', () => {
     ];
 
     await workspacesStore.closeTabGroup([renamedTab]);
-    workspacesStore.handlePathRenamed('C:/Users/aleks/Old', 'C:/Users/aleks/New');
+    workspacesStore.handlePathsRenamed([{
+      from: 'C:/Users/aleks/Old',
+      to: 'C:/Users/aleks/New',
+    }]);
     const restored = await workspacesStore.restoreLastClosedTabGroup();
 
     expect(restored).toBe(true);
@@ -1118,7 +1121,10 @@ describe('workspaces path rename', () => {
     const workspacesStore = useWorkspacesStore();
     workspacesStore.workspaces = [createWorkspace([[tab]])];
 
-    workspacesStore.handlePathRenamed('C:/Notes/file.txt', 'C:/Notes/File.txt');
+    workspacesStore.handlePathsRenamed([{
+      from: 'C:/Notes/file.txt',
+      to: 'C:/Notes/File.txt',
+    }]);
 
     expect(tab.dirEntries[0]).toMatchObject({
       name: 'File.txt',
@@ -1138,7 +1144,10 @@ describe('workspaces path rename', () => {
     const workspacesStore = useWorkspacesStore();
     workspacesStore.workspaces = [createWorkspace([[tab]])];
 
-    workspacesStore.handlePathRenamed('C:/Notes', 'C:/notes');
+    workspacesStore.handlePathsRenamed([{
+      from: 'C:/Notes',
+      to: 'C:/notes',
+    }]);
 
     expect(tab.path).toBe('C:/notes');
     expect(tab.name).toBe('notes');

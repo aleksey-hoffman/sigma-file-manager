@@ -270,6 +270,34 @@
       "mime": "חפש בטקסט סוג ה-MIME."
     }
   },
+  "searchFilters": {
+    "title": "מסננים",
+    "byKind": "לפי סוג",
+    "byExtension": "לפי סיומת",
+    "excluded": "ללא {name}",
+    "removeFilter": "הסר מסנן: {name}",
+    "missingKind": "הוסף סוג אחרי הנקודתיים: {kinds}",
+    "unknownKind": "\"{value}\" אינו סוג מוכר. אפשר להשתמש ב: {kinds}",
+    "missingExtension": "הוסף סיומת אחרי הנקודתיים, למשל {example}",
+    "unknownExtension": "\"{value}\" אינה סיומת",
+    "searchAsText": "חפש כטקסט",
+    "activeFilters": "מסננים פעילים: {filters}",
+    "removeAll": "הסר מסננים",
+    "filesHidden": "הקבצים מוסתרים באפשרויות החיפוש.",
+    "foldersHidden": "התיקיות מוסתרות באפשרויות החיפוש.",
+    "examples": {
+      "title": "צמצם את החיפוש בעזרת מסנן",
+      "kind": "תמונות בלבד",
+      "extension": "קובצי PDF",
+      "exclude": "ללא קבצים זמניים"
+    },
+    "kinds": {
+      "audio": "שמע",
+      "code": "קוד",
+      "app": "יישומים",
+      "font": "גופנים"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "תיקייה / קובץ חדש",
@@ -377,6 +405,92 @@
     },
     "linkMetadataPerformanceWarning": "עלול להגדיל את צריכת הזיכרון ולפגוע בביצועים."
   },
+  "bulkRename": {
+    "renameNItems": "שינוי שם של 0 פריטים | שינוי שם של פריט אחד | שינוי שם של {count} פריטים | שינוי שם של {count} פריטים",
+    "description": "הכללים מוחלים מלמעלה למטה.",
+    "addRule": "הוספת כלל",
+    "moveUp": "הזזה למעלה",
+    "moveDown": "הזזה למטה",
+    "removeRule": "הסרת הכלל",
+    "rules": {
+      "replace": "חיפוש והחלפה",
+      "pattern": "תבנית שם",
+      "insert": "הוספת טקסט",
+      "remove": "הסרת טקסט",
+      "case": "אותיות גדולות וקטנות"
+    },
+    "find": "חיפוש",
+    "replaceWith": "החלפה ב",
+    "matchCase": "התאמת אותיות גדולות וקטנות",
+    "regex": "ביטוי רגולרי",
+    "regexHint": "{first} מוסיף את הקבוצה הראשונה, {named} קבוצה בעלת שם.",
+    "invalidRegex": "ביטוי רגולרי לא תקין: {reason}",
+    "slowRegex": "הביטוי הזה לוקח יותר מדי זמן. כדאי לנסות ביטוי פשוט יותר.",
+    "tokens": {
+      "name": "שם",
+      "counter": "מונה",
+      "date": "תאריך שינוי",
+      "ext": "סיומת",
+      "folder": "תיקיית אב"
+    },
+    "counterStart": "התחלה",
+    "counterStep": "צעד",
+    "counterDigits": "ספרות",
+    "order": "סדר הספירה",
+    "orders": {
+      "shown": "כפי שמוצג",
+      "reversed": "הפוך",
+      "name": "לפי שם",
+      "oldest": "הישנים תחילה",
+      "newest": "החדשים תחילה"
+    },
+    "letterCases": {
+      "lower": "אותיות קטנות (abc)",
+      "upper": "אותיות גדולות (ABC)",
+      "title": "אות גדולה בכל מילה",
+      "sentence": "אות ראשונה גדולה"
+    },
+    "text": "טקסט",
+    "removeCount": "תווים",
+    "offset": "דילוג",
+    "side": "החל מ",
+    "sides": {
+      "start": "ההתחלה",
+      "end": "הסוף"
+    },
+    "applyTo": "החלה על",
+    "targets": {
+      "name": "שם",
+      "extension": "סיומת",
+      "both": "שם וסיומת"
+    },
+    "preview": "תצוגה מקדימה",
+    "filters": {
+      "all": "הכול",
+      "changed": "השתנו",
+      "unchanged": "ללא שינוי",
+      "problems": "בעיות"
+    },
+    "includeAll": "הכללת הכול",
+    "includeItem": "הכללת {name}",
+    "noItems": "אין כאן פריטים",
+    "excluded": "דולג",
+    "noChange": "ללא שינוי",
+    "fixRule": "יש לתקן את הכלל השגוי",
+    "problemCount": "0 בעיות לפתרון | בעיה אחת לפתרון | {count} בעיות לפתרון | {count} בעיות לפתרון",
+    "nothingChanges": "הכללים האלה עדיין לא משנים דבר",
+    "showProblems": "הצגה",
+    "problems": {
+      "empty": "השם ריק",
+      "invalidCharacter": "התו \"{character}\" אסור",
+      "reserved": "השם הזה שמור למערכת",
+      "trailing": "השם לא יכול להסתיים בנקודה או ברווח",
+      "tooLong": "השם ארוך מדי",
+      "duplicate": "פריט אחר ברשימה הזו מקבל את אותו השם",
+      "taken": "לפריט אחר בתיקייה כבר יש את השם הזה",
+      "missing": "הפריט כבר לא שם"
+    }
+  },
   "clipboard": {
     "remove": "הסר מהלוח",
     "preparedForCopying": "הוכן להעתקה",
@@ -426,7 +540,15 @@
       "pathAlreadyExists": "הנתיב כבר קיים",
       "destinationInsideSelectedFolder": "ארכיון היעד נמצא בתוך תיקייה נבחרת",
       "wrongPassword": "סיסמה שגויה. לא ניתן היה לפענח את הארכיון.",
-      "encodingError": "פענוח שמות הקבצים בקידוד שנבחר נכשל."
+      "encodingError": "פענוח שמות הקבצים בקידוד שנבחר נכשל.",
+      "passwordRequired": "הארכיון הזה דורש סיסמה.",
+      "corrupted": "הארכיון פגום, או שזה לא ארכיון.",
+      "unsafePath": "בארכיון יש פריטים שהיו מגיעים אל מחוץ לתיקייה שנבחרה, ולכן לא חולץ דבר.",
+      "unsupported": "הארכיון משתמש בתכונה שאינה נתמכת.",
+      "rarNeedsProgram": "ארכיון RAR מסוג זה דורש 7-Zip או WinRAR במחשב הזה. התקן אחד מהם ונסה שוב.",
+      "missingVolume": "חסר חלק מהארכיון. שמור את כל החלקים בתיקייה אחת ופתח את הראשון.",
+      "notEnoughSpace": "אין מספיק מקום פנוי בכונן.",
+      "entryNotFound": "הפריט הזה כבר לא נמצא בארכיון."
     },
     "extract": "חלץ",
     "compress": "כווץ",
@@ -436,20 +558,29 @@
     "pickExtractFolderTitle": "בחר תיקייה לחילוץ אליה",
     "compressWithDialog": "צור ארכיון…",
     "compressQuick": "צור {name}",
-    "zipFilterName": "ארכיון Zip",
-    "saveArchiveTitle": "שמור ארכיון zip",
+    "archiveFilterName": "ארכיון {format}",
+    "saveArchiveTitle": "שמירת ארכיון",
     "multiSelectionArchiveFileName": "Archive.zip",
     "unknownError": "שגיאה לא ידועה",
     "operationErrorTitle": "פעולת הארכיון נכשלה",
+    "browse": {
+      "extractAll": "חילוץ הכול",
+      "extractBesideArchive": "חילוץ לצד הארכיון",
+      "extracted": "חולץ אל \"{name}\"",
+      "enterPassword": "הזנת סיסמה",
+      "readOnly": "אי אפשר לשנות את תוכן הארכיון. יש לחלץ קודם את הקבצים.",
+      "gettingFiles": "מחלץ קבצים",
+      "dragAgain": "הקבצים מוכנים. יש לגרור אותם שוב.",
+      "previewHint": "לתצוגה מקדימה צריך קודם לחלץ את הקובץ"
+    },
     "optionsDialog": {
-      "title": "אפשרויות חילוץ ארכיון",
-      "description": "הגדרת אפשרויות חילוץ לארכיונים מוגנים בסיסמה או בקידוד שאינו UTF-8",
       "passwordTitle": "נדרשת סיסמה לארכיון",
       "passwordDescription": "ארכיון זה מוצפן. הזן את הסיסמה כדי לחלץ את התוכן שלו.",
       "encodingTitle": "קידוד שמות קבצים",
       "encodingDescription": "חלק משמות הקבצים בארכיון זה משתמשים בקידוד שאינו UTF-8. בחר את הקידוד הנכון כדי להציג אותם כראוי.",
       "passwordLabel": "סיסמה",
       "passwordPlaceholder": "הזן את סיסמת הארכיון",
+      "unlock": "ביטול נעילה",
       "encodingLabel": "קידוד שמות קבצים",
       "encodingSystemDefault": "ברירת המחדל של המערכת",
       "encodingGroup": {
@@ -473,6 +604,45 @@
       "tooLarge": "קובץ גדול ({size}). התצוגה המקדימה לא נטענת אוטומטית",
       "onlineOnly": "הקובץ הזה זמין רק באינטרנט. טעינת התצוגה המקדימה תוריד אותו",
       "quickViewHint": "או לחץ {shortcut} כדי לפתוח בתצוגה מהירה"
+    }
+  },
+  "mediaDetails": {
+    "heading": "פרטי מדיה",
+    "title": "כותרת",
+    "artist": "אמן",
+    "album": "אלבום",
+    "track": "רצועה",
+    "year": "שנה",
+    "duration": "משך",
+    "totalDuration": "משך כולל: {duration}",
+    "dimensions": "ממדים",
+    "dateTaken": "תאריך הצילום",
+    "camera": "מצלמה",
+    "lens": "עדשה",
+    "exposure": "חשיפה",
+    "focalLength": "אורך מוקד",
+    "focalLengthWithEquivalent": "{value} מ\"מ ({equivalent} מ\"מ בפורמט 35 מ\"מ)",
+    "location": "מיקום",
+    "frameRate": "קצב פריימים",
+    "videoCodec": "מקודד וידאו",
+    "audioCodec": "מקודד שמע",
+    "bitrate": "קצב סיביות",
+    "sampleRate": "קצב דגימה",
+    "channels": "ערוצים",
+    "mono": "מונו",
+    "stereo": "סטריאו",
+    "colorDepth": "עומק צבע",
+    "resolution": "רזולוציה",
+    "units": {
+      "seconds": "{value} שנ'",
+      "millimeters": "{value} מ\"מ",
+      "megapixels": "{value} מגה-פיקסל",
+      "framesPerSecond": "{value} פריימים לשנייה",
+      "kbps": "{value} קילו-ביט לשנייה",
+      "mbps": "{value} מגה-ביט לשנייה",
+      "kilohertz": "{value} קילו-הרץ",
+      "bits": "{value} סיביות",
+      "dpi": "{value} נקודות לאינץ'"
     }
   },
   "dirSizeHints": {
@@ -540,7 +710,10 @@
       "missing": "הפריט כבר לא שם",
       "placeTaken": "במיקום המקורי יש כעת פריט אחר באותו שם",
       "noRecycleBin": "בכונן הזה אין סל מיחזור והמקור כבר לא קיים, ולכן הפריט נשמר",
-      "throughLink": "הנתיב עובר דרך קישור, ולכן הפריט לא שונה כמנהל מערכת"
+      "throughLink": "הנתיב עובר דרך קישור, ולכן הפריט לא שונה כמנהל מערכת",
+      "nameTaken": "לפריט אחר כבר יש את השם החדש",
+      "replaced": "פריט אחר תפס את מקומו אחרי התצוגה המקדימה, ולכן הוא לא שונה",
+      "swapFailed": "לא ניתן היה לשנות את שמו של פריט שאיתו הוא מחליף שם"
     }
   },
   "quickView": {
@@ -725,7 +898,8 @@
       "archive": "ארכיון",
       "dirSize": "גודל תיקייה",
       "undo": "ביטול פעולה",
-      "redo": "ביצוע חוזר"
+      "redo": "ביצוע חוזר",
+      "rename": "שינוי שם"
     },
     "operationStatusShort": {
       "completed": "הצליח",
@@ -787,7 +961,10 @@
     "redoIncomplete": "לא ניתן היה לבצע שוב את הפעולה עבור חלק מהפריטים",
     "nothingToUndo": "אין פעולה לביטול",
     "nothingToRedo": "אין פעולה לביצוע חוזר",
-    "replacedItemsNotRestored": "לא ניתן היה לשחזר פריטים שהוחלפו"
+    "replacedItemsNotRestored": "לא ניתן היה לשחזר פריטים שהוחלפו",
+    "renamingNItems": "משנה שם של 0 פריטים | משנה שם של פריט אחד | משנה שם של {count} פריטים | משנה שם של {count} פריטים",
+    "renamedNItems": "השם של 0 פריטים שונה | השם של פריט אחד שונה | השם של {count} פריטים שונה | השם של {count} פריטים שונה",
+    "failedToRenameItems": "שינוי שמות הפריטים נכשל"
   },
   "filter": {
     "placeholder": "סינון",
@@ -1081,6 +1258,8 @@
         "title": "תצוגת קבצים",
         "pinFavorites": "נעיצת מועדפים בראש התיקייה",
         "pinFavoritesDescription": "הצגת קבצים ותיקיות מועדפים באזור נפרד בראש התיקייה המכילה אותם.",
+        "browseArchives": "פתיחת ארכיונים כמו תיקיות",
+        "browseArchivesDescription": "כשהאפשרות כבויה, ארכיונים נפתחים בתוכנת ברירת המחדל.",
         "enableBoxSelection": "הפעל בחירה במלבן",
         "enableBoxSelectionDescription": "גרור על שטח ריק כדי לבחור מספר פריטים עם תיבת בחירה. החזק Ctrl או Shift כדי להוסיף לבחירה; Alt כדי להפוך.",
         "increaseFileViewGaps": "הגדל רווחים בתצוגת קבצים",
@@ -1369,7 +1548,7 @@
       "whatsNew": "מה חדש, יומן שינויים, הערות גרסה, גרסה, עדכון, חדשות",
       "autostart": "הפעלה אוטומטית, אתחול, כניסה, התחברות, הפעלה, מערכת",
       "performance": "ביצועים, זיכרון, תצוגה מהירה, הדפסה, חלון, הפעלה, טעינה מראש",
-      "fileView": "תצוגת קבצים, תיבה, בחירה, גרירה, רשימה, רשת, רווחים, padding, תמונה ממוזערת, חיתוך, התאמה, יחס גובה-רוחב",
+      "fileView": "תצוגת קבצים, תיבה, בחירה, גרירה, רשימה, רשת, רווחים, padding, תמונה ממוזערת, חיתוך, התאמה, יחס גובה-רוחב, zip, rar, 7z",
       "defaultTerminal": "מסוף, קונסולה, מעטפת, פקודה, ברירת מחדל, פתיחה במסוף",
       "shellExtensions": "הרחבות מעטפת, תפריט הקשר, לחיצה ימנית, תקוע, לא מגיב",
       "extensions": "תוספים, תוספות, הרחבות, תצורה, הגדרות"
