@@ -38,15 +38,27 @@ pub struct ArchiveEntry {
     pub link_target: Option<Vec<u8>>,
 }
 
+/// Looks like a colon, but has no meaning in a path.
+const COLON_LOOKALIKE: char = '\u{a789}';
+
 /// Windows takes a name like `c:notes` for a path on that drive, which would replace the folders
 /// before it.
 fn without_drive(name: &str, is_windows: bool) -> String {
     match name.as_bytes() {
         [letter, b':', ..] if is_windows && letter.is_ascii_alphabetic() => {
-            name.replacen(':', "_", 1)
+            name.replacen(':', &COLON_LOOKALIKE.to_string(), 1)
         }
         _ => name.to_string(),
     }
+}
+
+/// Whether the name got its colon replaced by `without_drive`.
+pub fn is_named_like_drive(name: &str) -> bool {
+    let mut characters = name.chars();
+    characters
+        .next()
+        .is_some_and(|letter| letter.is_ascii_alphabetic())
+        && characters.next() == Some(COLON_LOOKALIKE)
 }
 
 impl ArchiveEntry {
@@ -237,4 +249,22 @@ pub fn read_listing(path: &Path, password: Option<&[u8]>) -> Result<Arc<CachedAr
         }
     }
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_name_like_a_drive_stays_apart_from_similar_names() {
+        let name = without_drive("c:d.txt", true);
+        assert_eq!(name, "c\u{a789}d.txt");
+        assert!(is_named_like_drive(&name));
+
+        for other in ["c_d.txt", "10:30.txt", "c", ":d", "é:d"] {
+            assert_eq!(without_drive(other, true), other);
+            assert!(!is_named_like_drive(other), "{other}");
+        }
+        assert_eq!(without_drive("c:d.txt", false), "c:d.txt");
+    }
 }

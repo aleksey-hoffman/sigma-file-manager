@@ -519,6 +519,27 @@ fn an_archive_is_shown_like_a_folder() {
     assert_eq!(changed.entries.len(), 2);
 }
 
+#[cfg(windows)]
+#[test]
+fn names_that_look_alike_are_all_listed() {
+    let temp = TempDir::new().unwrap();
+    let archive = temp.path().join("names.tar");
+    write_tar(&archive, &[("c:d.txt", b"1"), ("c_d.txt", b"22")]);
+
+    let contents = read_archive_dir(&archive, false).unwrap().unwrap();
+    assert_eq!(contents.entries.len(), 2);
+    let paths: Vec<_> = contents
+        .entries
+        .iter()
+        .map(|entry| entry.path.clone())
+        .collect();
+    let copies = copy_entries_to_temp(&paths, false, None).unwrap();
+    for (entry, copy) in contents.entries.iter().zip(&copies) {
+        assert_eq!(fs::metadata(copy).unwrap().len(), entry.size);
+        let _ = fs::remove_dir_all(Path::new(copy).parent().unwrap());
+    }
+}
+
 #[test]
 fn a_real_folder_with_the_name_of_an_archive_stays_a_folder() {
     let temp = TempDir::new().unwrap();
