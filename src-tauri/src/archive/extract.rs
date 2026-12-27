@@ -255,7 +255,7 @@ fn plan_entries(
     }
 
     entries.retain(|entry| !entry.relative_path.as_os_str().is_empty());
-    keep_newest_duplicates(&mut entries);
+    keep_newest_duplicates(&mut entries, listing);
     if cfg!(windows) {
         use_windows_names(&mut entries);
     }
@@ -298,10 +298,15 @@ fn numbered_path(path: &Path, number: usize) -> PathBuf {
 }
 
 /// A tar that was added to can hold a file several times. The last one is the current one.
-fn keep_newest_duplicates(entries: &mut Vec<PlannedEntry>) {
+fn keep_newest_duplicates(entries: &mut Vec<PlannedEntry>, listing: &ArchiveListing) {
+    // On Windows, `c:d` already has the path `c_d` here, but it's not the same file as `c_d`.
+    let key = |entry: &PlannedEntry| {
+        let has_colon = listing.entries[entry.archive_index].name.contains(':');
+        (entry.relative_path.clone(), entry.is_dir, has_colon)
+    };
     let mut last_positions = HashMap::with_capacity(entries.len());
     for (position, entry) in entries.iter().enumerate() {
-        last_positions.insert((entry.relative_path.clone(), entry.is_dir), position);
+        last_positions.insert(key(entry), position);
     }
     if last_positions.len() == entries.len() {
         return;
@@ -309,7 +314,7 @@ fn keep_newest_duplicates(entries: &mut Vec<PlannedEntry>) {
 
     let mut position = 0;
     entries.retain(|entry| {
-        let is_last = last_positions[&(entry.relative_path.clone(), entry.is_dir)] == position;
+        let is_last = last_positions[&key(entry)] == position;
         position += 1;
         is_last
     });
@@ -688,6 +693,7 @@ pub fn extract_archive(
 #[cfg(test)]
 mod tests {
     use super::super::errors::ARCHIVE_ERROR_WRONG_PASSWORD;
+    use super::super::listing::ArchiveEntry;
     use super::*;
     use std::io::Write;
     use zip::unstable::write::FileOptionsExt;
@@ -739,7 +745,12 @@ mod tests {
         .into_iter()
         .enumerate()
         .map(|(archive_index, (path, is_dir))| PlannedEntry {
-            relative_path: PathBuf::from(path),
+            relative_path: ArchiveEntry {
+                name: path.to_string(),
+                ..ArchiveEntry::default()
+            }
+            .relative_path(None)
+            .unwrap(),
             is_dir,
             size: 0,
             archive_index,
@@ -781,6 +792,8 @@ mod tests {
                 "what?.txt",
                 "CON",
                 "folder/c:d.txt",
+                "folder/c_d.txt",
+                "a:b/e.txt",
                 "good.txt",
             ],
         );
@@ -793,6 +806,7 @@ mod tests {
             ("what_.txt", "what?.txt"),
             ("_CON", "CON"),
             ("folder/c_d.txt", "folder/c:d.txt"),
+            ("a_b/e.txt", "a:b/e.txt"),
             ("good.txt", "good.txt"),
         ] {
             assert_eq!(
@@ -801,6 +815,7 @@ mod tests {
                 "{file}"
             );
         }
+        assert_eq!(fs::read_dir(extract_dir.join("folder")).unwrap().count(), 2);
     }
 
     #[cfg(windows)]
