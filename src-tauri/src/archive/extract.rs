@@ -2,25 +2,31 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::{Read, Seek, Write};
 use std::path::{Component, Path, PathBuf};
-use zip::result::ZipError;
-use zip::ZipArchive;
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
+use crate::disk_space;
 use crate::file_operations::ConflictItem;
 use crate::web_mark::WebMark;
 
-use super::encoding::decode_zip_entry_path_str;
+use super::errors::{
+    write_error, ARCHIVE_ERROR_CORRUPTED, ARCHIVE_ERROR_NOT_ENOUGH_SPACE,
+    ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS, ARCHIVE_ERROR_PASSWORD_REQUIRED,
+    ARCHIVE_ERROR_UNSAFE_PATH, ARCHIVE_ERROR_UNSUPPORTED,
+};
 use super::extract_output::{
     find_output_conflicts, ConflictResolutions, ExtractionRollback, OutputResolver, PlannedEntry,
 };
-use super::jobs::{
-    ProgressSink, ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS, ARCHIVE_ERROR_WRONG_PASSWORD,
-    ARCHIVE_JOB_CANCELLED,
-};
+use super::jobs::ProgressSink;
+use super::listing::{guard_decoder, read_listing, ArchiveListing};
+use super::readers::{self, EntryOutput};
 
 const IO_COPY_CHUNK_BYTES: usize = 256 * 1024;
+const SPACE_CHECK_INTERVAL_BYTES: u64 = 64 * 1024 * 1024;
+const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
 
 pub fn is_safe_archive_relative_path(path: &Path) -> bool {
     path.components()
@@ -66,17 +72,6 @@ pub fn safe_unix_mode(mode: u32) -> u32 {
     mode & 0o777
 }
 
-fn is_zip_password_incorrect(error: &ZipError) -> bool {
-    matches!(error, ZipError::InvalidPassword)
-}
-
-fn is_zip_password_required(error: &ZipError) -> bool {
-    matches!(
-        error,
-        ZipError::UnsupportedArchive(ZipError::PASSWORD_REQUIRED)
-    )
-}
-
 pub fn copy_with_periodic_cancel<R: Read + ?Sized, W: Write + ?Sized>(
     reader: &mut R,
     writer: &mut W,
@@ -95,68 +90,43 @@ pub fn copy_with_periodic_cancel<R: Read + ?Sized, W: Write + ?Sized>(
         }
         writer
             .write_all(&buffer[..read_count])
-            .map_err(|error| format!("Failed to write data: {}", error))?;
+            .map_err(write_error)?;
     }
     Ok(())
 }
 
-pub fn get_entry_path<R: Read + ?Sized>(
-    file: &zip::read::ZipFile<'_, R>,
-    encoding: Option<&str>,
-) -> Result<PathBuf, String> {
-    if let Some(enc_label) = encoding {
-        let path = PathBuf::from(decode_zip_entry_path_str(file.name_raw(), enc_label)?);
-
-        if !is_safe_archive_relative_path(&path) {
-            return Err("Zip contains unsafe path entry".to_string());
-        }
-
-        Ok(path)
-    } else {
-        file.enclosed_name()
-            .ok_or_else(|| "Zip contains unsafe path entry".to_string())
-            .map(|path| path.to_path_buf())
-    }
-}
-
-fn read_entry<'a, R: Read + Seek>(
-    archive: &'a mut ZipArchive<R>,
-    index: usize,
-    password: Option<&[u8]>,
-) -> Result<zip::read::ZipFile<'a, R>, String> {
-    match password {
-        Some(password_bytes) => archive
-            .by_index_decrypt(index, password_bytes)
-            .map_err(|error| {
-                if is_zip_password_incorrect(&error) || is_zip_password_required(&error) {
-                    ARCHIVE_ERROR_WRONG_PASSWORD.to_string()
-                } else {
-                    format!("Failed to read zip entry: {}", error)
-                }
-            }),
-        None => archive
-            .by_index(index)
-            .map_err(|error| format!("Failed to read zip entry: {}", error)),
-    }
-}
-
+/// For extensions, which read the error as it is.
 pub fn extract_zip_to_directory(
     zip_path: &Path,
     dest_dir: &Path,
     password: Option<&[u8]>,
     encoding: Option<&str>,
 ) -> Result<(), String> {
-    extract_zip_to_directory_with_options(
+    extract_archive(
         zip_path,
         dest_dir,
         ExtractOptions {
             password,
             encoding,
             root_folder: RootFolder::Strip,
+            keeps_times: false,
+            selection: None,
             conflict_resolutions: None,
             sink: None,
         },
     )
+    .map_err(|message| match message.as_str() {
+        ARCHIVE_ERROR_UNSAFE_PATH => "Zip contains unsafe path entry".to_string(),
+        ARCHIVE_ERROR_CORRUPTED => "Failed to read zip archive: it is damaged".to_string(),
+        ARCHIVE_ERROR_PASSWORD_REQUIRED => {
+            "Failed to read zip entry: a password is needed".to_string()
+        }
+        ARCHIVE_ERROR_UNSUPPORTED => {
+            "Failed to read zip archive: it uses an unsupported feature".to_string()
+        }
+        ARCHIVE_ERROR_NOT_ENOUGH_SPACE => "Not enough space on the drive".to_string(),
+        _ => message,
+    })
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -165,39 +135,100 @@ pub enum RootFolder {
     Strip,
 }
 
+/// Files and folders inside of the archive, picked by the user. They all are in `base`, and that
+/// part of their path is left out in the destination.
+pub struct Selection {
+    pub base: PathBuf,
+    pub paths: HashSet<PathBuf>,
+}
+
+impl Selection {
+    fn output_path(&self, path: &Path) -> Option<PathBuf> {
+        path.ancestors()
+            .any(|ancestor| self.paths.contains(ancestor))
+            .then(|| path.strip_prefix(&self.base).ok().map(Path::to_path_buf))
+            .flatten()
+    }
+}
+
 pub struct ExtractOptions<'a> {
     pub password: Option<&'a [u8]>,
     pub encoding: Option<&'a str>,
     pub root_folder: RootFolder,
+    pub keeps_times: bool,
+    pub selection: Option<&'a Selection>,
     pub conflict_resolutions: Option<&'a ConflictResolutions>,
     pub sink: Option<&'a ProgressSink>,
 }
 
-fn open_archive(zip_path: &Path) -> Result<ZipArchive<fs::File>, String> {
-    let file =
-        fs::File::open(zip_path).map_err(|error| format!("Failed to open zip file: {}", error))?;
-    ZipArchive::new(file).map_err(|error| format!("Failed to read zip archive: {}", error))
+/// Windows takes some signs in a name for something else: a colon starts a hidden stream, and a
+/// dot at the end disappears.
+fn windows_file_name(name: &str) -> String {
+    const RESERVED: [&str; 4] = ["CON", "PRN", "AUX", "NUL"];
+
+    let mut safe_name: String = name
+        .chars()
+        .map(|character| match character {
+            '<' | '>' | ':' | '"' | '|' | '?' | '*' | '/' | '\\' => '_',
+            character if character.is_control() => '_',
+            character => character,
+        })
+        .collect();
+    if safe_name.ends_with(['.', ' ']) {
+        safe_name.pop();
+        safe_name.push('_');
+    }
+
+    let stem = safe_name
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .trim_end()
+        .to_ascii_uppercase();
+    let is_numbered_device = stem.len() == 4
+        && (stem.starts_with("COM") || stem.starts_with("LPT"))
+        && stem.as_bytes()[3].is_ascii_digit();
+    if RESERVED.contains(&stem.as_str()) || is_numbered_device {
+        safe_name.insert(0, '_');
+    }
+    safe_name
 }
 
-fn plan_entries<R: Read + Seek>(
-    archive: &mut ZipArchive<R>,
+pub fn writable_path(path: PathBuf) -> PathBuf {
+    if cfg!(windows) {
+        path.iter()
+            .map(|name| windows_file_name(&name.to_string_lossy()))
+            .collect()
+    } else {
+        path
+    }
+}
+
+fn plan_entries(
+    listing: &ArchiveListing,
     encoding: Option<&str>,
     root_folder: RootFolder,
+    selection: Option<&Selection>,
 ) -> Result<Vec<PlannedEntry>, String> {
-    let mut entries = Vec::with_capacity(archive.len());
+    let mut entries = Vec::with_capacity(listing.entries.len());
 
-    for archive_index in 0..archive.len() {
-        let file = archive
-            .by_index_raw(archive_index)
-            .map_err(|error| format!("Failed to read zip entry: {}", error))?;
-        let relative_path = get_entry_path(&file, encoding)?
-            .components()
-            .filter(|component| matches!(component, Component::Normal(_)))
-            .collect();
+    for (archive_index, entry) in listing.entries.iter().enumerate() {
+        let relative_path = match selection {
+            // The user can't have picked an unsafe entry, so it doesn't spoil the others.
+            Some(selection) => match entry
+                .relative_path(encoding)
+                .ok()
+                .and_then(|path| selection.output_path(&path))
+            {
+                Some(path) => path,
+                None => continue,
+            },
+            None => entry.relative_path(encoding)?,
+        };
         entries.push(PlannedEntry {
-            relative_path,
-            is_dir: file.is_dir(),
-            size: file.size(),
+            relative_path: writable_path(relative_path),
+            is_dir: entry.is_dir,
+            size: entry.size.unwrap_or(0),
             archive_index,
         });
     }
@@ -217,22 +248,46 @@ fn plan_entries<R: Read + Seek>(
     }
 
     entries.retain(|entry| !entry.relative_path.as_os_str().is_empty());
+    keep_newest_duplicates(&mut entries);
     Ok(entries)
 }
 
+/// A tar that was added to can hold a file several times. The last one is the current one.
+fn keep_newest_duplicates(entries: &mut Vec<PlannedEntry>) {
+    let mut last_positions = HashMap::with_capacity(entries.len());
+    for (position, entry) in entries.iter().enumerate() {
+        last_positions.insert((entry.relative_path.clone(), entry.is_dir), position);
+    }
+    if last_positions.len() == entries.len() {
+        return;
+    }
+
+    let mut position = 0;
+    entries.retain(|entry| {
+        let is_last = last_positions[&(entry.relative_path.clone(), entry.is_dir)] == position;
+        position += 1;
+        is_last
+    });
+}
+
 pub fn list_extract_conflicts(
-    zip_path: &Path,
+    archive_path: &Path,
     dest_dir: &Path,
-    encoding: Option<&str>,
-    root_folder: RootFolder,
+    options: &ExtractOptions<'_>,
 ) -> Result<Vec<ConflictItem>, String> {
-    let entries = plan_entries(&mut open_archive(zip_path)?, encoding, root_folder)?;
+    let archive = read_listing(archive_path, options.password)?;
+    let entries = plan_entries(
+        &archive.listing,
+        options.encoding,
+        options.root_folder,
+        options.selection,
+    )?;
 
     Ok(find_output_conflicts(&entries, dest_dir)
         .into_iter()
         .map(|conflict| {
             ConflictItem::for_archive_entry(
-                zip_path,
+                archive_path,
                 &conflict.relative_path,
                 conflict.source_is_dir,
                 conflict.source_size,
@@ -242,134 +297,369 @@ pub fn list_extract_conflicts(
         .collect())
 }
 
-pub fn extract_zip_to_directory_with_options(
-    zip_path: &Path,
+struct OpenOutput {
+    file: fs::File,
+    path: PathBuf,
+    position: usize,
+    written: u64,
+}
+
+/// Writes the entries that a reader hands over.
+struct Extraction<'a> {
+    listing: &'a ArchiveListing,
+    entries: &'a [PlannedEntry],
+    /// Entries by the one that holds their content. Hard links share it.
+    entries_by_content: HashMap<usize, Vec<usize>>,
+    resolver: OutputResolver<'a>,
+    // Dropped before the rollback, because Windows can't remove the folder of an open file.
+    current: Option<OpenOutput>,
+    rollback: ExtractionRollback,
+    dest_dir: &'a Path,
+    web_mark: Option<WebMark>,
+    keeps_times: bool,
+    sink: Option<&'a ProgressSink>,
+    waiting: Vec<usize>,
+    total_bytes: Option<u64>,
+    written_bytes: u64,
+    unchecked_bytes: u64,
+    last_report: Option<(u32, Instant)>,
+}
+
+impl Extraction<'_> {
+    fn report(&mut self, percent: u32) {
+        let Some(sink) = self.sink else {
+            return;
+        };
+        let is_due = self.last_report.is_none_or(|(last_percent, reported_at)| {
+            last_percent != percent || reported_at.elapsed() >= PROGRESS_INTERVAL
+        });
+
+        if is_due {
+            let name = self
+                .current
+                .as_ref()
+                .map(|output| &self.entries[output.position].relative_path);
+            sink.report(
+                percent,
+                name.map(|path| path.display().to_string())
+                    .unwrap_or_default(),
+            );
+            self.last_report = Some((percent, Instant::now()));
+        }
+    }
+
+    fn report_written(&mut self) {
+        if let Some(total_bytes) = self.total_bytes {
+            let percent = (self.written_bytes as u128 * 100)
+                .checked_div(total_bytes as u128)
+                .unwrap_or(100)
+                .min(100);
+            self.report(percent as u32);
+        }
+    }
+
+    fn create_file(&mut self, position: usize) -> Result<Option<OpenOutput>, String> {
+        let relative_path = &self.entries[position].relative_path;
+        let Some(path) = self
+            .resolver
+            .resolve_file(relative_path, &mut self.rollback)?
+        else {
+            return Ok(None);
+        };
+        let file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+            .map_err(|error| {
+                if error.kind() == std::io::ErrorKind::AlreadyExists {
+                    ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS.to_string()
+                } else {
+                    format!("Failed to create file: {}", error)
+                }
+            })?;
+        self.rollback.track_file(&path);
+
+        if let Some(mark) = &self.web_mark {
+            mark.write_to(&path)
+                .map_err(|error| format!("Failed to mark a downloaded file: {}", error))?;
+        }
+
+        Ok(Some(OpenOutput {
+            file,
+            path,
+            position,
+            written: 0,
+        }))
+    }
+
+    fn apply_metadata(&self, output: &OpenOutput) -> Result<(), String> {
+        let entry = &self.listing.entries[self.entries[output.position].archive_index];
+
+        if self.keeps_times {
+            if let Some(modified_ms) = entry.modified_ms {
+                // Some drives can't keep every date. The content matters more.
+                let _ = output
+                    .file
+                    .set_modified(UNIX_EPOCH + Duration::from_millis(modified_ms));
+            }
+        }
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            // Links are written as regular files holding the link target, so an archive can never
+            // place a link that points outside the destination.
+            if let Some(mode) = entry.unix_mode.filter(|_| !entry.is_link) {
+                output
+                    .file
+                    .set_permissions(fs::Permissions::from_mode(safe_unix_mode(mode)))
+                    .map_err(|error| format!("Failed to set file permissions: {}", error))?;
+            }
+        }
+
+        Ok(())
+    }
+
+    /// Only for content of an unknown size. Everything else is compared with the free space before
+    /// the first file is written.
+    fn check_free_space(&mut self, written_bytes: u64) -> Result<(), String> {
+        if self.total_bytes.is_some() {
+            return Ok(());
+        }
+        self.unchecked_bytes += written_bytes;
+        if self.unchecked_bytes < SPACE_CHECK_INTERVAL_BYTES {
+            return Ok(());
+        }
+        self.unchecked_bytes = 0;
+
+        if disk_space::available_bytes(self.dest_dir)
+            .is_some_and(|available| available < SPACE_CHECK_INTERVAL_BYTES * 2)
+        {
+            return Err(ARCHIVE_ERROR_NOT_ENOUGH_SPACE.to_string());
+        }
+        Ok(())
+    }
+}
+
+impl EntryOutput for Extraction<'_> {
+    fn begin(&mut self, index: usize) -> Result<bool, String> {
+        let mut positions = self
+            .entries_by_content
+            .remove(&index)
+            .unwrap_or_default()
+            .into_iter();
+
+        for position in positions.by_ref() {
+            if let Some(output) = self.create_file(position)? {
+                self.current = Some(output);
+                self.waiting = positions.collect();
+                self.report_written();
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    fn write(&mut self, data: &[u8]) -> Result<(), String> {
+        let Some(output) = &mut self.current else {
+            return Ok(());
+        };
+        let entry = &self.listing.entries[self.entries[output.position].archive_index];
+        output.written += data.len() as u64;
+
+        if entry.size.is_some_and(|size| output.written > size) {
+            return Err(ARCHIVE_ERROR_CORRUPTED.to_string());
+        }
+        output.file.write_all(data).map_err(write_error)?;
+        self.written_bytes += data.len() as u64;
+        self.check_free_space(data.len() as u64)?;
+        self.report_written();
+        Ok(())
+    }
+
+    fn restart(&mut self) -> Result<(), String> {
+        if let Some(output) = &mut self.current {
+            self.written_bytes -= output.written;
+            output.written = 0;
+            output.file.set_len(0).map_err(write_error)?;
+            output.file.rewind().map_err(write_error)?;
+        }
+        Ok(())
+    }
+
+    fn finish(&mut self) -> Result<(), String> {
+        let Some(output) = self.current.take() else {
+            return Ok(());
+        };
+        let entry = &self.listing.entries[self.entries[output.position].archive_index];
+        if entry.size.is_some_and(|size| output.written != size) {
+            return Err(ARCHIVE_ERROR_CORRUPTED.to_string());
+        }
+        self.apply_metadata(&output)?;
+
+        for position in std::mem::take(&mut self.waiting) {
+            let Some(mut copy) = self.create_file(position)? else {
+                continue;
+            };
+            let mut source = fs::File::open(&output.path)
+                .map_err(|error| format!("Failed to read data: {}", error))?;
+            copy_with_periodic_cancel(&mut source, &mut copy.file, self.sink)?;
+            self.written_bytes += output.written;
+            self.apply_metadata(&copy)?;
+        }
+        Ok(())
+    }
+
+    fn check_cancelled(&self) -> Result<(), String> {
+        self.sink.map_or(Ok(()), ProgressSink::check_cancelled)
+    }
+
+    fn report_source(&mut self, read_bytes: u64, total_bytes: u64) {
+        if self.total_bytes.is_none() {
+            let percent = (read_bytes * 100)
+                .checked_div(total_bytes)
+                .unwrap_or(100)
+                .min(100);
+            self.report(percent as u32);
+        }
+    }
+}
+
+fn check_total_size(dest_dir: &Path, total_bytes: Option<u64>) -> Result<(), String> {
+    let existing_folder = dest_dir
+        .ancestors()
+        .find(|folder| folder.is_dir())
+        .unwrap_or(dest_dir);
+    let is_too_big = total_bytes.is_some_and(|total_bytes| {
+        disk_space::available_bytes(existing_folder)
+            .is_some_and(|available| total_bytes > available)
+    });
+
+    if is_too_big {
+        Err(ARCHIVE_ERROR_NOT_ENOUGH_SPACE.to_string())
+    } else {
+        Ok(())
+    }
+}
+
+/// Any supported archive. Nothing is left in the destination when it fails or is cancelled.
+pub fn extract_archive(
+    archive_path: &Path,
     dest_dir: &Path,
     options: ExtractOptions<'_>,
 ) -> Result<(), String> {
-    let ExtractOptions {
-        password,
-        encoding,
-        root_folder,
-        conflict_resolutions,
-        sink,
-    } = options;
-    let web_mark = WebMark::read(zip_path)
+    let web_mark = WebMark::read(archive_path)
         .map_err(|error| format!("Failed to check where the archive came from: {}", error))?;
-    let mut archive = open_archive(zip_path)?;
-    let entries = plan_entries(&mut archive, encoding, root_folder)?;
+    let archive = read_listing(archive_path, options.password)?;
+    let listing = &archive.listing;
+    let entries = plan_entries(
+        listing,
+        options.encoding,
+        options.root_folder,
+        options.selection,
+    )?;
 
-    if conflict_resolutions.is_none() && !find_output_conflicts(&entries, dest_dir).is_empty() {
+    if options.conflict_resolutions.is_none()
+        && !find_output_conflicts(&entries, dest_dir).is_empty()
+    {
         return Err(ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS.to_string());
     }
+
+    let total_bytes = entries
+        .iter()
+        .filter(|entry| !entry.is_dir)
+        .map(|entry| listing.entries[entry.archive_index].size)
+        .try_fold(0u64, |total, size| Some(total.saturating_add(size?)));
+    check_total_size(dest_dir, total_bytes)?;
 
     let mut rollback = ExtractionRollback::default();
     rollback.create_directory(dest_dir)?;
     let canonical_dest_dir = dest_dir
         .canonicalize()
         .map_err(|error| format!("Failed to resolve destination: {}", error))?;
-    let web_mark = web_mark.filter(|_| WebMark::fits(dest_dir));
     let mut resolver = OutputResolver::new(
-        zip_path,
+        archive_path,
         dest_dir,
         &canonical_dest_dir,
-        conflict_resolutions,
+        options.conflict_resolutions,
     );
-    let total_entries = entries.len().max(1) as u32;
+    let mut entries_by_content: HashMap<usize, Vec<usize>> = HashMap::new();
 
-    for (entry_position, entry) in entries.iter().enumerate() {
-        if let Some(progress_sink) = sink {
-            progress_sink.check_cancelled()?;
-            let percent = ((entry_position as u32 + 1) * 100 / total_entries).min(100);
-            progress_sink.report(percent, entry.relative_path.display().to_string());
-        }
-
+    for (position, entry) in entries.iter().enumerate() {
         if entry.is_dir {
-            resolver.resolve_directory(&entry.relative_path, &mut rollback)?;
-            continue;
-        }
-
-        let Some(outpath) = resolver.resolve_file(&entry.relative_path, &mut rollback)? else {
-            continue;
-        };
-        let mut file = read_entry(&mut archive, entry.archive_index, password)?;
-        write_entry(
-            &mut file,
-            &outpath,
-            password,
-            web_mark.as_ref(),
-            sink,
-            &mut rollback,
-        )?;
-    }
-
-    rollback.commit();
-    Ok(())
-}
-
-fn write_entry<R: Read + ?Sized>(
-    file: &mut zip::read::ZipFile<'_, R>,
-    outpath: &Path,
-    password: Option<&[u8]>,
-    web_mark: Option<&WebMark>,
-    sink: Option<&ProgressSink>,
-    rollback: &mut ExtractionRollback,
-) -> Result<(), String> {
-    // Symlink entries are written as regular files holding the link target, so an
-    // archive can never place a link that points outside the destination.
-    let entry_unix_mode = if file.is_symlink() {
-        None
-    } else {
-        file.unix_mode()
-    };
-    let entry_is_encrypted = file.encrypted();
-    let mut outfile = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(outpath)
-        .map_err(|error| {
-            if error.kind() == std::io::ErrorKind::AlreadyExists {
-                ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS.to_string()
-            } else {
-                format!("Failed to create file: {}", error)
+            if let Some(progress_sink) = options.sink {
+                progress_sink.check_cancelled()?;
             }
-        })?;
-    rollback.track_file(outpath);
-
-    if let Some(mark) = web_mark {
-        mark.write_to(outpath)
-            .map_err(|error| format!("Failed to mark a downloaded file: {}", error))?;
+            resolver.resolve_directory(&entry.relative_path, &mut rollback)?;
+        } else {
+            let content_index = listing.entries[entry.archive_index]
+                .content_index
+                .unwrap_or(entry.archive_index);
+            entries_by_content
+                .entry(content_index)
+                .or_default()
+                .push(position);
+        }
     }
 
-    copy_with_periodic_cancel(file, &mut outfile, sink).map_err(|message| {
-        if message != ARCHIVE_JOB_CANCELLED && password.is_some() && entry_is_encrypted {
-            ARCHIVE_ERROR_WRONG_PASSWORD.to_string()
-        } else {
-            message
-        }
+    let mut wanted: Vec<usize> = entries_by_content.keys().copied().collect();
+    wanted.sort_unstable();
+
+    let mut extraction = Extraction {
+        listing,
+        entries: &entries,
+        entries_by_content,
+        resolver,
+        rollback,
+        dest_dir,
+        web_mark: web_mark.filter(|_| WebMark::fits(dest_dir)),
+        keeps_times: options.keeps_times,
+        sink: options.sink,
+        current: None,
+        waiting: Vec::new(),
+        total_bytes,
+        written_bytes: 0,
+        unchecked_bytes: 0,
+        last_report: None,
+    };
+    guard_decoder(|| {
+        readers::extract(
+            archive_path,
+            listing,
+            &wanted,
+            options.password,
+            &mut extraction,
+        )
     })?;
 
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        if let Some(mode) = entry_unix_mode {
-            fs::set_permissions(outpath, fs::Permissions::from_mode(safe_unix_mode(mode)))
-                .map_err(|error| format!("Failed to set file permissions: {}", error))?;
-        }
+    // Every wanted entry has to come, or the archive isn't what its list said.
+    if !extraction.entries_by_content.is_empty() {
+        return Err(ARCHIVE_ERROR_CORRUPTED.to_string());
     }
-    #[cfg(not(unix))]
-    let _ = entry_unix_mode;
-
+    extraction.rollback.commit();
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
+    use super::super::errors::ARCHIVE_ERROR_WRONG_PASSWORD;
     use super::*;
     use std::io::Write;
     use zip::unstable::write::FileOptionsExt;
     use zip::write::SimpleFileOptions;
-    use zip::ZipWriter;
+    use zip::{ZipArchive, ZipWriter};
+
+    fn options(password: Option<&[u8]>) -> ExtractOptions<'_> {
+        ExtractOptions {
+            password,
+            encoding: None,
+            root_folder: RootFolder::Keep,
+            keeps_times: true,
+            selection: None,
+            conflict_resolutions: None,
+            sink: None,
+        }
+    }
 
     fn zip_file_options() -> SimpleFileOptions {
         SimpleFileOptions::default()
@@ -419,7 +709,7 @@ mod tests {
         fs::write(&source_file, b"content").unwrap();
 
         let zip_path = temp.path().join("out.zip");
-        super::super::compress::create_zip_from_sources_with_sink(
+        super::super::compress::create_archive_from_sources(
             std::slice::from_ref(&source_file),
             &zip_path,
             None,
@@ -480,13 +770,15 @@ mod tests {
         write_zip_with_files(&zip_path, &["project/README.md", "project/src/main.rs"]);
 
         let extract_dir = temp.path().join("extract");
-        extract_zip_to_directory_with_options(
+        extract_archive(
             &zip_path,
             &extract_dir,
             ExtractOptions {
                 password: None,
                 encoding: None,
                 root_folder: RootFolder::Keep,
+                keeps_times: false,
+                selection: None,
                 conflict_resolutions: None,
                 sink: None,
             },
@@ -587,13 +879,15 @@ mod tests {
                 },
             )
             .collect();
-        extract_zip_to_directory_with_options(
+        extract_archive(
             zip_path,
             extract_dir,
             ExtractOptions {
                 password: None,
                 encoding: None,
                 root_folder: RootFolder::Keep,
+                keeps_times: false,
+                selection: None,
                 conflict_resolutions: Some(&crate::file_operations::path_resolution_from_entries(
                     resolutions,
                 )),
@@ -645,8 +939,7 @@ mod tests {
             fs::write(extract_dir.join(name), b"old").unwrap();
         }
 
-        let conflicts =
-            list_extract_conflicts(&zip_path, &extract_dir, None, RootFolder::Keep).unwrap();
+        let conflicts = list_extract_conflicts(&zip_path, &extract_dir, &options(None)).unwrap();
         let conflict_names: Vec<&str> = conflicts
             .iter()
             .map(|conflict| conflict.relative_path.as_str())
@@ -734,7 +1027,7 @@ mod tests {
             extract_with_resolutions(&zip_path, temp.path(), &[("archive.zip", "replace")]);
 
         assert!(result.is_err());
-        assert!(open_archive(&zip_path).is_ok());
+        assert!(ZipArchive::new(fs::File::open(&zip_path).unwrap()).is_ok());
         assert!(!temp.path().join("a.txt").exists());
     }
 
@@ -774,7 +1067,7 @@ mod tests {
         let missing_dir = temp.path().join("missing");
         let error = extract_zip_to_directory(&zip_path, &missing_dir, None, None).unwrap_err();
         assert!(
-            error.contains(ZipError::PASSWORD_REQUIRED),
+            error.contains("password is needed"),
             "unexpected error: {error}"
         );
         assert!(!missing_dir.join("secret.txt").exists());

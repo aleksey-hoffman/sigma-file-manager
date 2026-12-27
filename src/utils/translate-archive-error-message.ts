@@ -4,32 +4,39 @@
 
 import { i18n } from '@/localization';
 
-export const ARCHIVE_ERROR_CODE_DESTINATION_INSIDE_SELECTED_FOLDER
-  = '__ARCHIVE_DESTINATION_INSIDE_SELECTED_FOLDER__';
-export const ARCHIVE_ERROR_CODE_OUTPUT_ALREADY_EXISTS
-  = '__ARCHIVE_OUTPUT_ALREADY_EXISTS__';
-export const ARCHIVE_ERROR_CODE_WRONG_PASSWORD
-  = '__ARCHIVE_WRONG_PASSWORD__';
+const ARCHIVE_ERROR_MESSAGE_KEYS: Record<string, string> = {
+  __ARCHIVE_DESTINATION_INSIDE_SELECTED_FOLDER__: 'destinationInsideSelectedFolder',
+  __ARCHIVE_OUTPUT_ALREADY_EXISTS__: 'pathAlreadyExists',
+  __ARCHIVE_WRONG_PASSWORD__: 'wrongPassword',
+  __ARCHIVE_PASSWORD_REQUIRED__: 'passwordRequired',
+  __ARCHIVE_CORRUPTED__: 'corrupted',
+  __ARCHIVE_UNSAFE_PATH__: 'unsafePath',
+  __ARCHIVE_UNSUPPORTED__: 'unsupported',
+  __ARCHIVE_RAR_NEEDS_PROGRAM__: 'rarNeedsProgram',
+  __ARCHIVE_MISSING_VOLUME__: 'missingVolume',
+  __ARCHIVE_NOT_ENOUGH_SPACE__: 'notEnoughSpace',
+  __ARCHIVE_ENTRY_NOT_FOUND__: 'entryNotFound',
+};
 
 const LEGACY_EN_DESTINATION_INSIDE_SELECTED_FOLDER
   = 'Destination archive is inside a selected folder';
 
+export function getErrorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export function isArchivePasswordError(error: unknown): boolean {
+  return ['__ARCHIVE_PASSWORD_REQUIRED__', '__ARCHIVE_WRONG_PASSWORD__'].includes(getErrorText(error).trim());
+}
+
 export function translateArchiveErrorMessage(raw: string): string {
   const trimmed = raw.trim();
+  const messageKey = trimmed === LEGACY_EN_DESTINATION_INSIDE_SELECTED_FOLDER
+    ? 'destinationInsideSelectedFolder'
+    : ARCHIVE_ERROR_MESSAGE_KEYS[trimmed];
 
-  if (
-    trimmed === ARCHIVE_ERROR_CODE_DESTINATION_INSIDE_SELECTED_FOLDER
-    || trimmed === LEGACY_EN_DESTINATION_INSIDE_SELECTED_FOLDER
-  ) {
-    return i18n.global.t('archive.errors.destinationInsideSelectedFolder');
-  }
-
-  if (trimmed === ARCHIVE_ERROR_CODE_OUTPUT_ALREADY_EXISTS) {
-    return i18n.global.t('archive.errors.pathAlreadyExists');
-  }
-
-  if (trimmed === ARCHIVE_ERROR_CODE_WRONG_PASSWORD) {
-    return i18n.global.t('archive.errors.wrongPassword');
+  if (messageKey) {
+    return i18n.global.t(`archive.errors.${messageKey}`);
   }
 
   if (/encoding/i.test(trimmed)) {

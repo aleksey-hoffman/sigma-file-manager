@@ -75,14 +75,7 @@ export interface FileBrowserContext {
   requestConflictResolution: (
     loadConflicts: () => Promise<ConflictItem[]>,
   ) => Promise<ConflictResolutionPayload | null | undefined>;
-  requestArchiveOptions: (
-    needsPassword?: boolean,
-    needsEncoding?: boolean,
-    detectedEncoding?: string,
-  ) => Promise<{
-    password: string;
-    encoding: string | undefined;
-  } | null>;
+  requestArchiveEncoding: (detectedEncoding?: string) => Promise<{ encoding: string | undefined } | null>;
 }
 
 export const FILE_BROWSER_CONTEXT_KEY: InjectionKey<FileBrowserContext> = Symbol('FileBrowserContext');

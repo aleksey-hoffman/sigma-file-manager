@@ -32,7 +32,13 @@ export type StartArchiveJobRequest
   | {
     kind: 'compress';
     sourcePaths: string[];
-    destinationZipPath: string;
+    destinationPath: string;
+  }
+  | {
+    kind: 'extractEntries';
+    entryPaths: string[];
+    destinationDir: string;
+    perPathResolutions?: PathResolutionEntry[];
   };
 
 interface ArchiveJobProgressPayload {

@@ -137,9 +137,12 @@ pub fn get_parent_dir(path: String) -> Option<String> {
 
 #[tauri::command]
 pub async fn directory_is_accessible(path: String) -> Result<bool, String> {
-    tauri::async_runtime::spawn_blocking(move || std::fs::read_dir(path).is_ok())
-        .await
-        .map_err(|error| error.to_string())
+    tauri::async_runtime::spawn_blocking(move || {
+        std::fs::read_dir(&path).is_ok()
+            || crate::archive::is_archive_dir_accessible(std::path::Path::new(&path))
+    })
+    .await
+    .map_err(|error| error.to_string())
 }
 
 #[tauri::command]

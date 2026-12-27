@@ -26,7 +26,7 @@ import DeleteConfirmDialog from './delete-confirm-dialog.vue';
 import AddressBarEditorDialog from './address-bar-editor-dialog.vue';
 import type { AddressBarEditorMode } from './address-bar-editor-utils';
 import type { FileBrowserEntryRank } from './file-browser-entry-groups';
-import ArchiveOptionsDialog, { type ArchiveOptions } from './archive-options-dialog.vue';
+import ArchiveEncodingDialog, { type ArchiveEncodingChoice } from './archive-encoding-dialog.vue';
 
 const props = withDefaults(defineProps<{
   tab?: Tab;
@@ -124,38 +124,23 @@ const footerStyle = computed(() => {
 const deleteIsOpen = fb.deleteConfirm.isOpen;
 const deletePendingPaths = fb.deleteConfirm.pendingPaths;
 
-const showArchiveOptions = ref(false);
-const archiveNeedsPassword = ref(false);
-const archiveNeedsEncoding = ref(false);
+const showArchiveEncoding = ref(false);
 const archiveDetectedEncoding = ref<string | undefined>(undefined);
-const archiveOptionsResolver = ref<((options: ArchiveOptions | null) => void) | null>(null);
+const archiveEncodingResolver = ref<((choice: ArchiveEncodingChoice | null) => void) | null>(null);
 
-function requestArchiveOptions(
-  needsPassword = false,
-  needsEncoding = false,
-  detectedEncoding?: string,
-): Promise<ArchiveOptions | null> {
-  archiveNeedsPassword.value = needsPassword;
-  archiveNeedsEncoding.value = needsEncoding;
+function requestArchiveEncoding(detectedEncoding?: string): Promise<ArchiveEncodingChoice | null> {
   archiveDetectedEncoding.value = detectedEncoding;
-  showArchiveOptions.value = true;
+  showArchiveEncoding.value = true;
   return new Promise((resolve) => {
-    archiveOptionsResolver.value = resolve;
+    archiveEncodingResolver.value = resolve;
   });
 }
 
-function onArchiveOptionsConfirmed(options: ArchiveOptions) {
-  showArchiveOptions.value = false;
-  const resolve = archiveOptionsResolver.value;
-  archiveOptionsResolver.value = null;
-  resolve?.(options);
-}
-
-function onArchiveOptionsCancelled() {
-  showArchiveOptions.value = false;
-  const resolve = archiveOptionsResolver.value;
-  archiveOptionsResolver.value = null;
-  resolve?.(null);
+function answerArchiveEncoding(choice: ArchiveEncodingChoice | null) {
+  showArchiveEncoding.value = false;
+  const resolve = archiveEncodingResolver.value;
+  archiveEncodingResolver.value = null;
+  resolve?.(choice);
 }
 
 const { openCopiedPath } = useOpenCopiedPath({
@@ -240,7 +225,7 @@ provideFileBrowserContext({
   refresh: fb.refresh,
   requestFocusEntryAfterRefresh: fb.requestFocusEntryAfterRefresh,
   entryDescription: props.entryDescription,
-  requestArchiveOptions,
+  requestArchiveEncoding,
   requestConflictResolution: loadConflicts => fb.showConflictDialog('copy', loadConflicts),
 });
 
@@ -421,13 +406,11 @@ defineExpose({
       @confirm="fb.deleteConfirm.handleConfirm"
     />
 
-    <ArchiveOptionsDialog
-      :open="showArchiveOptions"
-      :needs-password="archiveNeedsPassword"
-      :needs-encoding="archiveNeedsEncoding"
+    <ArchiveEncodingDialog
+      :open="showArchiveEncoding"
       :detected-encoding="archiveDetectedEncoding"
-      @update:open="(open: boolean) => { if (!open) onArchiveOptionsCancelled() }"
-      @confirm="onArchiveOptionsConfirmed"
+      @update:open="(open: boolean) => { if (!open) answerArchiveEncoding(null) }"
+      @confirm="answerArchiveEncoding"
     />
   </div>
 </template>
