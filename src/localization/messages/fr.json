@@ -561,11 +561,14 @@
     "show": "Afficher les éléments en échec",
     "copyList": "Copier la liste",
     "listCopied": "La liste a été copiée dans le presse-papiers",
+    "retryAsAdministrator": "Réessayer en tant qu'administrateur",
+    "waitingForAdministrator": "En attente de l'autorisation de l'administrateur",
     "reasons": {
       "changed": "Modifié après l'opération, il a donc été conservé",
       "missing": "N'est plus à cet emplacement",
       "placeTaken": "Un autre élément porte désormais son nom à l'emplacement d'origine",
-      "noRecycleBin": "Ce lecteur n'a pas de corbeille et l'original n'existe plus, il a donc été conservé"
+      "noRecycleBin": "Ce lecteur n'a pas de corbeille et l'original n'existe plus, il a donc été conservé",
+      "throughLink": "Son chemin passe par un lien, il n'a donc pas été modifié en tant qu'administrateur"
     }
   },
   "quickView": {

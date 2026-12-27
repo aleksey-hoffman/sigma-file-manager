@@ -561,11 +561,14 @@
     "show": "Show failed items",
     "copyList": "Copy list",
     "listCopied": "List was copied to clipboard",
+    "retryAsAdministrator": "Retry as administrator",
+    "waitingForAdministrator": "Waiting for administrator permission",
     "reasons": {
       "changed": "It changed after the operation, so it was kept",
       "missing": "It is no longer there",
       "placeTaken": "Another item now has its original name and place",
-      "noRecycleBin": "This drive has no recycle bin and the original is gone, so it was kept"
+      "noRecycleBin": "This drive has no recycle bin and the original is gone, so it was kept",
+      "throughLink": "Its path leads through a link, so it was not changed as administrator"
     }
   },
   "quickView": {

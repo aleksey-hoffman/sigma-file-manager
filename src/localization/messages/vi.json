@@ -561,11 +561,14 @@
     "show": "Hiện các mục bị lỗi",
     "copyList": "Sao chép danh sách",
     "listCopied": "Đã sao chép danh sách vào bảng nhớ tạm",
+    "retryAsAdministrator": "Thử lại với quyền quản trị viên",
+    "waitingForAdministrator": "Đang chờ quyền quản trị viên",
     "reasons": {
       "changed": "Đã thay đổi sau thao tác nên được giữ lại",
       "missing": "Không còn ở đó nữa",
       "placeTaken": "Vị trí ban đầu hiện đã có một mục khác cùng tên",
-      "noRecycleBin": "Ổ đĩa này không có thùng rác và bản gốc không còn nên mục này được giữ lại"
+      "noRecycleBin": "Ổ đĩa này không có thùng rác và bản gốc không còn nên mục này được giữ lại",
+      "throughLink": "Đường dẫn đi qua một liên kết nên mục này không được thay đổi với quyền quản trị viên"
     }
   },
   "quickView": {

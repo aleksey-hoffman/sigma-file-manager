@@ -99,10 +99,12 @@ mod platform {
     const CHANGE_ACCESS: u32 = DELETE_ACCESS | FILE_READ_ATTRIBUTES.0 | FILE_WRITE_ATTRIBUTES.0;
 
     fn open_path(path: &Path, access: u32) -> Result<File> {
-        OpenOptions::new()
+        let item = OpenOptions::new()
             .access_mode(access)
             .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0 | FILE_FLAG_OPEN_REPARSE_POINT.0)
-            .open(path)
+            .open(path)?;
+        crate::guarded_path::check_opened(&item, path)?;
+        Ok(item)
     }
 
     fn open_in_folder(folder: &File, name: &OsStr, access: u32, options: u32) -> Result<File> {

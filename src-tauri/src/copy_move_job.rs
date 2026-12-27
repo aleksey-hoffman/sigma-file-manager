@@ -60,12 +60,14 @@ pub struct CopyMoveJobFinishedPayload {
     pub failures: Vec<ItemFailure>,
     pub missing_space: Option<MissingSpace>,
     pub undo: Option<UndoHandle>,
+    /// Set when administrator rights could help with some of the failures.
+    pub administrator_retry_id: Option<u32>,
 }
 
 static COPY_MOVE_JOBS: LazyLock<Mutex<HashMap<String, Arc<AtomicBool>>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
-fn failed_job(job_id: String) -> CopyMoveJobFinishedPayload {
+pub(crate) fn failed_job(job_id: String) -> CopyMoveJobFinishedPayload {
     CopyMoveJobFinishedPayload {
         job_id,
         cancelled: false,
@@ -79,6 +81,7 @@ fn failed_job(job_id: String) -> CopyMoveJobFinishedPayload {
         failures: Vec::new(),
         missing_space: None,
         undo: None,
+        administrator_retry_id: None,
     }
 }
 
@@ -160,6 +163,7 @@ fn run_job(
             can_ignore: has_written_nothing,
         }),
         undo,
+        administrator_retry_id: crate::elevated_transfer::offer(&tracker, is_move),
     }
 }
 
@@ -248,6 +252,21 @@ pub async fn undo_file_operation(
     .await;
     unregister_job(&job_id);
     result.map_err(|error| error.to_string())?
+}
+
+/// Reports progress and can be cancelled the same way as a copy or a move with this job id.
+#[tauri::command]
+pub async fn retry_as_administrator(
+    app: AppHandle,
+    retry_id: u32,
+    job_id: String,
+) -> Result<CopyMoveJobFinishedPayload, String> {
+    let cancel = register_job(&job_id)?;
+    let on_progress = progress_emitter(app, job_id.clone());
+    let finished =
+        crate::elevated_transfer::retry(retry_id, job_id.clone(), cancel, on_progress).await;
+    unregister_job(&job_id);
+    Ok(finished)
 }
 
 #[tauri::command]
