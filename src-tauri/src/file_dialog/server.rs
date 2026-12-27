@@ -31,8 +31,8 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 /// would hand the activation to some other window, not to the app.
 const CLIENT_CLOSE_TIMEOUT: Duration = Duration::from_millis(500);
 
-/// Only this user (and the system) may connect.
-struct PipeSecurity {
+/// Who may connect: this user, the system, and administrators if they are named.
+pub struct PipeSecurity {
     descriptor: PSECURITY_DESCRIPTOR,
 }
 
@@ -41,9 +41,18 @@ unsafe impl Sync for PipeSecurity {}
 
 impl PipeSecurity {
     fn for_current_user() -> Result<Self, String> {
+        Self::for_current_user_and("")
+    }
+
+    /// Another user's name and password can be entered in the administrator prompt.
+    pub fn for_current_user_and_administrators() -> Result<Self, String> {
+        Self::for_current_user_and("(A;;GA;;;BA)")
+    }
+
+    fn for_current_user_and(other_entries: &str) -> Result<Self, String> {
         let user_sid = current_user_sid()
             .map_err(|error| format!("Failed to read the process user: {error}"))?;
-        let sddl = HSTRING::from(format!("D:P(A;;GA;;;{user_sid})(A;;GA;;;SY)"));
+        let sddl = HSTRING::from(format!("D:P(A;;GA;;;{user_sid})(A;;GA;;;SY){other_entries}"));
         let mut descriptor = PSECURITY_DESCRIPTOR::default();
         unsafe {
             ConvertStringSecurityDescriptorToSecurityDescriptorW(
@@ -53,7 +62,7 @@ impl PipeSecurity {
                 None,
             )
         }
-        .map_err(|error| format!("Failed to build the file dialog pipe security: {error}"))?;
+        .map_err(|error| format!("Failed to build the pipe security: {error}"))?;
         Ok(Self { descriptor })
     }
 
@@ -74,7 +83,7 @@ impl Drop for PipeSecurity {
     }
 }
 
-fn create_instance(
+pub fn create_instance(
     name: &str,
     security: &PipeSecurity,
     first: bool,

@@ -6,7 +6,7 @@ import { defineStore } from 'pinia';
 import { ref, shallowRef } from 'vue';
 import { i18n } from '@/localization';
 
-export type FailureKind = 'changed' | 'missing' | 'placeTaken' | 'noRecycleBin';
+export type FailureKind = 'changed' | 'missing' | 'placeTaken' | 'noRecycleBin' | 'throughLink';
 
 export interface FailedItem {
   path: string;
@@ -19,6 +19,8 @@ export interface FailedItems {
   items: FailedItem[];
   /** Larger than the list when there were too many failures to keep them all. */
   count: number;
+  /** Set when administrator rights could help with some of the items. */
+  retryAsAdministrator?: () => void;
 }
 
 export function explainFailures(items: FailedItem[], count: number): FailedItems {

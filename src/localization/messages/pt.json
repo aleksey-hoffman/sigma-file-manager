@@ -533,11 +533,14 @@
     "show": "Mostrar itens com falha",
     "copyList": "Copiar lista",
     "listCopied": "A lista foi copiada para a área de transferência",
+    "retryAsAdministrator": "Tentar novamente como administrador",
+    "waitingForAdministrator": "Aguardando a permissão de administrador",
     "reasons": {
       "changed": "Foi alterado após a operação, por isso foi mantido",
       "missing": "Não está mais lá",
       "placeTaken": "Agora outro item tem o nome e o local originais",
-      "noRecycleBin": "Esta unidade não tem lixeira e o original não existe mais, por isso foi mantido"
+      "noRecycleBin": "Esta unidade não tem lixeira e o original não existe mais, por isso foi mantido",
+      "throughLink": "O caminho passa por um link, por isso não foi alterado como administrador"
     }
   },
   "quickView": {
