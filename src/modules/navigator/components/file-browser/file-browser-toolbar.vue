@@ -4,15 +4,18 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import FileBrowserToolbarAddressBar from './file-browser-toolbar-address-bar.vue';
 import FileBrowserToolbarNavButtons from './file-browser-toolbar-nav-buttons.vue';
 import FileBrowserToolbarCreateButton from './file-browser-toolbar-create-button.vue';
 import FileBrowserToolbarEmptyBinButton from './file-browser-toolbar-empty-bin-button.vue';
+import FileBrowserToolbarExtractButton from './file-browser-toolbar-extract-button.vue';
 import FileBrowserToolbarFilter from './file-browser-toolbar-filter.vue';
 import FileBrowserPaneOptionsMenu from './file-browser-pane-options-menu.vue';
 import { isRecycleBinVirtualPath } from '@/utils/virtual-path-constants';
+import { getContainingArchive } from '@/utils/archive-paths';
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   pathInput: string;
   filterQuery: string;
   canGoBack: boolean;
@@ -46,6 +49,8 @@ const emit = defineEmits<{
   (event: 'filterInputFocused'): void;
 }>();
 
+const archivePath = computed(() => getContainingArchive(props.pathInput));
+
 function handleAddressBarNavigate(path: string) {
   emit('update:pathInput', path);
   emit('navigateTo', path);
@@ -63,7 +68,7 @@ function handleAddressBarNavigate(path: string) {
         :can-go-forward="canGoForward"
         :can-go-up="canGoUp"
         :is-loading="isLoading"
-        :can-create-items="!isRecycleBinVirtualPath(pathInput)"
+        :can-create-items="!isRecycleBinVirtualPath(pathInput) && !archivePath"
         @go-back="emit('goBack')"
         @go-forward="emit('goForward')"
         @go-up="emit('goUp')"
@@ -83,6 +88,10 @@ function handleAddressBarNavigate(path: string) {
 
       <div class="file-browser-toolbar__actions">
         <FileBrowserToolbarEmptyBinButton v-if="isRecycleBinVirtualPath(pathInput)" />
+        <FileBrowserToolbarExtractButton
+          v-else-if="archivePath"
+          :archive-path="archivePath"
+        />
         <div
           v-else
           class="file-browser-toolbar__create-button"

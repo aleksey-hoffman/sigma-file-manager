@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { isInsideArchive } from '@/utils/archive-paths';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import {
   Popover,
@@ -108,10 +109,10 @@ const selectionStats = computed(() => {
     else if (entry.is_dir) {
       dirCount++;
       const dirSizeInfo = dirSizesStore.getSize(entry.path);
-      const trashedSize = entry.trash_metadata?.size;
+      const listedSize = isInsideArchive(entry.path) ? entry.size : entry.trash_metadata?.size;
 
-      if (typeof trashedSize === 'number') {
-        totalSize += trashedSize;
+      if (typeof listedSize === 'number') {
+        totalSize += listedSize;
       }
       else if (dirSizeInfo && dirSizeInfo.status === 'Complete') {
         totalSize += dirSizeInfo.size;

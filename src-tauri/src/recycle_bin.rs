@@ -159,6 +159,7 @@ pub fn contents() -> Result<DirContents, String> {
         file_count: entries.len() - dir_count,
         dir_count,
         entries,
+        archive: None,
         opened_directory_times: OpenedDirectoryTimes {
             modified_time: 0,
             accessed_time: 0,

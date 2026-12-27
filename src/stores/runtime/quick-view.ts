@@ -20,6 +20,8 @@ import {
   runAuxiliaryWindowTask,
 } from '@/utils/auxiliary-windows';
 import { centerWindowIfOutOfReach } from '@/utils/window-reach';
+import { isInsideArchive } from '@/utils/archive-paths';
+import { getPathsOnDisk } from '@/utils/archive-temp-copies';
 
 export type QuickViewFileType = 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'unsupported';
 
@@ -233,6 +235,11 @@ export const useQuickViewStore = defineStore('quickView', () => {
       return false;
     }
 
+    if (isInsideArchive(path)) {
+      const pathsOnDisk = await getPathsOnDisk([path]);
+      return pathsOnDisk ? openFileFromMainWindow(pathsOnDisk[0], pathsOnDisk) : false;
+    }
+
     const opened = await runAuxiliaryWindowTask('quick-view', async ({ window: quickWindow, isCurrent }) => {
       return runAuxiliaryWindowSteps(isCurrent, [
         () => quickWindow.setTitle(`Sigma File Manager | Quick View - ${getFileName(path)}`),
@@ -262,6 +269,11 @@ export const useQuickViewStore = defineStore('quickView', () => {
     if (type === 'unsupported' || type === 'audio' || isRawImageExtension(getFileExtension(path))) {
       showUnsupportedFileToast(getFileName(path), 'printView');
       return false;
+    }
+
+    if (isInsideArchive(path)) {
+      const pathsOnDisk = await getPathsOnDisk([path]);
+      return pathsOnDisk ? openPrintViewFromMainWindow(pathsOnDisk[0]) : false;
     }
 
     const opened = await runAuxiliaryWindowTask('print-view', async ({ window: printWindow, isCurrent }) => {
@@ -308,6 +320,11 @@ export const useQuickViewStore = defineStore('quickView', () => {
     path: string,
     siblingPaths?: string[] | null,
   ): Promise<boolean> {
+    if (isInsideArchive(path) && isQuickViewSupported(path)) {
+      const pathsOnDisk = await getPathsOnDisk([path]);
+      return pathsOnDisk ? toggleQuickView(pathsOnDisk[0], pathsOnDisk) : false;
+    }
+
     const isVisible = await isWindowVisible();
 
     if (isVisible && lastOpenedPath.value === path) {

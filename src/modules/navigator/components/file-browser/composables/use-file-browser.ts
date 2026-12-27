@@ -52,6 +52,7 @@ import {
   type NavigatorSortSource,
 } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import { rejectArchiveDestination } from '@/utils/reject-archive-destination';
 
 function createNavigatorSortSettingsComputed(
   getSource: () => NavigatorSortSource,
@@ -103,6 +104,7 @@ interface DataSource {
   navigateToPath: (path: string) => Promise<void>;
   navigateToEntry: (entry: DirEntry) => Promise<void>;
   navigateToParent: () => Promise<void>;
+  unlockCurrentArchive: () => Promise<void>;
   navigateToHome: () => Promise<void>;
   goBack: () => void;
   goForward: () => void;
@@ -212,6 +214,7 @@ function setupNavigationDataSource(
     navigateToPath: navigation.navigateToPath,
     navigateToEntry: navigation.navigateToEntry,
     navigateToParent: navigation.navigateToParent,
+    unlockCurrentArchive: navigation.unlockCurrentArchive,
     navigateToHome: navigation.navigateToHome,
     goBack: navigation.goBack,
     goForward: navigation.goForward,
@@ -286,6 +289,7 @@ function setupExternalDataSource(options: UseFileBrowserOptions): DataSource {
     navigateToPath: async () => {},
     navigateToEntry: async () => {},
     navigateToParent: async () => {},
+    unlockCurrentArchive: async () => {},
     navigateToHome: async () => {},
     goBack: () => {},
     goForward: () => {},
@@ -493,6 +497,10 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
   });
 
   function openNewItemDialog(type: 'directory' | 'file', targetPaths?: string[]) {
+    if (rejectArchiveDestination(targetPaths?.[0] ?? dataSource.currentPath.value)) {
+      return;
+    }
+
     if (targetPaths || !isRecycleBinVirtualPath(dataSource.currentPath.value)) {
       dialogs.openNewItemDialog(type, targetPaths);
     }
@@ -727,6 +735,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     parentPath: dataSource.parentPath,
     navigateToPath: dataSource.navigateToPath,
     navigateToParent: dataSource.navigateToParent,
+    unlockCurrentArchive: dataSource.unlockCurrentArchive,
     navigateToHome: dataSource.navigateToHome,
     goBack: dataSource.goBack,
     goForward: dataSource.goForward,

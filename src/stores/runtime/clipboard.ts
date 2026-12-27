@@ -32,6 +32,7 @@ import {
   hasSameFileClipboardContent,
   type ClipboardOrigin,
 } from '@/stores/runtime/clipboard-visibility';
+import { isArchiveEntry, isArchiveLocation } from '@/utils/archive-paths';
 
 export type { ClipboardOrigin } from '@/stores/runtime/clipboard-visibility';
 export type ClipboardOperationType = 'copy' | 'move' | '';
@@ -123,6 +124,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
   let pendingSystemClipboardImageSave: Promise<SystemClipboardImageInfo | null> | null = null;
 
   const hasFileItems = computed(() => clipboardItems.value.length > 0);
+  const hasArchiveItems = computed(() => clipboardItems.value.some(isArchiveEntry));
   const hasImageContent = computed(() => clipboardImage.value !== null);
   const hasItems = computed(() => hasFileItems.value || hasImageContent.value);
   const clipboardUiKind = computed(() => getClipboardUiKind({
@@ -373,6 +375,12 @@ export const useClipboardStore = defineStore('clipboard', () => {
       return;
     }
 
+    if (hasArchiveItems.value) {
+      // Other programs can't read these paths, and files from an earlier copy would be pasted instead.
+      await clearSystemClipboardFiles();
+      return;
+    }
+
     const paths = clipboardItems.value.map(item => item.path);
     const operation = clipboardType.value === 'move' ? 'move' : 'copy';
 
@@ -534,6 +542,10 @@ export const useClipboardStore = defineStore('clipboard', () => {
         return true;
       }
 
+      if (hasArchiveItems.value) {
+        return false;
+      }
+
       clearClipboard();
       return true;
     }
@@ -563,7 +575,10 @@ export const useClipboardStore = defineStore('clipboard', () => {
         return;
       }
 
-      clearClipboard();
+      if (!hasArchiveItems.value) {
+        clearClipboard();
+      }
+
       return;
     }
 
@@ -736,7 +751,7 @@ export const useClipboardStore = defineStore('clipboard', () => {
       return isMoveOperation.value && clipboardItems.value.some(item => !isTrashedEntry(item));
     }
 
-    if (isVirtualLocationPath(destinationPath)) {
+    if (isVirtualLocationPath(destinationPath) || isArchiveLocation(destinationPath)) {
       return false;
     }
 

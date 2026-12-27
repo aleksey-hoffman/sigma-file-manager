@@ -26,6 +26,7 @@ import {
   SettingsIcon,
   FileIcon,
 } from '@lucide/vue';
+import { getPathsOnDisk } from '@/utils/archive-temp-copies';
 
 interface AssociatedProgram {
   name: string;
@@ -112,8 +113,14 @@ watch(
 
 async function openWithProgram(programPath: string) {
   try {
+    const filePaths = await getPathsOnDisk(props.selectedEntries.map(entry => entry.path));
+
+    if (!filePaths) {
+      return;
+    }
+
     const result = await invoke<OpenWithResult>('open_with_program', {
-      filePaths: props.selectedEntries.map(entry => entry.path),
+      filePaths,
       programPath: programPath,
       arguments: [],
     });
@@ -140,8 +147,14 @@ async function handleOpenNativeDialog() {
   if (!firstEntry.value) return;
 
   try {
+    const filePaths = await getPathsOnDisk([firstEntry.value.path]);
+
+    if (!filePaths) {
+      return;
+    }
+
     await invoke<OpenWithResult>('open_native_open_with_dialog', {
-      filePath: firstEntry.value.path,
+      filePath: filePaths[0],
     });
   }
   catch (invokeError) {

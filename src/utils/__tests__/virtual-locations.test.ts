@@ -42,6 +42,10 @@ describe('virtual-locations', () => {
 
     const sharePath = contents.entries[0]!.path;
     expect(isVirtualDirectoryPath(sharePath)).toBe(false);
+    vi.mocked(invoke).mockResolvedValueOnce({
+      path: sharePath,
+      entries: [],
+    });
     await resolveDirectoryContents(sharePath);
     expect(invoke).toHaveBeenLastCalledWith('read_dir', expect.objectContaining({ path: sharePath }));
   });

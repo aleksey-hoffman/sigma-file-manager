@@ -4,12 +4,13 @@
 
 use encoding_rs::Encoding;
 use serde::Serialize;
-use std::fs;
-use std::path::PathBuf;
-use zip::result::ZipError;
-use zip::ZipArchive;
+use std::path::{Path, PathBuf};
 
 use crate::utils::normalize_path;
+
+use super::errors::{ARCHIVE_ERROR_PASSWORD_REQUIRED, ARCHIVE_ERROR_WRONG_PASSWORD};
+use super::listing::read_listing;
+use super::session;
 
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,8 +19,6 @@ pub struct ArchiveCheckResult {
     pub encoding_undetermined: bool,
     pub detected_encoding: Option<String>,
 }
-
-const MAX_ZIP_ENCODING_SAMPLES: usize = 32;
 
 pub const ZIP_ENTRY_ENCODING_CANDIDATES: &[&str] = &[
     "shift_jis",
@@ -39,13 +38,6 @@ pub const ZIP_ENTRY_ENCODING_CANDIDATES: &[&str] = &[
     "Windows-1257",
     "macintosh",
 ];
-
-fn is_zip_password_required(error: &ZipError) -> bool {
-    matches!(
-        error,
-        ZipError::UnsupportedArchive(ZipError::PASSWORD_REQUIRED)
-    )
-}
 
 fn score_encoding_for_zip_names(raw_names: &[Vec<u8>], encoding_label: &str) -> u32 {
     let Some(encoding) = Encoding::for_label(encoding_label.as_bytes()) else {
@@ -124,69 +116,47 @@ pub fn decode_zip_entry_path_str(raw: &[u8], encoding: &str) -> Result<String, S
     Ok(cleaned.to_string())
 }
 
-#[tauri::command]
-pub fn check_archive(archive_path: String) -> Result<ArchiveCheckResult, String> {
-    let path = PathBuf::from(normalize_path(&archive_path));
-    let file =
-        fs::File::open(&path).map_err(|error| format!("Failed to open archive: {}", error))?;
-    let mut archive =
-        ZipArchive::new(file).map_err(|error| format!("Failed to read archive: {}", error))?;
-
-    let mut encrypted = false;
-    let mut encoding_undetermined = false;
-    let mut non_utf8_name_samples: Vec<Vec<u8>> = Vec::new();
-
-    for index in 0..archive.len() {
-        if encrypted
-            && encoding_undetermined
-            && non_utf8_name_samples.len() >= MAX_ZIP_ENCODING_SAMPLES
+fn check_archive_file(path: &Path) -> Result<ArchiveCheckResult, String> {
+    let password = session::password_for(path);
+    let archive = match read_listing(path, password.as_deref()) {
+        Ok(archive) => archive,
+        Err(message)
+            if message == ARCHIVE_ERROR_PASSWORD_REQUIRED
+                || message == ARCHIVE_ERROR_WRONG_PASSWORD =>
         {
-            break;
+            return Ok(ArchiveCheckResult {
+                encrypted: true,
+                encoding_undetermined: false,
+                detected_encoding: None,
+            });
         }
-
-        let entry_result = archive.by_index(index);
-        let entry = match entry_result {
-            Ok(entry) => {
-                if !encrypted && entry.encrypted() {
-                    encrypted = true;
-                }
-                entry
-            }
-            Err(error) => {
-                if is_zip_password_required(&error) {
-                    encrypted = true;
-                    continue;
-                }
-
-                return Err(format!("Failed to read entry: {}", error));
-            }
-        };
-
-        let raw = entry.name_raw();
-        if std::str::from_utf8(raw).is_err() {
-            encoding_undetermined = true;
-            if non_utf8_name_samples.len() < MAX_ZIP_ENCODING_SAMPLES {
-                non_utf8_name_samples.push(raw.to_vec());
-            }
-        }
-    }
-
-    let detected_encoding = if encoding_undetermined {
-        detect_zip_entry_encoding(&non_utf8_name_samples)
-    } else {
-        None
+        Err(message) => return Err(message),
     };
+    let encoding_undetermined = archive.listing.has_undetermined_encoding();
 
     Ok(ArchiveCheckResult {
-        encrypted,
+        encrypted: archive.listing.is_encrypted() && password.is_none(),
         encoding_undetermined,
-        detected_encoding,
+        detected_encoding: encoding_undetermined
+            .then(|| archive.listing.detected_encoding())
+            .flatten(),
     })
+}
+
+/// `encrypted` is false when the user already gave the password since the application started.
+#[tauri::command]
+pub async fn check_archive(archive_path: String) -> Result<ArchiveCheckResult, String> {
+    tokio::task::spawn_blocking(move || {
+        check_archive_file(&PathBuf::from(normalize_path(&archive_path)))
+    })
+    .await
+    .map_err(|error| format!("Archive check failed: {}", error))?
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
     use std::io::Write;
     use zip::unstable::write::FileOptionsExt;
     use zip::write::SimpleFileOptions;
@@ -230,7 +200,7 @@ mod tests {
         zip_writer.write_all(b"content").unwrap();
         zip_writer.finish().unwrap();
 
-        let result = check_archive(zip_path.to_string_lossy().to_string()).unwrap();
+        let result = check_archive_file(&zip_path).unwrap();
         assert!(!result.encrypted);
         assert!(!result.encoding_undetermined);
         assert!(result.detected_encoding.is_none());
@@ -248,7 +218,7 @@ mod tests {
         zip_writer.write_all(b"hidden").unwrap();
         zip_writer.finish().unwrap();
 
-        let result = check_archive(zip_path.to_string_lossy().to_string()).unwrap();
+        let result = check_archive_file(&zip_path).unwrap();
         assert!(result.encrypted);
         assert!(!result.encoding_undetermined);
         assert!(result.detected_encoding.is_none());
@@ -264,7 +234,7 @@ mod tests {
         zip_writer.write_all(b"hidden").unwrap();
         zip_writer.finish().unwrap();
 
-        let result = check_archive(zip_path.to_string_lossy().to_string()).unwrap();
+        let result = check_archive_file(&zip_path).unwrap();
         assert!(result.encrypted);
         assert!(!result.encoding_undetermined);
         assert!(result.detected_encoding.is_none());

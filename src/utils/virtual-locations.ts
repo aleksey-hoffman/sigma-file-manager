@@ -3,6 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { invoke } from '@tauri-apps/api/core';
+import { rememberArchiveListing } from '@/utils/archive-paths';
 import type { DirContents, DirEntry, ReadDirOptions } from '@/types/dir-entry';
 import type { DriveInfo } from '@/types/drive-info';
 import normalizePath, {
@@ -215,10 +216,12 @@ export async function resolveDirectoryContents(
     return buildDirectory(server, shares.map(name => createDirectoryEntry(`${server}/${name}`, name)));
   }
 
-  return invoke<DirContents>('read_dir', {
+  const contents = await invoke<DirContents>('read_dir', {
     path,
     options,
   });
+  rememberArchiveListing(contents);
+  return contents;
 }
 
 export async function resolveDirEntry(

@@ -41,6 +41,7 @@ import {
 } from '@/utils/resolve-default-directory';
 import uniqueId from '@/utils/unique-id';
 import type { MovedPathPair } from '@/stores/runtime/clipboard';
+import { rememberArchiveListing } from '@/utils/archive-paths';
 import type { DirContents, DirEntry } from '@/types/dir-entry';
 import type { Workspace, Tab, TabGroup } from '@/types/workspaces';
 import type { SplitViewMode } from '@/types/user-settings';
@@ -811,6 +812,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
           includeItemCounts: false,
         },
       });
+      rememberArchiveListing(dirContents);
       return dirContents.entries;
     }
     catch (error) {

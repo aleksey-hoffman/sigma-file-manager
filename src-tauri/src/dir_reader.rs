@@ -19,8 +19,8 @@ mod types;
 
 #[allow(unused_imports)]
 pub use types::{
-    DirContents, DirEntry, DriveInfo, MountableDevice, NetworkShareParams, OpenedDirectoryTimes,
-    TrashMetadata,
+    DirContents, DirEntry, DirEntryLinkStatus, DirEntryLinkType, DriveInfo, MountableDevice,
+    NetworkShareParams, OpenedDirectoryTimes, TrashMetadata,
 };
 
 pub use commands::*;

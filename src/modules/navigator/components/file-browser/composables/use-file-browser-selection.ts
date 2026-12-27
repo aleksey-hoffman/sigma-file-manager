@@ -46,6 +46,7 @@ import { useDeleteItems } from '@/composables/use-delete-items';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import { isContextMenuActionVisible } from '@/modules/navigator/components/file-browser/utils/context-menu-action-visibility';
 import { applyBackgroundContextMenu } from '@/modules/navigator/components/file-browser/utils/file-browser-background-context-menu';
+import { rejectArchiveDestination } from '@/utils/reject-archive-destination';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import type { CreateLinksResult, LinkCreationKind } from '@/utils/link-operations';
 import {
@@ -412,9 +413,9 @@ export function useFileBrowserSelection(
     }
 
     for (const entry of entries) {
-      const navigableItemTarget = await resolveNavigableItemTarget(entry.path, entry.is_file);
+      const navigableItemTarget = await resolveNavigableItemTarget(entry.path, entry.is_file, { browseArchives: true });
 
-      if (!navigableItemTarget.opensAsFile) {
+      if (navigableItemTarget && !navigableItemTarget.opensAsFile) {
         await workspacesStore.openNewTabGroup(navigableItemTarget.targetPath, { activate: false });
       }
     }
@@ -591,7 +592,7 @@ export function useFileBrowserSelection(
       return false;
     }
 
-    if (isVirtualLocationPath(targetPath) && !isRecycleBinVirtualPath(targetPath)) {
+    if ((isVirtualLocationPath(targetPath) && !isRecycleBinVirtualPath(targetPath)) || rejectArchiveDestination(targetPath)) {
       return false;
     }
 
@@ -636,7 +637,7 @@ export function useFileBrowserSelection(
   }
 
   async function pasteSystemClipboardImage(targetPath: string): Promise<boolean> {
-    if (isVirtualLocationPath(targetPath)) {
+    if (isVirtualLocationPath(targetPath) || rejectArchiveDestination(targetPath)) {
       return false;
     }
 
@@ -693,7 +694,7 @@ export function useFileBrowserSelection(
       return operation === 'move' && await moveToRecycleBin(sourcePaths);
     }
 
-    if (isVirtualLocationPath(targetPath)) {
+    if (isVirtualLocationPath(targetPath) || rejectArchiveDestination(targetPath)) {
       return false;
     }
 
@@ -739,7 +740,7 @@ export function useFileBrowserSelection(
   }
 
   async function handleExternalUrlDrop(urls: string[], targetPath: string): Promise<boolean> {
-    if (urls.length === 0 || isVirtualLocationPath(targetPath)) {
+    if (urls.length === 0 || isVirtualLocationPath(targetPath) || rejectArchiveDestination(targetPath)) {
       return false;
     }
 
@@ -973,7 +974,7 @@ export function useFileBrowserSelection(
       ? targetPaths
       : [currentPathRef.value];
 
-    if (directoryPaths.some(directoryPath => isVirtualLocationPath(directoryPath))) {
+    if (directoryPaths.some(directoryPath => isVirtualLocationPath(directoryPath) || rejectArchiveDestination(directoryPath))) {
       return false;
     }
 

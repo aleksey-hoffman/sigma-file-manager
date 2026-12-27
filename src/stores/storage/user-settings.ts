@@ -167,6 +167,7 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
         widthPx: null,
       },
       showHiddenFiles: false,
+      browseArchives: true,
       splitViewMode: 'split',
       folderSettings: {},
       folderIconTheme: BUILTIN_NAVIGATOR_ICON_THEME_IDS.system,

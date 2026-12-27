@@ -12,6 +12,7 @@ import {
   isDestinationInsideAnySourceDirectory,
 } from '@/utils/file-operation-paths';
 import { isVirtualLocationPath } from '@/utils/virtual-locations';
+import { isArchiveLocation, isInsideArchive } from '@/utils/archive-paths';
 
 export const MAX_VISIBLE_CLIPBOARD_ITEMS = 100;
 export const CLIPBOARD_ITEM_PREVIEW_SIZE = 48;
@@ -169,7 +170,7 @@ export function canTransferClipboardItemTo(
   destinationPath: string | undefined,
   operation: 'copy' | 'move' = 'copy',
 ): boolean {
-  if (!destinationPath || isVirtualLocationPath(destinationPath)) {
+  if (!destinationPath || isVirtualLocationPath(destinationPath) || isArchiveLocation(destinationPath)) {
     return false;
   }
 
@@ -178,6 +179,10 @@ export function canTransferClipboardItemTo(
   }
 
   if (isDestinationInsideAnySourceDirectory(destinationPath, [item.entry.path], [item.entry.is_dir])) {
+    return false;
+  }
+
+  if (operation === 'move' && isInsideArchive(item.entry.path)) {
     return false;
   }
 

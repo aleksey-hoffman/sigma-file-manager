@@ -11,7 +11,7 @@ use crate::file_operations::{
 };
 use crate::utils::{path_entry_exists, remove_dir_or_file, unique_path_with_index};
 
-use super::jobs::ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS;
+use super::errors::ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS;
 
 pub type ConflictResolutions = HashMap<String, ConflictResolution>;
 
@@ -145,6 +145,10 @@ impl Drop for ExtractionRollback {
     }
 }
 
+fn created_path_key(path: &Path) -> String {
+    path.to_string_lossy().to_lowercase()
+}
+
 /// Decides where each entry goes. `None` means the entry is skipped.
 pub struct OutputResolver<'a> {
     archive_path: &'a Path,
@@ -152,6 +156,7 @@ pub struct OutputResolver<'a> {
     canonical_dest_dir: &'a Path,
     resolutions: Option<&'a ConflictResolutions>,
     directories: HashMap<PathBuf, Option<PathBuf>>,
+    created_paths: HashSet<String>,
 }
 
 impl<'a> OutputResolver<'a> {
@@ -167,6 +172,7 @@ impl<'a> OutputResolver<'a> {
             canonical_dest_dir,
             resolutions,
             directories: HashMap::new(),
+            created_paths: HashSet::new(),
         }
     }
 
@@ -175,6 +181,11 @@ impl<'a> OutputResolver<'a> {
         path: &Path,
         rollback: &mut ExtractionRollback,
     ) -> Result<Option<PathBuf>, String> {
+        // An archive from Linux can hold `Makefile` and `makefile`, which are one name on Windows.
+        if self.created_paths.contains(&created_path_key(path)) {
+            return unique_sibling_path(path).map(Some);
+        }
+
         let resolutions = self
             .resolutions
             .ok_or_else(|| ARCHIVE_ERROR_OUTPUT_ALREADY_EXISTS.to_string())?;
@@ -214,12 +225,15 @@ impl<'a> OutputResolver<'a> {
         };
 
         if let Some(directory) = &directory {
+            if !path_entry_exists(directory) {
+                self.created_paths.insert(created_path_key(directory));
+            }
             rollback.create_directory(directory)?;
             let resolved_directory = directory
                 .canonicalize()
                 .map_err(|error| format!("Failed to resolve output directory: {}", error))?;
             if !resolved_directory.starts_with(self.canonical_dest_dir) {
-                return Err("Zip extraction blocked due to unsafe output path".to_string());
+                return Err("Extraction blocked due to unsafe output path".to_string());
             }
         }
 
@@ -241,10 +255,14 @@ impl<'a> OutputResolver<'a> {
         };
         let candidate = directory.join(name);
 
-        if path_entry_exists(&candidate) {
-            self.resolve_conflict(&candidate, rollback)
+        let output_path = if path_entry_exists(&candidate) {
+            self.resolve_conflict(&candidate, rollback)?
         } else {
-            Ok(Some(candidate))
+            Some(candidate)
+        };
+        if let Some(output_path) = &output_path {
+            self.created_paths.insert(created_path_key(output_path));
         }
+        Ok(output_path)
     }
 }

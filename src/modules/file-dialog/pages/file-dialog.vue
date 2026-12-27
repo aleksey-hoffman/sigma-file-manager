@@ -364,7 +364,7 @@ onUnmounted(() => {
                 :is-entry-dimmed="fileDialog.isEntryDimmed"
                 :intercept-file-open="true"
                 :selects-first-match="fileDialog.mode.value !== 'save'"
-                :rejects-path="fileDialog.rejectRecycleBin"
+                :rejects-path="fileDialog.rejectNonFolder"
                 hide-toolbar
                 hide-status-bar
                 @update:selected-entries="fileDialog.handleSelectionChange"

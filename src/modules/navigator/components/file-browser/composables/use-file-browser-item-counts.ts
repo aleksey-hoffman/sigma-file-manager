@@ -12,6 +12,7 @@ import { getVirtualRowEntries } from '../utils/file-browser-virtual-rows';
 import { getNavigatorSortSettingsForLayout } from '@/modules/navigator/components/file-browser/utils/file-browser-sort-columns';
 import { getFileBrowserListColumnSettings } from '../utils/file-browser-list-column-settings';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
+import { isArchiveLocation } from '@/utils/archive-paths';
 
 interface UseFileBrowserItemCountsOptions {
   enabled: boolean;
@@ -36,7 +37,7 @@ export function useFileBrowserItemCounts(options: UseFileBrowserItemCountsOption
     options.currentPath.value,
   ));
   const shouldHydrateItemCounts = computed(() => {
-    if (getUncServerName(options.currentPath.value)) {
+    if (getUncServerName(options.currentPath.value) || isArchiveLocation(options.currentPath.value)) {
       return false;
     }
 

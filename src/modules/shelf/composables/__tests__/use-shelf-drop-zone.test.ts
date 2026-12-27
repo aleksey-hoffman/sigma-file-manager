@@ -21,7 +21,10 @@ const { addEntriesMock, addPathsMock, dragDrop, virtualFiles } = vi.hoisted(() =
 }));
 
 vi.mock('@crabnebula/tauri-plugin-drag', () => ({ startDrag: vi.fn() }));
-vi.mock('@tauri-apps/api/path', () => ({ resolveResource: vi.fn() }));
+vi.mock('@tauri-apps/api/path', async importOriginal => ({
+  ...await importOriginal<object>(),
+  resolveResource: vi.fn(),
+}));
 vi.mock('@tauri-apps/api/window', () => ({
   getCurrentWindow: () => ({ onFocusChanged: async () => () => {} }),
 }));
@@ -34,6 +37,7 @@ vi.mock('@tauri-apps/api/webview', () => ({
     },
   }),
 }));
+vi.mock('@/localization', () => ({ i18n: { global: { t: (key: string) => key } } }));
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({ t: (key: string, count: number) => `${key}:${count}` }),
 }));

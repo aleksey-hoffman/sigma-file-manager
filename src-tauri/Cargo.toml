@@ -66,6 +66,13 @@ zip = "9.8"
 tar = "0.4"
 xz2 = "0.1"
 flate2 = "1.1"
+bzip2 = "0.6"
+zstd = { version = "0.14", default-features = false }
+deflate64 = "0.1"
+crc32fast = "1"
+zesven = { version = "3.2", default-features = false, features = ["lzma2", "ppmd", "aes", "parallel"] }
+rar-reader = "0.1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 sha2 = "0.11"
 semver = "1"
 tauri-plugin-clipboard-manager = "2.3.2"

@@ -19,7 +19,11 @@ export function useDashboardItemOpener() {
 
   async function openItem(path: string, isFile: boolean) {
     try {
-      const navigableItemTarget = await resolveNavigableItemTarget(path, isFile);
+      const navigableItemTarget = await resolveNavigableItemTarget(path, isFile, { browseArchives: true });
+
+      if (!navigableItemTarget) {
+        return;
+      }
 
       if (!navigableItemTarget.opensAsFile) {
         openNavigatorPath(router, navigableItemTarget.targetPath);

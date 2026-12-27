@@ -4,6 +4,7 @@
 
 import { FILE_EXTENSIONS } from '@/constants';
 import type { DirEntry } from '@/types/dir-entry';
+import { isInsideArchive } from '@/utils/archive-paths';
 import type { MediaDetails } from '@/types/media-details';
 import type { MediaListColumnId } from '@/types/user-settings';
 import { getNumberFormatLocale } from '@/utils/date-time';
@@ -50,7 +51,8 @@ function hasReadableExtension(entry: DirEntry, extensions: Set<string>): boolean
   return entry.is_file
     && !entry.is_online_only
     && entry.ext !== null
-    && extensions.has(entry.ext.toLowerCase());
+    && extensions.has(entry.ext.toLowerCase())
+    && !isInsideArchive(entry.path);
 }
 
 export function canHaveMediaDuration(entry: DirEntry): boolean {

@@ -4,31 +4,33 @@
 
 use std::cell::Cell;
 use std::collections::HashSet;
-use std::fs;
+use std::fs::{self, File, Metadata};
+use std::io::{self, BufWriter, Read};
 use std::path::{Path, PathBuf};
 use walkdir::WalkDir;
 use zip::write::SimpleFileOptions;
 use zip::CompressionMethod;
 use zip::ZipWriter;
 
-use crate::utils::{normalize_path, unique_path_with_index};
+use crate::utils::{normalize_path, path_entry_exists};
 
-use super::extract::copy_with_periodic_cancel;
-use super::jobs::{ProgressSink, ARCHIVE_ERROR_DESTINATION_INSIDE_SELECTED_FOLDER};
+use super::errors::{write_error, ARCHIVE_ERROR_DESTINATION_INSIDE_SELECTED_FOLDER};
+use super::format::{format_from_name, split_archive_name, ArchiveFormat, Codec};
+use super::jobs::ProgressSink;
+use super::times::{local_date_time, to_file_time};
+
+const SEVEN_ZIP_LEVEL: u32 = 5;
+const ZIP64_THRESHOLD: u64 = u32::MAX as u64;
 
 fn path_to_zip_entry_path(path: &Path) -> String {
     normalize_path(&path.to_string_lossy())
-}
-
-fn zip_file_options() -> SimpleFileOptions {
-    SimpleFileOptions::default().compression_method(CompressionMethod::Deflated)
 }
 
 fn is_stored_as_link(path: &Path) -> bool {
     path.is_symlink() && !path.is_file()
 }
 
-fn build_zip_entries(sources: &[PathBuf]) -> Result<Vec<(PathBuf, String)>, String> {
+fn build_archive_entries(sources: &[PathBuf]) -> Result<Vec<(PathBuf, String)>, String> {
     let mut result: Vec<(PathBuf, String)> = Vec::new();
 
     for source in sources {
@@ -76,9 +78,317 @@ fn build_zip_entries(sources: &[PathBuf]) -> Result<Vec<(PathBuf, String)>, Stri
     Ok(result)
 }
 
-pub fn create_zip_from_sources_with_sink(
+/// Stops the reading when the job is cancelled and keeps track of the progress.
+struct SourceReader<'a, R> {
+    source: R,
+    sink: Option<&'a ProgressSink>,
+    progress: &'a CompressProgress<'a>,
+}
+
+struct CompressProgress<'a> {
+    sink: Option<&'a ProgressSink>,
+    total_bytes: u64,
+    read_bytes: Cell<u64>,
+    last_percent: Cell<Option<u32>>,
+    name: std::cell::RefCell<String>,
+}
+
+impl CompressProgress<'_> {
+    fn add(&self, read_bytes: u64) {
+        let Some(sink) = self.sink else {
+            return;
+        };
+        self.read_bytes.set(self.read_bytes.get() + read_bytes);
+        // The last percent is for the end of the archive, which is written after the files.
+        let percent = (self.read_bytes.get() as u128 * 99)
+            .checked_div(self.total_bytes as u128)
+            .unwrap_or(0)
+            .min(99) as u32;
+
+        if self.last_percent.get() != Some(percent) {
+            self.last_percent.set(Some(percent));
+            sink.report(percent, self.name.borrow().clone());
+        }
+    }
+}
+
+impl<R: Read> Read for SourceReader<'_, R> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        if self
+            .sink
+            .is_some_and(|sink| sink.check_cancelled().is_err())
+        {
+            return Err(io::Error::other("cancelled"));
+        }
+        let read_count = self.source.read(buffer)?;
+        self.progress.add(read_count as u64);
+        Ok(read_count)
+    }
+}
+
+enum ArchiveWriter {
+    Zip(Box<ZipWriter<File>>),
+    SevenZip(Box<zesven::Writer<BufWriter<File>>>),
+    TarGz(Box<tar::Builder<flate2::write::GzEncoder<BufWriter<File>>>>),
+}
+
+fn seven_zip_error(error: zesven::Error) -> String {
+    match error {
+        zesven::Error::Io(error) => write_error(error),
+        error => format!("Failed to add to the archive: {error}"),
+    }
+}
+
+fn seven_zip_path(path: &str) -> Result<zesven::ArchivePath, String> {
+    zesven::ArchivePath::new(path.trim_end_matches('/'))
+        .map_err(|_| format!("This name can't be stored in a 7z archive: {path}"))
+}
+
+fn seven_zip_meta(metadata: &Metadata) -> zesven::write::EntryMeta {
+    let mut meta = if metadata.is_dir() {
+        zesven::write::EntryMeta::directory()
+    } else {
+        zesven::write::EntryMeta::file(metadata.len())
+    };
+    meta.modification_time = metadata.modified().ok().and_then(to_file_time);
+
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        meta.attributes = Some(metadata.file_attributes());
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        const DIRECTORY: u32 = 0x10;
+        const ARCHIVE: u32 = 0x20;
+        const HAS_UNIX_MODE: u32 = 0x8000;
+        let kind = if metadata.is_dir() {
+            DIRECTORY
+        } else {
+            ARCHIVE
+        };
+        meta.attributes = Some((metadata.mode() << 16) | HAS_UNIX_MODE | kind);
+    }
+    meta
+}
+
+fn tar_header(metadata: &Metadata, entry_type: tar::EntryType, size: u64) -> tar::Header {
+    let mut header = tar::Header::new_gnu();
+    header.set_metadata_in_mode(metadata, tar::HeaderMode::Complete);
+    header.set_entry_type(entry_type);
+    // Names and numbers of the accounts say nothing on another computer.
+    header.set_uid(0);
+    header.set_gid(0);
+    header.set_size(size);
+    header
+}
+
+impl ArchiveWriter {
+    fn new(file: File, format: ArchiveFormat) -> Result<Self, String> {
+        Ok(match format {
+            ArchiveFormat::SevenZip => {
+                let options = zesven::WriteOptions::new()
+                    .level_clamped(SEVEN_ZIP_LEVEL)
+                    .solid();
+                Self::SevenZip(Box::new(
+                    zesven::Writer::create(BufWriter::new(file))
+                        .map_err(seven_zip_error)?
+                        .options(options),
+                ))
+            }
+            ArchiveFormat::Tar(_) => Self::TarGz(Box::new(tar::Builder::new(
+                flate2::write::GzEncoder::new(BufWriter::new(file), flate2::Compression::default()),
+            ))),
+            _ => Self::Zip(Box::new(ZipWriter::new(file))),
+        })
+    }
+
+    fn zip_options(metadata: Option<&Metadata>) -> SimpleFileOptions {
+        let modified = metadata
+            .and_then(|metadata| metadata.modified().ok())
+            .map(local_date_time)
+            .and_then(|time| {
+                zip::DateTime::from_date_and_time(
+                    u16::try_from(time.year).ok()?,
+                    time.month as u8,
+                    time.day as u8,
+                    time.hour as u8,
+                    time.minute as u8,
+                    time.second as u8,
+                )
+                .ok()
+            });
+        let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+        let options = match modified {
+            Some(modified) => options.last_modified_time(modified),
+            None => options,
+        };
+        options.large_file(metadata.is_some_and(|metadata| metadata.len() >= ZIP64_THRESHOLD))
+    }
+
+    fn add_folder(&mut self, entry_path: &str, metadata: &Metadata) -> Result<(), String> {
+        match self {
+            Self::Zip(writer) => writer
+                .add_directory(entry_path, Self::zip_options(Some(metadata)))
+                .map_err(|error| format!("Failed to add directory to zip: {}", error)),
+            Self::SevenZip(writer) => writer
+                .add_directory(seven_zip_path(entry_path)?, seven_zip_meta(metadata))
+                .map_err(seven_zip_error),
+            Self::TarGz(writer) => writer
+                .append_data(
+                    &mut tar_header(metadata, tar::EntryType::Directory, 0),
+                    entry_path,
+                    io::empty(),
+                )
+                .map_err(write_error),
+        }
+    }
+
+    fn add_link(
+        &mut self,
+        entry_path: &str,
+        target: &Path,
+        metadata: &Metadata,
+    ) -> Result<(), String> {
+        let stored_target = path_to_zip_entry_path(target);
+
+        match self {
+            Self::Zip(writer) => writer
+                .add_symlink(entry_path, stored_target, Self::zip_options(None))
+                .map_err(|error| format!("Failed to add link to zip: {}", error)),
+            Self::SevenZip(writer) => {
+                let mut meta = zesven::write::EntryMeta::file(stored_target.len() as u64);
+                meta.modification_time = metadata.modified().ok().and_then(to_file_time);
+                meta.attributes = Some((0o120777 << 16) | 0x8000 | 0x20);
+                writer
+                    .add_stream(
+                        seven_zip_path(entry_path)?,
+                        &mut stored_target.as_bytes(),
+                        meta,
+                    )
+                    .map_err(seven_zip_error)
+            }
+            Self::TarGz(writer) => writer
+                .append_link(
+                    &mut tar_header(metadata, tar::EntryType::Symlink, 0),
+                    entry_path,
+                    stored_target,
+                )
+                .map_err(write_error),
+        }
+    }
+
+    fn add_file(
+        &mut self,
+        entry_path: &str,
+        metadata: &Metadata,
+        source: &mut dyn Read,
+    ) -> Result<(), String> {
+        match self {
+            Self::Zip(writer) => {
+                writer
+                    .start_file(entry_path, Self::zip_options(Some(metadata)))
+                    .map_err(|error| format!("Failed to start zip entry: {}", error))?;
+                io::copy(source, writer).map_err(write_error)?;
+                Ok(())
+            }
+            Self::SevenZip(writer) => writer
+                .add_stream(
+                    seven_zip_path(entry_path)?,
+                    source,
+                    seven_zip_meta(metadata),
+                )
+                .map_err(seven_zip_error),
+            Self::TarGz(writer) => {
+                // The size comes before the content, so a file that changes meanwhile must not
+                // give more or less than that.
+                let mut content = source.take(metadata.len());
+                writer
+                    .append_data(
+                        &mut tar_header(metadata, tar::EntryType::Regular, metadata.len()),
+                        entry_path,
+                        &mut content,
+                    )
+                    .map_err(write_error)?;
+                if content.limit() > 0 {
+                    return Err(format!("{entry_path} changed while it was compressed"));
+                }
+                Ok(())
+            }
+        }
+    }
+
+    fn finish(self) -> Result<(), String> {
+        match self {
+            Self::Zip(writer) => writer
+                .finish()
+                .map(drop)
+                .map_err(|error| format!("Failed to finalize zip: {}", error)),
+            Self::SevenZip(writer) => {
+                let (_, output) = writer.finish_into_inner().map_err(seven_zip_error)?;
+                output
+                    .into_inner()
+                    .map(drop)
+                    .map_err(|error| write_error(error.into_error()))
+            }
+            Self::TarGz(writer) => writer
+                .into_inner()
+                .and_then(flate2::write::GzEncoder::finish)
+                .and_then(|output| output.into_inner().map_err(|error| error.into_error()))
+                .map(drop)
+                .map_err(write_error),
+        }
+    }
+}
+
+fn add_entry(
+    writer: &mut ArchiveWriter,
+    disk_path: &Path,
+    entry_path: &str,
+    progress: &CompressProgress<'_>,
+) -> Result<(), String> {
+    if is_stored_as_link(disk_path) {
+        let target =
+            fs::read_link(disk_path).map_err(|error| format!("Failed to read link: {}", error))?;
+        let metadata = fs::symlink_metadata(disk_path).map_err(|error| error.to_string())?;
+        return writer.add_link(entry_path.trim_end_matches('/'), &target, &metadata);
+    }
+    if entry_path.ends_with('/') {
+        let metadata = fs::metadata(disk_path).map_err(|error| error.to_string())?;
+        return writer.add_folder(entry_path, &metadata);
+    }
+
+    let source = File::open(disk_path).map_err(|error| error.to_string())?;
+    let metadata = source.metadata().map_err(|error| error.to_string())?;
+    writer.add_file(
+        entry_path,
+        &metadata,
+        &mut SourceReader {
+            source,
+            sink: progress.sink,
+            progress,
+        },
+    )
+}
+
+/// The format comes from the name of the destination. A name without a known one gives a zip.
+fn output_format(destination: &Path) -> ArchiveFormat {
+    let name = destination
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy();
+
+    match format_from_name(&name) {
+        Some(ArchiveFormat::SevenZip) => ArchiveFormat::SevenZip,
+        Some(ArchiveFormat::Tar(Some(Codec::Gzip))) => ArchiveFormat::Tar(Some(Codec::Gzip)),
+        _ => ArchiveFormat::Zip,
+    }
+}
+
+pub fn create_archive_from_sources(
     source_paths: &[PathBuf],
-    destination_zip: &Path,
+    destination: &Path,
     sink: Option<&ProgressSink>,
 ) -> Result<(), String> {
     if source_paths.is_empty() {
@@ -96,7 +406,7 @@ pub fn create_zip_from_sources_with_sink(
         canonical_sources.push(canonical);
     }
 
-    let dest_path = destination_zip.to_path_buf();
+    let dest_path = destination.to_path_buf();
     let parent = dest_path
         .parent()
         .ok_or_else(|| "Invalid destination path".to_string())?;
@@ -120,59 +430,60 @@ pub fn create_zip_from_sources_with_sink(
         }
     }
 
-    let zip_entries = build_zip_entries(&canonical_sources)?;
-    let total_entries = zip_entries.len().max(1) as u32;
+    let entries = build_archive_entries(&canonical_sources)?;
+    let progress = CompressProgress {
+        sink,
+        total_bytes: entries
+            .iter()
+            .filter(|(_, entry_path)| !entry_path.ends_with('/'))
+            .filter_map(|(disk_path, _)| fs::metadata(disk_path).ok())
+            .map(|metadata| metadata.len())
+            .sum(),
+        read_bytes: Cell::new(0),
+        last_percent: Cell::new(None),
+        name: Default::default(),
+    };
 
     let destination_created = Cell::new(false);
-    let zip_result = (|| -> Result<(), String> {
-        let outfile = fs::File::create(&dest_path).map_err(|error| error.to_string())?;
+    let result = (|| -> Result<(), String> {
+        let outfile = File::create(&dest_path).map_err(|error| error.to_string())?;
         destination_created.set(true);
-        let mut zip_writer = ZipWriter::new(outfile);
-        let options = zip_file_options();
+        let mut writer = ArchiveWriter::new(outfile, output_format(&dest_path))?;
 
-        for (entry_index, (disk_path, zip_path)) in zip_entries.into_iter().enumerate() {
+        for (disk_path, entry_path) in entries {
             if let Some(progress_sink) = sink {
                 progress_sink.check_cancelled()?;
-                let percent = ((entry_index as u32 + 1) * 100 / total_entries).min(100);
-                progress_sink.report(percent, zip_path.clone());
             }
-
-            if is_stored_as_link(&disk_path) {
-                let target = fs::read_link(&disk_path)
-                    .map_err(|error| format!("Failed to read link: {}", error))?;
-                zip_writer
-                    .add_symlink(zip_path, path_to_zip_entry_path(&target), options)
-                    .map_err(|error| format!("Failed to add link to zip: {}", error))?;
-            } else if zip_path.ends_with('/') {
-                zip_writer
-                    .add_directory(zip_path.clone(), options)
-                    .map_err(|error| format!("Failed to add directory to zip: {}", error))?;
-            } else {
-                zip_writer
-                    .start_file(zip_path, options)
-                    .map_err(|error| format!("Failed to start zip entry: {}", error))?;
-                let mut source_file =
-                    fs::File::open(&disk_path).map_err(|error| error.to_string())?;
-                copy_with_periodic_cancel(&mut source_file, &mut zip_writer, sink)?;
-            }
+            progress.name.replace(entry_path.clone());
+            progress.add(0);
+            add_entry(&mut writer, &disk_path, &entry_path, &progress)?;
         }
 
-        zip_writer
-            .finish()
-            .map_err(|error| format!("Failed to finalize zip: {}", error))?;
-
-        Ok(())
+        writer.finish()
     })();
 
-    if zip_result.is_err() && destination_created.get() {
+    if result.is_err() && destination_created.get() {
         let _ = fs::remove_file(&dest_path);
     }
 
-    zip_result
+    // A cancelled job stops the reading, which looks like a failed drive to the writer.
+    if let (Err(_), Some(progress_sink)) = (&result, sink) {
+        progress_sink.check_cancelled()?;
+    }
+    result
 }
 
-pub fn unique_zip_destination(base: &Path) -> PathBuf {
-    unique_path_with_index(base, 1, "archive", Some("zip"), None)
+pub fn unique_archive_destination(base: &Path) -> PathBuf {
+    if !path_entry_exists(base) {
+        return base.to_path_buf();
+    }
+
+    let name = base.file_name().unwrap_or_default().to_string_lossy();
+    let (stem, extension) = split_archive_name(&name);
+    (1u32..)
+        .map(|index| base.with_file_name(format!("{stem} ({index}){extension}")))
+        .find(|candidate| !path_entry_exists(candidate))
+        .unwrap_or_else(|| base.to_path_buf())
 }
 
 #[cfg(test)]
@@ -215,7 +526,7 @@ mod tests {
         }
 
         let zip_path = temp.path().join("project.zip");
-        create_zip_from_sources_with_sink(std::slice::from_ref(&source), &zip_path, None).unwrap();
+        create_archive_from_sources(std::slice::from_ref(&source), &zip_path, None).unwrap();
 
         let mut archive = zip::ZipArchive::new(fs::File::open(&zip_path).unwrap()).unwrap();
         for (name, expected_link, expected_content) in [
@@ -242,7 +553,7 @@ mod tests {
         let _socket = std::os::unix::net::UnixListener::bind(source.join("socket")).unwrap();
 
         let zip_path = temp.path().join("project.zip");
-        assert!(create_zip_from_sources_with_sink(&[source], &zip_path, None).is_err());
+        assert!(create_archive_from_sources(&[source], &zip_path, None).is_err());
         assert!(!zip_path.exists());
     }
 }

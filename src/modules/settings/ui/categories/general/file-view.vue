@@ -58,6 +58,21 @@ async function onIncreaseFileViewGapsChange(enabled: boolean) {
         <div class="file-view-settings__row">
           <div class="file-view-settings__copy">
             <span class="file-view-settings__label">
+              {{ t('settings.general.fileView.browseArchives') }}
+            </span>
+            <p class="file-view-settings__description">
+              {{ t('settings.general.fileView.browseArchivesDescription') }}
+            </p>
+          </div>
+          <Switch
+            :model-value="userSettingsStore.userSettings.navigator.browseArchives"
+            @update:model-value="userSettingsStore.set('navigator.browseArchives', $event)"
+          />
+        </div>
+
+        <div class="file-view-settings__row">
+          <div class="file-view-settings__copy">
+            <span class="file-view-settings__label">
               {{ t('settings.general.fileView.enableBoxSelection') }}
             </span>
             <p class="file-view-settings__description">

@@ -4,13 +4,10 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 -->
 
 <script setup lang="ts">
-import { computed, inject, markRaw } from 'vue';
+import { computed, inject } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { invoke } from '@tauri-apps/api/core';
-import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
-import { toast, ToastStatic } from '@/components/ui/toaster';
+import { save as saveDialog } from '@tauri-apps/plugin-dialog';
 import type { DirEntry } from '@/types/dir-entry';
-import type { ConflictItem } from '@/stores/runtime/clipboard';
 import { ContextMenuSub } from 'reka-ui';
 import {
   ContextMenuItem,
@@ -18,10 +15,16 @@ import {
   ContextMenuSubContent,
 } from '@/components/ui/context-menu';
 import { FileArchiveIcon, PackageOpenIcon } from '@lucide/vue';
+import {
+  COMPRESS_FORMATS,
+  type CompressFormat,
+  ensureCompressExtension,
+  getArchiveNameStem,
+  isArchiveFileName,
+} from '@/utils/archive-name';
+import { getParentDirectory, joinPath } from '@/utils/normalize-path';
 import { FILE_BROWSER_CONTEXT_KEY } from './composables/use-file-browser-context';
-import { useArchiveJobsStore } from '@/stores/runtime/archive-jobs';
-import { translateArchiveErrorMessage } from '@/utils/translate-archive-error-message';
-import normalizePath, { getParentPath } from '@/utils/normalize-path';
+import { useArchiveExtraction } from './composables/use-archive-extraction';
 
 const props = defineProps<{
   selectedEntries: DirEntry[];
@@ -30,413 +33,105 @@ const props = defineProps<{
 const { t } = useI18n();
 
 const fileBrowserContext = inject(FILE_BROWSER_CONTEXT_KEY, undefined);
+const {
+  getNamedFolderLabel,
+  startArchiveJob,
+  extractHere,
+  extractToNamedFolder,
+  extractToPicker,
+} = useArchiveExtraction(fileBrowserContext);
 
-const archiveJobsStore = useArchiveJobsStore();
-
-function parentDirectoryOfEntry(entry: DirEntry): string {
-  const path = entry.path;
-  const lastSeparator = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
-
-  if (lastSeparator > 0) {
-    return path.substring(0, lastSeparator);
-  }
-
-  if (lastSeparator === 0) {
-    return path.substring(0, 1);
-  }
-
-  return path;
-}
-
-const compressDestinationParentDirectory = computed(() => {
+const parentDirectory = computed(() => {
   if (fileBrowserContext) {
     return fileBrowserContext.currentPath.value;
   }
 
   const firstEntry = props.selectedEntries[0];
-
-  if (!firstEntry) {
-    return undefined;
-  }
-
-  return parentDirectoryOfEntry(firstEntry);
+  return firstEntry ? getParentDirectory(firstEntry.path) : undefined;
 });
 
-const extractHereDestination = computed(() => {
-  if (fileBrowserContext) {
-    return fileBrowserContext.currentPath.value;
-  }
+const archiveEntry = computed(() => {
+  const [entry] = props.selectedEntries;
 
-  const firstEntry = props.selectedEntries[0];
-
-  if (!firstEntry) {
-    return null;
-  }
-
-  return parentDirectoryOfEntry(firstEntry);
-});
-
-const zipArchiveEntry = computed(() => {
-  if (props.selectedEntries.length !== 1) {
-    return null;
-  }
-
-  const entry = props.selectedEntries[0];
-
-  if (entry.is_dir) {
-    return null;
-  }
-
-  const extension = (entry.ext ?? '').toLowerCase();
-
-  if (extension !== 'zip') {
+  if (props.selectedEntries.length !== 1 || entry.is_dir || !isArchiveFileName(entry.name)) {
     return null;
   }
 
   return entry;
 });
 
-const showExtractSubmenu = computed(() => zipArchiveEntry.value !== null);
+const showCompressSubmenu = computed(() => props.selectedEntries.length > 0 && !archiveEntry.value);
 
-const showCompressSubmenu = computed(() => {
-  if (props.selectedEntries.length === 0) {
-    return false;
-  }
+const compressNameStem = computed(() => (
+  props.selectedEntries.length === 1
+    ? props.selectedEntries[0].name
+    : getArchiveNameStem(t('archive.multiSelectionArchiveFileName'))
+));
 
-  if (props.selectedEntries.length === 1) {
-    const only = props.selectedEntries[0];
-
-    if (!only.is_dir && (only.ext ?? '').toLowerCase() === 'zip') {
-      return false;
-    }
-  }
-
-  return true;
-});
-
-const archiveStemForExtractLabel = computed(() => {
-  const entry = zipArchiveEntry.value;
-
-  if (!entry) {
-    return '';
-  }
-
-  const name = entry.name;
-
-  if (name.toLowerCase().endsWith('.zip')) {
-    return name.slice(0, -4);
-  }
-
-  return name;
-});
-
-const quickCompressZipFileName = computed(() => {
-  if (props.selectedEntries.length === 1) {
-    return `${props.selectedEntries[0].name}.zip`;
-  }
-
-  return t('archive.multiSelectionArchiveFileName');
-});
-
-const defaultSaveArchivePath = computed(() => {
-  const parentPath = compressDestinationParentDirectory.value;
-
-  if (!parentPath) {
-    return undefined;
-  }
-
-  const separator = parentPath.includes('\\') ? '\\' : '/';
-  return `${parentPath}${separator}${quickCompressZipFileName.value}`;
-});
-
-function afterArchiveComplete(detail?: { resultPath?: string | null }) {
-  if (fileBrowserContext && detail?.resultPath) {
-    const entryPath = normalizePath(detail.resultPath);
-    const parentPath = getParentPath(entryPath);
-
-    if (parentPath !== null && normalizePath(fileBrowserContext.currentPath.value) === parentPath) {
-      fileBrowserContext.requestFocusEntryAfterRefresh(parentPath, entryPath);
-    }
-  }
-
-  fileBrowserContext?.refresh();
+function getCompressName(format: CompressFormat): string {
+  return `${compressNameStem.value}.${format}`;
 }
 
-async function startArchiveJob(
-  request: Parameters<typeof archiveJobsStore.startJob>[0],
-  operationLabel: string,
-  displayName: string,
-) {
-  try {
-    await archiveJobsStore.startJob(request, {
-      label: operationLabel,
-      displayPath: displayName,
-      onComplete: afterArchiveComplete,
-    });
-  }
-  catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    const description = translateArchiveErrorMessage(message);
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          type: 'error',
-          title: t('archive.operationErrorTitle'),
-          description,
-        },
-      },
-      duration: 5000,
-    });
-  }
-}
-
-async function resolveArchiveOptions(archivePath: string): Promise<{
-  password?: string;
-  encoding?: string;
-} | null> {
-  try {
-    const info = await invoke<{
-      encrypted: boolean;
-      encodingUndetermined: boolean;
-      detectedEncoding?: string | null;
-    }>('check_archive', { archivePath });
-
-    if (!info.encrypted && !info.encodingUndetermined) {
-      return {};
-    }
-
-    const options = await fileBrowserContext?.requestArchiveOptions(
-      info.encrypted,
-      info.encodingUndetermined,
-      info.detectedEncoding ?? undefined,
-    );
-
-    if (!options) {
-      return null;
-    }
-
-    return {
-      password: options.password || undefined,
-      encoding: options.encoding,
-    };
-  }
-  catch (error) {
-    const rawMessage = error instanceof Error ? error.message : String(error);
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          type: 'error',
-          title: t('archive.operationErrorTitle'),
-          description: translateArchiveErrorMessage(rawMessage),
-        },
-      },
-      duration: 5000,
-    });
-    return null;
-  }
-}
-
-async function extractArchive(
-  archiveEntry: DirEntry,
-  destinationDir: string | null,
-  operationLabel: string,
-  archiveOptions: {
-    password?: string;
-    encoding?: string;
-  },
-) {
-  const archivePath = archiveEntry.path;
-  const resolution = await fileBrowserContext?.requestConflictResolution(() =>
-    invoke<ConflictItem[]>('check_extract_conflicts', {
-      archivePath,
-      destinationDir,
-      encoding: archiveOptions.encoding,
-    }),
-  );
-
-  if (resolution === null) {
-    return;
-  }
-
-  const requestOptions = {
-    archivePath,
-    ...archiveOptions,
-    perPathResolutions: resolution?.perPathResolutions,
-  };
-
-  await startArchiveJob(
-    destinationDir === null
-      ? {
-          kind: 'extractToNamedFolder',
-          ...requestOptions,
-        }
-      : {
-          kind: 'extractHere',
-          destinationDir,
-          ...requestOptions,
-        },
-    operationLabel,
-    archiveEntry.name,
-  );
-}
-
-async function handleExtractHere() {
-  const archiveEntry = zipArchiveEntry.value;
-  const destination = extractHereDestination.value;
-
-  if (!archiveEntry || !destination) {
-    return;
-  }
-
-  const opts = await resolveArchiveOptions(archiveEntry.path);
-
-  if (opts === null) {
-    return;
-  }
-
-  await extractArchive(archiveEntry, destination, t('archive.extractHere'), opts);
-}
-
-async function handleExtractToNamedFolder() {
-  const archiveEntry = zipArchiveEntry.value;
-
-  if (!archiveEntry) {
-    return;
-  }
-
-  const operationLabel = t('archive.extractToNamedFolder', {
-    folderName: `${archiveStemForExtractLabel.value}/`,
-  });
-  const opts = await resolveArchiveOptions(archiveEntry.path);
-
-  if (opts === null) {
-    return;
-  }
-
-  await extractArchive(archiveEntry, null, operationLabel, opts);
-}
-
-async function handleExtractToPicker() {
-  const archiveEntry = zipArchiveEntry.value;
-
-  if (!archiveEntry) {
-    return;
-  }
-
-  const opts = await resolveArchiveOptions(archiveEntry.path);
-
-  if (opts === null) {
-    return;
-  }
-
-  const picked = await openDialog({
-    directory: true,
-    multiple: false,
-    title: t('archive.pickExtractFolderTitle'),
-  });
-
-  if (picked === null || picked === undefined) {
-    return;
-  }
-
-  const destinationDir = typeof picked === 'string' ? picked : picked[0];
-
-  if (!destinationDir) {
-    return;
-  }
-
-  await extractArchive(
-    archiveEntry,
-    destinationDir,
-    t('archive.extractToPicker'),
-    opts,
-  );
-}
-
-async function handleCompressQuick() {
-  if (props.selectedEntries.length === 0) {
-    return;
-  }
-
-  const parentPath = compressDestinationParentDirectory.value;
-
-  if (!parentPath) {
-    return;
-  }
-
-  const separator = parentPath.includes('\\') ? '\\' : '/';
-  const destinationZipPath = `${parentPath}${separator}${quickCompressZipFileName.value}`;
-
-  const sourcePaths = props.selectedEntries.map(entry => entry.path);
-
+async function compress(destinationPath: string, label: string, displayName: string) {
   await startArchiveJob(
     {
       kind: 'compress',
-      sourcePaths,
-      destinationZipPath,
+      sourcePaths: props.selectedEntries.map(entry => entry.path),
+      destinationPath,
     },
-    t('archive.compressQuick', {
-      name: quickCompressZipFileName.value,
-    }),
-    quickCompressZipFileName.value,
+    label,
+    displayName,
   );
+}
+
+async function handleCompressQuick(format: CompressFormat) {
+  if (!parentDirectory.value) {
+    return;
+  }
+
+  const name = getCompressName(format);
+  await compress(joinPath(parentDirectory.value, name), t('archive.compressQuick', { name }), name);
 }
 
 async function handleCompressWithDialog() {
-  if (props.selectedEntries.length === 0) {
-    return;
-  }
-
   const savedPath = await saveDialog({
     title: t('archive.saveArchiveTitle'),
-    defaultPath: defaultSaveArchivePath.value,
-    filters: [
-      {
-        name: t('archive.zipFilterName'),
-        extensions: ['zip'],
-      },
-    ],
+    defaultPath: parentDirectory.value
+      ? joinPath(parentDirectory.value, getCompressName('zip'))
+      : undefined,
+    filters: COMPRESS_FORMATS.map(format => ({
+      name: t('archive.archiveFilterName', { format }),
+      extensions: [format],
+    })),
   });
 
-  if (!savedPath) {
-    return;
+  if (savedPath) {
+    await compress(
+      ensureCompressExtension(savedPath),
+      t('archive.compressWithDialog'),
+      getCompressName('zip'),
+    );
   }
-
-  const sourcePaths = props.selectedEntries.map(entry => entry.path);
-
-  await startArchiveJob(
-    {
-      kind: 'compress',
-      sourcePaths,
-      destinationZipPath: savedPath,
-    },
-    t('archive.compressWithDialog'),
-    quickCompressZipFileName.value,
-  );
 }
 </script>
 
 <template>
-  <ContextMenuSub v-if="showExtractSubmenu">
+  <ContextMenuSub v-if="archiveEntry">
     <ContextMenuSubTrigger class="file-browser-archive-submenu__trigger">
       <PackageOpenIcon :size="16" />
       <span>{{ t('archive.extract') }}</span>
     </ContextMenuSubTrigger>
     <ContextMenuSubContent class="file-browser-archive-submenu">
       <ContextMenuItem
-        :disabled="!extractHereDestination"
-        @select="handleExtractHere"
+        :disabled="!parentDirectory"
+        @select="extractHere(archiveEntry, parentDirectory!)"
       >
         {{ t('archive.extractHere') }}
       </ContextMenuItem>
-      <ContextMenuItem @select="handleExtractToNamedFolder">
-        {{
-          t('archive.extractToNamedFolder', {
-            folderName: `${archiveStemForExtractLabel}/`,
-          })
-        }}
+      <ContextMenuItem @select="extractToNamedFolder(archiveEntry)">
+        {{ getNamedFolderLabel(archiveEntry) }}
       </ContextMenuItem>
-      <ContextMenuItem @select="handleExtractToPicker">
+      <ContextMenuItem @select="extractToPicker(archiveEntry)">
         {{ t('archive.extractToPicker') }}
       </ContextMenuItem>
     </ContextMenuSubContent>
@@ -451,12 +146,12 @@ async function handleCompressWithDialog() {
       <ContextMenuItem @select="handleCompressWithDialog">
         {{ t('archive.compressWithDialog') }}
       </ContextMenuItem>
-      <ContextMenuItem @select="handleCompressQuick">
-        {{
-          t('archive.compressQuick', {
-            name: quickCompressZipFileName,
-          })
-        }}
+      <ContextMenuItem
+        v-for="format in COMPRESS_FORMATS"
+        :key="format"
+        @select="handleCompressQuick(format)"
+      >
+        {{ t('archive.compressQuick', { name: getCompressName(format) }) }}
       </ContextMenuItem>
     </ContextMenuSubContent>
   </ContextMenuSub>

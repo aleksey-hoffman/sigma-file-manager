@@ -15,6 +15,7 @@ import {
   type DragState,
   type FileBrowserDragDropHandler,
 } from './use-file-browser-drag-session';
+import { isArchiveEntry } from '@/utils/archive-paths';
 
 export type {
   DragOperationType,
@@ -113,6 +114,7 @@ export function useFileBrowserDrag(options: {
       cursorY: event.clientY,
       dropHandler: options.onDrop,
       fallbackDropHandler: options.fallbackDropHandler,
+      lockedOperationType: items.some(isArchiveEntry) ? 'copy' : undefined,
     });
   }
 

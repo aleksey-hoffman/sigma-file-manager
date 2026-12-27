@@ -25,7 +25,8 @@ pub fn get_parent_dir(path: String) -> Option<String> {
 }
 
 pub fn path_exists(path: String) -> bool {
-    Path::new(&path).exists()
+    let path = Path::new(&path);
+    path.exists() || crate::archive::exists_in_archive(path)
 }
 
 pub fn path_is_regular_file(path: String) -> bool {
@@ -41,6 +42,9 @@ pub async fn path_exists_with_timeout(path: String, timeout_ms: u64) -> Option<b
     with_blocking_timeout(timeout_ms, move || {
         let _permit = permit;
         let path = Path::new(&path);
+        if crate::archive::exists_in_archive(path) {
+            return Some(true);
+        }
         match path.symlink_metadata() {
             Ok(_) => Some(true),
             // A missing parent can be an offline volume or an unavailable share.

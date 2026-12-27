@@ -31,6 +31,8 @@ import { isWslPath } from '@/utils/normalize-path';
 import type { DirEntry } from '@/types/dir-entry';
 import { useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { decodeTextFileBytesWithEncoding } from '@/utils/decode-text-file-bytes';
+import { isInsideArchive } from '@/utils/archive-paths';
+import { getPathsOnDisk } from '@/utils/archive-temp-copies';
 
 const { t } = useI18n();
 
@@ -46,35 +48,68 @@ const props = defineProps<{
   isCurrentDir?: boolean;
 }>();
 
+const unpackedEntry = ref<DirEntry | null>(null);
+const unpackedFrom = ref<string | null>(null);
+
+/** A file in an archive is shown from its temporary copy once the user asked for it. */
+const previewEntry = computed(() => (
+  unpackedFrom.value !== null && props.selectedEntry?.path === unpackedFrom.value
+    ? unpackedEntry.value
+    : props.selectedEntry
+));
+
 const {
   previewRef,
   isImageFile,
   mediaSrc,
   imagePreviewSrc,
-} = useInfoPanelImagePreview(() => props.selectedEntry);
+} = useInfoPanelImagePreview(previewEntry);
 
 const {
   videoPreviewRef,
   isVideoFile,
   muteVideoPreviewByDefault,
-} = useInfoPanelVideoPreview(() => props.selectedEntry);
+} = useInfoPanelVideoPreview(previewEntry);
 
 const {
   previewFileType: infoPanelPreviewKind,
   previewBlockReason,
   isPreviewReady,
   loadPreview,
-} = useInfoPanelPreviewGate(() => props.selectedEntry);
+} = useInfoPanelPreviewGate(previewEntry);
+
+async function loadBlockedPreview() {
+  const entry = props.selectedEntry;
+
+  if (previewBlockReason.value !== 'insideArchive' || !entry) {
+    loadPreview();
+    return;
+  }
+
+  const pathsOnDisk = await getPathsOnDisk([entry.path]);
+
+  if (!pathsOnDisk || props.selectedEntry?.path !== entry.path) {
+    return;
+  }
+
+  unpackedEntry.value = {
+    ...entry,
+    path: pathsOnDisk[0],
+  };
+  unpackedFrom.value = entry.path;
+  await nextTick();
+  loadPreview();
+}
 
 const { getShellThumbnail } = useShellThumbnails();
-const shellThumbnail = computed(() => props.selectedEntry && !infoPanelPreviewKind.value
-  ? getShellThumbnail(props.selectedEntry)
+const shellThumbnail = computed(() => previewEntry.value && !infoPanelPreviewKind.value && !isInsideArchive(previewEntry.value.path)
+  ? getShellThumbnail(previewEntry.value)
   : undefined);
 
 const { mediaFit, alternativeMediaFit, toggleMediaFit } = useMediaFit('navigator.infoPanel.mediaFit');
 const mediaFitToggleLabel = computed(() => t(`settings.infoPanel.mediaFitOptions.${alternativeMediaFit.value}`));
 const showMediaFitToggle = computed(() => {
-  if (!props.selectedEntry || props.selectedEntry.is_dir || previewBlockReason.value) {
+  if (!previewEntry.value || previewEntry.value.is_dir || previewBlockReason.value) {
     return false;
   }
 
@@ -87,12 +122,16 @@ const quickViewShortcutLabel = computed(() => shortcutsStore.getShortcutLabel('q
 const blockedPreviewMessage = computed(() => {
   if (previewBlockReason.value === 'tooLarge') {
     return t('infoPanel.preview.tooLarge', {
-      size: formatBytes(props.selectedEntry?.size ?? 0),
+      size: formatBytes(previewEntry.value?.size ?? 0),
     });
   }
 
   if (previewBlockReason.value === 'onlineOnly') {
     return t('infoPanel.preview.onlineOnly');
+  }
+
+  if (previewBlockReason.value === 'insideArchive') {
+    return t('archive.browse.previewHint');
   }
 
   return t('infoPanel.preview.disabled');
@@ -104,15 +143,15 @@ const textPreviewFailed = ref(false);
 let textPreviewRequestSequence = 0;
 
 const showWslDirectoryIcon = computed(() => {
-  if (!props.selectedEntry?.is_dir) return false;
+  if (!previewEntry.value?.is_dir) return false;
 
-  return isWslPath(props.selectedEntry.path);
+  return isWslPath(previewEntry.value.path);
 });
 
 watch(
-  [() => props.selectedEntry?.path, isPreviewReady],
+  [() => previewEntry.value?.path, isPreviewReady],
   async () => {
-    const entryAtStart = props.selectedEntry;
+    const entryAtStart = previewEntry.value;
     const pathAtStart = entryAtStart?.path;
 
     textPreviewContent.value = '';
@@ -125,7 +164,7 @@ watch(
 
     await nextTick();
 
-    if (props.selectedEntry?.path !== pathAtStart) {
+    if (previewEntry.value?.path !== pathAtStart) {
       return;
     }
 
@@ -139,7 +178,7 @@ watch(
           maxBytes: INFO_PANEL_TEXT_PREVIEW_MAX_BYTES,
         });
 
-        if (requestSequence !== textPreviewRequestSequence || props.selectedEntry?.path !== pathAtStart) {
+        if (requestSequence !== textPreviewRequestSequence || previewEntry.value?.path !== pathAtStart) {
           return;
         }
 
@@ -148,14 +187,14 @@ watch(
         textPreviewContent.value = preview.truncated ? `${text}\n...` : text;
       }
       catch {
-        if (requestSequence !== textPreviewRequestSequence || props.selectedEntry?.path !== pathAtStart) {
+        if (requestSequence !== textPreviewRequestSequence || previewEntry.value?.path !== pathAtStart) {
           return;
         }
 
         textPreviewFailed.value = true;
       }
       finally {
-        if (requestSequence === textPreviewRequestSequence && props.selectedEntry?.path === pathAtStart) {
+        if (requestSequence === textPreviewRequestSequence && previewEntry.value?.path === pathAtStart) {
           textPreviewLoading.value = false;
         }
       }
@@ -202,7 +241,7 @@ watch(
       <Button
         size="sm"
         variant="secondary"
-        @click="loadPreview"
+        @click="loadBlockedPreview"
       >
         {{ t('infoPanel.preview.load') }}
       </Button>

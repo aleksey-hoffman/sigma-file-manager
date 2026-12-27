@@ -486,6 +486,9 @@ pub fn run() {
             archive::jobs::start_archive_job,
             archive::jobs::cancel_archive_job,
             archive::jobs::check_extract_conflicts,
+            archive::jobs::check_extract_entries_conflicts,
+            archive::session::unlock_archive,
+            archive::session::copy_archive_entries_to_temp,
             archive::encoding::check_archive,
             copy_move_job::start_copy_move_job,
             copy_move_job::undo_file_operation,
@@ -783,6 +786,7 @@ fn setup_handler(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>>
     {
         eprintln!("Failed to migrate legacy default file manager integration: {error}");
     }
+    std::thread::spawn(archive::session::remove_old_copies);
     match app_dirs::app_data_dir(app.handle()) {
         Ok(app_data_dir) => dir_size::start_saving_measured_sizes(&app_data_dir),
         Err(error) => log::warn!("Folder sizes will not be saved: {error}"),

@@ -16,6 +16,7 @@ import {
   RECYCLE_BIN_VIRTUAL_PATH,
   shouldPrependLocationsCrumb,
 } from '@/utils/virtual-locations';
+import { isArchiveLocation } from '@/utils/archive-paths';
 
 export type AddressBarPart = {
   path: string;
@@ -88,7 +89,7 @@ export function buildAddressBarParts(
       path: fullPath,
       name: part,
       isLast: index === parts.length - 1,
-      disableDropTarget: isVirtualDirectoryPath(fullPath),
+      disableDropTarget: isVirtualDirectoryPath(fullPath) || isArchiveLocation(fullPath),
     });
   });
 

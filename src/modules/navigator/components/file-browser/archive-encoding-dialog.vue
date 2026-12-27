@@ -14,7 +14,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import {
@@ -31,46 +30,22 @@ import {
   getSelectableArchiveEncodingValues,
 } from '@/constants/archive-encoding-options';
 
-export interface ArchiveOptions {
-  password: string;
+export interface ArchiveEncodingChoice {
   encoding: string | undefined;
 }
 
 const props = defineProps<{
   open: boolean;
-  needsPassword?: boolean;
-  needsEncoding?: boolean;
   detectedEncoding?: string;
 }>();
 
 const emit = defineEmits<{
   'update:open': [value: boolean];
-  'confirm': [options: ArchiveOptions];
+  'confirm': [options: ArchiveEncodingChoice];
 }>();
 
 const { t } = useI18n();
 
-const dialogTitle = computed(() => {
-  if (props.needsPassword && props.needsEncoding) return t('archive.optionsDialog.title');
-  if (props.needsPassword) return t('archive.optionsDialog.passwordTitle');
-  return t('archive.optionsDialog.encodingTitle');
-});
-
-const dialogDescription = computed(() => {
-  if (props.needsPassword && props.needsEncoding) return t('archive.optionsDialog.description');
-  if (props.needsPassword) return t('archive.optionsDialog.passwordDescription');
-  return t('archive.optionsDialog.encodingDescription');
-});
-
-const canConfirm = computed(() => {
-  if (props.needsPassword && !password.value.trim()) {
-    return false;
-  }
-
-  return true;
-});
-
-const password = ref('');
 const encoding = ref(ARCHIVE_ENCODING_SYSTEM_DEFAULT_VALUE);
 
 const encodingOptions = computed(() => createArchiveEncodingSelectOptions(t));
@@ -87,7 +62,6 @@ function resolveInitialEncoding(detectedEncoding?: string): string {
 
 watch(() => props.open, (open) => {
   if (open) {
-    password.value = '';
     encoding.value = resolveInitialEncoding(props.detectedEncoding);
   }
 });
@@ -97,12 +71,7 @@ function onOpenChange(open: boolean) {
 }
 
 function handleConfirm() {
-  if (!canConfirm.value) {
-    return;
-  }
-
   emit('confirm', {
-    password: password.value,
     encoding: encoding.value === ARCHIVE_ENCODING_SYSTEM_DEFAULT_VALUE ? undefined : encoding.value,
   });
 }
@@ -117,34 +86,16 @@ function handleCancel() {
     :open="props.open"
     @update:open="onOpenChange"
   >
-    <DialogContent class="archive-options-dialog">
+    <DialogContent class="archive-encoding-dialog">
       <DialogHeader>
-        <DialogTitle>{{ dialogTitle }}</DialogTitle>
-        <DialogDescription v-if="dialogDescription">
-          {{ dialogDescription }}
+        <DialogTitle>{{ t('archive.optionsDialog.encodingTitle') }}</DialogTitle>
+        <DialogDescription>
+          {{ t('archive.optionsDialog.encodingDescription') }}
         </DialogDescription>
       </DialogHeader>
 
-      <div class="archive-options-dialog__fields">
-        <div
-          v-if="props.needsPassword"
-          class="archive-options-dialog__field"
-        >
-          <Label for="archive-password">
-            {{ t('archive.optionsDialog.passwordLabel') }}
-          </Label>
-          <Input
-            id="archive-password"
-            v-model="password"
-            type="password"
-            :placeholder="t('archive.optionsDialog.passwordPlaceholder')"
-          />
-        </div>
-
-        <div
-          v-if="props.needsEncoding"
-          class="archive-options-dialog__field"
-        >
+      <div class="archive-encoding-dialog__fields">
+        <div class="archive-encoding-dialog__field">
           <Label for="archive-encoding">
             {{ t('archive.optionsDialog.encodingLabel') }}
           </Label>
@@ -153,7 +104,7 @@ function handleCancel() {
               <SelectValue :placeholder="t('archive.optionsDialog.encodingSystemDefault')" />
             </SelectTrigger>
             <SelectContent
-              class="archive-options-dialog__encoding-select-content"
+              class="archive-encoding-dialog__encoding-select-content"
               :collision-padding="10"
             >
               <template
@@ -162,7 +113,7 @@ function handleCancel() {
               >
                 <div
                   v-if="opt.group"
-                  class="archive-options-dialog__group-label"
+                  class="archive-encoding-dialog__group-label"
                 >
                   {{ t(`archive.optionsDialog.encodingGroup.${opt.group}`) }}
                 </div>
@@ -186,10 +137,7 @@ function handleCancel() {
         >
           {{ t('common.cancel') }}
         </Button>
-        <Button
-          :disabled="!canConfirm"
-          @click="handleConfirm"
-        >
+        <Button @click="handleConfirm">
           {{ t('archive.optionsDialog.extract') }}
         </Button>
       </DialogFooter>
@@ -198,31 +146,31 @@ function handleCancel() {
 </template>
 
 <style>
-.archive-options-dialog {
+.archive-encoding-dialog {
   width: 420px;
   max-width: calc(100vw - 32px);
   box-sizing: border-box;
   overflow-x: hidden;
 }
 
-.archive-options-dialog > * {
+.archive-encoding-dialog > * {
   min-width: 0;
 }
 
-.archive-options-dialog__fields {
+.archive-encoding-dialog__fields {
   display: flex;
   flex-direction: column;
   padding: 8px 0;
   gap: 16px;
 }
 
-.archive-options-dialog__field {
+.archive-encoding-dialog__field {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.archive-options-dialog__group-label {
+.archive-encoding-dialog__group-label {
   padding: 6px 8px 2px;
   color: hsl(var(--muted-foreground));
   cursor: default;
@@ -233,7 +181,7 @@ function handleCancel() {
   user-select: none;
 }
 
-.archive-options-dialog__encoding-select-content.sigma-ui-select-content {
+.archive-encoding-dialog__encoding-select-content.sigma-ui-select-content {
   max-height: min(400px, var(--reka-select-content-available-height, 400px));
 }
 </style>
