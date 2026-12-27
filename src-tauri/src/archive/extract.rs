@@ -21,7 +21,7 @@ use super::extract_output::{
     find_output_conflicts, ConflictResolutions, ExtractionRollback, OutputResolver, PlannedEntry,
 };
 use super::jobs::ProgressSink;
-use super::listing::{guard_decoder, read_listing, ArchiveListing};
+use super::listing::{guard_decoder, is_named_like_drive, read_listing, ArchiveListing};
 use super::readers::{self, EntryOutput};
 
 const IO_COPY_CHUNK_BYTES: usize = 256 * 1024;
@@ -166,9 +166,12 @@ pub struct ExtractOptions<'a> {
 fn windows_file_name(name: &str) -> String {
     const RESERVED: [&str; 6] = ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"];
 
+    let is_named_like_drive = is_named_like_drive(name);
     let mut safe_name: String = name
         .chars()
-        .map(|character| match character {
+        .enumerate()
+        .map(|(index, character)| match character {
+            _ if index == 1 && is_named_like_drive => '_',
             '<' | '>' | ':' | '"' | '|' | '?' | '*' | '/' | '\\' => '_',
             character if character.is_control() => '_',
             character => character,
@@ -255,7 +258,7 @@ fn plan_entries(
     }
 
     entries.retain(|entry| !entry.relative_path.as_os_str().is_empty());
-    keep_newest_duplicates(&mut entries, listing);
+    keep_newest_duplicates(&mut entries);
     if cfg!(windows) {
         use_windows_names(&mut entries);
     }
@@ -298,12 +301,8 @@ fn numbered_path(path: &Path, number: usize) -> PathBuf {
 }
 
 /// A tar that was added to can hold a file several times. The last one is the current one.
-fn keep_newest_duplicates(entries: &mut Vec<PlannedEntry>, listing: &ArchiveListing) {
-    // On Windows, `c:d` already has the path `c_d` here, but it's not the same file as `c_d`.
-    let key = |entry: &PlannedEntry| {
-        let has_colon = listing.entries[entry.archive_index].name.contains(':');
-        (entry.relative_path.clone(), entry.is_dir, has_colon)
-    };
+fn keep_newest_duplicates(entries: &mut Vec<PlannedEntry>) {
+    let key = |entry: &PlannedEntry| (entry.relative_path.clone(), entry.is_dir);
     let mut last_positions = HashMap::with_capacity(entries.len());
     for (position, entry) in entries.iter().enumerate() {
         last_positions.insert(key(entry), position);
@@ -805,7 +804,8 @@ mod tests {
             ("10_30 notes.txt", "10:30 notes.txt"),
             ("what_.txt", "what?.txt"),
             ("_CON", "CON"),
-            ("folder/c_d.txt", "folder/c:d.txt"),
+            ("folder/c_d.txt", "folder/c_d.txt"),
+            ("folder/c_d (2).txt", "folder/c:d.txt"),
             ("a_b/e.txt", "a:b/e.txt"),
             ("good.txt", "good.txt"),
         ] {
