@@ -270,6 +270,34 @@
       "mime": "Išči v besedilu vrste MIME."
     }
   },
+  "searchFilters": {
+    "title": "Filtri",
+    "byKind": "Po vrsti",
+    "byExtension": "Po končnici",
+    "excluded": "Brez: {name}",
+    "removeFilter": "Odstrani filter: {name}",
+    "missingKind": "Za dvopičjem navedite vrsto: {kinds}",
+    "unknownKind": "»{value}« ni znana vrsta. Poskusite: {kinds}",
+    "missingExtension": "Za dvopičjem navedite končnico, na primer {example}",
+    "unknownExtension": "»{value}« ni končnica",
+    "searchAsText": "Išči kot besedilo",
+    "activeFilters": "Aktivni filtri: {filters}",
+    "removeAll": "Odstrani filtre",
+    "filesHidden": "Datoteke so skrite v možnostih iskanja.",
+    "foldersHidden": "Mape so skrite v možnostih iskanja.",
+    "examples": {
+      "title": "Zožite iskanje s filtrom",
+      "kind": "Samo slike",
+      "extension": "Datoteke PDF",
+      "exclude": "Brez začasnih datotek"
+    },
+    "kinds": {
+      "audio": "Zvok",
+      "code": "Koda",
+      "app": "Aplikacije",
+      "font": "Pisave"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "Nova mapa / datoteka",

@@ -270,6 +270,34 @@
       "mime": "Искать в тексте MIME-типа."
     }
   },
+  "searchFilters": {
+    "title": "Фильтры",
+    "byKind": "По виду",
+    "byExtension": "По расширению",
+    "excluded": "Кроме: {name}",
+    "removeFilter": "Убрать фильтр: {name}",
+    "missingKind": "Укажите вид после двоеточия: {kinds}",
+    "unknownKind": "«{value}» — неизвестный вид. Можно указать: {kinds}",
+    "missingExtension": "Укажите расширение после двоеточия, например {example}",
+    "unknownExtension": "«{value}» — не расширение",
+    "searchAsText": "Искать как текст",
+    "activeFilters": "Активные фильтры: {filters}",
+    "removeAll": "Убрать фильтры",
+    "filesHidden": "Файлы скрыты в параметрах поиска.",
+    "foldersHidden": "Папки скрыты в параметрах поиска.",
+    "examples": {
+      "title": "Уточните поиск с помощью фильтра",
+      "kind": "Только изображения",
+      "extension": "Файлы PDF",
+      "exclude": "Без временных файлов"
+    },
+    "kinds": {
+      "audio": "Аудио",
+      "code": "Код",
+      "app": "Приложения",
+      "font": "Шрифты"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "Новая папка или файл",

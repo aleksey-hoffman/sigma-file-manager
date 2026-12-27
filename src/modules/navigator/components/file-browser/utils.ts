@@ -19,6 +19,7 @@ import type { DirEntry } from '@/types/dir-entry';
 import { i18n } from '@/localization';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { isolateLeftToRight } from '@/utils/bidi';
+import { FILE_KIND_EXTENSIONS } from '@/utils/file-kinds';
 import {
   isFileBrowserImageEntry,
   isFileBrowserVideoEntry,
@@ -49,11 +50,11 @@ export function getDefaultFileIconComponent(options: {
   const extension = options.extension?.toLowerCase();
   if (!extension) return FileIcon;
 
-  if (FILE_EXTENSIONS.IMAGE.includes(extension)) return FileImageIcon;
-  if (FILE_EXTENSIONS.VIDEO.includes(extension)) return FileVideoIcon;
-  if (FILE_EXTENSIONS.AUDIO.includes(extension)) return FileAudioIcon;
-  if (FILE_EXTENSIONS.CODE.includes(extension)) return FileCodeIcon;
-  if (FILE_EXTENSIONS.ARCHIVE.includes(extension)) return FileArchiveIcon;
+  if (FILE_KIND_EXTENSIONS.image.includes(extension)) return FileImageIcon;
+  if (FILE_KIND_EXTENSIONS.video.includes(extension)) return FileVideoIcon;
+  if (FILE_KIND_EXTENSIONS.audio.includes(extension)) return FileAudioIcon;
+  if (FILE_KIND_EXTENSIONS.code.includes(extension)) return FileCodeIcon;
+  if (FILE_KIND_EXTENSIONS.archive.includes(extension)) return FileArchiveIcon;
   if (FILE_EXTENSIONS.TEXT.includes(extension)) return FileTextIcon;
 
   return FileIcon;

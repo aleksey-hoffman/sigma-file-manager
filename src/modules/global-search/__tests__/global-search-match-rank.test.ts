@@ -66,6 +66,19 @@ describe('global search match rank', () => {
     ]);
   });
 
+  it('keeps the newest first when a filter without a name is sorted by name', () => {
+    const newestFirst = [...budgetSearchResults].reverse();
+
+    function getNames(sortColumn: 'name' | 'size') {
+      return getFileBrowserEntryOrder(budgetSearchResults, 'none', {
+        getEntryRank: createGlobalSearchMatchRank(newestFirst, sortColumn, true),
+      }).map(entry => entry.name);
+    }
+
+    expect(getNames('name')).toEqual(newestFirst.map(entry => entry.name));
+    expect(getNames('size')).toEqual(getOrder('size'));
+  });
+
   it('moves a group with a better match above the others', () => {
     const results = budgetSearchResults.filter(entry => entry.is_file || entry.match_rank === 2);
     results.push(createEntry('widget', 5, true), createEntry('budget.txt', 0));

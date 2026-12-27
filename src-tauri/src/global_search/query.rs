@@ -12,12 +12,13 @@ use std::sync::{
     Arc, LazyLock, Mutex, Weak,
 };
 use tantivy::schema::Value;
-use tantivy::{Searcher, TantivyDocument};
+use tantivy::{DocAddress, Searcher, TantivyDocument};
 
-use super::ignore::{builtin_ignored_paths, find_scan_root, IgnoredPathMatcher};
+use super::filter::EntryFilter;
+use super::ignore::{builtin_ignored_paths, find_scan_root, normalize_case, IgnoredPathMatcher};
 use super::index::{index_dir, open_or_create_index};
 use super::matching::{match_rank, MatchBuffers, MatchKind, NameMatcher};
-use super::name_scan::find_candidates;
+use super::name_scan::{find_candidates, find_newest};
 use super::state::{GlobalSearchIndexFields, GLOBAL_SEARCH_STATE};
 use super::types::{GlobalSearchQueryOptions, GlobalSearchResultEntry};
 
@@ -25,6 +26,32 @@ use super::types::{GlobalSearchQueryOptions, GlobalSearchResultEntry};
 /// needed lets names with a capital letter at the match, such as `quarterlyReport`, move up
 /// once the real name is known.
 const MIN_CANDIDATES: usize = 1000;
+
+/// Entries listed by a filter alone match it equally well, so only their dates order them.
+const FILTER_ONLY_SCORE: f32 = 1.0;
+
+/// `None` when there is nothing to search for: a query without a name needs a filter.
+struct SearchTerms {
+    matcher: Option<NameMatcher>,
+    filter: EntryFilter,
+}
+
+impl SearchTerms {
+    fn new(query: &str, options: &GlobalSearchQueryOptions) -> Option<Self> {
+        let matcher = NameMatcher::new(query, options.exact_match, options.typo_tolerance);
+        (matcher.is_some() || !options.filters.is_empty()).then(|| Self {
+            matcher,
+            filter: EntryFilter::new(options),
+        })
+    }
+
+    fn score(&self, name: &str, buffers: &mut MatchBuffers) -> Option<f32> {
+        match &self.matcher {
+            Some(matcher) => matcher.score(name, buffers),
+            None => Some(FILTER_ONLY_SCORE),
+        }
+    }
+}
 
 #[derive(Default)]
 struct WindowQueries(Mutex<std::collections::HashMap<String, Weak<AtomicBool>>>);
@@ -81,8 +108,7 @@ pub(super) fn global_search_query_blocking(
     options: GlobalSearchQueryOptions,
     request: Arc<AtomicBool>,
 ) -> Result<Vec<GlobalSearchResultEntry>, String> {
-    let Some(matcher) = NameMatcher::new(&query, options.exact_match, options.typo_tolerance)
-    else {
+    let Some(terms) = SearchTerms::new(&query, &options) else {
         return Ok(Vec::new());
     };
     let (searcher, fields, roots) = open_searcher(&base_dir)?;
@@ -91,15 +117,17 @@ pub(super) fn global_search_query_blocking(
         fields,
         roots,
         ignored_matcher: IgnoredPathMatcher::new(&builtin_ignored_paths()),
-        matcher: &matcher,
-        options: &options,
+        terms: &terms,
         request: &request,
     };
 
-    let mut results = index_search.find(MatchKind::Literal, options.limit)?;
+    let Some(matcher) = &terms.matcher else {
+        return index_search.newest(options.limit);
+    };
+    let mut results = index_search.find(matcher, MatchKind::Literal, options.limit)?;
     if results.len() < options.limit && matcher.finds_typos() {
         let remaining = options.limit - results.len();
-        results.extend(index_search.find(MatchKind::Typo, remaining)?);
+        results.extend(index_search.find(matcher, MatchKind::Typo, remaining)?);
     }
     Ok(results)
 }
@@ -151,23 +179,48 @@ struct IndexSearch<'a> {
     fields: GlobalSearchIndexFields,
     roots: Vec<String>,
     ignored_matcher: IgnoredPathMatcher,
-    matcher: &'a NameMatcher,
-    options: &'a GlobalSearchQueryOptions,
+    terms: &'a SearchTerms,
     request: &'a AtomicBool,
 }
 
 impl IndexSearch<'_> {
-    fn find(&self, kind: MatchKind, limit: usize) -> Result<Vec<GlobalSearchResultEntry>, String> {
+    fn find(
+        &self,
+        matcher: &NameMatcher,
+        kind: MatchKind,
+        limit: usize,
+    ) -> Result<Vec<GlobalSearchResultEntry>, String> {
         let candidates = find_candidates(
             &self.searcher,
             &self.fields,
-            self.options,
+            &self.terms.filter,
             limit.max(MIN_CANDIDATES),
             self.request,
-            |name, buffers| self.matcher.score_kind(name, kind, buffers),
+            |name, buffers| matcher.score_kind(name, kind, buffers),
         )
         .map_err(|error| error.to_string())?;
 
+        Ok(self.read_entries(&candidates, limit))
+    }
+
+    fn newest(&self, limit: usize) -> Result<Vec<GlobalSearchResultEntry>, String> {
+        let candidates = find_newest(
+            &self.searcher,
+            &self.fields,
+            &self.terms.filter,
+            limit.max(MIN_CANDIDATES),
+            self.request,
+        )
+        .map_err(|error| error.to_string())?;
+
+        Ok(self.read_entries(&candidates, limit))
+    }
+
+    fn read_entries(
+        &self,
+        candidates: &[DocAddress],
+        limit: usize,
+    ) -> Vec<GlobalSearchResultEntry> {
         let mut results: Vec<GlobalSearchResultEntry> = candidates
             .par_iter()
             .map_init(MatchBuffers::default, |buffers, address| {
@@ -182,7 +235,7 @@ impl IndexSearch<'_> {
 
         sort_results(&mut results);
         results.truncate(limit);
-        Ok(results)
+        results
     }
 
     fn result_entry(
@@ -206,7 +259,7 @@ impl IndexSearch<'_> {
         }
 
         let name = read_text(fields.name)?;
-        let score = self.matcher.score(name, buffers)?;
+        let score = self.terms.score(name, buffers)?;
 
         Some(GlobalSearchResultEntry {
             name: name.to_string(),
@@ -245,7 +298,7 @@ pub async fn global_search_query_paths(
     query: String,
     options: GlobalSearchQueryOptions,
 ) -> Result<Vec<GlobalSearchResultEntry>, String> {
-    if paths.is_empty() || query.trim().is_empty() {
+    if paths.is_empty() {
         return Ok(Vec::new());
     }
 
@@ -263,8 +316,7 @@ pub(super) fn global_search_query_paths_blocking(
     options: GlobalSearchQueryOptions,
     request: Arc<AtomicBool>,
 ) -> Result<Vec<GlobalSearchResultEntry>, String> {
-    let Some(matcher) = NameMatcher::new(&query, options.exact_match, options.typo_tolerance)
-    else {
+    let Some(terms) = SearchTerms::new(&query, &options) else {
         return Ok(Vec::new());
     };
 
@@ -307,14 +359,18 @@ pub(super) fn global_search_query_paths_blocking(
                 .and_then(|segment| segment.to_str())?
                 .to_string();
 
-            let score = matcher.score(&name, buffers)?;
+            let wanted_types = terms.filter.wanted_types(&normalize_case(&name));
+            if wanted_types.is_empty() {
+                return None;
+            }
+            let score = terms.score(&name, buffers)?;
 
             let metadata = std::fs::metadata(path).ok()?;
 
             let is_file = metadata.is_file();
             let is_dir = metadata.is_dir();
 
-            if !options.includes(is_file, is_dir) {
+            if !wanted_types.includes(is_file, is_dir) {
                 return None;
             }
 
