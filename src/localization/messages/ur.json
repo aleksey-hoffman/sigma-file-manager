@@ -270,6 +270,34 @@
       "mime": "MIME قسم کے متن میں تلاش کریں۔"
     }
   },
+  "searchFilters": {
+    "title": "فلٹرز",
+    "byKind": "نوعیت کے لحاظ سے",
+    "byExtension": "ایکسٹینشن کے لحاظ سے",
+    "excluded": "{name} کے بغیر",
+    "removeFilter": "فلٹر ہٹائیں: {name}",
+    "missingKind": "کولن کے بعد نوعیت لکھیں: {kinds}",
+    "unknownKind": "\"{value}\" کوئی معلوم نوعیت نہیں ہے۔ یہ آزمائیں: {kinds}",
+    "missingExtension": "کولن کے بعد ایکسٹینشن لکھیں، مثلاً {example}",
+    "unknownExtension": "\"{value}\" ایکسٹینشن نہیں ہے",
+    "searchAsText": "متن کے طور پر تلاش کریں",
+    "activeFilters": "فعال فلٹرز: {filters}",
+    "removeAll": "فلٹرز ہٹائیں",
+    "filesHidden": "تلاش کے اختیارات میں فائلیں چھپی ہوئی ہیں۔",
+    "foldersHidden": "تلاش کے اختیارات میں فولڈر چھپے ہوئے ہیں۔",
+    "examples": {
+      "title": "فلٹر سے تلاش محدود کریں",
+      "kind": "صرف تصاویر",
+      "extension": "PDF فائلیں",
+      "exclude": "عارضی فائلوں کے بغیر"
+    },
+    "kinds": {
+      "audio": "آڈیو",
+      "code": "کوڈ",
+      "app": "ایپس",
+      "font": "فونٹس"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "نیا فولڈر / فائل",

@@ -270,6 +270,34 @@
       "mime": "Tìm trong chuỗi loại MIME."
     }
   },
+  "searchFilters": {
+    "title": "Bộ lọc",
+    "byKind": "Theo dạng",
+    "byExtension": "Theo phần mở rộng",
+    "excluded": "Trừ {name}",
+    "removeFilter": "Xóa bộ lọc: {name}",
+    "missingKind": "Thêm một dạng sau dấu hai chấm: {kinds}",
+    "unknownKind": "\"{value}\" không phải là một dạng đã biết. Hãy thử: {kinds}",
+    "missingExtension": "Thêm phần mở rộng sau dấu hai chấm, ví dụ {example}",
+    "unknownExtension": "\"{value}\" không phải là phần mở rộng",
+    "searchAsText": "Tìm dưới dạng văn bản",
+    "activeFilters": "Bộ lọc đang dùng: {filters}",
+    "removeAll": "Xóa bộ lọc",
+    "filesHidden": "Tệp đang bị ẩn trong tùy chọn tìm kiếm.",
+    "foldersHidden": "Thư mục đang bị ẩn trong tùy chọn tìm kiếm.",
+    "examples": {
+      "title": "Thu hẹp tìm kiếm bằng bộ lọc",
+      "kind": "Chỉ hình ảnh",
+      "extension": "Tệp PDF",
+      "exclude": "Không có tệp tạm"
+    },
+    "kinds": {
+      "audio": "Âm thanh",
+      "code": "Mã nguồn",
+      "app": "Ứng dụng",
+      "font": "Phông chữ"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "Thư mục/tệp mới",

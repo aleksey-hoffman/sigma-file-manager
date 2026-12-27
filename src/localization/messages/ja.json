@@ -270,6 +270,34 @@
       "mime": "MIMEタイプの文字列を検索します。"
     }
   },
+  "searchFilters": {
+    "title": "フィルター",
+    "byKind": "種類で絞り込む",
+    "byExtension": "拡張子で絞り込む",
+    "excluded": "{name} 以外",
+    "removeFilter": "フィルターを解除: {name}",
+    "missingKind": "コロンの後に種類を入力してください: {kinds}",
+    "unknownKind": "「{value}」という種類はありません。使える種類: {kinds}",
+    "missingExtension": "コロンの後に拡張子を入力してください (例: {example})",
+    "unknownExtension": "「{value}」は拡張子ではありません",
+    "searchAsText": "テキストとして検索",
+    "activeFilters": "使用中のフィルター: {filters}",
+    "removeAll": "フィルターを解除",
+    "filesHidden": "検索オプションでファイルが非表示になっています。",
+    "foldersHidden": "検索オプションでフォルダーが非表示になっています。",
+    "examples": {
+      "title": "フィルターで検索を絞り込む",
+      "kind": "画像のみ",
+      "extension": "PDF ファイル",
+      "exclude": "一時ファイルを除く"
+    },
+    "kinds": {
+      "audio": "オーディオ",
+      "code": "コード",
+      "app": "アプリ",
+      "font": "フォント"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "新しいフォルダー/ファイル",

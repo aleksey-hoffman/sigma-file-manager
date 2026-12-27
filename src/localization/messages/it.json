@@ -270,6 +270,34 @@
       "mime": "Cerca nel testo del tipo MIME."
     }
   },
+  "searchFilters": {
+    "title": "Filtri",
+    "byKind": "Per categoria",
+    "byExtension": "Per estensione",
+    "excluded": "Non {name}",
+    "removeFilter": "Rimuovi filtro: {name}",
+    "missingKind": "Aggiungi una categoria dopo i due punti: {kinds}",
+    "unknownKind": "\"{value}\" non è una categoria. Prova con: {kinds}",
+    "missingExtension": "Aggiungi un’estensione dopo i due punti, ad esempio {example}",
+    "unknownExtension": "\"{value}\" non è un’estensione",
+    "searchAsText": "Cerca come testo",
+    "activeFilters": "Filtri attivi: {filters}",
+    "removeAll": "Rimuovi filtri",
+    "filesHidden": "I file sono nascosti nelle opzioni di ricerca.",
+    "foldersHidden": "Le cartelle sono nascoste nelle opzioni di ricerca.",
+    "examples": {
+      "title": "Restringi la ricerca con un filtro",
+      "kind": "Solo immagini",
+      "extension": "File PDF",
+      "exclude": "Senza file temporanei"
+    },
+    "kinds": {
+      "audio": "Audio",
+      "code": "Codice",
+      "app": "Applicazioni",
+      "font": "Caratteri"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "Nuova cartella/file",

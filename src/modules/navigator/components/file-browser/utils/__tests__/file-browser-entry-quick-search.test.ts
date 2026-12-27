@@ -66,6 +66,24 @@ function createFileEntry(overrides: Partial<DirEntry> = {}): DirEntry {
 }
 
 describe('fileBrowserEntryMatchesQuickSearch', () => {
+  it('combines ext: and kind: filters with text and the other properties', () => {
+    const store = createMockDirSizesStore();
+    const photo = createFileEntry({
+      name: 'kind:of blue.JPG',
+      ext: 'jpg',
+      path: 'C:/docs/kind of blue.JPG',
+      size: 3 * MB,
+    });
+
+    for (const query of ['blue ext:jpg', 'kind:image blue', '*.jpg', 'size: >2mb kind:image', '-kind:folder', '"kind:of"']) {
+      expect(fileBrowserEntryMatchesQuickSearch(photo, query, store), query).toBe(true);
+    }
+
+    for (const query of ['blue ext:png', '-ext:jpg', 'size: <2mb kind:image', 'red kind:image', 'kind:folder']) {
+      expect(fileBrowserEntryMatchesQuickSearch(photo, query, store), query).toBe(false);
+    }
+  });
+
   it('matches by filename substring', () => {
     const entry = createFileEntry({ name: 'annual-report.pdf' });
     expect(fileBrowserEntryMatchesQuickSearch(entry, 'report', createMockDirSizesStore())).toBe(true);

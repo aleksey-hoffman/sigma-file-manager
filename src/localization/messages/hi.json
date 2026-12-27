@@ -270,6 +270,34 @@
       "mime": "MIME प्रकार टेक्स्ट में खोजें।"
     }
   },
+  "searchFilters": {
+    "title": "फ़िल्टर",
+    "byKind": "किस्म के अनुसार",
+    "byExtension": "एक्सटेंशन के अनुसार",
+    "excluded": "{name} नहीं",
+    "removeFilter": "फ़िल्टर हटाएँ: {name}",
+    "missingKind": "कोलन के बाद किस्म लिखें: {kinds}",
+    "unknownKind": "\"{value}\" कोई ज्ञात किस्म नहीं है। ये आज़माएँ: {kinds}",
+    "missingExtension": "कोलन के बाद एक्सटेंशन लिखें, जैसे {example}",
+    "unknownExtension": "\"{value}\" एक्सटेंशन नहीं है",
+    "searchAsText": "टेक्स्ट के रूप में खोजें",
+    "activeFilters": "सक्रिय फ़िल्टर: {filters}",
+    "removeAll": "फ़िल्टर हटाएँ",
+    "filesHidden": "खोज विकल्पों में फ़ाइलें छिपी हुई हैं।",
+    "foldersHidden": "खोज विकल्पों में फ़ोल्डर छिपे हुए हैं।",
+    "examples": {
+      "title": "फ़िल्टर से खोज को सीमित करें",
+      "kind": "केवल छवियाँ",
+      "extension": "PDF फ़ाइलें",
+      "exclude": "अस्थायी फ़ाइलों के बिना"
+    },
+    "kinds": {
+      "audio": "ऑडियो",
+      "code": "कोड",
+      "app": "ऐप्स",
+      "font": "फ़ॉन्ट"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "नया फ़ोल्डर/फ़ाइल",

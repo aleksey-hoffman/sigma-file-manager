@@ -24,6 +24,10 @@ import {
   toggleQuickSearchPropertyInQuery,
   type QuickSearchProperty,
 } from '@/modules/navigator/components/file-browser/utils/file-browser-quick-search-query';
+import SearchFilterChips from '@/components/search-filters/search-filter-chips.vue';
+import SearchFilterHint from '@/components/search-filters/search-filter-hint.vue';
+import { getSearchKindAliases } from '@/utils/search-filter-labels';
+import { parseSearchQuery } from '@/utils/search-filters';
 import { useIsSmallScreen } from '@/composables/use-responsive-query';
 
 const props = defineProps<{
@@ -47,7 +51,9 @@ const isPropertyPanelOpen = ref(false);
 const shouldFocusOnButtonOpen = ref(false);
 const isSmallScreen = useIsSmallScreen();
 
-const activeProperty = computed(() => parseQuickSearchQuery(props.filterQuery.trim()).property);
+const activeProperty = computed(() => (
+  parseQuickSearchQuery(parseSearchQuery(props.filterQuery, getSearchKindAliases()).text).property
+));
 const quickSearchPopoverSide = computed<'bottom' | 'left'>(() => isSmallScreen.value ? 'bottom' : 'left');
 
 watch(() => [props.isFilterOpen, props.focusInput] as const, async ([open, focusInput]) => {
@@ -235,6 +241,11 @@ function selectProperty(property: QuickSearchProperty) {
             <XIcon :size="14" />
           </Button>
         </div>
+        <SearchFilterHint
+          class="file-browser-toolbar-filter__hint"
+          :query="filterQuery"
+          @update:query="handleFilterQueryUpdate"
+        />
         <div
           v-show="isPropertyPanelOpen"
           class="file-browser-toolbar-filter__property-panel"
@@ -271,6 +282,13 @@ function selectProperty(property: QuickSearchProperty) {
               </TooltipContent>
             </Tooltip>
           </div>
+          <div class="file-browser-toolbar-filter__property-panel-title file-browser-toolbar-filter__kinds-title">
+            {{ t('searchFilters.byKind') }}
+          </div>
+          <SearchFilterChips
+            :query="filterQuery"
+            @update:query="handleFilterQueryUpdate"
+          />
         </div>
       </PopoverContent>
     </Popover>
@@ -336,6 +354,18 @@ function selectProperty(property: QuickSearchProperty) {
   font-weight: 600;
   letter-spacing: 0.02em;
   text-transform: uppercase;
+}
+
+.file-browser-toolbar-filter__kinds-title {
+  margin-top: 12px;
+}
+
+.file-browser-toolbar-filter__hint {
+  padding-inline: 4px;
+}
+
+.file-browser-toolbar-filter__hint:not(:empty) {
+  margin-top: 4px;
 }
 
 .file-browser-toolbar-filter__property-toggles {

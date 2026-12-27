@@ -16,7 +16,6 @@ import { useI18n } from 'vue-i18n';
 import {
   ChevronDownIcon, HardDriveIcon, LoaderCircleIcon, SearchIcon, SettingsIcon, SlidersHorizontalIcon, UsbIcon, XIcon,
 } from '@lucide/vue';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -34,6 +33,12 @@ import type { DirEntry } from '@/types/dir-entry';
 import type { DriveInfo } from '@/types/drive-info';
 import FileBrowser from '@/modules/navigator/components/file-browser/file-browser.vue';
 import { SEARCH_CONSTANTS } from '@/constants';
+import SearchFilterChips from '@/components/search-filters/search-filter-chips.vue';
+import SearchFilterHint from '@/components/search-filters/search-filter-hint.vue';
+import { isolateLeftToRight } from '@/utils/bidi';
+import { getSearchKindAliases } from '@/utils/search-filter-labels';
+import { getHiddenSearchFilterType, parseSearchQuery } from '@/utils/search-filters';
+import SearchQueryInput from './components/search-query-input.vue';
 import { createGlobalSearchMatchRank } from './global-search-match-rank';
 
 type FileBrowserInstance = InstanceType<typeof FileBrowser>;
@@ -49,7 +54,8 @@ const globalSearchStore = useGlobalSearchStore();
 const userSettingsStore = useUserSettingsStore();
 const { t } = useI18n();
 
-const inputRef = ref<InstanceType<typeof Input> | null>(null);
+const inputRef = ref<InstanceType<typeof SearchQueryInput> | null>(null);
+const isSuggestingFilters = ref(false);
 const showOptions = ref(false);
 
 const resultLimit = computed(() => userSettingsStore.userSettings.globalSearch.resultLimit);
@@ -155,6 +161,7 @@ function getDriveRoot(path: string): string {
 const getEntryMatchRank = computed(() => createGlobalSearchMatchRank(
   globalSearchStore.results,
   userSettingsStore.userSettings.navigator.listSortColumn,
+  parseSearchQuery(globalSearchStore.resultsQuery, getSearchKindAliases()).text === '',
 ));
 
 const groupedResults = computed<GroupedResults[]>(() => {
@@ -188,10 +195,64 @@ const groupedResults = computed<GroupedResults[]>(() => {
     }));
 });
 
+const FILTER_EXAMPLES = [
+  {
+    query: 'kind:image',
+    labelKey: 'searchFilters.examples.kind',
+  },
+  {
+    query: 'ext:pdf',
+    labelKey: 'searchFilters.examples.extension',
+  },
+  {
+    query: '-ext:tmp',
+    labelKey: 'searchFilters.examples.exclude',
+  },
+];
+
+const activeFilters = computed(() => {
+  const { filters } = globalSearchStore.parsedQuery;
+  const usableFilters = filters.filter(filter => filter.values.some(({ value }) => value !== null));
+  // The word joiner keeps the minus on the same line as the filter it belongs to.
+  return usableFilters
+    .map(filter => globalSearchStore.query.slice(filter.start, filter.end).replace(/^-/, '-\u2060'))
+    .join('  ');
+});
+
+/** The option that hides everything the filters ask for, such as folders for `kind:folder`. */
+const hiddenFilterType = computed(() => getHiddenSearchFilterType(globalSearchStore.filterRules, {
+  files: includeFiles.value,
+  directories: includeDirectories.value,
+}));
+
+const emptyDescription = computed(() => {
+  if (hiddenFilterType.value) {
+    return hiddenFilterType.value === 'files' ? t('searchFilters.filesHidden') : t('searchFilters.foldersHidden');
+  }
+
+  return activeFilters.value
+    ? t('searchFilters.activeFilters', { filters: isolateLeftToRight(activeFilters.value) })
+    : undefined;
+});
+
+function showHiddenFilterType() {
+  if (hiddenFilterType.value === 'files') setIncludeFiles(true);
+  else setIncludeDirectories(true);
+}
+
+function updateQuery(query: string) {
+  globalSearchStore.setQuery(query);
+  focusInput();
+}
+
+function removeFilters() {
+  updateQuery(globalSearchStore.parsedQuery.text);
+}
+
 const totalResultsCount = computed(() => globalSearchStore.results.length);
 
 watch([exactMatch, typoTolerance, resultLimit, includeFiles, includeDirectories], () => {
-  if (globalSearchStore.query.trim()) {
+  if (globalSearchStore.hasSearchTerms) {
     globalSearchStore.search();
   }
 });
@@ -293,8 +354,6 @@ function navigateResults(method: ResultNavigationMethod, extendSelection = false
 }
 
 function handleInputKeydown(event: KeyboardEvent) {
-  if (event.isComposing) return;
-
   const [firstFileBrowser] = getVisibleFileBrowsers();
   const areResultsCurrent = globalSearchStore.resultsQuery === globalSearchStore.query.trim();
 
@@ -327,12 +386,12 @@ function handleClose() {
 
 function clearQuery() {
   globalSearchStore.clearQuery();
-  inputRef.value?.$el?.focus();
+  inputRef.value?.focus();
 }
 
 function focusInput() {
   setTimeout(() => {
-    inputRef.value?.$el?.focus();
+    inputRef.value?.focus();
   }, 0);
 }
 
@@ -379,13 +438,13 @@ onMounted(() => {
           :size="18"
           class="global-search-view__search-icon global-search-view__search-icon--loading"
         />
-        <Input
+        <SearchQueryInput
           ref="inputRef"
-          :model-value="globalSearchStore.query"
+          :query="globalSearchStore.query"
           :placeholder="t('globalSearch.title')"
-          class="global-search-view__input"
           :disabled="!hasIndexData && globalSearchStore.scanPhase === 'idle'"
-          @update:model-value="globalSearchStore.setQuery(String($event ?? ''))"
+          @update:query="globalSearchStore.setQuery"
+          @update:suggesting="isSuggestingFilters = $event"
           @keydown="handleInputKeydown"
         />
         <Button
@@ -393,6 +452,7 @@ onMounted(() => {
           variant="ghost"
           size="icon"
           class="global-search-view__clear-button"
+          :aria-label="t('globalSearch.clearSearchField')"
           @click="clearQuery"
         >
           <XIcon :size="16" />
@@ -417,6 +477,21 @@ onMounted(() => {
           <XIcon :size="18" />
         </Button>
       </div>
+    </div>
+
+    <div
+      v-if="hasIndexData"
+      class="global-search-view__filters"
+    >
+      <SearchFilterChips
+        :query="globalSearchStore.query"
+        @update:query="updateQuery"
+      />
+      <SearchFilterHint
+        v-if="!isSuggestingFilters"
+        :query="globalSearchStore.query"
+        @update:query="updateQuery"
+      />
     </div>
 
     <div
@@ -547,7 +622,7 @@ onMounted(() => {
           />
 
           <div
-            v-else-if="!globalSearchStore.query.trim()"
+            v-else-if="!globalSearchStore.hasSearchTerms"
             class="global-search-view__empty"
           >
             <SearchIcon
@@ -561,6 +636,19 @@ onMounted(() => {
               {{ t('globalSearch.searchStats.itemsIndexed', { count: globalSearchStore.indexedItemCount.toLocaleString() }, globalSearchStore.indexedItemCount) }}
               ({{ t('globalSearch.searchStats.searchingLevelsDeep', scanDepth) }}<template v-if="lastScanRelative">, {{ t('globalSearch.searchStats.indexed', { time: lastScanRelative }).toLowerCase() }}</template>)
             </span>
+            <div class="global-search-view__examples">
+              <span class="global-search-view__empty-description">{{ t('searchFilters.examples.title') }}</span>
+              <button
+                v-for="example in FILTER_EXAMPLES"
+                :key="example.query"
+                type="button"
+                class="global-search-view__example"
+                @click="updateQuery(`${example.query} `)"
+              >
+                <bdi class="global-search-view__example-query">{{ example.query }}</bdi>
+                {{ t(example.labelKey) }}
+              </button>
+            </div>
             <Button
               variant="outline"
               class="global-search-view__settings-button"
@@ -575,17 +663,36 @@ onMounted(() => {
             v-else-if="globalSearchStore.results.length === 0 && !globalSearchStore.isSearching"
             :icon="SearchIcon"
             :title="t('globalSearch.searchStats.nothingFound')"
+            :description="emptyDescription"
             :bordered="false"
           >
             <template #footer>
-              <Button
-                variant="outline"
-                class="global-search-view__settings-button"
-                @click="openSearchSettings"
-              >
-                <SettingsIcon :size="14" />
-                {{ t('globalSearch.showSearchSettings') }}
-              </Button>
+              <div class="global-search-view__empty-actions">
+                <Button
+                  v-if="hiddenFilterType"
+                  class="global-search-view__settings-button"
+                  @click="showHiddenFilterType"
+                >
+                  {{ hiddenFilterType === 'files' ? t('globalSearch.showFiles') : t('globalSearch.showDirectories') }}
+                </Button>
+                <Button
+                  v-if="activeFilters"
+                  variant="outline"
+                  class="global-search-view__settings-button"
+                  @click="removeFilters"
+                >
+                  <XIcon :size="14" />
+                  {{ t('searchFilters.removeAll') }}
+                </Button>
+                <Button
+                  variant="outline"
+                  class="global-search-view__settings-button"
+                  @click="openSearchSettings"
+                >
+                  <SettingsIcon :size="14" />
+                  {{ t('globalSearch.showSearchSettings') }}
+                </Button>
+              </div>
             </template>
           </EmptyState>
 
@@ -671,8 +778,9 @@ onMounted(() => {
 
 .global-search-view__search-icon {
   position: absolute;
-  left: 12px;
+  z-index: 1;
   color: hsl(var(--muted-foreground));
+  inset-inline-start: 12px;
   pointer-events: none;
 }
 
@@ -690,17 +798,18 @@ onMounted(() => {
   }
 }
 
-.global-search-view__input {
-  flex: 1;
-  padding-right: 40px;
-  padding-left: 40px;
-}
-
 .global-search-view__clear-button {
   position: absolute;
-  right: 4px;
   width: 32px;
   height: 32px;
+  inset-inline-end: 4px;
+}
+
+.global-search-view__filters {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 8px 0;
+  gap: 8px;
 }
 
 .global-search-view__content {
@@ -811,6 +920,53 @@ onMounted(() => {
 .global-search-view__empty-description {
   color: hsl(var(--muted-foreground));
   font-size: 13px;
+}
+
+.global-search-view__examples {
+  display: flex;
+  max-width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  margin-top: 8px;
+  gap: 4px;
+}
+
+.global-search-view__example {
+  display: flex;
+  align-items: center;
+  border: none;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: hsl(var(--muted-foreground));
+  cursor: pointer;
+  font-size: 13px;
+  gap: 10px;
+  padding-block: 6px;
+  padding-inline: 10px;
+}
+
+.global-search-view__example:hover {
+  background-color: hsl(var(--secondary));
+}
+
+.global-search-view__example:focus-visible {
+  outline: 2px solid hsl(var(--ring) / 50%);
+}
+
+.global-search-view__example-query {
+  border-radius: var(--radius-xs);
+  background-color: hsl(var(--primary) / 12%);
+  color: hsl(var(--foreground));
+  font-weight: 500;
+  padding-block: 2px;
+  padding-inline: 6px;
+}
+
+.global-search-view__empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 8px;
 }
 
 .global-search-view__settings-button {

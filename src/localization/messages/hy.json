@@ -270,6 +270,34 @@
       "mime": "Որոնել MIME տիպի տեքստում։"
     }
   },
+  "searchFilters": {
+    "title": "Զտիչներ",
+    "byKind": "Ըստ տեսակի",
+    "byExtension": "Ըստ ընդլայնման",
+    "excluded": "Բացի {name}",
+    "removeFilter": "Հեռացնել զտիչը՝ {name}",
+    "missingKind": "Երկու կետից հետո նշեք տեսակը՝ {kinds}",
+    "unknownKind": "«{value}»-ը հայտնի տեսակ չէ։ Փորձեք՝ {kinds}",
+    "missingExtension": "Երկու կետից հետո նշեք ընդլայնումը, օրինակ՝ {example}",
+    "unknownExtension": "«{value}»-ը ընդլայնում չէ",
+    "searchAsText": "Որոնել որպես տեքստ",
+    "activeFilters": "Ակտիվ զտիչներ՝ {filters}",
+    "removeAll": "Հեռացնել զտիչները",
+    "filesHidden": "Ֆայլերը թաքցված են որոնման ընտրանքներում։",
+    "foldersHidden": "Պանակները թաքցված են որոնման ընտրանքներում։",
+    "examples": {
+      "title": "Նեղացրեք որոնումը զտիչով",
+      "kind": "Միայն նկարներ",
+      "extension": "PDF ֆայլեր",
+      "exclude": "Առանց ժամանակավոր ֆայլերի"
+    },
+    "kinds": {
+      "audio": "Ձայնային ֆայլեր",
+      "code": "Կոդ",
+      "app": "Հավելվածներ",
+      "font": "Տառատեսակներ"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "Նոր պանակ / ֆայլ",
