@@ -146,9 +146,8 @@ fn install(
     check: impl Fn() -> Result<(), TransferError>,
 ) -> std::io::Result<Installed> {
     use std::io::Error;
-    let other = |error: TransferError| Error::other(error.to_string());
     let Some(expected) = expected else {
-        check().map_err(other)?;
+        check()?;
         rename_exclusive(from, dest)?;
         return Ok(Installed { cleanup: Ok(()) });
     };
@@ -158,13 +157,13 @@ fn install(
             dest.display()
         ))
     };
-    if reviewed_tree(dest, &check).map_err(other)?.0 != expected {
+    if reviewed_tree(dest, &check)?.0 != expected {
         return Err(changed());
     }
-    check().map_err(other)?;
+    check()?;
 
     // Never let TempDir recursively clean a displaced item on an error path.
-    let backup_dir = staging_dir(dest).map_err(other)?;
+    let backup_dir = staging_dir(dest)?;
     let dir = backup_dir.directory.keep();
     let backup = dir.join("previous");
     if let Err(error) = rename_exclusive(dest, &backup) {
@@ -172,11 +171,11 @@ fn install(
         return Err(error);
     }
     let commit = || {
-        let (actual, entries) = reviewed_tree(&backup, &check).map_err(other)?;
+        let (actual, entries) = reviewed_tree(&backup, &check)?;
         if actual != expected {
             return Err(changed());
         }
-        check().map_err(other)?;
+        check()?;
         rename_exclusive(from, dest)?;
         Ok(entries)
     };
@@ -771,6 +770,44 @@ mod tests {
             .entries
             .iter()
             .any(|entry| entry.name == saved.file_name().unwrap().to_string_lossy()));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_replacement_in_a_protected_folder_can_be_retried_as_administrator() {
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("source");
+        let folder = temp.path().join("protected");
+        let dest = folder.join("file");
+        fs::create_dir(&folder).unwrap();
+        fs::write(&source, b"new").unwrap();
+        fs::write(&dest, b"old").unwrap();
+        let version = review(&dest).unwrap();
+        let denied = std::process::Command::new("icacls")
+            .arg(&folder)
+            .args(["/deny", "*S-1-1-0:(AD)"])
+            .output()
+            .unwrap();
+        assert!(denied.status.success());
+        let tracker = TransferTracker::default();
+
+        let copied = replace_copy(&tracker, &source, &dest, &version).map(|_| ());
+        let moved = move_entry(
+            &tracker,
+            &source,
+            &dest,
+            Some(&version),
+            &mut MoveLog::default(),
+        );
+
+        for result in [copied, moved] {
+            assert!(
+                matches!(result, Err(TransferError::AccessDenied(_))),
+                "{result:?}"
+            );
+        }
+        assert_eq!(fs::read(&source).unwrap(), b"new");
+        assert_eq!(fs::read(&dest).unwrap(), b"old");
     }
 
     #[test]

@@ -54,15 +54,20 @@ impl FailureKind {
 
 impl TransferError {
     pub(super) fn from_io(path: &Path, error: &std::io::Error) -> Self {
-        let message = format!("{}: {error}", path.display());
+        let has_code = error.raw_os_error().is_some();
+        let message = if has_code {
+            format!("{}: {error}", path.display())
+        } else {
+            error.to_string()
+        };
 
         match error.kind() {
-            _ if error.raw_os_error().is_none() => error.to_string().into(),
             std::io::ErrorKind::PermissionDenied => Self::AccessDenied(message),
             std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded => {
                 Self::DiskFull(message)
             }
-            _ => Self::Failed(message),
+            _ if has_code => Self::Failed(message),
+            _ => message.into(),
         }
     }
 
@@ -107,6 +112,18 @@ impl From<String> for TransferError {
 impl From<&str> for TransferError {
     fn from(message: &str) -> Self {
         message.to_owned().into()
+    }
+}
+
+/// Keeps the reason, so `from_io` gives the same error back.
+impl From<TransferError> for std::io::Error {
+    fn from(error: TransferError) -> Self {
+        let kind = match error {
+            TransferError::AccessDenied(_) => std::io::ErrorKind::PermissionDenied,
+            TransferError::DiskFull(_) => std::io::ErrorKind::StorageFull,
+            _ => std::io::ErrorKind::Other,
+        };
+        Self::new(kind, error.to_string())
     }
 }
 
