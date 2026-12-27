@@ -301,6 +301,15 @@ pub(crate) fn cancel_job(app: &AppHandle, job_id: &str) -> bool {
     })
 }
 
+/// A paused transfer can go on after the next start, so it does not keep the app from quitting.
+pub(crate) fn has_unpaused_jobs() -> bool {
+    with_queue(|queue| {
+        queue.jobs.iter().any(|job| {
+            matches!(job.state, JobState::Waiting | JobState::Running) || job.info.kind == "undo"
+        })
+    })
+}
+
 pub(crate) fn drives_of(source_paths: &[String], destination_path: &str) -> BTreeSet<String> {
     let folders: BTreeSet<&Path> = source_paths
         .iter()

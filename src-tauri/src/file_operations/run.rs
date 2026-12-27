@@ -13,6 +13,8 @@ use std::sync::mpsc::{channel, Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(200);
+/// How often the journal notes how far the transfer is.
+const BEAT_INTERVAL: Duration = Duration::from_secs(2);
 /// How long a transfer waits for the count, so that most of them check the space before they
 /// write anything. A bigger one starts, and the check follows when the count is done.
 const SCAN_WAIT: Duration = Duration::from_millis(300);
@@ -141,6 +143,7 @@ fn report_until_done(
     let mut last_sample = Instant::now();
     let mut last_progress = None;
     let mut keep_awake = Some(KeepAwake::hold());
+    let mut last_beat = last_sample;
 
     while done.recv_timeout(PROGRESS_INTERVAL) == Err(RecvTimeoutError::Timeout) {
         let now = Instant::now();
@@ -148,13 +151,13 @@ fn report_until_done(
             keep_awake = None;
         } else {
             keep_awake.get_or_insert_with(KeepAwake::hold);
-            estimator.add(
-                tracker.copied_bytes(),
-                tracker.finished_items(),
-                now - last_sample,
-            );
+            estimator.add(tracker.new_bytes(), tracker.new_items(), now - last_sample);
         }
         last_sample = now;
+        if now - last_beat >= BEAT_INTERVAL {
+            tracker.beat();
+            last_beat = now;
+        }
         let progress = read_progress(tracker, &estimator);
 
         if last_progress.as_ref() != Some(&progress) {

@@ -117,8 +117,9 @@ export const useStatusCenterStore = defineStore('status-center', () => {
   const activeCount = computed(() => activeOperations.value.length);
   const completedCount = computed(() => completedOperations.value.length);
   const hasActiveOperations = computed(() => activeCount.value > 0);
+  /** A paused transfer can go on after the next start, so nothing has to wait for it. */
   const isChangingFiles = computed(() =>
-    activeOperations.value.some(operation => operation.type !== 'dir-size'),
+    activeOperations.value.some(operation => operation.type !== 'dir-size' && operation.status !== 'paused'),
   );
 
   function addOperation(operation: Omit<Operation, 'startedAt'>): Operation {

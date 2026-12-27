@@ -684,6 +684,27 @@
       "searchTags": "kopiraj, premakni, prenos, čakalna vrsta, čakanje, hitrost, omejitev, pasovna širina, hkrati"
     }
   },
+  "interruptedTransfers": {
+    "title": "Prekinjeno",
+    "copyInterrupted": "Kopiranje je bilo prekinjeno",
+    "moveInterrupted": "Premikanje je bilo prekinjeno",
+    "several": "Več prenosov je bilo prekinjenih",
+    "description": "Nadaljujete lahko tam, kjer se je ustavilo.",
+    "continue": "Nadaljuj",
+    "discard": "Zavrzi",
+    "discardHint": "Odstrani nedokončane datoteke in obdrži dokončane",
+    "show": "Pokaži",
+    "notAvailable": "{path} ni na voljo. Za nadaljevanje priključite njen pogon.",
+    "checkAgain": "Preveri znova",
+    "notStarted": "Še ni začeto",
+    "inUse": "Na tem že dela drug primerek aplikacije.",
+    "quit": {
+      "title": "Datoteke se še obdelujejo",
+      "description": "Če zdaj zaprete aplikacijo, je mogoče kopiranje in premikanje nadaljevati ob naslednjem zagonu. Druga dejanja z datotekami se ustavijo tam, kjer so.",
+      "whenFinished": "Zapri, ko bo končano",
+      "now": "Zapri zdaj"
+    }
+  },
   "statusCenter": {
     "title": "Center stanja",
     "clearCompleted": "Počisti dokončane",
@@ -1040,7 +1061,7 @@
         },
         "descriptions": {
           "keepRunning": "Aplikacija ostane v sistemskem pladnju in se naslednjič odpre hitreje.",
-          "quitApp": "Najprej se dokončajo datotečna opravila, ki še potekajo."
+          "quitApp": "Dejanja z datotekami, ki se izvajajo, se najprej dokončajo. Zaustavljena je mogoče nadaljevati naslednjič."
         }
       },
       "decreaseZoomLevel": "Zmanjšaj stopnjo povečave",

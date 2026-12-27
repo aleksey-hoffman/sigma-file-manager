@@ -684,6 +684,27 @@
       "searchTags": "copiare, spostare, trasferimento, coda, attesa, velocità, limite, larghezza di banda, contemporaneamente"
     }
   },
+  "interruptedTransfers": {
+    "title": "Interrotti",
+    "copyInterrupted": "La copia è stata interrotta",
+    "moveInterrupted": "Lo spostamento è stato interrotto",
+    "several": "Diversi trasferimenti sono stati interrotti",
+    "description": "Puoi continuare da dove si è fermato.",
+    "continue": "Continua",
+    "discard": "Scarta",
+    "discardHint": "Rimuove i file incompleti e conserva quelli completati",
+    "show": "Mostra",
+    "notAvailable": "{path} non è disponibile. Collega la sua unità per continuare.",
+    "checkAgain": "Controlla di nuovo",
+    "notStarted": "Non ancora iniziato",
+    "inUse": "Un'altra istanza dell'app ci sta già lavorando.",
+    "quit": {
+      "title": "Alcuni file sono ancora in elaborazione",
+      "description": "Se esci ora, copie e spostamenti potranno continuare al prossimo avvio dell'app. Le altre operazioni sui file si fermano dove sono.",
+      "whenFinished": "Esci al termine",
+      "now": "Esci ora"
+    }
+  },
   "statusCenter": {
     "title": "Centro stato",
     "clearCompleted": "Rimuovi completate",
@@ -1040,7 +1061,7 @@
         },
         "descriptions": {
           "keepRunning": "L'app resta nell'area di notifica e la volta successiva si apre più velocemente.",
-          "quitApp": "Le operazioni sui file in corso vengono prima completate."
+          "quitApp": "Le operazioni in corso terminano prima. Quelle in pausa possono continuare la prossima volta."
         }
       },
       "decreaseZoomLevel": "Diminuisci il livello di zoom",

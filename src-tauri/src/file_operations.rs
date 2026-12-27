@@ -3,14 +3,18 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 mod copy;
+mod journal;
 mod pace;
 mod parallel;
+mod resume;
 mod run;
 mod scan;
 mod tracker;
 mod transfer;
 mod undo;
+pub(crate) use journal::{has_lost_drive, list_saved, Journal, SavedTransfer};
 pub(crate) use pace::{set_speed_limit, TransferControl};
+pub(crate) use resume::Resume;
 pub(crate) use run::run_transfer;
 pub use run::TransferProgress;
 pub(crate) use scan::TransferScan;
@@ -27,6 +31,7 @@ use crate::utils::{
 };
 use copy::{copy_dir, copy_leaf, read_dir_entries};
 use parallel::for_each_item;
+use resume::ResumedItem;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
@@ -530,6 +535,13 @@ fn moved_path_pair(from: &Path, to: &Path) -> MovedPathPair {
     }
 }
 
+/// A move that an earlier run finished. `None` when the item is not there any more.
+fn present_pair(from: &Path, to: &Path) -> Option<MovedPathPair> {
+    let mut pair = moved_path_pair(from, to);
+    pair.version = Some(transfer::item_version(to).ok()?);
+    Some(pair)
+}
+
 struct MergePlan {
     choices: HashMap<String, ConflictResolution>,
     reviewed: HashMap<String, String>,
@@ -592,14 +604,37 @@ fn copy_new_item(
     source: &Path,
     target: &Path,
 ) -> Result<(), TransferError> {
-    let new_item = NewItem::new(source, target);
-    let result = if entry_kind(source) == EntryKind::Dir {
-        copy_dir(tracker, source, target, Some(&new_item))
-    } else {
-        copy_leaf(tracker, source, target, Some(&new_item))
-    };
+    tracker.note_item(source, target);
+    if entry_kind(source) != EntryKind::Dir {
+        let copied = copy_leaf(tracker, source, target, None)?;
+        let new_item = NewItem::new(source, &copied.path);
+        new_item.add_written(&copied.path, copied.stamp.as_ref());
+        tracker.add_created(&new_item);
+        return Ok(());
+    }
+    let target = copy::free_dir_path(tracker, source, target.to_owned())?;
+    let new_item = NewItem::new(source, &target);
+    let result = copy_dir(tracker, source, &target, Some(&new_item));
     tracker.add_created(&new_item);
     result
+}
+
+/// Goes on with an item that an earlier run began.
+fn copy_resumed_item(
+    tracker: &TransferTracker,
+    source: &Path,
+    item: &ResumedItem,
+) -> Result<(), TransferError> {
+    if !item.is_replacement {
+        return copy_new_item(tracker, source, &item.target);
+    }
+    // An undo can't bring back what was replaced, so it does not remove the copy either.
+    tracker.note_replaced_item();
+    if entry_kind(source) == EntryKind::Dir {
+        copy_dir(tracker, source, &item.target, None)
+    } else {
+        copy_leaf(tracker, source, &item.target, None).map(|_| ())
+    }
 }
 
 fn copy_merge_children(
@@ -629,7 +664,7 @@ fn copy_merge_children(
         }
         child_outcome
     };
-    let (new_entries, taken_entries) = split_by_free_name(read_dir_entries(source)?, dest);
+    let (new_entries, taken_entries) = split_by_free_name(tracker, read_dir_entries(source)?, dest);
     let new_outcomes = for_each_item(tracker, source, dest, &new_entries, copy_child);
 
     for child_outcome in new_outcomes
@@ -645,14 +680,24 @@ fn copy_merge_children(
 /// Items with a free name go first and don't get in each other's way. The others can be given a
 /// new name, which must not be one that a new item is about to take.
 fn split_by_free_name(
+    tracker: &TransferTracker,
     entries: Vec<fs::DirEntry>,
     dest: &Path,
 ) -> (Vec<fs::DirEntry>, Vec<fs::DirEntry>) {
     let mut names = HashSet::new();
     entries.into_iter().partition(|entry| {
-        let name = entry.file_name();
-        !path_entry_exists(&dest.join(&name)) && names.insert(name.to_string_lossy().to_lowercase())
+        let resumed = tracker.resumed_item(&entry.path());
+        let target =
+            resumed.map_or_else(|| dest.join(entry.file_name()), |item| item.target.clone());
+        (resumed.is_some() || !path_entry_exists(&target)) && names.insert(lowercase_name(&target))
     })
+}
+
+fn lowercase_name(path: &Path) -> String {
+    path.file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_lowercase()
 }
 
 /// Items of the selection that take a free name. They are collected and then transferred together.
@@ -664,10 +709,10 @@ struct NewItems {
 
 impl NewItems {
     /// Returns `false` when the item has to wait until the collected ones are done.
-    fn add(&mut self, source: &Path, dest: &Path, name: &str) -> bool {
+    fn add(&mut self, source: &Path, dest: &Path, is_resumed: bool) -> bool {
         let is_new = entry_kind(source) == EntryKind::Leaf
-            && !path_entry_exists(dest)
-            && self.names.insert(name.to_lowercase());
+            && (is_resumed || !path_entry_exists(dest))
+            && self.names.insert(lowercase_name(dest));
 
         if is_new {
             self.items.push((source.to_owned(), dest.to_owned()));
@@ -763,6 +808,11 @@ fn copy_merge(
         return Err(format!("Source path does not exist: {}", source.display()).into());
     }
 
+    if let Some(item) = tracker.resumed_item(source) {
+        outcome.changed = true;
+        return copy_resumed_item(tracker, source, item);
+    }
+
     if normalize_path(&source.to_string_lossy()) == normalize_path(&dest.to_string_lossy()) {
         if source_kind == EntryKind::Leaf {
             return match get_path_resolution(&resolutions.choices, dest) {
@@ -817,6 +867,16 @@ fn copy_merge(
     result
 }
 
+/// The target of an earlier run, unless something else is there now.
+fn resumed_move<'tracker>(
+    tracker: &'tracker TransferTracker,
+    source: &Path,
+) -> Option<&'tracker ResumedItem> {
+    tracker
+        .resumed_item(source)
+        .filter(|item| item.is_copied || !path_entry_exists(&item.target))
+}
+
 fn move_merge(
     tracker: &TransferTracker,
     source: &Path,
@@ -829,6 +889,9 @@ fn move_merge(
     let source_kind = entry_kind(source);
     if source_kind == EntryKind::Missing {
         return Err(format!("Source path does not exist: {}", source.display()).into());
+    }
+    if let Some(item) = resumed_move(tracker, source) {
+        return transfer::move_entry(tracker, source, &item.target, None, moved);
     }
     if source_kind == EntryKind::Dir {
         check_copy_destination(source, dest)?;
@@ -860,7 +923,8 @@ fn move_merge(
             }
             (skipped, log)
         };
-        let (new_entries, taken_entries) = split_by_free_name(read_dir_entries(source)?, dest);
+        let (new_entries, taken_entries) =
+            split_by_free_name(tracker, read_dir_entries(source)?, dest);
         let new_results = for_each_item(tracker, source, dest, &new_entries, move_child);
 
         for (skipped, log) in new_results
@@ -875,6 +939,9 @@ fn move_merge(
             crate::open_folder::remove_item(source, true)
                 .map_err(|error| TransferError::from_io(source, &error))?;
             moved.removed_folders.push(source.to_owned());
+            tracker.write_record(|| journal::Record::RemovedFolder {
+                path: source.to_owned(),
+            });
             // The parent covers ordinary descendants. Keep explicit rename exceptions.
             let children = moved.paths.split_off(start);
             moved.paths.extend(children.into_iter().filter(|pair| {
@@ -1010,13 +1077,30 @@ pub(crate) fn copy_items_impl(
             })
         };
         let free_path = destination.join(&file_name);
-        if transfer_names.bin_sources.is_empty()
-            && !may_replace(&free_path)
-            && new_items.add(source, &free_path, &file_name)
-        {
+        let resumed = tracker.resumed_item(source);
+        let is_collected = match resumed {
+            Some(item) => !item.is_replacement && new_items.add(source, &item.target, true),
+            None => {
+                transfer_names.bin_sources.is_empty()
+                    && !may_replace(&free_path)
+                    && new_items.add(source, &free_path, false)
+            }
+        };
+        if is_collected {
             continue;
         }
         copy_new_items(tracker, destination, &mut new_items, &mut counts);
+
+        if let Some(item) = resumed {
+            match copy_resumed_item(tracker, source, item) {
+                Ok(()) => {
+                    counts.done += 1;
+                    transfer_names.mark_used(&file_name);
+                }
+                Err(error) => tracker.fail(source, Some(&item.target), error),
+            }
+            continue;
+        }
 
         if let Some(map) = &merge_map {
             let dest_path = transfer_names.destination_path(source, destination, &file_name);
@@ -1189,6 +1273,18 @@ pub(crate) fn move_items_impl(
         skipped: 0,
     };
     let mut moved = transfer::MoveLog::default();
+    for (from, to) in tracker.earlier_moves() {
+        let pair = present_pair(from, to);
+        moved.steps.extend(pair.clone());
+        moved.paths.extend(pair);
+    }
+    moved.removed_folders.extend(
+        tracker
+            .earlier_removed_folders()
+            .iter()
+            .filter(|folder| !path_entry_exists(folder))
+            .cloned(),
+    );
     let mut transfer_names = TransferNames::new(&source_paths);
     let mut new_items = NewItems::default();
 
@@ -1200,6 +1296,10 @@ pub(crate) fn move_items_impl(
         let source = Path::new(source_path_str);
 
         if !path_entry_exists(source) {
+            if tracker.was_moved(source) {
+                counts.done += 1;
+                continue;
+            }
             tracker.fail(
                 source,
                 None,
@@ -1226,10 +1326,16 @@ pub(crate) fn move_items_impl(
             })
         };
         let free_path = destination.join(&file_name);
-        if transfer_names.bin_sources.is_empty()
-            && !may_replace(&free_path)
-            && new_items.add(source, &free_path, &file_name)
-        {
+        let resumed = resumed_move(tracker, source);
+        let is_collected = match resumed {
+            Some(item) => new_items.add(source, &item.target, true),
+            None => {
+                transfer_names.bin_sources.is_empty()
+                    && !may_replace(&free_path)
+                    && new_items.add(source, &free_path, false)
+            }
+        };
+        if is_collected {
             continue;
         }
         move_new_items(
@@ -1243,7 +1349,12 @@ pub(crate) fn move_items_impl(
         let dest_path = transfer_names.destination_path(source, destination, &file_name);
         let start = moved.paths.len();
 
-        if let Some(map) = &merge_map {
+        if let Some(item) = resumed {
+            let result = transfer::move_entry(tracker, source, &item.target, None, &mut moved);
+            if let Err(error) = result {
+                tracker.fail(source, Some(&item.target), error);
+            }
+        } else if let Some(map) = &merge_map {
             let result = move_merge(
                 tracker,
                 source,

@@ -235,4 +235,17 @@ describe('transfers that take turns', () => {
       },
     ]);
   });
+
+  it('leaves a transfer whose drive is gone to the interrupted ones', async () => {
+    const { jobId, result } = await startCopy('D:/');
+    mocks.invoke.mockResolvedValue([]);
+    finish(jobId, {
+      isInterrupted: true,
+      error: 'D:/a.bin: gone',
+    });
+
+    expect((await result).success).toBe(false);
+    expect(useStatusCenterStore().getOperation(jobId)).toBeUndefined();
+    expect(mocks.invoke).toHaveBeenCalledWith('list_interrupted_transfers');
+  });
 });

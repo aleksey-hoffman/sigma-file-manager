@@ -3,10 +3,10 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use crate::file_operations::{
-    copy_items_impl, find_new_conflicts, move_items_impl, run_transfer, run_undo, ConflictItem,
-    FileOperationResult, ItemFailure, MoveReport, MovedPathPair, PathResolution, TransferControl,
-    TransferProgress, TransferScan, TransferTracker, TransferredPaths, UndoHandle, UndoOutcome,
-    UndoRecord,
+    copy_items_impl, find_new_conflicts, has_lost_drive, move_items_impl, run_transfer, run_undo,
+    ConflictItem, FileOperationResult, ItemFailure, Journal, MoveReport, MovedPathPair,
+    PathResolution, Resume, SavedTransfer, TransferControl, TransferProgress, TransferScan,
+    TransferTracker, TransferredPaths, UndoHandle, UndoOutcome, UndoRecord,
 };
 use crate::transfer_queue::{self, JobInfo, NewJob};
 use serde::{Deserialize, Serialize};
@@ -14,7 +14,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use tauri::{AppHandle, Emitter};
 
-#[derive(Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CopyMoveJobRequest {
     pub kind: String,
@@ -29,6 +29,9 @@ pub struct CopyMoveJobRequest {
     /// Set when the job asked something and starts again with the answer.
     #[serde(default)]
     pub is_answered: bool,
+    /// Goes on with the interrupted transfer that has this id.
+    #[serde(default)]
+    pub resume_id: Option<String>,
 }
 
 #[derive(Clone, Serialize)]
@@ -64,6 +67,8 @@ pub struct CopyMoveJobFinishedPayload {
     pub missing_space: Option<MissingSpace>,
     /// What came up while the job waited for its turn. Nothing was written yet.
     pub new_conflicts: Vec<ConflictItem>,
+    /// A drive is gone. The transfer can go on when it is back.
+    pub is_interrupted: bool,
     pub undo: Option<UndoHandle>,
 }
 
@@ -81,13 +86,48 @@ fn failed_job(job_id: String) -> CopyMoveJobFinishedPayload {
         failures: Vec::new(),
         missing_space: None,
         new_conflicts: Vec::new(),
+        is_interrupted: false,
         undo: None,
     }
 }
 
+/// The journal of a job, with what it says when an earlier run was interrupted.
+struct JobJournal {
+    journal: Journal,
+    saved: Option<SavedTransfer>,
+}
+
+impl JobJournal {
+    /// A job without a journal still runs, it only can't go on after a crash.
+    fn create(app: &AppHandle, request: &CopyMoveJobRequest) -> Option<Self> {
+        let journal = crate::interrupted_transfers::folder(app)
+            .and_then(|folder| Journal::create(&folder, request).map_err(|error| error.to_string()))
+            .inspect_err(|error| log::warn!("Transfers can't be resumed: {error}"))
+            .ok()?;
+        Some(Self {
+            journal,
+            saved: None,
+        })
+    }
+
+    fn take(app: &AppHandle, id: &str) -> Result<Self, String> {
+        let folder = crate::interrupted_transfers::folder(app)?;
+        let (journal, saved) = Journal::take(&folder, id).map_err(|error| match error.kind() {
+            std::io::ErrorKind::WouldBlock => "in-use".to_string(),
+            std::io::ErrorKind::NotFound => "gone".to_string(),
+            _ => error.to_string(),
+        })?;
+        Ok(Self {
+            journal,
+            saved: Some(saved),
+        })
+    }
+}
+
 fn run_job(
-    request: CopyMoveJobRequest,
+    mut request: CopyMoveJobRequest,
     control: TransferControl,
+    journal: Option<JobJournal>,
     on_progress: impl Fn(TransferProgress) + Send,
 ) -> CopyMoveJobFinishedPayload {
     let is_move = match request.kind.as_str() {
@@ -100,7 +140,18 @@ fn run_job(
             }
         }
     };
-    let tracker = TransferTracker::new(control);
+    let (journal, saved) = journal.map_or((None, None), |job| (Some(job.journal), job.saved));
+    let resume = saved.filter(SavedTransfer::has_started).map(Resume::new);
+    let is_resumed = resume.is_some();
+    // Nobody was asked about names that were taken after the transfer began.
+    if is_resumed && request.per_path_resolutions.is_none() {
+        request
+            .conflict_resolution
+            .get_or_insert_with(|| "auto-rename".to_string());
+    }
+    let is_saved = request.resume_id.is_some();
+    let request_paths = request.clone();
+    let tracker = TransferTracker::new(control).with_journal(journal, resume);
     let scan = TransferScan::new(
         &request.source_paths,
         &request.destination_path,
@@ -141,6 +192,19 @@ fn run_job(
         Some(UndoRecord::Remove(created_items))
     }
     .and_then(|record| record.keep_for(&tracker));
+    let missing_space = tracker.not_enough_space().map(|missing| MissingSpace {
+        required_bytes: missing.required_bytes,
+        available_bytes: missing.available_bytes,
+        can_ignore: has_written_nothing || is_saved,
+    });
+    let is_interrupted =
+        !result.success && !cancelled && missing_space.is_none() && has_lost_drive(&request_paths);
+    let failures = tracker
+        .failed_entries()
+        .iter()
+        .map(ItemFailure::from)
+        .collect();
+    tracker.close_journal(is_interrupted || is_saved && missing_space.is_some());
 
     CopyMoveJobFinishedPayload {
         job_id: request.job_id,
@@ -152,17 +216,10 @@ fn run_job(
         skipped_count: result.skipped_count,
         moved_paths: result.moved_paths,
         retained_copies,
-        failures: tracker
-            .failed_entries()
-            .iter()
-            .map(ItemFailure::from)
-            .collect(),
-        missing_space: tracker.not_enough_space().map(|missing| MissingSpace {
-            required_bytes: missing.required_bytes,
-            available_bytes: missing.available_bytes,
-            can_ignore: has_written_nothing,
-        }),
+        failures,
+        missing_space,
         new_conflicts: Vec::new(),
+        is_interrupted,
         undo,
     }
 }
@@ -172,6 +229,7 @@ async fn wait_for_turn(
     app: &AppHandle,
     request: &CopyMoveJobRequest,
     control: &TransferControl,
+    has_started_before: bool,
 ) -> Option<CopyMoveJobFinishedPayload> {
     let sources = request.source_paths.clone();
     let destination = request.destination_path.clone();
@@ -196,7 +254,7 @@ async fn wait_for_turn(
         });
     }
     // Both names are kept then, so there is nothing to ask.
-    if request.conflict_resolution.as_deref() == Some("auto-rename") {
+    if has_started_before || request.conflict_resolution.as_deref() == Some("auto-rename") {
         return None;
     }
 
@@ -244,6 +302,21 @@ pub async fn start_copy_move_job(
         request.kind == "move",
     );
 
+    let mut journal = match request.resume_id.clone() {
+        Some(id) => {
+            let app = app.clone();
+            tokio::task::spawn_blocking(move || JobJournal::take(&app, &id))
+                .await
+                .map_err(|error| error.to_string())?
+                .map(Some)?
+        }
+        None => JobJournal::create(&app, &request),
+    };
+    let has_started_before = journal
+        .as_ref()
+        .and_then(|job| job.saved.as_ref())
+        .is_some_and(SavedTransfer::has_started);
+
     let control = TransferControl::default();
     transfer_queue::add_job(NewJob {
         id: request.job_id.clone(),
@@ -257,12 +330,22 @@ pub async fn start_copy_move_job(
     });
 
     tokio::spawn(async move {
-        let finished = match wait_for_turn(&app, &request, &control).await {
-            Some(finished) => finished,
+        let finished = match wait_for_turn(&app, &request, &control, has_started_before).await {
+            Some(finished) => {
+                // A transfer that was interrupted waits for the answer on the disk.
+                let is_kept = request.resume_id.is_some() && !finished.cancelled;
+                if let Some(job) = journal.take().filter(|_| !is_kept) {
+                    if let Some(saved) = job.saved.filter(SavedTransfer::has_started) {
+                        let _ = tokio::task::spawn_blocking(|| Resume::new(saved).discard()).await;
+                    }
+                    job.journal.delete();
+                }
+                finished
+            }
             None => {
                 let work_result = tokio::task::spawn_blocking(move || {
                     let job_id = request.job_id.clone();
-                    run_job(request, control, progress_emitter(app, job_id))
+                    run_job(request, control, journal, progress_emitter(app, job_id))
                 })
                 .await;
 

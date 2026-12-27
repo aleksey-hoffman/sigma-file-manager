@@ -684,6 +684,27 @@
       "searchTags": "copiar, mover, transferência, fila, espera, velocidade, limite, largura de banda, simultâneo"
     }
   },
+  "interruptedTransfers": {
+    "title": "Interrompidas",
+    "copyInterrupted": "A cópia foi interrompida",
+    "moveInterrupted": "A movimentação foi interrompida",
+    "several": "Várias transferências foram interrompidas",
+    "description": "Você pode continuar de onde parou.",
+    "continue": "Continuar",
+    "discard": "Descartar",
+    "discardHint": "Remove os arquivos incompletos e mantém os concluídos",
+    "show": "Mostrar",
+    "notAvailable": "{path} não está disponível. Conecte a unidade para continuar.",
+    "checkAgain": "Verificar novamente",
+    "notStarted": "Ainda não iniciada",
+    "inUse": "Outra instância do aplicativo já está trabalhando nela.",
+    "quit": {
+      "title": "Ainda há arquivos sendo processados",
+      "description": "Se você sair agora, cópias e movimentações poderão continuar na próxima vez que o aplicativo for iniciado. As outras operações param onde estão.",
+      "whenFinished": "Sair ao terminar",
+      "now": "Sair agora"
+    }
+  },
   "statusCenter": {
     "title": "Central de status",
     "clearCompleted": "Limpar concluídas",
@@ -1040,7 +1061,7 @@
         },
         "descriptions": {
           "keepRunning": "O aplicativo fica na bandeja do sistema e abre mais rápido da próxima vez.",
-          "quitApp": "As operações de arquivos em andamento terminam primeiro."
+          "quitApp": "As operações em andamento terminam primeiro. As pausadas podem continuar na próxima vez."
         }
       },
       "decreaseZoomLevel": "Diminuir o nível de zoom",

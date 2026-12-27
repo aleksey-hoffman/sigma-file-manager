@@ -2,8 +2,10 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+use super::journal::{now_ms, Beat, Journal};
 use super::pace::{PauseGate, TransferControl, SPEED_LIMITER};
 use super::parallel::Workers;
+use super::resume::Resume;
 use super::transfer::{EntryType, Stamp};
 use super::CANCELLED_MESSAGE;
 use serde::Serialize;
@@ -259,12 +261,12 @@ impl NewItem {
     }
 
     /// Notes an entry right after it was written, so a later change to it can be noticed.
-    pub(super) fn add_written(&self, path: &Path) {
+    pub(super) fn add_written(&self, path: &Path, stamp: Option<&Stamp>) {
         let relative_path = path.strip_prefix(&self.path).unwrap_or(path);
 
-        match Stamp::read(path) {
-            Ok(stamp) => self.digest.add(relative_path, &stamp),
-            Err(_) => self.digest.is_incomplete.store(true, Ordering::Relaxed),
+        match stamp {
+            Some(stamp) => self.digest.add(relative_path, stamp),
+            None => self.digest.is_incomplete.store(true, Ordering::Relaxed),
         }
     }
 }
@@ -290,6 +292,9 @@ pub(crate) struct TransferTracker {
     not_enough_space: OnceLock<NotEnoughSpace>,
     copied_bytes: AtomicU64,
     finished_items: AtomicU64,
+    /// The part of both that was there before, which says nothing about the speed.
+    resumed_bytes: AtomicU64,
+    resumed_items: AtomicU64,
     totals: OnceLock<TransferTotals>,
     is_removing_sources: AtomicBool,
     has_replaced_items: AtomicBool,
@@ -297,6 +302,8 @@ pub(crate) struct TransferTracker {
     failures: Mutex<FailureList>,
     created_items: Mutex<Vec<CreatedItem>>,
     pub(super) workers: Workers,
+    pub(super) journal: Option<Journal>,
+    pub(super) resume: Option<Resume>,
     #[cfg(test)]
     pub(super) on_item: Option<ItemHook>,
 }
@@ -314,6 +321,43 @@ impl TransferTracker {
             cancel: control.cancel,
             pause: control.pause,
             ..Self::default()
+        }
+    }
+
+    /// Writes down what the transfer does, and goes on where an earlier run stopped.
+    pub(crate) fn with_journal(mut self, journal: Option<Journal>, resume: Option<Resume>) -> Self {
+        self.has_replaced_items = resume
+            .as_ref()
+            .is_some_and(Resume::has_replaced_items)
+            .into();
+        self.journal = journal;
+        self.resume = resume;
+        if let Some(journal) = &self.journal {
+            journal.begin_run();
+        }
+        self
+    }
+
+    /// Ends the work with the journal. It is only kept when the transfer can go on later.
+    pub(crate) fn close_journal(self, is_kept: bool) {
+        if let Some(resume) = self.resume.filter(|_| !is_kept) {
+            resume.remove_stages();
+        }
+        if let Some(journal) = self.journal.filter(|_| !is_kept) {
+            journal.delete();
+        }
+    }
+
+    pub(super) fn beat(&self) {
+        if let Some(journal) = &self.journal {
+            let totals = self.totals();
+            journal.beat(Beat {
+                at: now_ms(),
+                bytes: self.copied_bytes(),
+                items: self.finished_items(),
+                total_bytes: totals.map(|totals| totals.bytes),
+                total_items: totals.map(|totals| totals.items),
+            });
         }
     }
 
@@ -369,6 +413,22 @@ impl TransferTracker {
         self.finished_items.load(Ordering::Relaxed)
     }
 
+    /// What this run did itself.
+    pub(super) fn new_bytes(&self) -> u64 {
+        self.copied_bytes()
+            .saturating_sub(self.resumed_bytes.load(Ordering::Relaxed))
+    }
+
+    pub(super) fn new_items(&self) -> u64 {
+        self.finished_items()
+            .saturating_sub(self.resumed_items.load(Ordering::Relaxed))
+    }
+
+    pub(super) fn finish_resumed_item(&self) {
+        self.resumed_items.fetch_add(1, Ordering::Relaxed);
+        self.finish_item();
+    }
+
     pub(crate) fn is_removing_sources(&self) -> bool {
         self.is_removing_sources.load(Ordering::Relaxed)
     }
@@ -404,6 +464,7 @@ impl TransferTracker {
             size,
             copied: AtomicU64::new(0),
             paced: AtomicU64::new(0),
+            resumed: AtomicU64::new(0),
             is_finished: false,
         }
     }
@@ -493,6 +554,8 @@ pub(crate) struct FileProgress<'tracker> {
     copied: AtomicU64,
     /// The bytes the speed limit already knows about.
     paced: AtomicU64,
+    /// The bytes that were there before.
+    resumed: AtomicU64,
     is_finished: bool,
 }
 
@@ -526,6 +589,22 @@ impl FileProgress<'_> {
         self.tracker.wait_while_paused();
     }
 
+    /// Counts bytes that did not have to be copied again.
+    pub(super) fn confirm_to(&self, size: u64) {
+        let added = size.saturating_sub(self.resumed.fetch_max(size, Ordering::Relaxed));
+        self.tracker
+            .resumed_bytes
+            .fetch_add(added, Ordering::Relaxed);
+        self.paced.fetch_max(size, Ordering::Relaxed);
+        self.set_copied(size);
+    }
+
+    pub(super) fn finish_resumed(mut self) {
+        self.confirm_to(self.size);
+        self.is_finished = true;
+        self.tracker.finish_resumed_item();
+    }
+
     pub(super) fn finish(mut self) {
         self.advance_to(self.size);
         self.is_finished = true;
@@ -537,6 +616,9 @@ impl Drop for FileProgress<'_> {
     fn drop(&mut self) {
         if !self.is_finished {
             self.set_copied(0);
+            self.tracker
+                .resumed_bytes
+                .fetch_sub(self.resumed.load(Ordering::Relaxed), Ordering::Relaxed);
         }
     }
 }

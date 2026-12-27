@@ -12,9 +12,7 @@ use std::time::{Duration, Instant};
 const LONGEST_SLEEP: Duration = Duration::from_millis(200);
 /// What can be copied at once after a break, so a drive that answers unevenly is not slowed down.
 const BURST: Duration = Duration::from_millis(50);
-#[cfg(not(windows))]
 const LARGEST_STEP_BYTES: u64 = 4 * 1024 * 1024;
-#[cfg(not(windows))]
 const SMALLEST_STEP_BYTES: u64 = 64 * 1024;
 
 pub(super) static SPEED_LIMITER: LazyLock<SpeedLimiter> = LazyLock::new(SpeedLimiter::default);
@@ -138,7 +136,6 @@ impl SpeedLimiter {
     }
 
     /// How much to copy before the next report, so a pause or a limit shows its effect soon.
-    #[cfg(not(windows))]
     pub(super) fn step_bytes(&self) -> u64 {
         match self.limit() {
             0 => LARGEST_STEP_BYTES,

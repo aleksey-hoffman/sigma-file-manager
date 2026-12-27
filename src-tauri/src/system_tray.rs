@@ -5,10 +5,11 @@
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{TrayIconBuilder, TrayIconEvent},
-    AppHandle, Manager, Runtime,
+    AppHandle, Emitter, Manager, Runtime,
 };
 
 use crate::main_window;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 #[cfg(windows)]
 const FILE_DIALOG_POLL_INTERVAL: std::time::Duration = std::time::Duration::from_millis(500);
@@ -99,7 +100,7 @@ pub fn handle_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent) {
     match event.id.as_ref() {
         "show_main_window" => show_main_window(app),
         "reload_main_window" => reload_main_window(app),
-        "quit" => quit_app(app),
+        "quit" => request_quit(app),
         _ => {}
     }
 }
@@ -167,6 +168,41 @@ pub async fn quit_after_main_window_closed(app: AppHandle) {
     if !is_main_window_open {
         quit_app(&app);
     }
+}
+
+/// Set while the window asks what to do with the file operations that still run.
+static IS_ASKING_TO_QUIT: AtomicBool = AtomicBool::new(false);
+
+fn has_running_file_operations() -> bool {
+    crate::transfer_queue::has_unpaused_jobs()
+        || crate::archive::jobs::has_running_jobs()
+        || crate::delete_job::has_running_jobs()
+}
+
+/// Asks before file operations are cut off. Choosing it again quits, in case the window can't
+/// answer.
+fn request_quit(app: &AppHandle) {
+    let can_ask = app.get_webview_window(main_window::LABEL).is_some()
+        && has_running_file_operations()
+        && !IS_ASKING_TO_QUIT.swap(true, Ordering::Relaxed);
+
+    if can_ask {
+        show_main_window(app);
+        let _ = app.emit_to(main_window::LABEL, "quit-requested", ());
+    } else {
+        quit_app(app);
+    }
+}
+
+#[tauri::command]
+pub fn quit_now(app: AppHandle) {
+    quit_app(&app);
+}
+
+/// The answer to "quit-requested" when the app does not quit right away.
+#[tauri::command]
+pub fn keep_running() {
+    IS_ASKING_TO_QUIT.store(false, Ordering::Relaxed);
 }
 
 pub fn quit_app<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {

@@ -293,6 +293,12 @@ vi.mock('@/stores/runtime/copy-move-jobs', () => ({
   }),
 }));
 
+vi.mock('@/stores/runtime/interrupted-transfers', () => ({
+  useInterruptedTransfersStore: () => ({
+    init: vi.fn(),
+  }),
+}));
+
 vi.mock('@/stores/runtime/quick-view', () => ({
   useQuickViewStore: () => ({
     ensureMainWindowDisplayedPathListener: quickViewEnsureMainWindowDisplayedPathListenerMock,

@@ -684,6 +684,27 @@
       "searchTags": "másolás, áthelyezés, átvitel, várólista, sor, várakozás, sebesség, korlát, sávszélesség, egyszerre"
     }
   },
+  "interruptedTransfers": {
+    "title": "Megszakadt",
+    "copyInterrupted": "A másolás megszakadt",
+    "moveInterrupted": "Az áthelyezés megszakadt",
+    "several": "Több átvitel megszakadt",
+    "description": "Folytathatja onnan, ahol megállt.",
+    "continue": "Folytatás",
+    "discard": "Elvetés",
+    "discardHint": "Eltávolítja a befejezetlen fájlokat, és megtartja a készeket",
+    "show": "Megjelenítés",
+    "notAvailable": "A(z) {path} nem érhető el. A folytatáshoz csatlakoztassa a meghajtóját.",
+    "checkAgain": "Újbóli ellenőrzés",
+    "notStarted": "Még nem indult el",
+    "inUse": "Az alkalmazás egy másik példánya már dolgozik rajta.",
+    "quit": {
+      "title": "A fájlok feldolgozása még folyamatban van",
+      "description": "Ha most kilép, a másolás és az áthelyezés az alkalmazás következő indításakor folytatható. A többi fájlművelet ott áll meg, ahol tart.",
+      "whenFinished": "Kilépés, ha kész",
+      "now": "Kilépés most"
+    }
+  },
   "statusCenter": {
     "title": "Állapotközpont",
     "clearCompleted": "Befejezettek törlése",
@@ -1040,7 +1061,7 @@
         },
         "descriptions": {
           "keepRunning": "Az alkalmazás a rendszertálcán marad, és legközelebb gyorsabban nyílik meg.",
-          "quitApp": "A még futó fájlműveletek előbb befejeződnek."
+          "quitApp": "A futó fájlműveletek előbb befejeződnek. A szüneteltetettek legközelebb folytathatók."
         }
       },
       "decreaseZoomLevel": "Nagyítási szint csökkentése",

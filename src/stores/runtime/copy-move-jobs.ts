@@ -30,6 +30,7 @@ import type {
 } from '@/stores/runtime/clipboard';
 import { recordTransferResult } from '@/composables/record-transfer-result';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { useInterruptedTransfersStore } from '@/stores/runtime/interrupted-transfers';
 import { useTransferReviewStore } from '@/stores/runtime/transfer-review';
 import { useStatusCenterStore } from './status-center';
 
@@ -66,6 +67,8 @@ interface CopyMoveJobFinishedPayload {
   } | null;
   /** Came up while the job waited for its turn. Nothing was written yet. */
   newConflicts?: ConflictItem[];
+  /** A drive is gone, and the transfer can go on when it is back. */
+  isInterrupted?: boolean;
   undo?: UndoRecord | null;
 }
 
@@ -88,7 +91,7 @@ interface ActiveJob {
   destinationPath: string;
 }
 
-interface JobRequest {
+export interface JobRequest {
   kind: 'copy' | 'move';
   sourcePaths: string[];
   destinationPath: string;
@@ -97,6 +100,8 @@ interface JobRequest {
   ignoreFreeSpace?: boolean;
   /** The job already had its turn and only stopped for a question. */
   isAnswered?: boolean;
+  /** Goes on with the interrupted transfer that has this id. */
+  resumeId?: string | null;
 }
 
 interface JobHandlers {
@@ -134,6 +139,8 @@ export interface StartCopyMoveJobOptions {
   label: string;
   displayPath: string;
   follower?: MoveFollower;
+  resumeId?: string | null;
+  ignoreFreeSpace?: boolean;
 }
 
 function finishedPayloadToResult(payload: CopyMoveJobFinishedPayload): FileOperationResult {
@@ -361,8 +368,19 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
             'error',
             errorText,
           );
+
+          if (payload.isInterrupted) {
+            // It is listed with the other transfers that can go on.
+            statusCenterStore.removeOperation(payload.jobId);
+            void useInterruptedTransfersStore().refresh();
+          }
+
           showOperationErrorToast({
-            title: fallbackTitle,
+            title: payload.isInterrupted
+              ? i18n.global.t(isMove
+                  ? 'interruptedTransfers.moveInterrupted'
+                  : 'interruptedTransfers.copyInterrupted')
+              : fallbackTitle,
             error: errorText,
             paths: handlers.involvedPaths,
             failedItems,
@@ -528,8 +546,23 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
         destinationPath,
         conflictResolution,
         perPathResolutions: perPathResolutions ?? null,
+        ignoreFreeSpace: options.ignoreFreeSpace,
+        resumeId: options.resumeId,
       });
     });
+  }
+
+  /** Goes on with a transfer that an earlier run of the app did not finish. */
+  async function continueJob(request: JobRequest) {
+    const { kind, sourcePaths, destinationPath, conflictResolution, perPathResolutions } = request;
+    const result = await startJob(kind, sourcePaths, destinationPath, conflictResolution, perPathResolutions ?? undefined, {
+      label: i18n.global.t(`statusCenter.operationTypeShort.${kind}`),
+      displayPath: basenameFromPath(destinationPath),
+      resumeId: request.resumeId,
+      ignoreFreeSpace: request.ignoreFreeSpace,
+    });
+    await recordTransferResult(sourcePaths, destinationPath, kind === 'move', result);
+    return result;
   }
 
   async function cancelJob(jobId: string) {
@@ -579,6 +612,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
     showRunningJobs,
     followSettings,
     startJob,
+    continueJob,
     cancelJob,
     setJobsPaused,
     moveQueuedJob,

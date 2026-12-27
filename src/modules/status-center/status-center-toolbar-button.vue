@@ -23,6 +23,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useStatusCenterStore } from '@/stores/runtime/status-center';
 import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
+import { useInterruptedTransfersStore } from '@/stores/runtime/interrupted-transfers';
+import InterruptedTransfers from './interrupted-transfers.vue';
 import SpeedLimitControl from './speed-limit-control.vue';
 import StatusCenterOperationRow from './status-center-operation-row.vue';
 import { useCancelOperation } from './use-cancel-operation';
@@ -30,6 +32,7 @@ import { useCancelOperation } from './use-cancel-operation';
 const { t } = useI18n();
 const statusCenterStore = useStatusCenterStore();
 const copyMoveJobsStore = useCopyMoveJobsStore();
+const interruptedTransfersStore = useInterruptedTransfersStore();
 const { cancelOperations } = useCancelOperation();
 
 const statusCenterPopoverOpen = computed({
@@ -38,7 +41,10 @@ const statusCenterPopoverOpen = computed({
     statusCenterStore.setOpen(open);
   },
 });
-const hasOperations = computed(() => statusCenterStore.operationsList.length > 0);
+const hasInterruptedTransfers = computed(() => interruptedTransfersStore.transfers.length > 0);
+const hasOperations = computed(
+  () => statusCenterStore.operationsList.length > 0 || hasInterruptedTransfers.value,
+);
 const hasCompletedOperations = computed(() => statusCenterStore.completedOperations.length > 0);
 const hasActiveOperations = computed(() => statusCenterStore.activeCount > 0);
 const isPopoverOpenWithoutActiveOperations = computed(
@@ -57,7 +63,9 @@ const statusCenterTriggerAriaLabel = computed(() => {
     return `${t('statusCenter.title')}: ${activeOperationsToolbarLabel.value}`;
   }
 
-  return t('statusCenter.title');
+  return hasInterruptedTransfers.value
+    ? `${t('statusCenter.title')}: ${t('interruptedTransfers.title')}`
+    : t('statusCenter.title');
 });
 
 const hasCancellableActiveOperations = computed(() =>
@@ -217,6 +225,10 @@ function handleClearCompleted() {
                     class="status-center-toolbar-button__icon"
                     :class="{ 'status-center-toolbar-button__icon--active': hasActiveOperations }"
                   />
+                  <span
+                    v-if="hasInterruptedTransfers && !hasActiveOperations"
+                    class="status-center-toolbar-button__badge"
+                  />
                 </span>
                 <PauseIcon
                   v-if="hasActiveOperations && isEverythingPaused"
@@ -266,6 +278,25 @@ function handleClearCompleted() {
               class="status-center__content"
             >
               <div class="status-center__sections">
+                <section
+                  v-if="hasInterruptedTransfers"
+                  class="status-center__section"
+                >
+                  <div class="status-center__section-title-wrapper">
+                    <PauseIcon
+                      :size="14"
+                      class="status-center__section-icon"
+                    />
+                    <span class="status-center__section-title">
+                      {{ t('interruptedTransfers.title') }}
+                    </span>
+                    <span class="status-center__section-count">
+                      {{ interruptedTransfersStore.transfers.length }}
+                    </span>
+                  </div>
+                  <InterruptedTransfers />
+                </section>
+
                 <section
                   v-if="hasActiveOperations"
                   class="status-center__section"
@@ -432,7 +463,18 @@ function handleClearCompleted() {
   gap: 6px;
 }
 
+.status-center-toolbar-button__badge {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: hsl(var(--primary));
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+}
+
 .status-center-toolbar-button__icon-wrap {
+  position: relative;
   display: flex;
   width: 28px;
   height: 28px;

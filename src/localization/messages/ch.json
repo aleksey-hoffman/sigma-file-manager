@@ -684,6 +684,27 @@
       "searchTags": "复制, 移动, 传输, 队列, 等待, 速度, 限制, 带宽, 限速, 同时"
     }
   },
+  "interruptedTransfers": {
+    "title": "已中断",
+    "copyInterrupted": "复制被中断",
+    "moveInterrupted": "移动被中断",
+    "several": "多个传输被中断",
+    "description": "可以从中断处继续。",
+    "continue": "继续",
+    "discard": "放弃",
+    "discardHint": "删除未完成的文件，保留已完成的文件",
+    "show": "显示",
+    "notAvailable": "{path} 不可用。请连接其驱动器后继续。",
+    "checkAgain": "重新检查",
+    "notStarted": "尚未开始",
+    "inUse": "另一个应用实例正在处理此传输。",
+    "quit": {
+      "title": "仍有文件正在处理",
+      "description": "如果现在退出，复制和移动可以在下次启动应用时继续。其他文件操作会在当前位置停止。",
+      "whenFinished": "完成后退出",
+      "now": "立即退出"
+    }
+  },
   "statusCenter": {
     "title": "状态中心",
     "clearCompleted": "清除已完成",
@@ -1040,7 +1061,7 @@
         },
         "descriptions": {
           "keepRunning": "应用保留在系统托盘中，下次打开更快。",
-          "quitApp": "会先完成仍在进行的文件操作。"
+          "quitApp": "正在运行的文件操作会先完成，已暂停的可以在下次继续。"
         }
       },
       "decreaseZoomLevel": "降低缩放级别",

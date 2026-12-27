@@ -684,6 +684,27 @@
       "searchTags": "kopieren, verschieben, übertragung, warteschlange, warten, geschwindigkeit, tempo, limit, bandbreite, drosseln, gleichzeitig"
     }
   },
+  "interruptedTransfers": {
+    "title": "Unterbrochen",
+    "copyInterrupted": "Das Kopieren wurde unterbrochen",
+    "moveInterrupted": "Das Verschieben wurde unterbrochen",
+    "several": "Mehrere Übertragungen wurden unterbrochen",
+    "description": "Sie können dort fortfahren, wo es aufgehört hat.",
+    "continue": "Fortsetzen",
+    "discard": "Verwerfen",
+    "discardHint": "Entfernt unfertige Dateien und behält die fertigen",
+    "show": "Anzeigen",
+    "notAvailable": "{path} ist nicht verfügbar. Schließen Sie das Laufwerk an, um fortzufahren.",
+    "checkAgain": "Erneut prüfen",
+    "notStarted": "Noch nicht gestartet",
+    "inUse": "Eine andere Instanz der App arbeitet bereits daran.",
+    "quit": {
+      "title": "Es werden noch Dateien verarbeitet",
+      "description": "Wenn Sie jetzt beenden, können Kopier- und Verschiebevorgänge beim nächsten Start fortgesetzt werden. Andere Dateivorgänge brechen an der aktuellen Stelle ab.",
+      "whenFinished": "Nach Abschluss beenden",
+      "now": "Jetzt beenden"
+    }
+  },
   "statusCenter": {
     "title": "Statuscenter",
     "clearCompleted": "Abgeschlossene entfernen",
@@ -1040,7 +1061,7 @@
         },
         "descriptions": {
           "keepRunning": "Die App bleibt im Infobereich und öffnet sich beim nächsten Mal schneller.",
-          "quitApp": "Laufende Dateivorgänge werden zuerst abgeschlossen."
+          "quitApp": "Laufende Dateivorgänge werden zuerst abgeschlossen. Pausierte können beim nächsten Mal fortgesetzt werden."
         }
       },
       "decreaseZoomLevel": "Zoomstufe verringern",

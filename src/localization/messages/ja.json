@@ -684,6 +684,27 @@
       "searchTags": "コピー, 移動, 転送, キュー, 待機, 速度, 制限, 帯域, 同時"
     }
   },
+  "interruptedTransfers": {
+    "title": "中断",
+    "copyInterrupted": "コピーが中断されました",
+    "moveInterrupted": "移動が中断されました",
+    "several": "複数の転送が中断されました",
+    "description": "止まったところから続行できます。",
+    "continue": "続行",
+    "discard": "破棄",
+    "discardHint": "未完了のファイルを削除し、完了したファイルは残します",
+    "show": "表示",
+    "notAvailable": "{path} は利用できません。続行するにはドライブを接続してください。",
+    "checkAgain": "再確認",
+    "notStarted": "未開始",
+    "inUse": "アプリの別のインスタンスがすでに処理しています。",
+    "quit": {
+      "title": "ファイルをまだ処理しています",
+      "description": "今終了すると、コピーと移動は次回アプリを起動したときに続行できます。その他のファイル操作はその時点で停止します。",
+      "whenFinished": "完了後に終了",
+      "now": "今すぐ終了"
+    }
+  },
   "statusCenter": {
     "title": "ステータスセンター",
     "clearCompleted": "完了した操作を消去",
@@ -1040,7 +1061,7 @@
         },
         "descriptions": {
           "keepRunning": "アプリはシステムトレイに残り、次回はより速く開きます。",
-          "quitApp": "実行中のファイル操作は先に完了します。"
+          "quitApp": "実行中のファイル操作は先に完了します。一時停止中のものは次回続行できます。"
         }
       },
       "decreaseZoomLevel": "ズームレベルを下げる",

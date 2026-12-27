@@ -93,6 +93,12 @@ impl ProgressSink {
 static ARCHIVE_JOBS: LazyLock<Mutex<HashMap<String, Arc<AtomicBool>>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
+pub(crate) fn has_running_jobs() -> bool {
+    ARCHIVE_JOBS
+        .lock()
+        .is_ok_and(|running_jobs| !running_jobs.is_empty())
+}
+
 static ARCHIVE_JOB_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 fn new_archive_job_id() -> String {
