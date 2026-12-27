@@ -435,6 +435,14 @@ function handleDismiss() {
       >
         {{ t('failedItems.show') }}
       </Button>
+      <Button
+        v-if="operation.failedItems?.retryAsAdministrator"
+        variant="link"
+        class="status-center-operation-row__failed-items"
+        @click="operation.failedItems.retryAsAdministrator"
+      >
+        {{ t('failedItems.retryAsAdministrator') }}
+      </Button>
     </div>
 
     <Button

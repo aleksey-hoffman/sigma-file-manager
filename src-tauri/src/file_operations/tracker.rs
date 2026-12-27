@@ -5,7 +5,7 @@
 use super::parallel::Workers;
 use super::transfer::{EntryType, Stamp};
 use super::CANCELLED_MESSAGE;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -26,7 +26,7 @@ pub(crate) enum TransferError {
 }
 
 /// The failures that the window explains in its own words.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum FailureKind {
     Changed,
@@ -36,6 +36,7 @@ pub enum FailureKind {
     NameTaken,
     Replaced,
     SwapFailed,
+    ThroughLink,
 }
 
 impl FailureKind {
@@ -52,21 +53,29 @@ impl FailureKind {
             Self::SwapFailed => {
                 "It trades names with an item that could not be renamed, so it was left alone"
             }
+            Self::ThroughLink => {
+                "The path leads through a link, so it was not changed as administrator"
+            }
         }
     }
 }
 
 impl TransferError {
     pub(super) fn from_io(path: &Path, error: &std::io::Error) -> Self {
-        let message = format!("{}: {error}", path.display());
+        let has_code = error.raw_os_error().is_some();
+        let message = if has_code {
+            format!("{}: {error}", path.display())
+        } else {
+            error.to_string()
+        };
 
         match error.kind() {
-            _ if error.raw_os_error().is_none() => error.to_string().into(),
             std::io::ErrorKind::PermissionDenied => Self::AccessDenied(message),
             std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded => {
                 Self::DiskFull(message)
             }
-            _ => Self::Failed(message),
+            _ if has_code => Self::Failed(message),
+            _ => message.into(),
         }
     }
 
@@ -114,6 +123,18 @@ impl From<&str> for TransferError {
     }
 }
 
+/// Keeps the reason, so `from_io` gives the same error back.
+impl From<TransferError> for std::io::Error {
+    fn from(error: TransferError) -> Self {
+        let kind = match error {
+            TransferError::AccessDenied(_) => std::io::ErrorKind::PermissionDenied,
+            TransferError::DiskFull(_) => std::io::ErrorKind::StorageFull,
+            _ => std::io::ErrorKind::Other,
+        };
+        Self::new(kind, error.to_string())
+    }
+}
+
 impl From<TransferError> for String {
     fn from(error: TransferError) -> Self {
         error.to_string()
@@ -126,10 +147,27 @@ pub(crate) struct FailedEntry {
     pub target: Option<PathBuf>,
     /// The version of the item at the target that the user agreed to replace.
     pub replaced_version: Option<String>,
+    /// Set when a move copied the item and only its source is left to remove.
+    pub copied: Option<CopyVersions>,
     pub error: TransferError,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct CopyVersions {
+    pub source: String,
+    pub target: String,
+}
+
+/// A copied folder that a move left in place because something in it could not be removed.
+#[derive(Debug, Clone)]
+pub(crate) struct KeptFolder {
+    pub source: PathBuf,
+    pub target: PathBuf,
+    pub versions: CopyVersions,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ItemFailure {
     pub path: String,
@@ -301,6 +339,7 @@ pub(crate) struct TransferTracker {
     has_replaced_items: AtomicBool,
     current_item: Mutex<String>,
     failures: Mutex<FailureList>,
+    kept_folders: Mutex<Vec<KeptFolder>>,
     created_items: Mutex<Vec<CreatedItem>>,
     pub(super) workers: Workers,
     #[cfg(test)]
@@ -439,6 +478,7 @@ impl TransferTracker {
             source: source.to_owned(),
             target: target.map(Path::to_owned),
             replaced_version: None,
+            copied: None,
             error: error.into(),
         });
     }
@@ -453,6 +493,14 @@ impl TransferTracker {
 
     pub(crate) fn failed_entries(&self) -> Vec<FailedEntry> {
         lock(&self.failures).entries.clone()
+    }
+
+    pub(super) fn note_kept_folder(&self, folder: KeptFolder) {
+        lock(&self.kept_folders).push(folder);
+    }
+
+    pub(super) fn kept_folders(&self) -> Vec<KeptFolder> {
+        lock(&self.kept_folders).clone()
     }
 
     pub(super) fn add_created(&self, item: &NewItem) {
@@ -612,6 +660,7 @@ mod tests {
             error: TransferError::Failed(format!("{}: disk is full", target.display())),
             target: Some(target),
             replaced_version: None,
+            copied: None,
         });
         assert_eq!(failure.path, "folder/file.txt");
         assert_eq!(failure.reason, "disk is full");

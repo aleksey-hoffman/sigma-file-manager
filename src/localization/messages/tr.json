@@ -619,11 +619,14 @@
     "show": "Başarısız öğeleri göster",
     "copyList": "Listeyi kopyala",
     "listCopied": "Liste panoya kopyalandı",
+    "retryAsAdministrator": "Yönetici olarak yeniden dene",
+    "waitingForAdministrator": "Yönetici izni bekleniyor",
     "reasons": {
       "changed": "İşlemden sonra değiştiği için korundu",
       "missing": "Artık orada değil",
       "placeTaken": "Özgün konumunda artık aynı adlı başka bir öğe var",
       "noRecycleBin": "Bu sürücüde geri dönüşüm kutusu yok ve özgün öğe artık mevcut değil, bu yüzden korundu",
+      "throughLink": "Yolu bir bağlantıdan geçtiği için yönetici olarak değiştirilmedi",
       "nameTaken": "Başka bir öğe zaten yeni ada sahip",
       "replaced": "Önizlemeden sonra yerine başka bir öğe geldiği için değiştirilmedi",
       "swapFailed": "Ad değiştirdiği öğelerden biri yeniden adlandırılamadı"

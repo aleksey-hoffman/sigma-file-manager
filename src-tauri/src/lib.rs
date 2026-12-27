@@ -20,11 +20,14 @@ mod dir_size;
 mod dir_watcher;
 mod disk_space;
 mod elevated_process;
+mod elevated_transfer;
 mod extensions;
 mod file_dialog;
 mod file_operations;
 mod file_unlock;
 mod global_search;
+#[cfg(windows)]
+mod guarded_path;
 mod image_thumbnails;
 mod input_simulation;
 mod keep_awake;
@@ -349,7 +352,9 @@ fn handle_second_instance(app: &tauri::AppHandle, argv: Vec<String>, cwd: String
 )]
 pub fn run() {
     #[cfg(windows)]
-    if let Some(exit_code) = file_unlock::run_helper_if_requested() {
+    if let Some(exit_code) = file_unlock::run_helper_if_requested()
+        .or_else(elevated_transfer::run_helper_if_requested)
+    {
         std::process::exit(exit_code);
     }
 
@@ -485,6 +490,7 @@ pub fn run() {
             copy_move_job::undo_file_operation,
             copy_move_job::read_rename_targets,
             copy_move_job::rename_items,
+            copy_move_job::retry_as_administrator,
             copy_move_job::cancel_copy_move_job,
             delete_job::recycle_bin_unavailable_paths,
             delete_job::start_delete_job,

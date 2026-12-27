@@ -5,6 +5,7 @@
 mod bulk_rename;
 mod copy;
 mod parallel;
+mod retry;
 mod run;
 mod scan;
 mod tracker;
@@ -12,6 +13,8 @@ mod transfer;
 mod undo;
 pub(crate) use bulk_rename::{read_targets, run_rename};
 pub use bulk_rename::{RenameOutcome, RenameRequest, RenameTargets};
+#[cfg_attr(not(windows), allow(unused_imports))]
+pub(crate) use retry::{items_to_retry, retry_items, RetryItem, RetryReport};
 pub(crate) use run::run_transfer;
 pub use run::TransferProgress;
 pub(crate) use scan::TransferScan;
@@ -601,6 +604,7 @@ fn copy_merge_children(
                 replaced_version: resolutions.reviewed_version(&dest_path),
                 source: source_path,
                 target: Some(dest_path),
+                copied: None,
                 error,
             });
         }
@@ -832,6 +836,7 @@ fn move_merge(
                     replaced_version: plan.reviewed_version(&dest_path),
                     source: source_path,
                     target: Some(dest_path),
+                    copied: None,
                     error,
                 });
             }
@@ -1009,6 +1014,7 @@ pub(crate) fn copy_items_impl(
                     source: source.to_owned(),
                     replaced_version: map.reviewed_version(&dest_path),
                     target: Some(dest_path),
+                    copied: None,
                     error,
                 });
             }
@@ -1028,20 +1034,28 @@ pub(crate) fn copy_items_impl(
                         continue;
                     }
                     ConflictResolution::Replace => {
+                        let mut replaced_version = None;
                         let replaced =
                             check_replacement(tracker, source, &initial_dest).and_then(|version| {
+                                let version = replaced_version.insert(version);
                                 let installed = transfer::replace_copy(
                                     tracker,
                                     source,
                                     &initial_dest,
-                                    &version,
+                                    version,
                                 )?;
                                 counts.done += 1;
                                 transfer_names.mark_used(&file_name);
                                 installed.cleanup
                             });
                         if let Err(error) = replaced {
-                            tracker.fail(source, Some(&initial_dest), error);
+                            tracker.record_failure(FailedEntry {
+                                source: source.to_owned(),
+                                target: Some(initial_dest),
+                                replaced_version,
+                                copied: None,
+                                error,
+                            });
                         }
                         continue;
                     }
@@ -1234,6 +1248,7 @@ pub(crate) fn move_items_impl(
                     source: source.to_owned(),
                     replaced_version: map.reviewed_version(&dest_path),
                     target: Some(dest_path),
+                    copied: None,
                     error,
                 });
             }
@@ -1252,6 +1267,7 @@ pub(crate) fn move_items_impl(
             } else {
                 (dest_path, false)
             };
+            let mut replaced_version = None;
             let result = if replace {
                 check_replacement(tracker, source, &final_dest_path).map(Some)
             } else {
@@ -1260,16 +1276,23 @@ pub(crate) fn move_items_impl(
                     .map_err(TransferError::from)
             }
             .and_then(|expected| {
+                replaced_version = expected;
                 transfer::move_entry(
                     tracker,
                     source,
                     &final_dest_path,
-                    expected.as_deref(),
+                    replaced_version.as_deref(),
                     &mut moved,
                 )
             });
             if let Err(error) = result {
-                tracker.fail(source, Some(&final_dest_path), error);
+                tracker.record_failure(FailedEntry {
+                    source: source.to_owned(),
+                    target: Some(final_dest_path),
+                    replaced_version,
+                    copied: None,
+                    error,
+                });
             }
         }
 
@@ -1643,6 +1666,10 @@ fn invalid_handle(handle: *mut std::ffi::c_void) -> bool {
 
 #[cfg(windows)]
 fn rename_exclusive_windows(from: &Path, to: &Path) -> std::io::Result<()> {
+    if crate::guarded_path::is_active() {
+        return rename_exclusive_guarded(from, to);
+    }
+
     let from_wide = crate::utils::windows_api_path(from);
     let to_wide = crate::utils::windows_api_path(to);
     let moved = unsafe { MoveFileExW(from_wide.as_ptr(), to_wide.as_ptr(), 0) };
@@ -1652,6 +1679,35 @@ fn rename_exclusive_windows(from: &Path, to: &Path) -> std::io::Result<()> {
     } else {
         Ok(())
     }
+}
+
+/// Moves the item that was opened and checked, not whatever its path leads to by then.
+#[cfg(windows)]
+fn rename_exclusive_guarded(from: &Path, to: &Path) -> std::io::Result<()> {
+    use std::os::windows::fs::OpenOptionsExt;
+    use std::os::windows::io::AsRawHandle;
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::Storage::FileSystem::{
+        FileRenameInfo, SetFileInformationByHandle as set_information, DELETE,
+        FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, SYNCHRONIZE,
+    };
+
+    let item = fs::OpenOptions::new()
+        .access_mode((DELETE | SYNCHRONIZE).0)
+        .custom_flags((FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT).0)
+        .open(from)?;
+    crate::guarded_path::check_opened(&item, from)?;
+    let _pinned_folder = crate::guarded_path::pin_folder_of(to)?;
+    let buffer = file_rename_info_ex_buffer(to);
+    unsafe {
+        set_information(
+            HANDLE(item.as_raw_handle()),
+            FileRenameInfo,
+            buffer.as_ptr().cast(),
+            buffer.len() as u32,
+        )
+    }
+    .map_err(|error| std::io::Error::from_raw_os_error(error.code().0 & 0xFFFF))
 }
 
 #[cfg(windows)]

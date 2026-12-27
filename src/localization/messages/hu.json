@@ -619,11 +619,14 @@
     "show": "Sikertelen elemek megjelenítése",
     "copyList": "Lista másolása",
     "listCopied": "A lista a vágólapra másolva",
+    "retryAsAdministrator": "Újrapróbálás rendszergazdaként",
+    "waitingForAdministrator": "Várakozás a rendszergazdai engedélyre",
     "reasons": {
       "changed": "A művelet után megváltozott, ezért megmaradt",
       "missing": "Már nincs ott",
       "placeTaken": "Az eredeti helyén már van egy másik ilyen nevű elem",
       "noRecycleBin": "Ezen a meghajtón nincs lomtár, és az eredeti már nem létezik, ezért megmaradt",
+      "throughLink": "Az útvonala hivatkozáson halad át, ezért rendszergazdaként nem módosult",
       "nameTaken": "Egy másik elem már viseli az új nevet",
       "replaced": "Az előnézet óta egy másik elem került a helyére, ezért nem módosult",
       "swapFailed": "Egy elemet, amellyel nevet cserél, nem sikerült átnevezni"

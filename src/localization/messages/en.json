@@ -619,11 +619,14 @@
     "show": "Show failed items",
     "copyList": "Copy list",
     "listCopied": "List was copied to clipboard",
+    "retryAsAdministrator": "Retry as administrator",
+    "waitingForAdministrator": "Waiting for administrator permission",
     "reasons": {
       "changed": "It changed after the operation, so it was kept",
       "missing": "It is no longer there",
       "placeTaken": "Another item now has its original name and place",
       "noRecycleBin": "This drive has no recycle bin and the original is gone, so it was kept",
+      "throughLink": "Its path leads through a link, so it was not changed as administrator",
       "nameTaken": "Another item already has the new name",
       "replaced": "Another item took its place after the preview, so it was left alone",
       "swapFailed": "An item it trades names with couldn't be renamed"
