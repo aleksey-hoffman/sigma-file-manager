@@ -270,6 +270,34 @@
       "mime": "Keresés a MIME-típus szövegében."
     }
   },
+  "searchFilters": {
+    "title": "Szűrők",
+    "byKind": "Fajta szerint",
+    "byExtension": "Kiterjesztés szerint",
+    "excluded": "Kivéve: {name}",
+    "removeFilter": "Szűrő eltávolítása: {name}",
+    "missingKind": "Adjon meg egy fajtát a kettőspont után: {kinds}",
+    "unknownKind": "A(z) „{value}” nem ismert fajta. Próbálja ezeket: {kinds}",
+    "missingExtension": "Adjon meg egy kiterjesztést a kettőspont után, például {example}",
+    "unknownExtension": "A(z) „{value}” nem kiterjesztés",
+    "searchAsText": "Keresés szövegként",
+    "activeFilters": "Aktív szűrők: {filters}",
+    "removeAll": "Szűrők eltávolítása",
+    "filesHidden": "A fájlok el vannak rejtve a keresési beállításokban.",
+    "foldersHidden": "A mappák el vannak rejtve a keresési beállításokban.",
+    "examples": {
+      "title": "Szűkítse a keresést egy szűrővel",
+      "kind": "Csak képek",
+      "extension": "PDF-fájlok",
+      "exclude": "Ideiglenes fájlok nélkül"
+    },
+    "kinds": {
+      "audio": "Hang",
+      "code": "Kód",
+      "app": "Alkalmazások",
+      "font": "Betűtípusok"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "Új mappa vagy fájl",

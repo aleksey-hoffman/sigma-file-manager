@@ -270,6 +270,34 @@
       "mime": "在 MIME 类型文本中搜索。"
     }
   },
+  "searchFilters": {
+    "title": "筛选条件",
+    "byKind": "按种类",
+    "byExtension": "按扩展名",
+    "excluded": "排除{name}",
+    "removeFilter": "移除筛选条件：{name}",
+    "missingKind": "请在冒号后输入种类：{kinds}",
+    "unknownKind": "“{value}”不是已知的种类。可以使用：{kinds}",
+    "missingExtension": "请在冒号后输入扩展名，例如 {example}",
+    "unknownExtension": "“{value}”不是扩展名",
+    "searchAsText": "作为文本搜索",
+    "activeFilters": "当前筛选条件：{filters}",
+    "removeAll": "移除筛选条件",
+    "filesHidden": "搜索选项中已关闭显示文件。",
+    "foldersHidden": "搜索选项中已关闭显示文件夹。",
+    "examples": {
+      "title": "使用筛选条件缩小搜索范围",
+      "kind": "仅图片",
+      "extension": "PDF 文件",
+      "exclude": "排除临时文件"
+    },
+    "kinds": {
+      "audio": "音频",
+      "code": "代码",
+      "app": "应用",
+      "font": "字体"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "新建文件夹/文件",

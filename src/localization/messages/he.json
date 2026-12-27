@@ -270,6 +270,34 @@
       "mime": "חפש בטקסט סוג ה-MIME."
     }
   },
+  "searchFilters": {
+    "title": "מסננים",
+    "byKind": "לפי סוג",
+    "byExtension": "לפי סיומת",
+    "excluded": "ללא {name}",
+    "removeFilter": "הסר מסנן: {name}",
+    "missingKind": "הוסף סוג אחרי הנקודתיים: {kinds}",
+    "unknownKind": "\"{value}\" אינו סוג מוכר. אפשר להשתמש ב: {kinds}",
+    "missingExtension": "הוסף סיומת אחרי הנקודתיים, למשל {example}",
+    "unknownExtension": "\"{value}\" אינה סיומת",
+    "searchAsText": "חפש כטקסט",
+    "activeFilters": "מסננים פעילים: {filters}",
+    "removeAll": "הסר מסננים",
+    "filesHidden": "הקבצים מוסתרים באפשרויות החיפוש.",
+    "foldersHidden": "התיקיות מוסתרות באפשרויות החיפוש.",
+    "examples": {
+      "title": "צמצם את החיפוש בעזרת מסנן",
+      "kind": "תמונות בלבד",
+      "extension": "קובצי PDF",
+      "exclude": "ללא קבצים זמניים"
+    },
+    "kinds": {
+      "audio": "שמע",
+      "code": "קוד",
+      "app": "יישומים",
+      "font": "גופנים"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "תיקייה / קובץ חדש",

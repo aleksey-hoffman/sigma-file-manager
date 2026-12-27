@@ -270,6 +270,34 @@
       "mime": "در متن نوع MIME جستجو کنید."
     }
   },
+  "searchFilters": {
+    "title": "فیلترها",
+    "byKind": "بر اساس گونه",
+    "byExtension": "بر اساس پسوند",
+    "excluded": "به‌جز {name}",
+    "removeFilter": "حذف فیلتر: {name}",
+    "missingKind": "پس از دونقطه یک گونه بنویسید: {kinds}",
+    "unknownKind": "«{value}» گونهٔ شناخته‌شده‌ای نیست. این‌ها را امتحان کنید: {kinds}",
+    "missingExtension": "پس از دونقطه یک پسوند بنویسید، برای نمونه {example}",
+    "unknownExtension": "«{value}» پسوند نیست",
+    "searchAsText": "جستجو به‌صورت متن",
+    "activeFilters": "فیلترهای فعال: {filters}",
+    "removeAll": "حذف فیلترها",
+    "filesHidden": "فایل‌ها در گزینه‌های جستجو پنهان شده‌اند.",
+    "foldersHidden": "پوشه‌ها در گزینه‌های جستجو پنهان شده‌اند.",
+    "examples": {
+      "title": "جستجو را با فیلتر محدود کنید",
+      "kind": "فقط تصاویر",
+      "extension": "فایل‌های PDF",
+      "exclude": "بدون فایل‌های موقت"
+    },
+    "kinds": {
+      "audio": "صدا",
+      "code": "کد",
+      "app": "برنامه‌ها",
+      "font": "قلم‌ها"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "پوشه یا فایل جدید",

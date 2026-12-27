@@ -283,6 +283,42 @@ describe('global search store', () => {
     expect(store.results.map(item => item.path)).toEqual(['/tmp/README', '/tmp/Readme']);
   });
 
+  it('sends the name and the filters separately and waits for unfinished filters', async () => {
+    vi.useFakeTimers();
+    invokeMock.mockResolvedValue([]);
+    const store = useGlobalSearchStore();
+    store.indexedItemCount = 1;
+
+    store.setQuery('kind:');
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(invokeMock).not.toHaveBeenCalledWith('global_search_query', expect.anything());
+
+    store.setQuery('report ext:pdf -kind:folder');
+    await nextTick();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(invokeMock).toHaveBeenCalledWith('global_search_query', {
+      query: 'report',
+      options: expect.objectContaining({
+        filters: [
+          {
+            extensions: ['pdf'],
+            files: false,
+            directories: false,
+            negated: false,
+          },
+          {
+            extensions: [],
+            files: false,
+            directories: true,
+            negated: true,
+          },
+        ],
+      }),
+    });
+    expect(store.resultsQuery).toBe('report ext:pdf -kind:folder');
+  });
+
   it('ignores stale search results from earlier input', async () => {
     vi.useFakeTimers();
 
