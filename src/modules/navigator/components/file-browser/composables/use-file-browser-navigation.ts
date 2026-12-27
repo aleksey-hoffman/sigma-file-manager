@@ -29,10 +29,11 @@ import { usePlatformStore } from '@/stores/runtime/platform';
 import {
   arePathsEquivalent,
   createMovedPathResolver,
+  normalizePathForComparison,
   remapDirEntry,
   replacePathPrefix,
 } from '@/utils/file-operation-paths';
-import normalizePath, { getParentDirectory, getPathDisplayName } from '@/utils/normalize-path';
+import normalizePath, { getParentDirectory, getPathDisplayName, isSameOrDescendantPath } from '@/utils/normalize-path';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import {
   buildVirtualDirectoryFromDrives,
@@ -400,6 +401,34 @@ export function useFileBrowserNavigation(
 
     void silentRefresh();
   }, { deep: true });
+
+  watch(() => sharedDrives.value.map(drive => drive.path), async (drivePaths, previousDrivePaths) => {
+    const failedPath = currentPath.value;
+
+    if (!error.value || !failedPath) {
+      return;
+    }
+
+    const isOnConnectedDrive = drivePaths.some(drivePath =>
+      !previousDrivePaths.includes(drivePath)
+      && isSameOrDescendantPath(
+        normalizePathForComparison(failedPath),
+        normalizePathForComparison(drivePath),
+      ),
+    );
+
+    if (!isOnConnectedDrive || !(await directoryPathExists(failedPath))) {
+      return;
+    }
+
+    // A watcher started before the drive was removed no longer reports changes.
+    await stopWatching();
+
+    if (!isDisposed && error.value && currentPath.value === failedPath) {
+      await readDir(failedPath, false);
+      schedulePendingDirectoryRecordIfCurrent(failedPath);
+    }
+  });
 
   onUnmounted(() => {
     isDisposed = true;

@@ -7,7 +7,10 @@ import {
   afterEach, beforeEach, describe, expect, it, vi,
 } from 'vitest';
 import { defineComponent, reactive } from 'vue';
+import { invoke } from '@tauri-apps/api/core';
+import { sharedDrives } from '@/modules/home/composables/use-drives';
 import type { DirContents } from '@/types/dir-entry';
+import type { DriveInfo } from '@/types/drive-info';
 import { useFileBrowserNavigation } from '../use-file-browser-navigation';
 
 const READ_TIME_MS = 3000;
@@ -157,6 +160,40 @@ describe('useFileBrowserNavigation', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(mocks.readDirectory).toHaveBeenCalledTimes(1);
     expect(onSelectionClear).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it('loads a folder that could not be opened once its drive is connected', async () => {
+    async function connectDrives(...paths: string[]) {
+      sharedDrives.value = paths.map(path => ({ path }) as DriveInfo);
+      await vi.advanceTimersByTimeAsync(0);
+    }
+
+    await connectDrives('/');
+    const { navigation, wrapper } = await openDirectory();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.readDirectory.mockRejectedValue(new Error('Path does not exist'));
+    await navigation.readDir('/media/usb/photos');
+    expect(navigation.error.value).not.toBeNull();
+
+    mocks.readDirectory.mockImplementation(async (path: string) => createContents(path));
+    let isFolderOnDrive = false;
+    vi.mocked(invoke).mockImplementation(async command => (
+      command === 'directory_is_accessible' ? isFolderOnDrive : undefined
+    ));
+
+    await connectDrives('/', '/media/usb');
+    expect(navigation.error.value).not.toBeNull();
+
+    isFolderOnDrive = true;
+    await connectDrives('/');
+    await connectDrives('/', '/media/usb2');
+    expect(navigation.error.value).not.toBeNull();
+
+    await connectDrives('/', '/media/usb');
+    expect(navigation.error.value).toBeNull();
+    expect(navigation.dirContents.value?.path).toBe('/media/usb/photos');
+    expect(navigation.history.value).toEqual(['/docs', '/media/usb/photos']);
     wrapper.unmount();
   });
 });
