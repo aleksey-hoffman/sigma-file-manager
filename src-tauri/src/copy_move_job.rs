@@ -207,6 +207,10 @@ fn run_job(
         .iter()
         .map(ItemFailure::from)
         .collect();
+    // An interrupted transfer tries its failed items again when it goes on.
+    let administrator_retry_id = (!is_interrupted)
+        .then(|| crate::elevated_transfer::offer(&tracker, is_move))
+        .flatten();
     tracker.close_journal(is_interrupted || is_saved && missing_space.is_some());
 
     CopyMoveJobFinishedPayload {
@@ -224,7 +228,7 @@ fn run_job(
         new_conflicts: Vec::new(),
         is_interrupted,
         undo,
-        administrator_retry_id: crate::elevated_transfer::offer(&tracker, is_move),
+        administrator_retry_id,
     }
 }
 
