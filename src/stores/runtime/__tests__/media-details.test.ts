@@ -120,7 +120,10 @@ describe('media details store', () => {
     invokeMock.mockResolvedValue([createResult('Canon')]);
     await store.requestDetails([photo], { isBackground: false }).finished;
 
-    store.remapPath('/photos/a.jpg', '/photos/c.jpg');
+    store.remapPaths([{
+      from: '/photos/a.jpg',
+      to: '/photos/c.jpg',
+    }]);
     expect(store.getDetails(createEntry('c.jpg'))?.camera).toBe('Canon');
     expect(store.needsDetails(createEntry('c.jpg'))).toBe(false);
   });

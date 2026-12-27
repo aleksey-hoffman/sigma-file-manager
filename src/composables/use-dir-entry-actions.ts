@@ -10,6 +10,7 @@ import type { DirEntry } from '@/types/dir-entry';
 import type { ContextMenuAction } from '@/modules/navigator/components/file-browser/types';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
+import { useBulkRenameStore } from '@/stores/runtime/bulk-rename';
 import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useQuickViewStore } from '@/stores/runtime/quick-view';
@@ -386,9 +387,14 @@ export function useDirEntryActions() {
       case 'empty-recycle-bin':
         void useRecycleBinStore().requestEmpty();
         break;
+      case 'rename':
+        if (entries.length > 1 && !isActionBlockedByEntryPolicy('rename', entries, platformStore.currentPlatform)) {
+          useBulkRenameStore().open(entries);
+        }
+
+        break;
       case 'restore':
       case 'open-original-location':
-      case 'rename':
       case 'open-with':
       case 'edit-tags':
       case 'create-file':

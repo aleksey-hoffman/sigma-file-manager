@@ -5,7 +5,7 @@
 //! The last complete measurement of each folder. It has no expiry, because it is only shown until
 //! the folder is measured again.
 
-use super::{get_current_timestamp_ms, lock_mutex, remap_cached_path, CacheEntry};
+use super::{get_current_timestamp_ms, lock_mutex, CacheEntry, PathRenames};
 use crate::utils::{normalize_path, write_file_atomically};
 use lru::LruCache;
 use once_cell::sync::Lazy;
@@ -117,21 +117,19 @@ impl SavedSizes {
         }
     }
 
-    pub(super) fn rename(&mut self, old_path: &str, new_path: &str, case_insensitive: bool) {
-        let moved: Vec<(String, String)> = self
-            .sizes
-            .iter()
-            .filter_map(|(path, _)| {
-                let renamed = remap_cached_path(path, old_path, new_path, case_insensitive)?;
-                (renamed != *path).then(|| (path.clone(), renamed))
+    pub(super) fn rename(&mut self, renames: &PathRenames) {
+        let moved: Vec<SavedDirSize> = renames
+            .moved_keys(self.sizes.iter().map(|(path, _)| path))
+            .into_iter()
+            .filter_map(|(path, new_path)| {
+                let mut saved = self.sizes.pop(&path)?;
+                saved.path = new_path;
+                Some(saved)
             })
             .collect();
 
-        for (path, renamed) in moved {
-            if let Some(mut saved) = self.sizes.pop(&path) {
-                saved.path = renamed;
-                self.insert(saved);
-            }
+        for saved in moved {
+            self.insert(saved);
         }
     }
 
@@ -270,8 +268,8 @@ pub(super) fn find(path: &str) -> Option<SavedDirSize> {
     (FolderIdentity::read(&path)? == saved.identity).then_some(saved)
 }
 
-pub(super) fn rename(old_path: &str, new_path: &str, case_insensitive: bool) {
-    with_saved_sizes(|sizes| sizes.rename(old_path, new_path, case_insensitive));
+pub(super) fn rename(renames: &PathRenames) {
+    with_saved_sizes(|sizes| sizes.rename(renames));
     HAS_UNSAVED_CHANGES.store(true, Ordering::SeqCst);
 }
 

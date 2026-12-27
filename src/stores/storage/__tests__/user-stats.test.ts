@@ -257,7 +257,10 @@ describe('user stats reorder setters', () => {
     expect(storedValues.get('pins')).toEqual(saved);
     pinsListener(saved);
     expect(store.isPinned('/folder/child')).toBe(true);
-    await store.handlePathRenamed('/folder/child', '/folder/new');
+    await store.handlePathsMoved([{
+      from: '/folder/child',
+      to: '/folder/new',
+    }]);
     await store.handlePathsMoved([{
       from: '/folder',
       to: '/moved',
@@ -723,14 +726,20 @@ describe('user stats path rename', () => {
       ],
     }));
 
-    await store.handlePathRenamed('C:/Notes/draft.txt', 'C:/Notes/Draft.txt');
+    await store.handlePathsMoved([{
+      from: 'C:/Notes/draft.txt',
+      to: 'C:/Notes/Draft.txt',
+    }]);
 
     expect(store.taggedItems.map(item => item.path)).toEqual([
       'C:/Notes/Draft.txt',
       'C:/Notes/folder/child.txt',
     ]);
 
-    await store.handlePathRenamed('C:/Notes', 'C:/notes');
+    await store.handlePathsMoved([{
+      from: 'C:/Notes',
+      to: 'C:/notes',
+    }]);
 
     expect(store.taggedItems.map(item => item.path)).toEqual([
       'C:/notes/Draft.txt',
@@ -746,7 +755,10 @@ describe('user stats path rename', () => {
       taggedItems: [createTaggedItem('/tmp/Draft.txt', ['tag'])],
     }));
 
-    await store.handlePathRenamed('/tmp/draft.txt', '/tmp/Draft.txt');
+    await store.handlePathsMoved([{
+      from: '/tmp/draft.txt',
+      to: '/tmp/Draft.txt',
+    }]);
 
     expect(store.taggedItems.map(item => item.path)).toEqual(['/tmp/Draft.txt']);
   });
@@ -759,7 +771,10 @@ describe('user stats path rename', () => {
       taggedItems: [createTaggedItem('/tmp/draft.txt', ['tag'])],
     }));
 
-    await store.handlePathRenamed('/tmp/draft.txt', '/tmp/Draft.txt');
+    await store.handlePathsMoved([{
+      from: '/tmp/draft.txt',
+      to: '/tmp/Draft.txt',
+    }]);
 
     expect(store.taggedItems.map(item => item.path)).toEqual(['/tmp/Draft.txt']);
   });
@@ -783,7 +798,10 @@ describe('user stats path rename', () => {
       }],
     }));
 
-    await store.handlePathRenamed('C:/Notes', 'C:/notes');
+    await store.handlePathsMoved([{
+      from: 'C:/Notes',
+      to: 'C:/notes',
+    }]);
 
     expect(store.favorites.map(item => item.path)).toEqual(['C:/notes/draft.txt']);
     expect(store.history.map(item => item.path)).toEqual(['C:/notes/folder/child.txt']);

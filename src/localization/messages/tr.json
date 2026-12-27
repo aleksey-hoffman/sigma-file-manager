@@ -405,6 +405,92 @@
     },
     "linkMetadataPerformanceWarning": "Bellek kullanımını artırabilir ve performansı düşürebilir."
   },
+  "bulkRename": {
+    "renameNItems": "0 öğeyi yeniden adlandır | 1 öğeyi yeniden adlandır | {count} öğeyi yeniden adlandır | {count} öğeyi yeniden adlandır",
+    "description": "Kurallar yukarıdan aşağıya uygulanır.",
+    "addRule": "Kural ekle",
+    "moveUp": "Yukarı taşı",
+    "moveDown": "Aşağı taşı",
+    "removeRule": "Kuralı kaldır",
+    "rules": {
+      "replace": "Bul ve değiştir",
+      "pattern": "Ad kalıbı",
+      "insert": "Metin ekle",
+      "remove": "Metin kaldır",
+      "case": "Büyük/küçük harf"
+    },
+    "find": "Bul",
+    "replaceWith": "Şununla değiştir",
+    "matchCase": "Büyük/küçük harf eşleştir",
+    "regex": "Normal ifade",
+    "regexHint": "{first} ilk grubu, {named} adlandırılmış bir grubu ekler.",
+    "invalidRegex": "Geçersiz normal ifade: {reason}",
+    "slowRegex": "Bu ifade çok uzun sürüyor. Daha basit bir tane deneyin.",
+    "tokens": {
+      "name": "Ad",
+      "counter": "Sayaç",
+      "date": "Değiştirilme tarihi",
+      "ext": "Uzantı",
+      "folder": "Üst klasör"
+    },
+    "counterStart": "Başlangıç",
+    "counterStep": "Adım",
+    "counterDigits": "Basamak",
+    "order": "Sayma sırası",
+    "orders": {
+      "shown": "Gösterildiği gibi",
+      "reversed": "Ters",
+      "name": "Ada göre",
+      "oldest": "Önce en eski",
+      "newest": "Önce en yeni"
+    },
+    "letterCases": {
+      "lower": "küçük harf",
+      "upper": "BÜYÜK HARF",
+      "title": "Her Sözcük Büyük Harfle",
+      "sentence": "İlk harf büyük"
+    },
+    "text": "Metin",
+    "removeCount": "Karakter",
+    "offset": "Atla",
+    "side": "Nereden",
+    "sides": {
+      "start": "Baştan",
+      "end": "Sondan"
+    },
+    "applyTo": "Uygula",
+    "targets": {
+      "name": "Ad",
+      "extension": "Uzantı",
+      "both": "Ad ve uzantı"
+    },
+    "preview": "Önizleme",
+    "filters": {
+      "all": "Tümü",
+      "changed": "Değişen",
+      "unchanged": "Değişmeyen",
+      "problems": "Sorunlar"
+    },
+    "includeAll": "Tümünü dahil et",
+    "includeItem": "{name} öğesini dahil et",
+    "noItems": "Burada öğe yok",
+    "excluded": "Atlandı",
+    "noChange": "Değişiklik yok",
+    "fixRule": "Hatalı kuralı düzeltin",
+    "problemCount": "Çözülecek 0 sorun | Çözülecek 1 sorun | Çözülecek {count} sorun | Çözülecek {count} sorun",
+    "nothingChanges": "Bu kurallar henüz bir şey değiştirmiyor",
+    "showProblems": "Göster",
+    "problems": {
+      "empty": "Ad boş",
+      "invalidCharacter": "“{character}” kullanılamaz",
+      "reserved": "Bu ad sistem tarafından ayrılmıştır",
+      "trailing": "Ad nokta veya boşlukla bitemez",
+      "tooLong": "Ad çok uzun",
+      "duplicate": "Bu listedeki başka bir öğe aynı adı alıyor",
+      "taken": "Klasördeki başka bir öğe zaten bu ada sahip",
+      "missing": "Artık orada değil"
+    }
+  },
   "clipboard": {
     "remove": "Panodan kaldır",
     "preparedForCopying": "Kopyalamaya hazır",
@@ -607,7 +693,10 @@
       "missing": "Artık orada değil",
       "placeTaken": "Özgün konumunda artık aynı adlı başka bir öğe var",
       "noRecycleBin": "Bu sürücüde geri dönüşüm kutusu yok ve özgün öğe artık mevcut değil, bu yüzden korundu",
-      "throughLink": "Yolu bir bağlantıdan geçtiği için yönetici olarak değiştirilmedi"
+      "throughLink": "Yolu bir bağlantıdan geçtiği için yönetici olarak değiştirilmedi",
+      "nameTaken": "Başka bir öğe zaten yeni ada sahip",
+      "replaced": "Önizlemeden sonra yerine başka bir öğe geldiği için değiştirilmedi",
+      "swapFailed": "Ad değiştirdiği öğelerden biri yeniden adlandırılamadı"
     }
   },
   "quickView": {
@@ -749,7 +838,8 @@
       "archive": "Arşiv",
       "dirSize": "Klasör boyutu",
       "undo": "Geri alma",
-      "redo": "Yineleme"
+      "redo": "Yineleme",
+      "rename": "Yeniden adlandırma"
     },
     "operationStatusShort": {
       "completed": "Başarılı",
@@ -811,7 +901,10 @@
     "redoIncomplete": "Bazı öğeler yinelenemedi",
     "nothingToUndo": "Geri alınacak bir şey yok",
     "nothingToRedo": "Yinelenecek bir şey yok",
-    "replacedItemsNotRestored": "Değiştirilen öğeler geri getirilemedi"
+    "replacedItemsNotRestored": "Değiştirilen öğeler geri getirilemedi",
+    "renamingNItems": "0 öğe yeniden adlandırılıyor | 1 öğe yeniden adlandırılıyor | {count} öğe yeniden adlandırılıyor | {count} öğe yeniden adlandırılıyor",
+    "renamedNItems": "0 öğe yeniden adlandırıldı | 1 öğe yeniden adlandırıldı | {count} öğe yeniden adlandırıldı | {count} öğe yeniden adlandırıldı",
+    "failedToRenameItems": "Öğeler yeniden adlandırılamadı"
   },
   "filter": {
     "placeholder": "Filtre",

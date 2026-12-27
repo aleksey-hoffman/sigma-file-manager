@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
   calls: [] as string[],
   recordMovedPaths: vi.fn(),
-  recordRenamedPath: vi.fn(),
+  recordRenamedPaths: vi.fn(),
   handlePathsDeleted: vi.fn(),
   handleDirectoryContentsChanged: vi.fn(),
   restoreItems: vi.fn(),
@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }));
 vi.mock('@/localization', () => ({ i18n: { global: { t: (key: string) => key } } }));
 vi.mock('@/composables/record-moved-paths', () => ({ recordMovedPaths: mocks.recordMovedPaths }));
-vi.mock('@/composables/record-renamed-path', () => ({ recordRenamedPath: mocks.recordRenamedPath }));
+vi.mock('@/composables/record-renamed-path', () => ({ recordRenamedPaths: mocks.recordRenamedPaths }));
 vi.mock('@/stores/runtime/copy-move-jobs', () => ({
   useCopyMoveJobsStore: () => ({ ensureEventListeners: vi.fn() }),
 }));
@@ -96,8 +96,12 @@ describe('createRecordStep', () => {
 
     const result = await step!.run('undo');
     expect(mocks.invoke.mock.calls[0]).toMatchObject(['undo_file_operation', { recordId: 7 }]);
-    expect(mocks.recordRenamedPath).toHaveBeenCalledWith('/docs/new.txt', '/docs/old.txt');
-    expect(mocks.handleDirectoryContentsChanged).toHaveBeenCalledWith(['/docs']);
+    expect(mocks.recordRenamedPaths).toHaveBeenCalledWith([{
+      from: '/docs/new.txt',
+      to: '/docs/old.txt',
+    }]);
+    // A second refresh of the folder would clear the selection.
+    expect(mocks.handleDirectoryContentsChanged).not.toHaveBeenCalled();
     expect(result.remaining).toBeNull();
 
     answer({});

@@ -27,7 +27,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 @media (width >= 640px) {
   .sigma-ui-dialog-header {
-    text-align: left;
+    text-align: start;
   }
 }
 </style>

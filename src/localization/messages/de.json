@@ -405,6 +405,92 @@
     },
     "linkMetadataPerformanceWarning": "Kann die Speichernutzung erhöhen und die Leistung verringern."
   },
+  "bulkRename": {
+    "renameNItems": "0 Elemente umbenennen | 1 Element umbenennen | {count} Elemente umbenennen | {count} Elemente umbenennen",
+    "description": "Regeln werden von oben nach unten angewendet.",
+    "addRule": "Regel hinzufügen",
+    "moveUp": "Nach oben",
+    "moveDown": "Nach unten",
+    "removeRule": "Regel entfernen",
+    "rules": {
+      "replace": "Suchen und ersetzen",
+      "pattern": "Namensmuster",
+      "insert": "Text einfügen",
+      "remove": "Text entfernen",
+      "case": "Groß-/Kleinschreibung"
+    },
+    "find": "Suchen",
+    "replaceWith": "Ersetzen durch",
+    "matchCase": "Groß-/Kleinschreibung beachten",
+    "regex": "Regulärer Ausdruck",
+    "regexHint": "{first} fügt die erste Gruppe ein, {named} eine benannte Gruppe.",
+    "invalidRegex": "Ungültiger regulärer Ausdruck: {reason}",
+    "slowRegex": "Dieser Ausdruck braucht zu lange. Versuche einen einfacheren.",
+    "tokens": {
+      "name": "Name",
+      "counter": "Zähler",
+      "date": "Änderungsdatum",
+      "ext": "Erweiterung",
+      "folder": "Übergeordneter Ordner"
+    },
+    "counterStart": "Start",
+    "counterStep": "Schritt",
+    "counterDigits": "Ziffern",
+    "order": "Zählen in",
+    "orders": {
+      "shown": "Angezeigter Reihenfolge",
+      "reversed": "Umgekehrter Reihenfolge",
+      "name": "Reihenfolge der Namen",
+      "oldest": "Älteste zuerst",
+      "newest": "Neueste zuerst"
+    },
+    "letterCases": {
+      "lower": "kleinbuchstaben",
+      "upper": "GROSSBUCHSTABEN",
+      "title": "Jedes Wort Groß",
+      "sentence": "Erster Buchstabe groß"
+    },
+    "text": "Text",
+    "removeCount": "Zeichen",
+    "offset": "Überspringen",
+    "side": "Gezählt ab",
+    "sides": {
+      "start": "Anfang",
+      "end": "Ende"
+    },
+    "applyTo": "Anwenden auf",
+    "targets": {
+      "name": "Name",
+      "extension": "Erweiterung",
+      "both": "Name und Erweiterung"
+    },
+    "preview": "Vorschau",
+    "filters": {
+      "all": "Alle",
+      "changed": "Geändert",
+      "unchanged": "Unverändert",
+      "problems": "Probleme"
+    },
+    "includeAll": "Alle einbeziehen",
+    "includeItem": "{name} einbeziehen",
+    "noItems": "Hier gibt es keine Elemente",
+    "excluded": "Übersprungen",
+    "noChange": "Keine Änderung",
+    "fixRule": "Korrigiere die Regel mit dem Fehler",
+    "problemCount": "0 Probleme zu beheben | 1 Problem zu beheben | {count} Probleme zu beheben | {count} Probleme zu beheben",
+    "nothingChanges": "Mit diesen Regeln ändert sich noch nichts",
+    "showProblems": "Anzeigen",
+    "problems": {
+      "empty": "Der Name ist leer",
+      "invalidCharacter": "„{character}“ ist nicht erlaubt",
+      "reserved": "Dieser Name ist vom System reserviert",
+      "trailing": "Der Name darf nicht mit einem Punkt oder Leerzeichen enden",
+      "tooLong": "Der Name ist zu lang",
+      "duplicate": "Ein anderes Element in dieser Liste erhält denselben Namen",
+      "taken": "Ein anderes Element im Ordner hat bereits diesen Namen",
+      "missing": "Es ist nicht mehr vorhanden"
+    }
+  },
   "clipboard": {
     "remove": "Aus Zwischenablage entfernen",
     "preparedForCopying": "Zum Kopieren vorbereitet",
@@ -607,7 +693,10 @@
       "missing": "Nicht mehr vorhanden",
       "placeTaken": "Am ursprünglichen Ort gibt es jetzt ein anderes Element mit diesem Namen",
       "noRecycleBin": "Dieses Laufwerk hat keinen Papierkorb und das Original ist nicht mehr vorhanden, daher wurde es beibehalten",
-      "throughLink": "Der Pfad führt über eine Verknüpfung, daher wurde es nicht als Administrator geändert"
+      "throughLink": "Der Pfad führt über eine Verknüpfung, daher wurde es nicht als Administrator geändert",
+      "nameTaken": "Ein anderes Element hat bereits den neuen Namen",
+      "replaced": "Seit der Vorschau liegt dort ein anderes Element, daher blieb es unverändert",
+      "swapFailed": "Ein Element, mit dem es den Namen tauscht, konnte nicht umbenannt werden"
     }
   },
   "quickView": {
@@ -749,7 +838,8 @@
       "archive": "Archiv",
       "dirSize": "Ordnergröße",
       "undo": "Rückgängig",
-      "redo": "Wiederholen"
+      "redo": "Wiederholen",
+      "rename": "Umbenennen"
     },
     "operationStatusShort": {
       "completed": "Erfolg",
@@ -811,7 +901,10 @@
     "redoIncomplete": "Bei einigen Elementen ist das Wiederholen fehlgeschlagen",
     "nothingToUndo": "Nichts zum Rückgängigmachen",
     "nothingToRedo": "Nichts zum Wiederholen",
-    "replacedItemsNotRestored": "Ersetzte Elemente konnten nicht wiederhergestellt werden"
+    "replacedItemsNotRestored": "Ersetzte Elemente konnten nicht wiederhergestellt werden",
+    "renamingNItems": "0 Elemente werden umbenannt | 1 Element wird umbenannt | {count} Elemente werden umbenannt | {count} Elemente werden umbenannt",
+    "renamedNItems": "0 Elemente umbenannt | 1 Element umbenannt | {count} Elemente umbenannt | {count} Elemente umbenannt",
+    "failedToRenameItems": "Elemente konnten nicht umbenannt werden"
   },
   "filter": {
     "placeholder": "Filter",

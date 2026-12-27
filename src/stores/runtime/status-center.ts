@@ -10,6 +10,7 @@ export type OperationType
   = | 'dir-size'
     | 'copy'
     | 'move'
+    | 'rename'
     | 'deleteTrash'
     | 'deletePermanent'
     | 'archive'

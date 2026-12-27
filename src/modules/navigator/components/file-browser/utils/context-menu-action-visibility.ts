@@ -12,7 +12,7 @@ import { isRecycleBinVirtualPath } from '@/utils/virtual-path-constants';
 const CONTEXT_MENU_ITEMS: ContextMenuItemConfig[] = [
   {
     action: 'rename',
-    selectionTypes: ['single'],
+    selectionTypes: ['single', 'multiple'],
     entryTypes: ['file', 'directory'],
   },
   {

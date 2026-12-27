@@ -6,7 +6,7 @@ import {
   afterEach, describe, expect, it, vi,
 } from 'vitest';
 import type { NavigatorFolderSettings, UserSettingsNavigator } from '@/types/user-settings';
-import { normalizePathForComparison } from '@/utils/file-operation-paths';
+import { createMovedPathResolver, normalizePathForComparison } from '@/utils/file-operation-paths';
 import { RECYCLE_BIN_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 import * as pathComparisonCache from '@/utils/path-comparison-volume-cache';
 import {
@@ -365,8 +365,12 @@ describe('resolve navigator folder settings', () => {
         'C:/Users/aleks/Old/Nested': nestedSettings,
         'C:/Users/aleks/Other': otherSettings,
       },
-      'C:\\Users\\aleks\\Old\\',
-      'C:/Users/aleks/New',
+      createMovedPathResolver([
+        {
+          from: 'C:\\Users\\aleks\\Old\\',
+          to: 'C:/Users/aleks/New',
+        },
+      ]),
     );
 
     expect(remapped).toEqual({
@@ -383,8 +387,12 @@ describe('resolve navigator folder settings', () => {
       {
         'c:/users/aleks/notes': notesSettings,
       },
-      'C:/Users/aleks/Notes',
-      'C:/Users/aleks/notes',
+      createMovedPathResolver([
+        {
+          from: 'C:/Users/aleks/Notes',
+          to: 'C:/Users/aleks/notes',
+        },
+      ]),
     );
 
     expect(remapped).toEqual({
@@ -400,8 +408,12 @@ describe('resolve navigator folder settings', () => {
         'C:/Users/aleks/Old': sourceSettings,
         'C:/Users/aleks/New': destinationSettings,
       },
-      'C:/Users/aleks/Old',
-      'C:/Users/aleks/New',
+      createMovedPathResolver([
+        {
+          from: 'C:/Users/aleks/Old',
+          to: 'C:/Users/aleks/New',
+        },
+      ]),
     );
 
     expect(remapped).toEqual({

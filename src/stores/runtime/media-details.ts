@@ -8,6 +8,7 @@ import { invoke } from '@tauri-apps/api/core';
 import type { DirEntry } from '@/types/dir-entry';
 import type { MediaDetails, MediaDetailsResult } from '@/types/media-details';
 import { canHaveMediaDetails } from '@/utils/media-details';
+import { createMovedPathResolver, type RenamedPath } from '@/utils/file-operation-paths';
 import normalizePath from '@/utils/normalize-path';
 import { rekeyPathMap } from '@/utils/rekey-path-map';
 import uniqueId from '@/utils/unique-id';
@@ -185,8 +186,8 @@ export const useMediaDetailsStore = defineStore('media-details', () => {
     }
   }
 
-  function remapPath(oldPath: string, newPath: string): void {
-    if (rekeyPathMap(detailsByPath, oldPath, newPath)) {
+  function remapPaths(renamedPaths: RenamedPath[]): void {
+    if (rekeyPathMap(detailsByPath, createMovedPathResolver(renamedPaths))) {
       displayRevision.value++;
       sortRevision.value++;
     }
@@ -202,6 +203,6 @@ export const useMediaDetailsStore = defineStore('media-details', () => {
     refreshDisplay,
     setReadyForSorting,
     retainDetails,
-    remapPath,
+    remapPaths,
   };
 });

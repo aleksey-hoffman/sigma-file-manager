@@ -169,4 +169,16 @@ describe('operation history', () => {
     expect(mocks.errors).toHaveLength(1);
     expect(log).toEqual(['undo older']);
   });
+
+  it('can hide the toasts and still undo', async () => {
+    const store = useOperationHistoryStore();
+    log.length = 0;
+    store.record(createStep('copy'), { title: 'copy' });
+    const toastId = `toast-${mocks.toasts.length}`;
+
+    store.hideToasts();
+    expect(mocks.dismiss).toHaveBeenCalledWith(toastId);
+    await store.undo();
+    expect(log).toEqual(['undo copy']);
+  });
 });
