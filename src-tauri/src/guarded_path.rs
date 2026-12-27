@@ -169,6 +169,7 @@ fn hold_file(path: &Path) -> io::Result<Pin> {
 fn hold_folder_of(path: &Path) -> io::Result<Pin> {
     hold(
         OpenOptions::new()
+            .write(true)
             .access_mode(GENERIC_WRITE.0 | DELETE.0)
             .share_mode(FILE_SHARE_READ.0)
             .create_new(true)
