@@ -16,7 +16,7 @@ use crate::utils::normalize_path;
 
 use super::browse::split_archive_path;
 use super::errors::{ARCHIVE_ERROR_ENTRY_NOT_FOUND, ARCHIVE_ERROR_PASSWORD_REQUIRED};
-use super::extract::{extract_archive, ExtractOptions, Selection};
+use super::extract::{extract_archive, writable_path, ExtractOptions, Selection};
 use super::jobs::{run_with_progress, selection_options, ProgressSink};
 use super::listing::{guard_decoder, read_listing};
 use super::readers::{self, EntryOutput};
@@ -207,6 +207,38 @@ fn copy_key(entry_path: &Path, archive: &Path, is_read_only: bool) -> Option<Cop
     })
 }
 
+/// The name that an entry gets on the disk.
+fn copy_name(inner_path: &Path, base: &Path) -> PathBuf {
+    writable_path(
+        inner_path
+            .strip_prefix(base)
+            .unwrap_or(inner_path)
+            .to_path_buf(),
+    )
+}
+
+/// Entries like `a?` and `a*`, or `Makefile` and `makefile`, can have one name on the disk. Each
+/// of the returned selections goes into its own folder, so none gets the content of another.
+fn split_equal_names(selection: Selection) -> Vec<Selection> {
+    let Selection { base, paths } = selection;
+    let mut counts: HashMap<String, usize> = HashMap::new();
+    let mut selections: Vec<Selection> = Vec::new();
+
+    for path in paths {
+        let name = copy_name(&path, &base).to_string_lossy().to_lowercase();
+        let count = counts.entry(name).or_default();
+        if *count == selections.len() {
+            selections.push(Selection {
+                base: base.clone(),
+                paths: HashSet::new(),
+            });
+        }
+        selections[*count].paths.insert(path);
+        *count += 1;
+    }
+    selections
+}
+
 pub fn copy_entries_to_temp(
     entry_paths: &[String],
     is_read_only: bool,
@@ -239,40 +271,37 @@ pub fn copy_entries_to_temp(
             return Err(ARCHIVE_ERROR_PASSWORD_REQUIRED.to_string());
         }
 
-        let folder = new_copy_folder()?;
-        let result = extract_archive(
-            &archive,
-            &folder,
-            ExtractOptions {
-                sink,
-                ..selection_options(password.as_deref(), encoding.as_deref(), &selection)
-            },
-        );
-        if let Err(message) = result {
-            let _ = fs::remove_dir_all(&folder);
-            return Err(message);
-        }
+        for selection in split_equal_names(selection) {
+            let folder = new_copy_folder()?;
+            let result = extract_archive(
+                &archive,
+                &folder,
+                ExtractOptions {
+                    sink,
+                    ..selection_options(password.as_deref(), encoding.as_deref(), &selection)
+                },
+            );
+            if let Err(message) = result {
+                let _ = fs::remove_dir_all(&folder);
+                return Err(message);
+            }
 
-        for inner_path in &selection.paths {
-            let entry_path = archive.join(inner_path);
-            let copy = folder.join(super::extract::writable_path(
-                inner_path
-                    .strip_prefix(&selection.base)
-                    .unwrap_or(inner_path)
-                    .to_path_buf(),
-            ));
-            if !copy.exists() {
-                return Err(ARCHIVE_ERROR_ENTRY_NOT_FOUND.to_string());
+            for inner_path in &selection.paths {
+                let entry_path = archive.join(inner_path);
+                let copy = folder.join(copy_name(inner_path, &selection.base));
+                if !copy.exists() {
+                    return Err(ARCHIVE_ERROR_ENTRY_NOT_FOUND.to_string());
+                }
+                if is_read_only {
+                    set_read_only(&copy);
+                }
+                if let (Some(key), Ok(mut copies)) =
+                    (copy_key(&entry_path, &archive, is_read_only), COPIES.lock())
+                {
+                    copies.insert(key, copy.clone());
+                }
+                copied_paths.insert(entry_path, copy);
             }
-            if is_read_only {
-                set_read_only(&copy);
-            }
-            if let (Some(key), Ok(mut copies)) =
-                (copy_key(&entry_path, &archive, is_read_only), COPIES.lock())
-            {
-                copies.insert(key, copy.clone());
-            }
-            copied_paths.insert(entry_path, copy);
         }
     }
 

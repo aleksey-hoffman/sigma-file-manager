@@ -554,6 +554,36 @@ fn a_file_from_an_archive_is_opened_as_a_read_only_copy() {
     fs::remove_dir_all(copy.parent().unwrap()).unwrap();
 }
 
+fn assert_copies_keep_their_content(names: &[&str]) {
+    let temp = TempDir::new().unwrap();
+    let archive = temp.path().join("names.tar");
+    let files: Vec<_> = names.iter().map(|name| (*name, name.as_bytes())).collect();
+    write_tar(&archive, &files);
+    let entries: Vec<_> = names
+        .iter()
+        .map(|name| format!("{}/{name}", archive.to_string_lossy()))
+        .collect();
+
+    let copies = copy_entries_to_temp(&entries, false, None).unwrap();
+    for (name, copy) in names.iter().zip(&copies) {
+        assert_eq!(fs::read_to_string(copy).unwrap(), *name, "{copy}");
+    }
+    for copy in &copies {
+        let _ = fs::remove_dir_all(Path::new(copy).parent().unwrap());
+    }
+}
+
+#[test]
+fn entries_with_equal_names_on_the_disk_are_copied_apart() {
+    assert_copies_keep_their_content(&["Makefile", "makefile", "MAKEFILE", "other.txt"]);
+}
+
+#[cfg(windows)]
+#[test]
+fn entries_that_windows_gives_one_name_are_copied_apart() {
+    assert_copies_keep_their_content(&["what?.txt", "what*.txt", "what_.txt", "10:30.txt"]);
+}
+
 #[test]
 fn a_hundred_thousand_entries_are_listed_once() {
     let temp = TempDir::new().unwrap();
