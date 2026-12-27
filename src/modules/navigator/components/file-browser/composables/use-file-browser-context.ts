@@ -65,6 +65,8 @@ export interface FileBrowserContext {
   createLinksForEntries: (entries: DirEntry[], linkKind: LinkCreationKind, destinationPath?: string) => Promise<boolean>;
   openOpenWithDialog: (entries: DirEntry[]) => void;
   openNewItemDialog: (type: 'file' | 'directory', targetPaths?: string[]) => void;
+  unlockCurrentArchive: () => Promise<void>;
+  navigateToPath: (path: string) => Promise<void>;
   navigateToHome: () => void | Promise<void>;
 
   refresh: () => void;

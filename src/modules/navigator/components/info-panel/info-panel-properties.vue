@@ -32,6 +32,7 @@ import {
   getDirEntryLinksDisplay,
   getDirEntryLinkStatusKey,
 } from '@/utils/dir-entry-link-metadata';
+import { isArchiveEntry, isArchiveLocation } from '@/utils/archive-paths';
 const props = withDefaults(defineProps<{
   selectedEntry: DirEntry | null;
   orientation?: 'vertical' | 'compact';
@@ -84,7 +85,7 @@ const canShowSize = computed(() => {
 
 const listedSize = computed(() => {
   const entry = selectedEntryWithMetadata.value;
-  return (entry?.is_file ? entry.size : entry?.trash_metadata?.size) ?? null;
+  return (entry && (entry.is_file || isArchiveEntry(entry)) ? entry.size : entry?.trash_metadata?.size) ?? null;
 });
 
 const dirSizeInfo = computed(() => {
@@ -334,7 +335,7 @@ const compactItems = computed<string[]>(() => {
 watch(
   () => props.selectedEntry?.path,
   (path) => {
-    if (!path || isVirtualLocationPath(path) || getUncServerName(path)) {
+    if (!path || isVirtualLocationPath(path) || getUncServerName(path) || isArchiveLocation(path)) {
       return;
     }
 

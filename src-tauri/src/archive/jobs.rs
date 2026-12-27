@@ -261,7 +261,7 @@ fn run_archive_job_blocking(
                 sink,
             );
             crate::global_search::queue_subtree_sync([&destination]);
-            result.map(|()| None)
+            result.map(|()| Some(normalize_path(&destination.to_string_lossy())))
         }
         ArchiveJobRequest::ExtractToNamedFolder {
             archive_path,
@@ -290,7 +290,7 @@ fn run_archive_job_blocking(
             );
             crate::global_search::queue_parent_folder_sync([&destination]);
             crate::global_search::queue_subtree_sync([&destination]);
-            result.map(|()| None)
+            result.map(|()| Some(normalize_path(&destination.to_string_lossy())))
         }
         ArchiveJobRequest::Compress {
             source_paths,

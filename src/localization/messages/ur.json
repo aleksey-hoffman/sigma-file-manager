@@ -449,6 +449,16 @@
     "multiSelectionArchiveFileName": "Archive.zip",
     "unknownError": "نامعلوم خرابی",
     "operationErrorTitle": "آرکائیو عمل ناکام",
+    "browse": {
+      "extractAll": "سب نکالیں",
+      "extractBesideArchive": "آرکائیو کے ساتھ نکالیں",
+      "extracted": "\"{name}\" میں نکال لیا گیا",
+      "enterPassword": "پاس ورڈ درج کریں",
+      "readOnly": "آرکائیو کا مواد تبدیل نہیں کیا جا سکتا۔ پہلے فائلیں نکالیں۔",
+      "gettingFiles": "فائلیں نکالی جا رہی ہیں",
+      "dragAgain": "فائلیں تیار ہیں۔ انہیں دوبارہ کھینچیں۔",
+      "previewHint": "پیش منظر کے لیے پہلے یہ فائل نکالنی ہوگی"
+    },
     "optionsDialog": {
       "passwordTitle": "آرکائیو پاس ورڈ درکار ہے",
       "passwordDescription": "یہ آرکائیو خفیہ شدہ ہے۔ مواد نکالنے کے لیے پاس ورڈ درج کریں۔",
@@ -1042,6 +1052,8 @@
         "title": "فائل منظر",
         "pinFavorites": "پسندیدہ آئٹمز اوپر پن کریں",
         "pinFavoritesDescription": "پسندیدہ فائلیں اور فولڈرز ان کے اصل فولڈر میں سب سے اوپر ایک الگ حصے میں دکھائیں۔",
+        "browseArchives": "آرکائیوز کو فولڈر کی طرح کھولیں",
+        "browseArchivesDescription": "بند ہونے پر آرکائیوز اپنے ڈیفالٹ پروگرام میں کھلتے ہیں۔",
         "enableBoxSelection": "باکس انتخاب فعال کریں",
         "enableBoxSelectionDescription": "خالی جگہ پر گھسیٹ کر انتخاب باکس سے متعدد آئٹمز منتخب کریں۔ انتخاب میں شامل کرنے کے لیے Ctrl یا Shift دبائے رکھیں؛ الٹنے کے لیے Alt۔",
         "increaseFileViewGaps": "فائل منظر کے فاصلے بڑھائیں",
@@ -1330,7 +1342,7 @@
       "whatsNew": "نیا کیا ہے, changelog, ریلیز",
       "autostart": "سٹارٹ اپ, بوٹ, لاگ ان",
       "performance": "کارکردگی, میموری, فوری منظر, پرنٹ, ونڈو, لانچ, پری لوڈ",
-      "fileView": "فائل منظر, باکس انتخاب, گھسیٹ کر انتخاب, فہرست, گرڈ, فاصلے, padding, تھمب نیل, کراپ, فٹ, تناسب",
+      "fileView": "فائل منظر, باکس انتخاب, گھسیٹ کر انتخاب, فہرست, گرڈ, فاصلے, padding, تھمب نیل, کراپ, فٹ, تناسب, zip, rar, 7z",
       "defaultTerminal": "ٹرمینل, کنسول, شیل, کمانڈ, طے شدہ, ٹرمینل میں کھولیں",
       "shellExtensions": "شیل ایکسٹینشنز, سیاق و سباق کا مینو, دائیں کلک, جواب نہیں",
       "extensions": "ایکسٹینشن, plugins, addons"

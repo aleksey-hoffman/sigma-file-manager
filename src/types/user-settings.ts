@@ -433,6 +433,7 @@ export type UserSettingsNavigator = {
   infoPanel: UserSettingsNavigatorInfoPanel;
   navigationPanel: UserSettingsNavigatorNavigationPanel;
   showHiddenFiles: boolean;
+  browseArchives: boolean;
   splitViewMode: SplitViewMode;
   folderSettings: NavigatorFolderSettingsMap;
   folderIconTheme: NavigatorIconTheme;

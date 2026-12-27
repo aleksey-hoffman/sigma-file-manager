@@ -38,6 +38,7 @@ import {
   getSettledDirSizeDisplay,
   UNKNOWN_DIR_SIZE,
 } from '@/utils/dir-size-display';
+import { isInsideArchive } from '@/utils/archive-paths';
 
 const DEFAULT_GRID_THUMBNAIL_SIZE = {
   width: 340,
@@ -113,6 +114,12 @@ const folderMeterFraction = computed(() => {
     return 0;
   }
 
+  const knownSize = getKnownDirSizeBytes(props.entry);
+
+  if (knownSize !== null) {
+    return getFolderMeterFraction(knownSize);
+  }
+
   const sizeInfo = dirSizesStore.getSize(props.entry.path);
   return sizeInfo?.status === 'Complete' || sizeInfo?.status === 'Partial'
     ? getFolderMeterFraction(sizeInfo.size)
@@ -123,8 +130,10 @@ const imageThumbnailMaxDimension = computed(() => {
 
   return thumbnailFit.value === 'contain' ? longestSide : longestSide * PORTRAIT_PHOTO_RATIO;
 });
+// A thumbnail would have to unpack the file first.
+const isInArchive = computed(() => isInsideArchive(props.entry.path));
 const imagePreviewSrc = computed(() => {
-  if (props.variant !== 'image' || !isPreviewInLoadRange.value) {
+  if (props.variant !== 'image' || !isPreviewInLoadRange.value || isInArchive.value) {
     return undefined;
   }
 
@@ -137,7 +146,7 @@ const imagePreviewSrc = computed(() => {
   });
 });
 const imagePreviewPlaceholderSrc = computed(() => {
-  if (props.variant !== 'image' || !isPreviewInLoadRange.value) {
+  if (props.variant !== 'image' || !isPreviewInLoadRange.value || isInArchive.value) {
     return undefined;
   }
 
@@ -146,16 +155,16 @@ const imagePreviewPlaceholderSrc = computed(() => {
 const shouldShowImageFallback = computed(() => props.variant === 'image'
   && isPreviewInLoadRange.value
   && !imagePreviewSrc.value
-  && ctx.shouldShowImageThumbnailFallback(props.entry, imageThumbnailMaxDimension.value));
+  && (isInArchive.value || ctx.shouldShowImageThumbnailFallback(props.entry, imageThumbnailMaxDimension.value)));
 const videoThumbnail = computed(() => {
-  if (props.variant !== 'video' || !isPreviewInLoadRange.value) {
+  if (props.variant !== 'video' || !isPreviewInLoadRange.value || isInArchive.value) {
     return undefined;
   }
 
   return ctx.getVideoThumbnail(props.entry);
 });
 const shellThumbnail = computed(() => {
-  if (props.variant !== 'other' || !isPreviewInLoadRange.value) {
+  if (props.variant !== 'other' || !isPreviewInLoadRange.value || isInArchive.value) {
     return undefined;
   }
 

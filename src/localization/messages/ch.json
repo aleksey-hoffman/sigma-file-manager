@@ -449,6 +449,16 @@
     "multiSelectionArchiveFileName": "压缩包.zip",
     "unknownError": "未知错误",
     "operationErrorTitle": "归档操作失败",
+    "browse": {
+      "extractAll": "全部解压",
+      "extractBesideArchive": "解压到压缩包旁边",
+      "extracted": "已解压到“{name}”",
+      "enterPassword": "输入密码",
+      "readOnly": "压缩包中的内容无法修改。请先解压文件。",
+      "gettingFiles": "正在解压文件",
+      "dragAgain": "文件已准备好,请再次拖动。",
+      "previewHint": "需要先解压此文件才能预览"
+    },
     "optionsDialog": {
       "passwordTitle": "需要压缩包密码",
       "passwordDescription": "此压缩包已加密。请输入密码以解压其内容。",
@@ -1042,6 +1052,8 @@
         "title": "文件视图",
         "pinFavorites": "置顶收藏项",
         "pinFavoritesDescription": "在每个文件夹顶部单独显示收藏的文件和文件夹。",
+        "browseArchives": "像文件夹一样打开压缩包",
+        "browseArchivesDescription": "关闭后,压缩包将用默认程序打开。",
         "enableBoxSelection": "启用框选",
         "enableBoxSelectionDescription": "在空白区域拖动即可用选择框选中多个项目。按住 Ctrl 或 Shift 可添加到选择；按住 Alt 可反选。",
         "increaseFileViewGaps": "增大文件视图间距",
@@ -1330,7 +1342,7 @@
       "whatsNew": "新功能, 更新日志, 版本说明, 版本, 更新, 新闻",
       "autostart": "自动启动, 启动, 登录, 系统, 开机启动",
       "performance": "性能, 内存, 快速查看, 打印, 窗口, 启动, 预加载",
-      "fileView": "文件视图, 框选, 拖动选择, 列表, 网格, 间距, 内边距, 缩略图, 裁剪, 适应, 比例, 宽高比",
+      "fileView": "文件视图, 框选, 拖动选择, 列表, 网格, 间距, 内边距, 缩略图, 裁剪, 适应, 比例, 宽高比, zip, rar, 7z",
       "defaultTerminal": "终端, 控制台, shell, 命令, 默认, 在终端中打开",
       "shellExtensions": "外壳扩展, 右键菜单, 上下文菜单, 无响应, 卡住",
       "extensions": "扩展, 插件, 附加组件, 配置, 设置"

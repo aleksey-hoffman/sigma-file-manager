@@ -24,6 +24,7 @@ import { getDirectoryPathFromEntry } from '@/utils/virtual-location-action-targe
 import { isVirtualLocationPath } from '@/utils/virtual-path-constants';
 import { ShieldIcon, TerminalSquareIcon } from '@lucide/vue';
 import FileBrowserTerminalAdminHint from './file-browser-terminal-admin-hint.vue';
+import { isArchiveLocation } from '@/utils/archive-paths';
 
 const props = defineProps<{
   selectedEntries: DirEntry[];
@@ -44,7 +45,7 @@ const targetDirectoryPath = computed(() => {
 
   const path = getDirectoryPathFromEntry(firstEntry);
 
-  if (!path || isVirtualLocationPath(path)) {
+  if (!path || isVirtualLocationPath(path) || isArchiveLocation(path)) {
     return null;
   }
 

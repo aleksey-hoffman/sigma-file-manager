@@ -29,6 +29,14 @@ export function isArchivePasswordError(error: unknown): boolean {
   return ['__ARCHIVE_PASSWORD_REQUIRED__', '__ARCHIVE_WRONG_PASSWORD__'].includes(getErrorText(error).trim());
 }
 
+export function isArchiveCancelledError(error: unknown): boolean {
+  return getErrorText(error).trim() === '__ARCHIVE_JOB_CANCELLED__';
+}
+
+export function isArchiveError(error: unknown): boolean {
+  return getErrorText(error).trim() in ARCHIVE_ERROR_MESSAGE_KEYS;
+}
+
 export function translateArchiveErrorMessage(raw: string): string {
   const trimmed = raw.trim();
   const messageKey = trimmed === LEGACY_EN_DESTINATION_INSIDE_SELECTED_FOLDER

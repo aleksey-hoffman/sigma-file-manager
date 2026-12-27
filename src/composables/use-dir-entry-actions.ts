@@ -65,9 +65,9 @@ export function useDirEntryActions() {
     }
 
     for (const entry of entries) {
-      const navigableItemTarget = await resolveNavigableItemTarget(entry.path, entry.is_file);
+      const navigableItemTarget = await resolveNavigableItemTarget(entry.path, entry.is_file, { browseArchives: true });
 
-      if (!navigableItemTarget.opensAsFile) {
+      if (navigableItemTarget && !navigableItemTarget.opensAsFile) {
         await workspacesStore.openNewTabGroup(navigableItemTarget.targetPath, { activate: false });
       }
     }

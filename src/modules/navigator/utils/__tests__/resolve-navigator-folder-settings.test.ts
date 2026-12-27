@@ -27,6 +27,7 @@ function createNavigator(overrides: Partial<UserSettingsNavigator> = {}): UserSe
       customPath: '',
     },
     boldActiveTabTitle: false,
+    browseArchives: true,
     splitViewMode: 'split',
     layout: {
       type: {

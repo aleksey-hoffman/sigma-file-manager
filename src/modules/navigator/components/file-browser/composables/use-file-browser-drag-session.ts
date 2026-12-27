@@ -16,6 +16,11 @@ import {
 } from '@/composables/use-drop-target-registry';
 import { isTrashedEntry } from '@/utils/trash-entry';
 import { isLocationsVirtualPath } from '@/utils/virtual-path-constants';
+import { FileArchiveIcon } from '@lucide/vue';
+import { i18n } from '@/localization';
+import { isArchiveEntry } from '@/utils/archive-paths';
+import { getPathsOnDisk } from '@/utils/archive-temp-copies';
+import { showOperationToast } from '@/utils/operation-toast';
 
 export type DragOperationType = 'move' | 'copy';
 
@@ -211,6 +216,41 @@ async function getDragIconPath(): Promise<string> {
   return cachedDragIconPath;
 }
 
+/** Files from an archive are unpacked first. By then the user may have let go of them. */
+async function getOutboundPaths(items: DirEntry[]): Promise<string[] | null> {
+  const paths = items.map(item => item.path);
+
+  if (!items.some(isArchiveEntry)) {
+    return paths;
+  }
+
+  let isReleased = false;
+
+  function handleRelease() {
+    isReleased = true;
+  }
+
+  window.addEventListener('mouseup', handleRelease, { capture: true });
+
+  try {
+    const pathsOnDisk = await getPathsOnDisk(paths, { readOnly: false });
+
+    if (pathsOnDisk && isReleased) {
+      showOperationToast({
+        icon: FileArchiveIcon,
+        title: i18n.global.t('archive.browse.dragAgain'),
+        duration: 5000,
+      });
+      return null;
+    }
+
+    return pathsOnDisk;
+  }
+  finally {
+    window.removeEventListener('mouseup', handleRelease, { capture: true });
+  }
+}
+
 async function initiateOutboundDrag() {
   if (isOutboundDragActive || dragState.value.items.length === 0) return;
 
@@ -218,12 +258,18 @@ async function initiateOutboundDrag() {
   if (dragState.value.items.some(isTrashedEntry)) return;
 
   isOutboundDragActive = true;
-  const filePaths = dragState.value.items.map(item => item.path);
+  const { items } = dragState.value;
   const iconPath = await getDragIconPath();
 
   cancelDrag();
 
   try {
+    const filePaths = await getOutboundPaths(items);
+
+    if (!filePaths) {
+      return;
+    }
+
     await startOutboundDrag({
       item: filePaths,
       icon: iconPath,

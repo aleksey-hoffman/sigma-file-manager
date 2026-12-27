@@ -449,6 +449,16 @@
     "multiSelectionArchiveFileName": "Archivo.zip",
     "unknownError": "Error desconocido",
     "operationErrorTitle": "Error en la operación de archivo",
+    "browse": {
+      "extractAll": "Extraer todo",
+      "extractBesideArchive": "Extraer junto al archivo comprimido",
+      "extracted": "Extraído en «{name}»",
+      "enterPassword": "Introducir contraseña",
+      "readOnly": "El contenido de un archivo comprimido no se puede cambiar. Extrae primero los archivos.",
+      "gettingFiles": "Extrayendo archivos",
+      "dragAgain": "Los archivos están listos. Arrástralos de nuevo.",
+      "previewHint": "Para la vista previa hay que extraer primero el archivo"
+    },
     "optionsDialog": {
       "passwordTitle": "Se requiere contraseña del archivo",
       "passwordDescription": "Este archivo está cifrado. Introduce la contraseña para extraer su contenido.",
@@ -1042,6 +1052,8 @@
         "title": "Vista de archivos",
         "pinFavorites": "Fijar favoritos al principio",
         "pinFavoritesDescription": "Muestra los archivos y carpetas favoritos en una sección al principio de la carpeta que los contiene.",
+        "browseArchives": "Abrir archivos comprimidos como carpetas",
+        "browseArchivesDescription": "Si está desactivado, se abren con su programa predeterminado.",
         "enableBoxSelection": "Activar selección con cuadro",
         "enableBoxSelectionDescription": "Arrastre en un espacio vacío para seleccionar varios elementos con un cuadro de selección. Mantenga Ctrl o Mayús para añadir a la selección; Alt para invertir.",
         "increaseFileViewGaps": "Aumentar espacios en la vista de archivos",
@@ -1330,7 +1342,7 @@
       "whatsNew": "novedades, registro de cambios, notas de versión, versión, actualización, noticias",
       "autostart": "inicio automático, arranque, inicio de sesión, sistema, arranque del sistema",
       "performance": "rendimiento, memoria, vista rápida, imprimir, ventana, inicio, precarga",
-      "fileView": "vista archivos, cuadro, selección, arrastrar, lista, cuadrícula, espacios, relleno, miniatura, recortar, ajustar, proporción, relación de aspecto",
+      "fileView": "vista archivos, cuadro, selección, arrastrar, lista, cuadrícula, espacios, relleno, miniatura, recortar, ajustar, proporción, relación de aspecto, zip, rar, 7z",
       "defaultTerminal": "terminal, consola, shell, comando, predeterminada, abrir en la terminal",
       "shellExtensions": "extensiones de shell, menú contextual, clic derecho, bloqueado, no responde",
       "extensions": "extensiones, complementos, plugins, configuración, ajustes"

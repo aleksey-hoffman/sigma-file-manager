@@ -221,6 +221,8 @@ provideFileBrowserContext({
   createLinksForEntries: fb.createLinksForEntries,
   openOpenWithDialog: fb.openOpenWithDialog,
   openNewItemDialog: fb.openNewItemDialog,
+  unlockCurrentArchive: fb.unlockCurrentArchive,
+  navigateToPath: fb.navigateToPath,
   navigateToHome: fb.navigateToHome,
   refresh: fb.refresh,
   requestFocusEntryAfterRefresh: fb.requestFocusEntryAfterRefresh,

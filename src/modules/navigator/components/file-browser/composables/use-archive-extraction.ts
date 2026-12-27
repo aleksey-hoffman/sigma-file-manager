@@ -2,17 +2,18 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-import { inject, markRaw } from 'vue';
+import { inject } from 'vue';
+import { PackageOpenIcon } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 import { invoke } from '@tauri-apps/api/core';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
-import { toast, ToastStatic } from '@/components/ui/toaster';
 import type { ConflictItem } from '@/stores/runtime/clipboard';
 import { useArchiveJobsStore, type StartArchiveJobRequest } from '@/stores/runtime/archive-jobs';
 import { useArchivePasswordStore } from '@/stores/runtime/archive-password';
 import { getArchiveNameStem } from '@/utils/archive-name';
-import { getErrorText, translateArchiveErrorMessage } from '@/utils/translate-archive-error-message';
-import normalizePath, { getParentPath } from '@/utils/normalize-path';
+import { showArchiveErrorToast } from '@/utils/archive-temp-copies';
+import { showOperationToast } from '@/utils/operation-toast';
+import normalizePath, { getParentPath, getPathLeafName } from '@/utils/normalize-path';
 import { FILE_BROWSER_CONTEXT_KEY, type FileBrowserContext } from './use-file-browser-context';
 
 export interface ArchiveFile {
@@ -35,19 +36,6 @@ export function useArchiveExtraction(
     return t('archive.extractToNamedFolder', { folderName: `${getArchiveNameStem(archive.name)}/` });
   }
 
-  function showError(error: unknown) {
-    toast.custom(markRaw(ToastStatic), {
-      componentProps: {
-        data: {
-          type: 'error',
-          title: t('archive.operationErrorTitle'),
-          description: translateArchiveErrorMessage(getErrorText(error)),
-        },
-      },
-      duration: 5000,
-    });
-  }
-
   function afterComplete(detail?: { resultPath?: string | null }) {
     if (fileBrowserContext && detail?.resultPath) {
       const entryPath = normalizePath(detail.resultPath);
@@ -55,6 +43,17 @@ export function useArchiveExtraction(
 
       if (parentPath !== null && normalizePath(fileBrowserContext.currentPath.value) === parentPath) {
         fileBrowserContext.requestFocusEntryAfterRefresh(parentPath, entryPath);
+      }
+      else if (normalizePath(fileBrowserContext.currentPath.value) !== entryPath) {
+        showOperationToast({
+          icon: PackageOpenIcon,
+          title: t('archive.browse.extracted', { name: getPathLeafName(entryPath) || entryPath }),
+          duration: 5000,
+          action: {
+            text: t('common.open'),
+            run: () => void fileBrowserContext.navigateToPath(entryPath),
+          },
+        });
       }
     }
 
@@ -70,7 +69,7 @@ export function useArchiveExtraction(
       });
     }
     catch (error) {
-      showError(error);
+      showArchiveErrorToast(error);
     }
   }
 
@@ -150,7 +149,7 @@ export function useArchiveExtraction(
       }
     }
     catch (error) {
-      showError(error);
+      showArchiveErrorToast(error);
     }
   }
 
@@ -181,7 +180,7 @@ export function useArchiveExtraction(
       }
     }
     catch (error) {
-      showError(error);
+      showArchiveErrorToast(error);
     }
   }
 

@@ -449,6 +449,16 @@
     "multiSelectionArchiveFileName": "Arhiv.zip",
     "unknownError": "Neznana napaka",
     "operationErrorTitle": "Arhivska operacija ni uspela",
+    "browse": {
+      "extractAll": "Razširi vse",
+      "extractBesideArchive": "Razširi poleg arhiva",
+      "extracted": "Razširjeno v »{name}«",
+      "enterPassword": "Vnesi geslo",
+      "readOnly": "Vsebine arhiva ni mogoče spreminjati. Najprej razširite datoteke.",
+      "gettingFiles": "Razširjanje datotek",
+      "dragAgain": "Datoteke so pripravljene. Povlecite jih še enkrat.",
+      "previewHint": "Za predogled je treba datoteko najprej razširiti"
+    },
     "optionsDialog": {
       "passwordTitle": "Potrebno je geslo arhiva",
       "passwordDescription": "Ta arhiv je šifriran. Vnesite geslo za razširitev vsebine.",
@@ -1042,6 +1052,8 @@
         "title": "Pogled datotek",
         "pinFavorites": "Pripni priljubljene na vrh",
         "pinFavoritesDescription": "Prikaže priljubljene datoteke in mape v ločenem razdelku na vrhu nadrejene mape.",
+        "browseArchives": "Odpiraj arhive kot mape",
+        "browseArchivesDescription": "Če je izklopljeno, se arhivi odprejo v privzetem programu.",
         "enableBoxSelection": "Omogoči izbiro z okvirjem",
         "enableBoxSelectionDescription": "Povlecite po praznem prostoru, da izberete več elementov s kvadratom izbire. Za dodajanje k izbiri držite Ctrl ali Shift, za obrnitev izbire pa Alt.",
         "increaseFileViewGaps": "Povečaj razmike v pogledu datotek",
@@ -1330,7 +1342,7 @@
       "whatsNew": "novosti, dnevnik sprememb, opombe ob izdaji, različica, posodobitev",
       "autostart": "autostart, zagon, sistem, prijava, zagon ob zagonu",
       "performance": "zmogljivost, pomnilnik, hitri ogled, tiskanje, okno, zagon, prednalaganje",
-      "fileView": "pogled datotek, kvadrat, izbira, povleci, seznam, mreža, razmiki, odmik, sličica, obreži, prilagodi, razmerje stranic",
+      "fileView": "pogled datotek, kvadrat, izbira, povleci, seznam, mreža, razmiki, odmik, sličica, obreži, prilagodi, razmerje stranic, zip, rar, 7z",
       "defaultTerminal": "terminal, konzola, lupina, ukaz, privzeti, odpri v terminalu",
       "shellExtensions": "razširitve lupine, priročni meni, desni klik, se ne odziva",
       "extensions": "razširitve, vtičniki, dodatki, konfiguracija, nastavitve"

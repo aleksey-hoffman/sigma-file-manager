@@ -449,6 +449,16 @@
     "multiSelectionArchiveFileName": "Archívum.zip",
     "unknownError": "Ismeretlen hiba",
     "operationErrorTitle": "Az archívumművelet nem sikerült",
+    "browse": {
+      "extractAll": "Összes kibontása",
+      "extractBesideArchive": "Kibontás az archívum mellé",
+      "extracted": "Kibontva ide: „{name}”",
+      "enterPassword": "Jelszó megadása",
+      "readOnly": "Az archívum tartalma nem módosítható. Előbb bontsa ki a fájlokat.",
+      "gettingFiles": "Fájlok kibontása",
+      "dragAgain": "A fájlok készen állnak. Húzza őket újra.",
+      "previewHint": "Az előnézethez előbb ki kell bontani ezt a fájlt"
+    },
     "optionsDialog": {
       "passwordTitle": "Archívumjelszó szükséges",
       "passwordDescription": "Ez az archívum titkosított. Adja meg a jelszót a tartalom kibontásához.",
@@ -1042,6 +1052,8 @@
         "title": "Fájlnézet",
         "pinFavorites": "Kedvencek rögzítése felülre",
         "pinFavoritesDescription": "A kedvenc fájlok és mappák külön részben jelennek meg a szülőmappájuk tetején.",
+        "browseArchives": "Archívumok megnyitása mappaként",
+        "browseArchivesDescription": "Kikapcsolva az archívumok az alapértelmezett programjukban nyílnak meg.",
         "enableBoxSelection": "Dobozos kijelölés engedélyezése",
         "enableBoxSelectionDescription": "Húzzon üres területen több elem kijelöléséhez kijelölődobozzal. A kijelölés bővítéséhez tartsa nyomva a Ctrl vagy Shift billentyűt; a megfordításhoz tartsa nyomva az Alt billentyűt.",
         "increaseFileViewGaps": "Fájlnézet hézagainak növelése",
@@ -1330,7 +1342,7 @@
       "whatsNew": "újdonságok, változásnapló, kiadási megjegyzések, verzió, frissítés, hírek",
       "autostart": "automatikus indítás, indítás, rendszerindítás, bejelentkezés, ébresztés",
       "performance": "teljesítmény, memória, gyorsnézet, nyomtatás, ablak, indítás, előtöltés",
-      "fileView": "fájlnézet, dobozos kijelölés, húzásos kijelölés, lista, rács, hézagok, térköz, bélyegkép, vágás, illesztés, arány, képarány",
+      "fileView": "fájlnézet, dobozos kijelölés, húzásos kijelölés, lista, rács, hézagok, térköz, bélyegkép, vágás, illesztés, arány, képarány, zip, rar, 7z",
       "defaultTerminal": "terminál, konzol, shell, parancs, parancssor, alapértelmezett, megnyitás terminálban",
       "shellExtensions": "rendszerhéj-bővítmények, helyi menü, jobb kattintás, lefagyott, nem válaszol",
       "extensions": "bővítmények, beépülő modulok, kiegészítők, konfiguráció, beállítások"

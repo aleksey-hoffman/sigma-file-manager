@@ -449,6 +449,16 @@
     "multiSelectionArchiveFileName": "Lưu trữ.zip",
     "unknownError": "Lỗi không xác định",
     "operationErrorTitle": "Thao tác lưu trữ thất bại",
+    "browse": {
+      "extractAll": "Giải nén tất cả",
+      "extractBesideArchive": "Giải nén bên cạnh tệp nén",
+      "extracted": "Đã giải nén vào \"{name}\"",
+      "enterPassword": "Nhập mật khẩu",
+      "readOnly": "Không thể thay đổi nội dung của tệp nén. Hãy giải nén các tệp trước.",
+      "gettingFiles": "Đang giải nén tệp",
+      "dragAgain": "Các tệp đã sẵn sàng. Hãy kéo lại lần nữa.",
+      "previewHint": "Cần giải nén tệp này trước để xem trước"
+    },
     "optionsDialog": {
       "passwordTitle": "Yêu cầu mật khẩu tệp nén",
       "passwordDescription": "Tệp nén này đã được mã hóa. Nhập mật khẩu để giải nén nội dung.",
@@ -1042,6 +1052,8 @@
         "title": "Chế độ xem tệp",
         "pinFavorites": "Ghim mục yêu thích lên đầu",
         "pinFavoritesDescription": "Hiển thị tệp và thư mục yêu thích trong một phần riêng ở đầu thư mục mẹ.",
+        "browseArchives": "Mở tệp nén như thư mục",
+        "browseArchivesDescription": "Khi tắt, tệp nén sẽ mở bằng chương trình mặc định.",
         "enableBoxSelection": "Bật chọn bằng khung kéo",
         "enableBoxSelectionDescription": "Kéo trên vùng trống để chọn nhiều mục bằng khung chọn. Giữ Ctrl hoặc Shift để thêm vào vùng chọn; giữ Alt để đảo ngược.",
         "increaseFileViewGaps": "Tăng khoảng cách trong chế độ xem tệp",
@@ -1330,7 +1342,7 @@
       "whatsNew": "tin mới, nhật ký thay đổi, ghi chú phát hành, phiên bản, cập nhật, tin tức",
       "autostart": "khởi động tự động, khởi động, đăng nhập, hệ thống, boot",
       "performance": "hiệu năng, bộ nhớ, xem nhanh, in, cửa sổ, khởi chạy, tải trước",
-      "fileView": "chế độ xem tệp, khung kéo, chọn hộp, kéo chọn, danh sách, lưới, khoảng cách, đệm, hình thu nhỏ, cắt, vừa khung, tỷ lệ khung hình",
+      "fileView": "chế độ xem tệp, khung kéo, chọn hộp, kéo chọn, danh sách, lưới, khoảng cách, đệm, hình thu nhỏ, cắt, vừa khung, tỷ lệ khung hình, zip, rar, 7z",
       "defaultTerminal": "terminal, console, shell, lệnh, mặc định, mở trong terminal",
       "shellExtensions": "tiện ích shell, menu ngữ cảnh, chuột phải, bị treo, không phản hồi",
       "extensions": "tiện ích mở rộng, plugin, phần bổ trợ, cấu hình, cài đặt"

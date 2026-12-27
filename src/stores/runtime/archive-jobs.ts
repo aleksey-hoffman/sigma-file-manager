@@ -10,6 +10,7 @@ import { toast, ToastStatic } from '@/components/ui/toaster';
 import { i18n } from '@/localization';
 import { translateArchiveErrorMessage } from '@/utils/translate-archive-error-message';
 import type { PathResolutionEntry } from '@/stores/runtime/clipboard';
+import { getPathLeafName } from '@/utils/normalize-path';
 import uniqueId from '@/utils/unique-id';
 import { useStatusCenterStore } from './status-center';
 
@@ -59,13 +60,22 @@ export interface StartArchiveJobOptions {
   label: string;
   displayPath: string;
   onComplete?: (detail?: { resultPath?: string | null }) => void;
+  onFinished?: (outcome: ArchiveJobOutcome) => void;
 }
+
+export interface ArchiveJobOutcome {
+  success: boolean;
+  cancelled: boolean;
+}
+
+/** Quick copies are ready before a progress entry could be read. */
+const TEMP_COPY_PROGRESS_DELAY_MS = 500;
 
 export const useArchiveJobsStore = defineStore('archive-jobs', () => {
   const eventUnlisteners = shallowRef<UnlistenFn[]>([]);
   const completionHandlers = new Map<
     string,
-    { onComplete?: (detail?: { resultPath?: string | null }) => void }
+    Pick<StartArchiveJobOptions, 'onComplete' | 'onFinished'>
   >();
 
   async function ensureEventListeners() {
@@ -127,6 +137,11 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
             duration: 5000,
           });
         }
+
+        handlers?.onFinished?.({
+          success: payload.success,
+          cancelled: payload.cancelled,
+        });
       },
     );
 
@@ -138,7 +153,10 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
     const statusCenterStore = useStatusCenterStore();
     const jobId = uniqueId();
 
-    completionHandlers.set(jobId, { onComplete: options.onComplete });
+    completionHandlers.set(jobId, {
+      onComplete: options.onComplete,
+      onFinished: options.onFinished,
+    });
     statusCenterStore.addOperation({
       id: jobId,
       type: 'archive',
@@ -162,6 +180,44 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
     }
   }
 
+  /** Starts the job and waits until it's over. */
+  function runJob(request: StartArchiveJobRequest, options: StartArchiveJobOptions): Promise<ArchiveJobOutcome> {
+    return new Promise((resolve, reject) => {
+      startJob(request, {
+        ...options,
+        onFinished: resolve,
+      }).catch(reject);
+    });
+  }
+
+  async function copyEntriesToTemp(entryPaths: string[], readOnly: boolean): Promise<string[]> {
+    await ensureEventListeners();
+    const statusCenterStore = useStatusCenterStore();
+    const jobId = uniqueId();
+    const progressTimer = setTimeout(() => {
+      statusCenterStore.addOperation({
+        id: jobId,
+        type: 'archive',
+        status: 'in-progress',
+        label: i18n.global.t('archive.browse.gettingFiles'),
+        path: getPathLeafName(entryPaths[0]),
+        progress: 0,
+      });
+    }, TEMP_COPY_PROGRESS_DELAY_MS);
+
+    try {
+      return await invoke<string[]>('copy_archive_entries_to_temp', {
+        entryPaths,
+        readOnly,
+        jobId,
+      });
+    }
+    finally {
+      clearTimeout(progressTimer);
+      statusCenterStore.removeOperation(jobId);
+    }
+  }
+
   async function cancelJob(jobId: string) {
     await invoke<boolean>('cancel_archive_job', { jobId });
   }
@@ -169,6 +225,8 @@ export const useArchiveJobsStore = defineStore('archive-jobs', () => {
   return {
     ensureEventListeners,
     startJob,
+    runJob,
+    copyEntriesToTemp,
     cancelJob,
   };
 });

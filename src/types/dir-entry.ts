@@ -17,6 +17,14 @@ export interface DirContents {
   dir_count: number;
   file_count: number;
   opened_directory_times: OpenedDirectoryTimes;
+  /** Set when the folder is an archive or inside of one. */
+  archive?: ArchiveLocation | null;
+}
+
+export interface ArchiveLocation {
+  archivePath: string;
+  innerPath: string;
+  needsPassword: boolean;
 }
 
 export interface ReadDirOptions {

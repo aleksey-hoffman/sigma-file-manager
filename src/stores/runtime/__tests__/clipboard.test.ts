@@ -11,7 +11,7 @@ import {
   vi,
 } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import type { DirEntry } from '@/types/dir-entry';
+import type { DirContents, DirEntry } from '@/types/dir-entry';
 
 const invokeMock = vi.hoisted(() => vi.fn());
 const copyMoveStartJobMock = vi.hoisted(() => vi.fn());
@@ -53,6 +53,7 @@ vi.mock('@/stores/runtime/dir-sizes', () => ({
 }));
 
 import { useClipboardStore } from '@/stores/runtime/clipboard';
+import { rememberArchiveListing } from '@/utils/archive-paths';
 import { RECYCLE_BIN_VIRTUAL_PATH } from '@/utils/virtual-path-constants';
 
 function createEntry(overrides: Partial<DirEntry> = {}): DirEntry {
@@ -474,6 +475,33 @@ describe('clipboard store', () => {
       destinationPath: 'C:/Target',
     });
     expect(invokeMock).toHaveBeenCalledWith('clear_system_clipboard_files');
+  });
+
+  it('keeps copied archive items, which other programs can\'t read', async () => {
+    rememberArchiveListing({
+      path: '/files/photos.zip',
+      archive: {
+        archivePath: '/files/photos.zip',
+        innerPath: '',
+        needsPassword: false,
+      },
+    } as unknown as DirContents);
+    invokeMock.mockImplementation(async (command: string) => command === 'read_system_clipboard_files'
+      ? {
+          paths: [],
+          operation: 'copy',
+        }
+      : null);
+    const clipboardStore = useClipboardStore();
+
+    clipboardStore.setClipboard('copy', [createEntry({ path: '/files/photos.zip/a.png' })]);
+    await clipboardStore.syncFromSystemClipboard();
+
+    expect(clipboardStore.clipboardItems).toHaveLength(1);
+    expect(invokeMock).toHaveBeenCalledWith('clear_system_clipboard_files');
+    expect(invokeMock).not.toHaveBeenCalledWith('set_system_clipboard_files', expect.anything());
+    expect(clipboardStore.canPasteTo('/out')).toBe(true);
+    expect(clipboardStore.canPasteTo('/files/photos.zip')).toBe(false);
   });
 
   it('clears local and system clipboard state after a successful file paste', async () => {

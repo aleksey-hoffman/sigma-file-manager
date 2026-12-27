@@ -449,6 +449,16 @@
     "multiSelectionArchiveFileName": "アーカイブ.zip",
     "unknownError": "不明なエラー",
     "operationErrorTitle": "アーカイブ操作に失敗しました",
+    "browse": {
+      "extractAll": "すべて展開",
+      "extractBesideArchive": "アーカイブと同じ場所に展開",
+      "extracted": "「{name}」に展開しました",
+      "enterPassword": "パスワードを入力",
+      "readOnly": "アーカイブの中身は変更できません。先にファイルを展開してください。",
+      "gettingFiles": "ファイルを展開中",
+      "dragAgain": "ファイルの準備ができました。もう一度ドラッグしてください。",
+      "previewHint": "プレビューするには、先にこのファイルを展開する必要があります"
+    },
     "optionsDialog": {
       "passwordTitle": "アーカイブのパスワードが必要です",
       "passwordDescription": "このアーカイブは暗号化されています。展開するにはパスワードを入力してください。",
@@ -1042,6 +1052,8 @@
         "title": "ファイルビュー",
         "pinFavorites": "お気に入りを先頭に固定",
         "pinFavoritesDescription": "お気に入りのファイルとフォルダーを、親フォルダーの先頭にまとめて表示します。",
+        "browseArchives": "アーカイブをフォルダーのように開く",
+        "browseArchivesDescription": "オフにすると、アーカイブは既定のプログラムで開きます。",
         "enableBoxSelection": "ボックス選択を有効にする",
         "enableBoxSelectionDescription": "空白部分をドラッグして、選択ボックスで複数の項目を選択します。Ctrl または Shift を押しながらで追加、Alt を押しながらで反転します。",
         "increaseFileViewGaps": "ファイルビューの間隔を広げる",
@@ -1330,7 +1342,7 @@
       "whatsNew": "新機能, 更新履歴, リリースノート, バージョン, アップデート, ニュース",
       "autostart": "自動起動, スタートアップ, ログイン, システム, 起動",
       "performance": "パフォーマンス, メモリ, クイックビュー, 印刷, ウィンドウ, 起動, 事前読み込み",
-      "fileView": "ファイルビュー, ボックス選択, ドラッグ選択, リスト, グリッド, 間隔, 余白, サムネイル, 切り抜き, トリミング, 比率, アスペクト比",
+      "fileView": "ファイルビュー, ボックス選択, ドラッグ選択, リスト, グリッド, 間隔, 余白, サムネイル, 切り抜き, トリミング, 比率, アスペクト比, zip, rar, 7z",
       "defaultTerminal": "ターミナル, コンソール, シェル, コマンド, 既定, ターミナルで開く",
       "shellExtensions": "シェル拡張, コンテキストメニュー, 右クリック, 応答なし, 遅い",
       "extensions": "拡張機能, プラグイン, アドオン, 構成, 設定"

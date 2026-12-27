@@ -449,6 +449,16 @@
     "multiSelectionArchiveFileName": "Archive.zip",
     "unknownError": "Erreur inconnue",
     "operationErrorTitle": "Échec de l'opération d'archive",
+    "browse": {
+      "extractAll": "Tout extraire",
+      "extractBesideArchive": "Extraire à côté de l’archive",
+      "extracted": "Extrait dans « {name} »",
+      "enterPassword": "Saisir le mot de passe",
+      "readOnly": "Le contenu d’une archive ne peut pas être modifié. Extrayez d’abord les fichiers.",
+      "gettingFiles": "Extraction des fichiers",
+      "dragAgain": "Les fichiers sont prêts. Faites-les glisser à nouveau.",
+      "previewHint": "L’aperçu nécessite d’abord d’extraire ce fichier"
+    },
     "optionsDialog": {
       "passwordTitle": "Mot de passe de l'archive requis",
       "passwordDescription": "Cette archive est chiffrée. Saisissez le mot de passe pour en extraire le contenu.",
@@ -1042,6 +1052,8 @@
         "title": "Vue des fichiers",
         "pinFavorites": "Épingler les favoris en haut",
         "pinFavoritesDescription": "Affiche les fichiers et dossiers favoris dans une section en haut de leur dossier parent.",
+        "browseArchives": "Ouvrir les archives comme des dossiers",
+        "browseArchivesDescription": "Si cette option est désactivée, les archives s’ouvrent dans leur programme par défaut.",
         "enableBoxSelection": "Activer la sélection par cadre",
         "enableBoxSelectionDescription": "Faites glisser sur un espace vide pour sélectionner plusieurs éléments avec un cadre de sélection. Maintenez Ctrl ou Maj pour ajouter à la sélection ; Alt pour inverser.",
         "increaseFileViewGaps": "Augmenter les espacements de la vue fichiers",
@@ -1330,7 +1342,7 @@
       "whatsNew": "nouveautés, journal des modifications, notes de version, version, mise à jour, actualités",
       "autostart": "démarrage automatique, démarrage, connexion, système, boot",
       "performance": "performances, mémoire, aperçu rapide, impression, fenêtre, lancement, préchargement",
-      "fileView": "vue fichiers, cadre, sélection, glisser, liste, grille, espacements, remplissage, miniature, rogner, ajuster, proportions, format d'image",
+      "fileView": "vue fichiers, cadre, sélection, glisser, liste, grille, espacements, remplissage, miniature, rogner, ajuster, proportions, format d'image, zip, rar, 7z",
       "defaultTerminal": "terminal, console, shell, commande, défaut, ouvrir dans un terminal",
       "shellExtensions": "extensions shell, menu contextuel, clic droit, bloqué, ne répond pas",
       "extensions": "extensions, plugins, modules complémentaires, configuration, paramètres"

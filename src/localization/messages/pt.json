@@ -449,6 +449,16 @@
     "multiSelectionArchiveFileName": "Arquivo.zip",
     "unknownError": "Erro desconhecido",
     "operationErrorTitle": "Falha na operação de arquivo",
+    "browse": {
+      "extractAll": "Extrair tudo",
+      "extractBesideArchive": "Extrair ao lado do arquivo compactado",
+      "extracted": "Extraído em \"{name}\"",
+      "enterPassword": "Digitar senha",
+      "readOnly": "O conteúdo de um arquivo compactado não pode ser alterado. Extraia os arquivos primeiro.",
+      "gettingFiles": "Extraindo arquivos",
+      "dragAgain": "Os arquivos estão prontos. Arraste-os novamente.",
+      "previewHint": "Para a pré-visualização, o arquivo precisa ser extraído primeiro"
+    },
     "optionsDialog": {
       "passwordTitle": "Senha do arquivo necessária",
       "passwordDescription": "Este arquivo está criptografado. Digite a senha para extrair o conteúdo.",
@@ -1042,6 +1052,8 @@
         "title": "Visualização de arquivos",
         "pinFavorites": "Fixar favoritos no topo",
         "pinFavoritesDescription": "Mostra os arquivos e pastas favoritos em uma seção no topo da pasta que os contém.",
+        "browseArchives": "Abrir arquivos compactados como pastas",
+        "browseArchivesDescription": "Quando desativado, eles são abertos no programa padrão.",
         "enableBoxSelection": "Ativar seleção por caixa",
         "enableBoxSelectionDescription": "Arraste em um espaço vazio para selecionar vários itens com uma caixa de seleção. Mantenha Ctrl ou Shift pressionado para adicionar à seleção; Alt para inverter.",
         "increaseFileViewGaps": "Aumentar espaços na visualização de arquivos",
@@ -1330,7 +1342,7 @@
       "whatsNew": "novidades, registro de alterações, notas de versão, versão, atualização, notícias",
       "autostart": "início automático, arranque, inicialização, login, sistema, boot",
       "performance": "desempenho, memória, visualização rápida, imprimir, janela, inicialização, pré-carregamento",
-      "fileView": "visualização arquivos, caixa, seleção, arrastar, lista, grade, espaços, preenchimento, miniatura, cortar, ajustar, proporção",
+      "fileView": "visualização arquivos, caixa, seleção, arrastar, lista, grade, espaços, preenchimento, miniatura, cortar, ajustar, proporção, zip, rar, 7z",
       "defaultTerminal": "terminal, console, shell, comando, padrão, abrir no terminal",
       "shellExtensions": "extensões de shell, menu de contexto, clique direito, travado, não responde",
       "extensions": "extensões, plugins, complementos, configuração, configurações"

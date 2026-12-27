@@ -33,7 +33,22 @@ import {
   remapDirEntry,
   replacePathPrefix,
 } from '@/utils/file-operation-paths';
-import normalizePath, { getParentDirectory, getPathDisplayName, isSameOrDescendantPath } from '@/utils/normalize-path';
+import normalizePath, {
+  getParentDirectory,
+  getParentPath,
+  getPathDisplayName,
+  getPathLeafName,
+  isSameOrDescendantPath,
+} from '@/utils/normalize-path';
+import { isArchiveFileName } from '@/utils/archive-name';
+import {
+  getContainingArchive,
+  getFolderOnDisk,
+  isArchiveLocation,
+  isInsideArchive,
+} from '@/utils/archive-paths';
+import { isArchiveError, isArchivePasswordError } from '@/utils/translate-archive-error-message';
+import { useArchivePasswordStore } from '@/stores/runtime/archive-password';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import {
   buildVirtualDirectoryFromDrives,
@@ -126,7 +141,13 @@ export function useFileBrowserNavigation(
   }
 
   async function loadDirectoryContents(path: string, options?: ReadDirOptions): Promise<DirContents> {
-    return resolveDirectoryContents(path, options ?? createReadDirOptions());
+    const contents = await resolveDirectoryContents(path, options ?? createReadDirOptions());
+
+    if (contents.archive && rejectsPath?.(contents.path)) {
+      throw new Error(`Path is not a directory: ${path}`);
+    }
+
+    return contents;
   }
 
   async function directoryPathExists(path: string): Promise<boolean> {
@@ -154,6 +175,13 @@ export function useFileBrowserNavigation(
   let pendingDirectoryPath: string | null = null;
 
   let watchedPath: string | null = null;
+  /** For an archive this is the folder where its file is. */
+  let watchedFolder: string | null = null;
+  let shownArchive: {
+    path: string;
+    size: number;
+    modifiedTime: number;
+  } | null = null;
   let dirChangeUnlisten: UnlistenFn | null = null;
   let watcherRefresh: {
     path: string;
@@ -164,6 +192,10 @@ export function useFileBrowserNavigation(
     const path = currentPath.value;
 
     if (!path || watchedPath !== path) {
+      return;
+    }
+
+    if (isArchiveLocation(path) && !await hasShownArchiveChanged(path)) {
       return;
     }
 
@@ -260,19 +292,57 @@ export function useFileBrowserNavigation(
   function schedulePendingDirectoryRecord(path: string) {
     cancelPendingDirectoryRecord();
 
-    if (isRecycleBinVirtualPath(path)) {
+    if (isRecycleBinVirtualPath(path) || isInsideArchive(path)) {
       return;
     }
 
+    const isArchive = isArchiveLocation(path);
     pendingDirectoryPath = path;
     pendingDirectoryRecordTimer = setTimeout(() => {
       if (pendingDirectoryPath === path) {
-        userStatsStore.recordItemOpen(path, false);
+        userStatsStore.recordItemOpen(path, isArchive);
       }
 
       pendingDirectoryRecordTimer = null;
       pendingDirectoryPath = null;
     }, DIRECTORY_DWELL_TIME_MS);
+  }
+
+  async function readArchiveFile(path: string): Promise<typeof shownArchive> {
+    const archivePath = getContainingArchive(path);
+
+    if (!archivePath) {
+      return null;
+    }
+
+    try {
+      const { size, modified_time: modifiedTime } = await invoke<DirEntry>('get_dir_entry_with_timeout', { path: archivePath });
+      return {
+        path: archivePath,
+        size,
+        modifiedTime,
+      };
+    }
+    catch {
+      return null;
+    }
+  }
+
+  /** The folder around the archive is watched, so most of the changes in it are about other files. */
+  async function hasShownArchiveChanged(path: string): Promise<boolean> {
+    const previousArchive = shownArchive;
+    const archive = await readArchiveFile(path);
+
+    if (currentPath.value !== path) {
+      return false;
+    }
+
+    shownArchive = archive;
+    return !archive
+      || !previousArchive
+      || archive.path !== previousArchive.path
+      || archive.size !== previousArchive.size
+      || archive.modifiedTime !== previousArchive.modifiedTime;
   }
 
   function enqueueWatcherOperation(operation: () => Promise<void>): Promise<void> {
@@ -306,20 +376,22 @@ export function useFileBrowserNavigation(
       }
 
       try {
-        await invoke('watch_directory', { path: normalizedPath });
+        const folder = getFolderOnDisk(normalizedPath);
+        await invoke('watch_directory', { path: folder });
 
         if (isDisposed || normalizePath(currentPath.value) !== normalizedPath) {
-          await invoke('unwatch_directory', { path: normalizedPath });
+          await invoke('unwatch_directory', { path: folder });
           return;
         }
 
         watchedPath = normalizedPath;
+        watchedFolder = folder;
 
         logDirWatcherDiag('startWatching complete', { path: normalizedPath });
 
         if (!dirChangeUnlisten) {
           const unlisten = await listen<DirChangePayload>(DIR_CHANGE_EVENT, (event) => {
-            if (event.payload.watchedPath === watchedPath) {
+            if (event.payload.watchedPath === watchedFolder) {
               void refreshFromWatcher();
             }
             else if (currentPath.value) {
@@ -366,7 +438,7 @@ export function useFileBrowserNavigation(
       logDirWatcherDiag('stopWatching begin', { path: pathToStop });
 
       try {
-        await invoke('unwatch_directory', { path: pathToStop });
+        await invoke('unwatch_directory', { path: watchedFolder });
         logDirWatcherDiag('stopWatching complete', { path: pathToStop });
       }
       catch (error) {
@@ -374,6 +446,7 @@ export function useFileBrowserNavigation(
       }
 
       watchedPath = null;
+      watchedFolder = null;
     }
   }
 
@@ -425,8 +498,7 @@ export function useFileBrowserNavigation(
     await stopWatching();
 
     if (!isDisposed && error.value && currentPath.value === failedPath) {
-      await readDir(failedPath, false);
-      schedulePendingDirectoryRecordIfCurrent(failedPath);
+      await readRequestedDir(failedPath, false);
     }
   });
 
@@ -704,7 +776,7 @@ export function useFileBrowserNavigation(
       is_file: false,
       is_hidden: false,
       is_symlink: false,
-      size: 0,
+      size: dirContents.value.archive ? dirContents.value.entries.reduce((total, entry) => total + entry.size, 0) : 0,
       created_time: times.created_time,
       modified_time: times.modified_time,
       accessed_time: times.accessed_time,
@@ -785,6 +857,12 @@ export function useFileBrowserNavigation(
         });
         startWatching(result.path);
       }
+
+      if (isArchiveLocation(result.path)) {
+        void readArchiveFile(result.path).then((archive) => {
+          shownArchive = archive;
+        });
+      }
     }
     catch (caughtError: unknown) {
       if (isDisposed || requestGeneration !== readGeneration) {
@@ -833,7 +911,9 @@ export function useFileBrowserNavigation(
 
       onNavigationComplete?.(failedEntry);
 
-      console.error(caughtError);
+      if (!isArchiveError(caughtError)) {
+        console.error(caughtError);
+      }
     }
     finally {
       if (!isDisposed && requestGeneration === readGeneration) {
@@ -841,6 +921,52 @@ export function useFileBrowserNavigation(
         isRefreshing.value = false;
       }
     }
+  }
+
+  async function getLockedArchivePath(path: string): Promise<string | null> {
+    const knownArchive = getContainingArchive(path);
+
+    if (knownArchive) {
+      return knownArchive;
+    }
+
+    for (let archivePath: string | null = path; archivePath; archivePath = getParentPath(archivePath)) {
+      if (
+        isArchiveFileName(getPathLeafName(archivePath))
+        && await invoke<DirEntry>('get_dir_entry_with_timeout', { path: archivePath }).then(entry => entry.is_file, () => false)
+      ) {
+        return archivePath;
+      }
+    }
+
+    return null;
+  }
+
+  /** For an archive that doesn't even show the names of its files without the password. */
+  async function unlockCurrentArchive(): Promise<void> {
+    const path = currentPath.value;
+    const archivePath = await getLockedArchivePath(path);
+
+    if (
+      archivePath
+      && await useArchivePasswordStore().unlock(archivePath)
+      && !isDisposed
+      && currentPath.value === path
+      && error.value
+    ) {
+      await readDir(path, false);
+      schedulePendingDirectoryRecordIfCurrent(path);
+    }
+  }
+
+  async function readRequestedDir(path: string, addToHistory = true): Promise<void> {
+    await readDir(path, addToHistory);
+
+    if (error.value && isArchivePasswordError(error.value) && currentPath.value === normalizePath(path)) {
+      await unlockCurrentArchive();
+    }
+
+    schedulePendingDirectoryRecordIfCurrent(path);
   }
 
   function schedulePendingDirectoryRecordIfCurrent(path: string): void {
@@ -855,15 +981,13 @@ export function useFileBrowserNavigation(
     }
 
     cancelPendingDirectoryRecord();
-    await readDir(path);
-    schedulePendingDirectoryRecordIfCurrent(path);
+    await readRequestedDir(path);
   }
 
   async function navigateToEntry(entry: DirEntry) {
     if (entry.is_dir) {
       cancelPendingDirectoryRecord();
-      await readDir(entry.path);
-      schedulePendingDirectoryRecordIfCurrent(entry.path);
+      await readRequestedDir(entry.path);
     }
   }
 
@@ -874,14 +998,12 @@ export function useFileBrowserNavigation(
 
     const targetPath = parentPath.value;
     cancelPendingDirectoryRecord();
-    await readDir(targetPath);
-    schedulePendingDirectoryRecordIfCurrent(targetPath);
+    await readRequestedDir(targetPath);
   }
 
   async function navigateToResolvedPath(targetPath: string) {
     cancelPendingDirectoryRecord();
-    await readDir(targetPath);
-    schedulePendingDirectoryRecordIfCurrent(targetPath);
+    await readRequestedDir(targetPath);
   }
 
   async function navigateToDefaultDirectory() {
@@ -906,8 +1028,7 @@ export function useFileBrowserNavigation(
       cancelPendingDirectoryRecord();
       historyIndex.value--;
       const targetPath = history.value[historyIndex.value];
-      await readDir(targetPath, false);
-      schedulePendingDirectoryRecordIfCurrent(targetPath);
+      await readRequestedDir(targetPath, false);
     }
   }
 
@@ -916,8 +1037,7 @@ export function useFileBrowserNavigation(
       cancelPendingDirectoryRecord();
       historyIndex.value++;
       const targetPath = history.value[historyIndex.value];
-      await readDir(targetPath, false);
-      schedulePendingDirectoryRecordIfCurrent(targetPath);
+      await readRequestedDir(targetPath, false);
     }
   }
 
@@ -933,8 +1053,7 @@ export function useFileBrowserNavigation(
     if (pathInput.value && (pathInput.value !== currentPath.value || error.value)) {
       cancelPendingDirectoryRecord();
       const submittedPath = pathInput.value;
-      await readDir(submittedPath);
-      schedulePendingDirectoryRecordIfCurrent(submittedPath);
+      await readRequestedDir(submittedPath);
     }
   }
 
@@ -959,9 +1078,12 @@ export function useFileBrowserNavigation(
   }
 
   async function openFiles(paths: string[]) {
-    const navigableItemTargets = await Promise.all(
-      paths.map(path => resolveNavigableItemTarget(path, true)),
+    // Several archives at once would need a tab each, so they open in their program.
+    const browseArchives = paths.length === 1 && !rejectsPath?.(paths[0]);
+    const resolvedTargets = await Promise.all(
+      paths.map(path => resolveNavigableItemTarget(path, true, { browseArchives })),
     );
+    const navigableItemTargets = resolvedTargets.filter(target => target !== null);
     const filePaths = navigableItemTargets
       .filter(navigableItemTarget => navigableItemTarget.opensAsFile)
       .map(navigableItemTarget => navigableItemTarget.targetPath);
@@ -981,7 +1103,7 @@ export function useFileBrowserNavigation(
       await openPathsDefault(filePaths);
     }
 
-    for (const filePath of filePaths) {
+    for (const filePath of filePaths.filter(path => !isInsideArchive(path))) {
       userStatsStore.recordItemOpen(filePath, true);
     }
   }
@@ -996,7 +1118,7 @@ export function useFileBrowserNavigation(
     if (currentTab?.path) {
       await readDir(currentTab.path, false);
 
-      if (error.value) {
+      if (error.value && !isArchivePasswordError(error.value)) {
         await navigateToDefaultDirectory();
       }
       else {
@@ -1129,6 +1251,7 @@ export function useFileBrowserNavigation(
   );
 
   return {
+    unlockCurrentArchive,
     currentPath,
     dirContents,
     isLoading,

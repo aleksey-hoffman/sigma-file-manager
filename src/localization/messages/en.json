@@ -449,6 +449,16 @@
     "multiSelectionArchiveFileName": "Archive.zip",
     "unknownError": "Unknown error",
     "operationErrorTitle": "Archive operation failed",
+    "browse": {
+      "extractAll": "Extract all",
+      "extractBesideArchive": "Extract next to the archive",
+      "extracted": "Extracted to \"{name}\"",
+      "enterPassword": "Enter password",
+      "readOnly": "The contents of an archive can't be changed. Extract the files first.",
+      "gettingFiles": "Unpacking files",
+      "dragAgain": "The files are ready. Drag them again.",
+      "previewHint": "This file has to be unpacked first to show a preview"
+    },
     "optionsDialog": {
       "passwordTitle": "Archive password required",
       "passwordDescription": "This archive is encrypted. Enter the password to extract its contents.",
@@ -1042,6 +1052,8 @@
         "title": "File view",
         "pinFavorites": "Pin favorites to the top",
         "pinFavoritesDescription": "Show favorite files and folders in a separate section at the top of their parent folder.",
+        "browseArchives": "Open archives like folders",
+        "browseArchivesDescription": "When off, archives open in their default program.",
         "enableBoxSelection": "Enable box selection",
         "enableBoxSelectionDescription": "Drag on empty space to select multiple items with a selection box. Hold Ctrl or Shift to add to the selection; hold Alt to invert.",
         "increaseFileViewGaps": "Increase file view gaps",
@@ -1330,7 +1342,7 @@
       "whatsNew": "what's new, changelog, release notes, version, update, news",
       "autostart": "autostart, startup, boot, login, launch, system, wake",
       "performance": "performance, memory, quick view, print, window, launch, preload",
-      "fileView": "file view, box selection, drag selection, list, grid, gaps, padding, spacing, thumbnail, crop, fit, ratio, aspect ratio",
+      "fileView": "file view, box selection, drag selection, list, grid, gaps, padding, spacing, thumbnail, crop, fit, ratio, aspect ratio, zip, rar, 7z",
       "defaultTerminal": "terminal, console, shell, command, prompt, default, open in terminal",
       "shellExtensions": "shell extensions, context menu, right click, stuck, not responding, slow menu",
       "extensions": "extensions, plugins, addons, configuration, settings"

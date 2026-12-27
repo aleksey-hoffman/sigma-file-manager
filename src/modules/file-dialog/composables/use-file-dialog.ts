@@ -29,6 +29,7 @@ import {
   toWindowsPath,
   withSaveExtension,
 } from '../utils/file-dialog-names';
+import { isArchiveLocation } from '@/utils/archive-paths';
 
 export interface FileDialogNavigation {
   navigateToPath: (path: string) => Promise<void>;
@@ -263,8 +264,8 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
     }
   }
 
-  function rejectRecycleBin(path: string): boolean {
-    if (!isRecycleBinVirtualPath(path)) {
+  function rejectNonFolder(path: string): boolean {
+    if (!isRecycleBinVirtualPath(path) && !isArchiveLocation(path)) {
       return false;
     }
 
@@ -517,7 +518,7 @@ export function useFileDialog(navigation: () => FileDialogNavigation | null) {
     handleSelectionChange,
     handleCurrentDirChange,
     handleOpenFile,
-    rejectRecycleBin,
+    rejectNonFolder,
     openNavigablePath,
     confirm,
     cancel,

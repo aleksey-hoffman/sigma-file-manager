@@ -15,6 +15,7 @@ import type { DirEntry } from '@/types/dir-entry';
 import type { CopyMoveOperationType } from '@/utils/copy-move-operation';
 import { isVirtualDirectoryPath } from '@/utils/virtual-path-constants';
 import { getTransferablePaths } from '../composables/use-shelf-transfer';
+import { isArchiveLocation } from '@/utils/archive-paths';
 
 const props = defineProps<{
   entries: DirEntry[];
@@ -48,6 +49,7 @@ const targets = computed<ExternalClipboardPasteTarget[]>(() => {
 function canTransferTo({ path }: ExternalClipboardPasteTarget, operation: CopyMoveOperationType): boolean {
   return path !== undefined
     && !isVirtualDirectoryPath(path)
+    && !isArchiveLocation(path)
     && getTransferablePaths(props.entries, path, operation).length > 0;
 }
 

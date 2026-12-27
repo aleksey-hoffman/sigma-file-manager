@@ -449,6 +449,16 @@
     "multiSelectionArchiveFileName": "Arşiv.zip",
     "unknownError": "Bilinmeyen hata",
     "operationErrorTitle": "Arşiv işlemi başarısız",
+    "browse": {
+      "extractAll": "Tümünü ayıkla",
+      "extractBesideArchive": "Arşivin yanına ayıkla",
+      "extracted": "\"{name}\" klasörüne ayıklandı",
+      "enterPassword": "Parolayı gir",
+      "readOnly": "Arşivin içeriği değiştirilemez. Önce dosyaları ayıklayın.",
+      "gettingFiles": "Dosyalar ayıklanıyor",
+      "dragAgain": "Dosyalar hazır. Onları yeniden sürükleyin.",
+      "previewHint": "Önizleme için önce bu dosyanın ayıklanması gerekiyor"
+    },
     "optionsDialog": {
       "passwordTitle": "Arşiv parolası gerekli",
       "passwordDescription": "Bu arşiv şifrelenmiş. İçeriği çıkarmak için parolayı girin.",
@@ -1042,6 +1052,8 @@
         "title": "Dosya görünümü",
         "pinFavorites": "Favorileri üste sabitle",
         "pinFavoritesDescription": "Favori dosya ve klasörleri bulundukları klasörün en üstünde ayrı bir bölümde gösterir.",
+        "browseArchives": "Arşivleri klasör gibi aç",
+        "browseArchivesDescription": "Kapalıyken arşivler varsayılan programlarında açılır.",
         "enableBoxSelection": "Kutu seçimini etkinleştir",
         "enableBoxSelectionDescription": "Boş alanda sürükleyerek bir seçim kutusuyla birden fazla öğe seçin. Seçime eklemek için Ctrl veya Shift'i basılı tutun; tersine çevirmek için Alt.",
         "increaseFileViewGaps": "Dosya görünümü boşluklarını artır",
@@ -1330,7 +1342,7 @@
       "whatsNew": "yenilikler, değişiklik günlüğü, sürüm notları, sürüm, güncelleme, haberler",
       "autostart": "otomatik başlatma, başlangıç, oturum açma, sistem, açılış",
       "performance": "performans, bellek, hızlı görünüm, yazdır, pencere, başlatma, önceden yükleme",
-      "fileView": "dosya görünümü, kutu seçimi, sürükleme seçimi, liste, ızgara, boşluklar, dolgu, küçük resim, kırp, sığdır, en boy oranı",
+      "fileView": "dosya görünümü, kutu seçimi, sürükleme seçimi, liste, ızgara, boşluklar, dolgu, küçük resim, kırp, sığdır, en boy oranı, zip, rar, 7z",
       "defaultTerminal": "terminal, konsol, kabuk, komut, varsayılan, terminalde aç",
       "shellExtensions": "kabuk uzantıları, bağlam menüsü, sağ tık, takıldı, yanıt vermiyor",
       "extensions": "uzantılar, eklentiler, yapılandırma, ayarlar"
