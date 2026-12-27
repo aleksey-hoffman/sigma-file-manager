@@ -24,7 +24,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 const workspacesStore = reactive({
-  lastRenamedPath: null,
+  lastRenamedPaths: null,
   lastMovedPaths: null,
   lastDeletedPaths: null as string[] | null,
   lastModifiedDirectoryPaths: null,

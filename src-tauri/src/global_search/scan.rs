@@ -864,7 +864,10 @@ mod tests {
     use crate::global_search::query::{
         global_search_query_blocking, global_search_query_paths_blocking,
     };
-    use crate::global_search::types::{GlobalSearchQueryOptions, GlobalSearchScanReason};
+    use crate::global_search::types::{
+        GlobalSearchFilter, GlobalSearchQueryOptions, GlobalSearchResultEntry,
+        GlobalSearchScanReason,
+    };
     use once_cell::sync::Lazy;
     use std::sync::{Arc, Mutex as StdMutex};
     use tempfile::TempDir;
@@ -1413,6 +1416,7 @@ mod tests {
             include_directories: true,
             exact_match: false,
             typo_tolerance: true,
+            filters: vec![],
         }
     }
 
@@ -1431,6 +1435,32 @@ mod tests {
         .into_iter()
         .map(|entry| entry.name)
         .collect()
+    }
+
+    fn found_names_in_priority_folder(
+        drive: &TestDrive,
+        query: &str,
+        options: &GlobalSearchQueryOptions,
+    ) -> Vec<String> {
+        global_search_query_paths_blocking(
+            vec![drive.root.clone()],
+            query.to_string(),
+            options.clone(),
+            Arc::new(AtomicBool::new(false)),
+        )
+        .unwrap()
+        .into_iter()
+        .map(|entry| entry.name)
+        .collect()
+    }
+
+    fn extension_filter(extensions: &[&str], negated: bool) -> GlobalSearchFilter {
+        GlobalSearchFilter {
+            extensions: extensions.iter().map(|text| text.to_string()).collect(),
+            files: false,
+            directories: false,
+            negated,
+        }
     }
 
     const HASH_NAME: &str = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08.bin";
@@ -1468,16 +1498,7 @@ mod tests {
             ("wihteboard", "Whiteboard.png"),
         ] {
             let options = search_options(50);
-            let priority_names: Vec<String> = global_search_query_paths_blocking(
-                vec![drive.root.clone()],
-                query.to_string(),
-                options.clone(),
-                Arc::new(AtomicBool::new(false)),
-            )
-            .unwrap()
-            .into_iter()
-            .map(|entry| entry.name)
-            .collect();
+            let priority_names = found_names_in_priority_folder(&drive, query, &options);
 
             assert_eq!(
                 found_names(&drive, query, &options),
@@ -1511,6 +1532,192 @@ mod tests {
         assert!(
             names.len() == 3 && names[2].starts_with("reprot"),
             "{names:?}"
+        );
+    }
+
+    #[test]
+    fn the_limit_is_spent_after_the_filters() {
+        let _lock_guard = lock_global_search_state();
+        let drive = TestDrive::new();
+        for index in 0..1500 {
+            drive.write_file(&format!("report{index}.txt"), "text");
+        }
+        drive.write_file("the last reporting.PDF", "pdf");
+        drive.scan(3);
+
+        let options = GlobalSearchQueryOptions {
+            filters: vec![extension_filter(&["pdf"], false)],
+            ..search_options(1)
+        };
+
+        for query in ["report", "reprot"] {
+            let expected = ["the last reporting.PDF"];
+            assert_eq!(found_names(&drive, query, &options), expected);
+            assert_eq!(
+                found_names_in_priority_folder(&drive, query, &options),
+                expected
+            );
+        }
+    }
+
+    #[test]
+    fn filters_work_the_same_with_every_option_in_the_index_and_priority_folders() {
+        let _lock_guard = lock_global_search_state();
+        let drive = TestDrive::new();
+        for name in [
+            "budget.xlsx",
+            "budgets.xlsx",
+            "budget.tar.gz",
+            "budget.gz",
+            "budget.tmp",
+            "notes.xlsx",
+        ] {
+            drive.write_file(name, "x");
+        }
+        std::fs::create_dir(drive.path("budget.d")).unwrap();
+        std::fs::create_dir(drive.path("budget archive.gz")).unwrap();
+        drive.scan(3);
+
+        let folders = GlobalSearchFilter {
+            directories: true,
+            ..extension_filter(&[], false)
+        };
+        let xlsx = extension_filter(&["xlsx"], false);
+        let not_temporary = extension_filter(&["tmp", "xlsx"], true);
+        let base = search_options(50);
+        let exact = GlobalSearchQueryOptions {
+            exact_match: true,
+            ..base.clone()
+        };
+        let files_only = GlobalSearchQueryOptions {
+            include_directories: false,
+            ..base.clone()
+        };
+
+        for (query, options, filters, expected) in [
+            (
+                "budget",
+                &base,
+                vec![&xlsx],
+                vec!["budget.xlsx", "budgets.xlsx"],
+            ),
+            (
+                "budgte",
+                &base,
+                vec![&xlsx],
+                vec!["budget.xlsx", "budgets.xlsx"],
+            ),
+            ("budget", &exact, vec![&xlsx], vec!["budget.xlsx"]),
+            ("budgte", &exact, vec![&xlsx], vec![]),
+            (
+                "budget",
+                &base,
+                vec![&extension_filter(&["tar.gz"], false)],
+                vec!["budget.tar.gz"],
+            ),
+            (
+                "budget",
+                &base,
+                vec![&not_temporary],
+                vec![
+                    "budget archive.gz",
+                    "budget.d",
+                    "budget.gz",
+                    "budget.tar.gz",
+                ],
+            ),
+            (
+                "budget",
+                &files_only,
+                vec![&not_temporary],
+                vec!["budget.gz", "budget.tar.gz"],
+            ),
+            (
+                "",
+                &base,
+                vec![&folders],
+                vec!["budget archive.gz", "budget.d"],
+            ),
+            ("", &files_only, vec![&folders], vec![]),
+            ("", &base, vec![&folders, &xlsx], vec![]),
+            (" ", &base, vec![], vec![]),
+        ] {
+            let options = GlobalSearchQueryOptions {
+                filters: filters.into_iter().cloned().collect(),
+                ..options.clone()
+            };
+            let mut indexed = found_names(&drive, query, &options);
+            let mut priority = found_names_in_priority_folder(&drive, query, &options);
+            indexed.sort();
+            priority.sort();
+
+            assert_eq!(indexed, expected, "{query} {options:?}");
+            assert_eq!(priority, expected, "{query} {options:?}");
+        }
+    }
+
+    #[test]
+    fn a_filter_alone_lists_the_newest_entries_first() {
+        let _lock_guard = lock_global_search_state();
+        let drive = TestDrive::new();
+        for (age_in_days, path) in [
+            (3, "a/photo.jpg"),
+            (1, "b/photo.jpg"),
+            (2, "older.jpg"),
+            (0, "today.txt"),
+            (9, "oldest.jpg"),
+        ] {
+            drive.write_file(path, "x");
+            let modified_time =
+                std::time::SystemTime::now() - Duration::from_secs(age_in_days * 24 * 60 * 60);
+            std::fs::File::options()
+                .write(true)
+                .open(drive.path(path))
+                .unwrap()
+                .set_modified(modified_time)
+                .unwrap();
+        }
+        drive.scan(3);
+
+        let options = GlobalSearchQueryOptions {
+            filters: vec![extension_filter(&["jpg"], false)],
+            ..search_options(3)
+        };
+        let found_paths = |entries: Vec<GlobalSearchResultEntry>| -> Vec<String> {
+            entries
+                .into_iter()
+                .map(|entry| entry.path[drive.root.len() + 1..].to_string())
+                .collect()
+        };
+        let request = || Arc::new(AtomicBool::new(false));
+
+        assert_eq!(
+            found_paths(
+                global_search_query_blocking(
+                    drive.base_dir.clone(),
+                    String::new(),
+                    options.clone(),
+                    request(),
+                )
+                .unwrap()
+            ),
+            ["b/photo.jpg", "older.jpg", "a/photo.jpg"]
+        );
+        assert_eq!(
+            found_paths(
+                global_search_query_paths_blocking(
+                    vec![
+                        drive.root.clone(),
+                        format!("{}/a", drive.root),
+                        format!("{}/b", drive.root)
+                    ],
+                    String::new(),
+                    options,
+                    request(),
+                )
+                .unwrap()
+            ),
+            ["b/photo.jpg", "older.jpg", "a/photo.jpg"]
         );
     }
 

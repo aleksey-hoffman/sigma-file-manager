@@ -259,8 +259,34 @@ impl QueryPart {
     }
 }
 
+/// Splits a query into words. Text in quotes stays together and has to be in the name as it is
+/// typed; quotes that are not closed yet reach to the end.
+fn split_words(query: &str) -> Vec<(&str, bool)> {
+    let mut words = Vec::new();
+    let mut rest = query.trim_start();
+
+    while !rest.is_empty() {
+        let quoted = rest
+            .strip_prefix('"')
+            .map(|text| text.split_once('"').unwrap_or((text, "")));
+
+        if let Some((text, after)) = quoted.filter(|(text, _)| !text.trim().is_empty()) {
+            words.push((text.trim(), true));
+            rest = after.trim_start();
+        } else {
+            let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+            words.push((&rest[..end], false));
+            rest = rest[end..].trim_start();
+        }
+    }
+
+    words.retain(|(word, _)| *word != "\"\"");
+    words
+}
+
 struct QueryWord {
     finder: Finder<'static>,
+    is_literal: bool,
     starts_with_separator: bool,
     ends_with_separator: bool,
     parts: Vec<QueryPart>,
@@ -299,13 +325,24 @@ impl QueryWord {
 
         Self {
             finder: Finder::new(text).into_owned(),
+            is_literal: false,
             starts_with_separator: is_separator(0),
             ends_with_separator: is_separator(last_char_start),
             parts,
         }
     }
 
+    fn literal(text: &str) -> Self {
+        Self {
+            is_literal: true,
+            ..Self::new(text)
+        }
+    }
+
     fn can_split(&self) -> bool {
+        if self.is_literal {
+            return false;
+        }
         let part_chars: usize = self.parts.iter().map(|part| part.characters.len()).sum();
         part_chars >= MIN_SPLIT_WORD_CHARS
     }
@@ -401,24 +438,30 @@ impl NameMatcher {
     pub(super) fn new(query: &str, whole_words: bool, typo_tolerance: bool) -> Option<Self> {
         let mut folded_query = String::new();
         fold_into(query, &mut folded_query);
-        let phrase = folded_query.trim();
-        let mut words: Vec<QueryWord> = phrase
-            .split_whitespace()
-            .map(|word| match word.trim_matches('*') {
-                "" => word,
-                without_wildcards => without_wildcards,
+        let texts = split_words(&folded_query);
+        let phrase = if texts.iter().any(|(_, is_literal)| *is_literal) {
+            let texts: Vec<&str> = texts.iter().map(|(text, _)| *text).collect();
+            texts.join(" ")
+        } else {
+            folded_query.trim().to_string()
+        };
+        let mut words: Vec<QueryWord> = texts
+            .iter()
+            .map(|(text, is_literal)| match text.trim_matches('*') {
+                _ if *is_literal => QueryWord::literal(text),
+                "" => QueryWord::new(text),
+                without_wildcards => QueryWord::new(without_wildcards),
             })
-            .map(QueryWord::new)
             .collect();
 
         // The dash in `report - final` and a bracket that is not closed yet should not hide
         // names, but a query made only of such characters has to find them.
         if words.iter().any(|word| !word.parts.is_empty()) {
-            words.retain(|word| !word.parts.is_empty());
+            words.retain(|word| word.is_literal || !word.parts.is_empty());
         }
 
         (!words.is_empty()).then(|| Self {
-            phrase: Finder::new(phrase).into_owned(),
+            phrase: Finder::new(&phrase).into_owned(),
             words,
             whole_words,
             typo_tolerance: typo_tolerance && !whole_words,
@@ -430,6 +473,7 @@ impl NameMatcher {
             && self
                 .words
                 .iter()
+                .filter(|word| !word.is_literal)
                 .flat_map(|word| &word.parts)
                 .any(|part| part.allowed_typos > 0)
     }
@@ -495,8 +539,22 @@ impl NameMatcher {
 
     fn typo_score(&self, name: &str, buffers: &mut MatchBuffers) -> Option<f32> {
         let folded_name = buffers.folded_name.as_str();
+        let has_literal_words = self
+            .words
+            .iter()
+            .filter(|word| word.is_literal)
+            .all(|word| word.finder.find(folded_name.as_bytes()).is_some());
+        if !has_literal_words {
+            return None;
+        }
+
         let name_chars = char_set(folded_name);
-        let parts = || self.words.iter().flat_map(|word| &word.parts);
+        let parts = || {
+            self.words
+                .iter()
+                .filter(|word| !word.is_literal)
+                .flat_map(|word| &word.parts)
+        };
 
         // Every typo brings in at most one character the name does not have.
         let could_match = |part: &QueryPart| {
@@ -630,6 +688,31 @@ mod tests {
         ] {
             assert!(matches_literally(query, name), "{query} in {name}");
         }
+    }
+
+    #[test]
+    fn quoted_text_is_matched_as_typed() {
+        for (query, name) in [
+            ("\"annual report\"", "The Annual Report.pdf"),
+            ("\"kind:of\" 2026", "2026 kind:of blue.mp3"),
+            ("\"annual rep", "annual report.pdf"),
+            ("\"-\" annual", "annual - report.pdf"),
+            ("7\" tablet", "tablet 7\".txt"),
+            ("say \"", "say \"hi\".txt"),
+            ("\"\" annual", "annual.pdf"),
+        ] {
+            assert!(matches_literally(query, name), "{query} in {name}");
+        }
+        assert_eq!(score("\"annual report\"", "annual_report.pdf"), None);
+        assert_eq!(score("\"annual report\"", "report annual.pdf"), None);
+        assert_eq!(score("\"annual reprot\"", "annual report.pdf"), None);
+        assert_eq!(score("\"-\" annual", "annual.pdf"), None);
+        assert!(score("\"annual report\" budgte", "budget annual report.pdf").is_some());
+        assert_eq!(
+            score("\"annual report\"", "annual report.pdf"),
+            score("annual report", "annual report.pdf")
+        );
+        assert!(NameMatcher::new("\"\"", false, true).is_none());
     }
 
     #[test]

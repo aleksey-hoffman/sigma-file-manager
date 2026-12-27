@@ -121,7 +121,7 @@ type FileBrowserInstance = InstanceType<typeof FileBrowser> & {
   openFile?: (path: string) => Promise<void>;
   refresh?: () => void | Promise<void>;
   requestFocusEntryAfterRefresh?: (parentDirectoryPath: string, entryPath: string) => void;
-  startRename?: (entry: DirEntry) => void;
+  startRename?: (entries: DirEntry[]) => void;
   getFocusedEntryRect?: () => DOMRect | null;
   selectEntryNearestTo?: (sourceRect: DOMRect | null) => Promise<void>;
   navigateUp?: (extendSelection?: boolean) => void;
@@ -1295,11 +1295,7 @@ function registerShortcutHandlers() {
   shortcutsStore.registerHandler('redo', blockShortcutUnderOpenLayers(() => void operationHistoryStore.redo()));
   shortcutsStore.registerHandler('rename', blockUnderUnrelatedLayers(() => {
     const pane = getActivePaneRef();
-    const activePaneSelection = getActivePaneSelectedEntries();
-
-    if (pane && activePaneSelection.length > 0) {
-      pane.startRename(activePaneSelection[0]);
-    }
+    pane?.startRename(getActivePaneSelectedEntries());
   }), { checkItemSelected: hasSelectedItems });
   shortcutsStore.registerHandler('escape', handleEscapeKey);
   shortcutsStore.registerHandler('quickView', blockUnderUnrelatedLayers(handleQuickViewShortcut), { checkItemSelected: hasSelectedItems });

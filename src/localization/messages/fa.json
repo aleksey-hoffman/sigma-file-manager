@@ -270,6 +270,34 @@
       "mime": "در متن نوع MIME جستجو کنید."
     }
   },
+  "searchFilters": {
+    "title": "فیلترها",
+    "byKind": "بر اساس گونه",
+    "byExtension": "بر اساس پسوند",
+    "excluded": "به‌جز {name}",
+    "removeFilter": "حذف فیلتر: {name}",
+    "missingKind": "پس از دونقطه یک گونه بنویسید: {kinds}",
+    "unknownKind": "«{value}» گونهٔ شناخته‌شده‌ای نیست. این‌ها را امتحان کنید: {kinds}",
+    "missingExtension": "پس از دونقطه یک پسوند بنویسید، برای نمونه {example}",
+    "unknownExtension": "«{value}» پسوند نیست",
+    "searchAsText": "جستجو به‌صورت متن",
+    "activeFilters": "فیلترهای فعال: {filters}",
+    "removeAll": "حذف فیلترها",
+    "filesHidden": "فایل‌ها در گزینه‌های جستجو پنهان شده‌اند.",
+    "foldersHidden": "پوشه‌ها در گزینه‌های جستجو پنهان شده‌اند.",
+    "examples": {
+      "title": "جستجو را با فیلتر محدود کنید",
+      "kind": "فقط تصاویر",
+      "extension": "فایل‌های PDF",
+      "exclude": "بدون فایل‌های موقت"
+    },
+    "kinds": {
+      "audio": "صدا",
+      "code": "کد",
+      "app": "برنامه‌ها",
+      "font": "قلم‌ها"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "پوشه یا فایل جدید",
@@ -376,6 +404,92 @@
       "unsupported": "پشتیبانی‌نشده"
     },
     "linkMetadataPerformanceWarning": "ممکن است مصرف حافظه را افزایش دهد و عملکرد را کاهش دهد."
+  },
+  "bulkRename": {
+    "renameNItems": "تغییر نام 0 مورد | تغییر نام 1 مورد | تغییر نام {count} مورد | تغییر نام {count} مورد",
+    "description": "قوانین از بالا به پایین اعمال می‌شوند.",
+    "addRule": "افزودن قانون",
+    "moveUp": "انتقال به بالا",
+    "moveDown": "انتقال به پایین",
+    "removeRule": "حذف قانون",
+    "rules": {
+      "replace": "یافتن و جایگزینی",
+      "pattern": "الگوی نام",
+      "insert": "درج متن",
+      "remove": "حذف متن",
+      "case": "بزرگی و کوچکی حروف"
+    },
+    "find": "یافتن",
+    "replaceWith": "جایگزینی با",
+    "matchCase": "تطابق بزرگی و کوچکی حروف",
+    "regex": "عبارت باقاعده",
+    "regexHint": "{first} گروه اول و {named} یک گروه نام‌دار را درج می‌کند.",
+    "invalidRegex": "عبارت باقاعده نامعتبر است: {reason}",
+    "slowRegex": "این عبارت بیش از حد طول می‌کشد. عبارت ساده‌تری را امتحان کنید.",
+    "tokens": {
+      "name": "نام",
+      "counter": "شمارنده",
+      "date": "تاریخ تغییر",
+      "ext": "پسوند",
+      "folder": "پوشه والد"
+    },
+    "counterStart": "شروع",
+    "counterStep": "گام",
+    "counterDigits": "ارقام",
+    "order": "ترتیب شمارش",
+    "orders": {
+      "shown": "به ترتیب نمایش",
+      "reversed": "معکوس",
+      "name": "بر اساس نام",
+      "oldest": "ابتدا قدیمی‌ترین",
+      "newest": "ابتدا جدیدترین"
+    },
+    "letterCases": {
+      "lower": "حروف کوچک (abc)",
+      "upper": "حروف بزرگ (ABC)",
+      "title": "حرف اول هر کلمه بزرگ",
+      "sentence": "فقط حرف اول بزرگ"
+    },
+    "text": "متن",
+    "removeCount": "نویسه‌ها",
+    "offset": "رد کردن",
+    "side": "شمارش از",
+    "sides": {
+      "start": "ابتدا",
+      "end": "انتها"
+    },
+    "applyTo": "اعمال بر",
+    "targets": {
+      "name": "نام",
+      "extension": "پسوند",
+      "both": "نام و پسوند"
+    },
+    "preview": "پیش‌نمایش",
+    "filters": {
+      "all": "همه",
+      "changed": "تغییریافته",
+      "unchanged": "بدون تغییر",
+      "problems": "مشکلات"
+    },
+    "includeAll": "شامل کردن همه",
+    "includeItem": "شامل کردن {name}",
+    "noItems": "موردی اینجا نیست",
+    "excluded": "رد شد",
+    "noChange": "بدون تغییر",
+    "fixRule": "قانون دارای خطا را اصلاح کنید",
+    "problemCount": "0 مشکل برای رفع | 1 مشکل برای رفع | {count} مشکل برای رفع | {count} مشکل برای رفع",
+    "nothingChanges": "این قوانین هنوز چیزی را تغییر نمی‌دهند",
+    "showProblems": "نمایش",
+    "problems": {
+      "empty": "نام خالی است",
+      "invalidCharacter": "«{character}» مجاز نیست",
+      "reserved": "این نام برای سیستم رزرو شده است",
+      "trailing": "نام نمی‌تواند با نقطه یا فاصله تمام شود",
+      "tooLong": "نام بیش از حد طولانی است",
+      "duplicate": "مورد دیگری در این فهرست همین نام را می‌گیرد",
+      "taken": "مورد دیگری در پوشه از قبل این نام را دارد",
+      "missing": "دیگر آنجا نیست"
+    }
   },
   "clipboard": {
     "remove": "برداشتن از کلیپ‌بورد",
@@ -492,6 +606,45 @@
       "quickViewHint": "یا {shortcut} را بزنید تا در نمای سریع باز شود"
     }
   },
+  "mediaDetails": {
+    "heading": "جزئیات رسانه",
+    "title": "عنوان",
+    "artist": "هنرمند",
+    "album": "آلبوم",
+    "track": "شماره قطعه",
+    "year": "سال",
+    "duration": "مدت",
+    "totalDuration": "مدت کل: {duration}",
+    "dimensions": "ابعاد",
+    "dateTaken": "تاریخ عکس‌برداری",
+    "camera": "دوربین",
+    "lens": "لنز",
+    "exposure": "نوردهی",
+    "focalLength": "فاصله کانونی",
+    "focalLengthWithEquivalent": "{value} میلی‌متر ({equivalent} میلی‌متر در قالب ۳۵ میلی‌متری)",
+    "location": "موقعیت مکانی",
+    "frameRate": "نرخ فریم",
+    "videoCodec": "کدک ویدیو",
+    "audioCodec": "کدک صدا",
+    "bitrate": "نرخ بیت",
+    "sampleRate": "نرخ نمونه‌برداری",
+    "channels": "کانال‌ها",
+    "mono": "مونو",
+    "stereo": "استریو",
+    "colorDepth": "عمق رنگ",
+    "resolution": "وضوح",
+    "units": {
+      "seconds": "{value} ثانیه",
+      "millimeters": "{value} میلی‌متر",
+      "megapixels": "{value} مگاپیکسل",
+      "framesPerSecond": "{value} فریم بر ثانیه",
+      "kbps": "{value} کیلوبیت بر ثانیه",
+      "mbps": "{value} مگابیت بر ثانیه",
+      "kilohertz": "{value} کیلوهرتز",
+      "bits": "{value} بیت",
+      "dpi": "{value} نقطه در اینچ"
+    }
+  },
   "dirSizeHints": {
     "partial": "شمارش ناقص",
     "unreadable": "قابل خواندن نیست",
@@ -557,7 +710,10 @@
       "missing": "دیگر آنجا نیست",
       "placeTaken": "اکنون مورد دیگری با همین نام در مکان اصلی آن است",
       "noRecycleBin": "این درایو سطل بازیافت ندارد و نسخه اصلی دیگر وجود ندارد، بنابراین نگه داشته شد",
-      "throughLink": "مسیر آن از یک پیوند می‌گذرد، بنابراین به‌عنوان مدیر تغییر نکرد"
+      "throughLink": "مسیر آن از یک پیوند می‌گذرد، بنابراین به‌عنوان مدیر تغییر نکرد",
+      "nameTaken": "مورد دیگری از قبل نام جدید را دارد",
+      "replaced": "پس از پیش‌نمایش مورد دیگری جای آن را گرفت، بنابراین تغییری نکرد",
+      "swapFailed": "تغییر نام موردی که نامش با آن جابه‌جا می‌شود ناموفق بود"
     }
   },
   "quickView": {
@@ -699,7 +855,8 @@
       "archive": "بایگانی",
       "dirSize": "اندازه پوشه",
       "undo": "واگرد",
-      "redo": "انجام دوباره"
+      "redo": "انجام دوباره",
+      "rename": "تغییر نام"
     },
     "operationStatusShort": {
       "completed": "موفق",
@@ -761,7 +918,10 @@
     "redoIncomplete": "انجام دوباره برای برخی موارد ممکن نشد",
     "nothingToUndo": "چیزی برای واگرد وجود ندارد",
     "nothingToRedo": "چیزی برای انجام دوباره وجود ندارد",
-    "replacedItemsNotRestored": "موارد جایگزین‌شده قابل بازگردانی نبودند"
+    "replacedItemsNotRestored": "موارد جایگزین‌شده قابل بازگردانی نبودند",
+    "renamingNItems": "در حال تغییر نام 0 مورد | در حال تغییر نام 1 مورد | در حال تغییر نام {count} مورد | در حال تغییر نام {count} مورد",
+    "renamedNItems": "نام 0 مورد تغییر کرد | نام 1 مورد تغییر کرد | نام {count} مورد تغییر کرد | نام {count} مورد تغییر کرد",
+    "failedToRenameItems": "تغییر نام موارد ناموفق بود"
   },
   "filter": {
     "placeholder": "فیلتر",

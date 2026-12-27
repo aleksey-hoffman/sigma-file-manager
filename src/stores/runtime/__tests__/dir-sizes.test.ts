@@ -765,14 +765,19 @@ describe('dir sizes store', () => {
       calculatedAt: 1,
     });
 
-    store.remapPath('/tmp/notes', '/tmp/Notes');
+    store.remapPaths([{
+      from: '/tmp/notes',
+      to: '/tmp/Notes',
+    }]);
 
     expect(store.getSize('/tmp/notes')).toBeUndefined();
     expect(store.getSize('/tmp/Notes')?.size).toBe(10);
     expect(store.getSize('/tmp/Notes/child')?.size).toBe(4);
     expect(invokeMock).toHaveBeenCalledWith('remap_dir_size_cache', {
-      oldPath: '/tmp/notes',
-      newPath: '/tmp/Notes',
+      renames: [{
+        from: '/tmp/notes',
+        to: '/tmp/Notes',
+      }],
     });
   });
 });

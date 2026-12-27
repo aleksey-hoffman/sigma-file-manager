@@ -5,10 +5,13 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import { motion } from '@/utils/motion';
-import { computed, onUnmounted, ref, watch } from 'vue';
+import {
+  computed, onUnmounted, ref, useId, watch,
+} from 'vue';
 import { LoaderCircleIcon, XIcon, RefreshCwIcon, TriangleAlertIcon } from '@lucide/vue';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import DateHoverDisplay from '@/components/ui/date-hover-display/date-hover-display.vue';
 import { useI18n } from 'vue-i18n';
@@ -23,6 +26,7 @@ import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import type { DirEntry } from '@/types/dir-entry';
 import type { RelativeTimeTranslations } from '@/modules/navigator/components/file-browser/utils';
+import { isolateLeftToRight } from '@/utils/bidi';
 import { getPathDisplayValue } from '@/utils/normalize-path';
 import { getOriginalLocationDisplay } from '@/utils/trash-entry';
 import { formatRelativeDateDisplay } from '@/utils/relative-date-display';
@@ -33,6 +37,9 @@ import {
   getDirEntryLinkStatusKey,
 } from '@/utils/dir-entry-link-metadata';
 import { isArchiveEntry, isArchiveLocation } from '@/utils/archive-paths';
+import { formatMediaDimensions, formatMediaDuration, getMediaDetailRows } from '@/utils/media-details';
+import { useInfoPanelMediaDetails } from './composables/use-info-panel-media-details';
+
 const props = withDefaults(defineProps<{
   selectedEntry: DirEntry | null;
   orientation?: 'vertical' | 'compact';
@@ -53,6 +60,13 @@ const selectedEntryWithMetadata = computed(() => {
   return props.selectedEntry
     ? linkMetadataStore.mergeEntry(props.selectedEntry)
     : null;
+});
+
+const mediaHeadingId = useId();
+const mediaDetails = useInfoPanelMediaDetails(() => props.selectedEntry);
+const areMediaDetailsLoading = computed(() => mediaDetails.value === undefined);
+const mediaRows = computed(() => {
+  return mediaDetails.value ? getMediaDetailRows(mediaDetails.value, locale.value, t) : [];
 });
 
 const { clockRef: relativeDateClock } = useRelativeDateDisplayClock(() => {
@@ -325,6 +339,14 @@ const compactItems = computed<string[]>(() => {
     items.push(t('common.itemCount', { count: entry.item_count }));
   }
 
+  if (mediaDetails.value) {
+    const { duration } = mediaDetails.value;
+    const dimensions = formatMediaDimensions(mediaDetails.value);
+
+    if (dimensions) items.push(isolateLeftToRight(dimensions));
+    if (duration !== null) items.push(isolateLeftToRight(formatMediaDuration(duration)));
+  }
+
   if (entry.modified_time) {
     items.push(formatPropertyDate(entry.modified_time));
   }
@@ -549,6 +571,55 @@ watch(
           <bdi v-else>{{ item.value }}</bdi>
         </div>
       </div>
+
+      <section
+        v-if="areMediaDetailsLoading || mediaRows.length > 0"
+        class="info-panel-properties__section"
+        :aria-labelledby="mediaHeadingId"
+        :aria-busy="areMediaDetailsLoading"
+      >
+        <h3
+          :id="mediaHeadingId"
+          class="info-panel-properties__section-heading"
+        >
+          {{ t('mediaDetails.heading') }}
+        </h3>
+        <template v-if="areMediaDetailsLoading">
+          <div
+            v-for="rowIndex in 3"
+            :key="rowIndex"
+            class="info-panel-properties__item"
+          >
+            <Skeleton class="info-panel-properties__skeleton-title" />
+            <Skeleton class="info-panel-properties__skeleton-value" />
+          </div>
+        </template>
+        <div
+          v-for="row in mediaRows"
+          v-else
+          :key="row.title"
+          class="info-panel-properties__item"
+        >
+          <div class="info-panel-properties__title">
+            {{ row.title }}
+          </div>
+          <div class="info-panel-properties__value info-panel-properties__value--words">
+            <DateHoverDisplay
+              v-if="'dateTimestamp' in row"
+              :timestamp="row.dateTimestamp"
+              :reference-now="relativeDateClock"
+            />
+            <template v-else>
+              <template
+                v-for="(part, partIndex) in row.parts"
+                :key="partIndex"
+              >
+                {{ partIndex > 0 ? ' · ' : '' }}<bdi :dir="row.isLeftToRight ? 'ltr' : undefined">{{ part }}</bdi>
+              </template>
+            </template>
+          </div>
+        </div>
+      </section>
     </div>
   </component>
 </template>
@@ -619,6 +690,41 @@ watch(
   font-size: 13px;
   line-height: 1.4;
   word-break: break-all;
+}
+
+.info-panel-properties__value--words {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.info-panel-properties__section {
+  display: flex;
+  flex-direction: column;
+  padding-top: 12px;
+  border-top: 1px solid hsl(var(--border) / 50%);
+  margin-top: 4px;
+  gap: 8px;
+}
+
+.info-panel-properties__section-heading {
+  margin: 0;
+  color: hsl(var(--foreground));
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.info-panel-properties__skeleton-title {
+  width: 60px;
+  max-width: 100%;
+  height: 11px;
+  margin-block: 3px;
+}
+
+.info-panel-properties__skeleton-value {
+  width: 120px;
+  max-width: 100%;
+  height: 13px;
+  margin-block: 2px;
 }
 
 .info-panel-properties__compact-text {

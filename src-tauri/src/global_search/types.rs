@@ -51,6 +51,16 @@ pub struct GlobalSearchDriveScanError {
     pub message: String,
 }
 
+/// An `ext:` or `kind:` filter. It accepts files with one of the extensions, and also every file
+/// or every folder when `files` or `directories` is set.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GlobalSearchFilter {
+    pub extensions: Vec<String>,
+    pub files: bool,
+    pub directories: bool,
+    pub negated: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GlobalSearchQueryOptions {
     pub limit: usize,
@@ -58,12 +68,9 @@ pub struct GlobalSearchQueryOptions {
     pub include_directories: bool,
     pub exact_match: bool,
     pub typo_tolerance: bool,
-}
-
-impl GlobalSearchQueryOptions {
-    pub(super) fn includes(&self, is_file: bool, is_dir: bool) -> bool {
-        (self.include_files && is_file) || (self.include_directories && is_dir)
-    }
+    /// An entry has to pass all of them.
+    #[serde(default)]
+    pub filters: Vec<GlobalSearchFilter>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

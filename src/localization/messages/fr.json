@@ -270,6 +270,34 @@
       "mime": "Rechercher dans le texte du type MIME."
     }
   },
+  "searchFilters": {
+    "title": "Filtres",
+    "byKind": "Par nature",
+    "byExtension": "Par extension",
+    "excluded": "Sans {name}",
+    "removeFilter": "Retirer le filtre : {name}",
+    "missingKind": "Ajoutez une nature après les deux-points : {kinds}",
+    "unknownKind": "« {value} » n’est pas une nature connue. Essayez : {kinds}",
+    "missingExtension": "Ajoutez une extension après les deux-points, par exemple {example}",
+    "unknownExtension": "« {value} » n’est pas une extension",
+    "searchAsText": "Rechercher comme texte",
+    "activeFilters": "Filtres actifs : {filters}",
+    "removeAll": "Retirer les filtres",
+    "filesHidden": "Les fichiers sont masqués dans les options de recherche.",
+    "foldersHidden": "Les dossiers sont masqués dans les options de recherche.",
+    "examples": {
+      "title": "Affinez la recherche avec un filtre",
+      "kind": "Images uniquement",
+      "extension": "Fichiers PDF",
+      "exclude": "Sans les fichiers temporaires"
+    },
+    "kinds": {
+      "audio": "Audio",
+      "code": "Code",
+      "app": "Applications",
+      "font": "Polices"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "Nouveau dossier ou fichier",
@@ -376,6 +404,92 @@
       "unsupported": "Non pris en charge"
     },
     "linkMetadataPerformanceWarning": "Peut augmenter l'utilisation de la mémoire et réduire les performances."
+  },
+  "bulkRename": {
+    "renameNItems": "Renommer 0 élément | Renommer 1 élément | Renommer {count} éléments | Renommer {count} éléments",
+    "description": "Les règles s'appliquent de haut en bas.",
+    "addRule": "Ajouter une règle",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "removeRule": "Supprimer la règle",
+    "rules": {
+      "replace": "Rechercher et remplacer",
+      "pattern": "Modèle de nom",
+      "insert": "Insérer du texte",
+      "remove": "Supprimer du texte",
+      "case": "Majuscules et minuscules"
+    },
+    "find": "Rechercher",
+    "replaceWith": "Remplacer par",
+    "matchCase": "Respecter la casse",
+    "regex": "Expression régulière",
+    "regexHint": "{first} insère le premier groupe, {named} un groupe nommé.",
+    "invalidRegex": "Expression régulière non valide : {reason}",
+    "slowRegex": "Cette expression prend trop de temps. Essayez-en une plus simple.",
+    "tokens": {
+      "name": "Nom",
+      "counter": "Compteur",
+      "date": "Date de modification",
+      "ext": "Extension",
+      "folder": "Dossier parent"
+    },
+    "counterStart": "Début",
+    "counterStep": "Pas",
+    "counterDigits": "Chiffres",
+    "order": "Ordre du compteur",
+    "orders": {
+      "shown": "Comme affiché",
+      "reversed": "Inversé",
+      "name": "Par nom",
+      "oldest": "Plus anciens d'abord",
+      "newest": "Plus récents d'abord"
+    },
+    "letterCases": {
+      "lower": "minuscules",
+      "upper": "MAJUSCULES",
+      "title": "Majuscule À Chaque Mot",
+      "sentence": "Première lettre en majuscule"
+    },
+    "text": "Texte",
+    "removeCount": "Caractères",
+    "offset": "Ignorer",
+    "side": "À partir",
+    "sides": {
+      "start": "Du début",
+      "end": "De la fin"
+    },
+    "applyTo": "Appliquer à",
+    "targets": {
+      "name": "Nom",
+      "extension": "Extension",
+      "both": "Nom et extension"
+    },
+    "preview": "Aperçu",
+    "filters": {
+      "all": "Tous",
+      "changed": "Modifiés",
+      "unchanged": "Inchangés",
+      "problems": "Problèmes"
+    },
+    "includeAll": "Tout inclure",
+    "includeItem": "Inclure {name}",
+    "noItems": "Aucun élément ici",
+    "excluded": "Ignoré",
+    "noChange": "Aucun changement",
+    "fixRule": "Corrigez la règle qui contient une erreur",
+    "problemCount": "0 problème à corriger | 1 problème à corriger | {count} problèmes à corriger | {count} problèmes à corriger",
+    "nothingChanges": "Ces règles ne changent encore rien",
+    "showProblems": "Afficher",
+    "problems": {
+      "empty": "Le nom est vide",
+      "invalidCharacter": "« {character} » n'est pas autorisé",
+      "reserved": "Ce nom est réservé par le système",
+      "trailing": "Le nom ne peut pas se terminer par un point ou une espace",
+      "tooLong": "Le nom est trop long",
+      "duplicate": "Un autre élément de cette liste reçoit le même nom",
+      "taken": "Un autre élément du dossier porte déjà ce nom",
+      "missing": "N'est plus à cet emplacement"
+    }
   },
   "clipboard": {
     "remove": "Retirer du presse-papiers",
@@ -492,6 +606,45 @@
       "quickViewHint": "Ou appuyez sur {shortcut} pour l'ouvrir dans l'aperçu rapide"
     }
   },
+  "mediaDetails": {
+    "heading": "Détails du média",
+    "title": "Titre",
+    "artist": "Artiste",
+    "album": "Album",
+    "track": "Piste",
+    "year": "Année",
+    "duration": "Durée",
+    "totalDuration": "Durée totale : {duration}",
+    "dimensions": "Dimensions",
+    "dateTaken": "Date de prise de vue",
+    "camera": "Appareil photo",
+    "lens": "Objectif",
+    "exposure": "Exposition",
+    "focalLength": "Distance focale",
+    "focalLengthWithEquivalent": "{value} mm ({equivalent} mm en format 35 mm)",
+    "location": "Lieu",
+    "frameRate": "Images par seconde",
+    "videoCodec": "Codec vidéo",
+    "audioCodec": "Codec audio",
+    "bitrate": "Débit",
+    "sampleRate": "Fréquence d’échantillonnage",
+    "channels": "Canaux",
+    "mono": "Mono",
+    "stereo": "Stéréo",
+    "colorDepth": "Profondeur de couleur",
+    "resolution": "Résolution",
+    "units": {
+      "seconds": "{value} s",
+      "millimeters": "{value} mm",
+      "megapixels": "{value} Mpx",
+      "framesPerSecond": "{value} ips",
+      "kbps": "{value} kbit/s",
+      "mbps": "{value} Mbit/s",
+      "kilohertz": "{value} kHz",
+      "bits": "{value} bits",
+      "dpi": "{value} ppp"
+    }
+  },
   "dirSizeHints": {
     "partial": "Comptage partiel",
     "unreadable": "Illisible",
@@ -557,7 +710,10 @@
       "missing": "N'est plus à cet emplacement",
       "placeTaken": "Un autre élément porte désormais son nom à l'emplacement d'origine",
       "noRecycleBin": "Ce lecteur n'a pas de corbeille et l'original n'existe plus, il a donc été conservé",
-      "throughLink": "Son chemin passe par un lien, il n'a donc pas été modifié en tant qu'administrateur"
+      "throughLink": "Son chemin passe par un lien, il n'a donc pas été modifié en tant qu'administrateur",
+      "nameTaken": "Un autre élément porte déjà le nouveau nom",
+      "replaced": "Un autre élément a pris sa place après l'aperçu, il n'a donc pas été modifié",
+      "swapFailed": "Un élément avec lequel il échange son nom n'a pas pu être renommé"
     }
   },
   "quickView": {
@@ -699,7 +855,8 @@
       "archive": "Archive",
       "dirSize": "Taille du dossier",
       "undo": "Annuler",
-      "redo": "Rétablir"
+      "redo": "Rétablir",
+      "rename": "Renommage"
     },
     "operationStatusShort": {
       "completed": "Réussi",
@@ -761,7 +918,10 @@
     "redoIncomplete": "L'opération n'a pas pu être rétablie pour certains éléments",
     "nothingToUndo": "Rien à annuler",
     "nothingToRedo": "Rien à rétablir",
-    "replacedItemsNotRestored": "Les éléments remplacés n'ont pas pu être récupérés"
+    "replacedItemsNotRestored": "Les éléments remplacés n'ont pas pu être récupérés",
+    "renamingNItems": "Renommage de 0 élément | Renommage de 1 élément | Renommage de {count} éléments | Renommage de {count} éléments",
+    "renamedNItems": "0 élément renommé | 1 élément renommé | {count} éléments renommés | {count} éléments renommés",
+    "failedToRenameItems": "Impossible de renommer les éléments"
   },
   "filter": {
     "placeholder": "Filtre",

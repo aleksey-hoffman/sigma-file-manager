@@ -3,8 +3,9 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use crate::file_operations::{
-    copy_items_impl, move_items_impl, run_transfer, run_undo, FileOperationResult, ItemFailure,
-    MoveReport, MovedPathPair, PathResolution, TransferProgress, TransferScan, TransferTracker,
+    copy_items_impl, move_items_impl, read_targets, run_rename, run_transfer, run_undo,
+    FileOperationResult, ItemFailure, MoveReport, MovedPathPair, PathResolution, RenameOutcome,
+    RenameRequest, RenameTargets, TransferProgress, TransferScan, TransferTracker,
     TransferredPaths, UndoHandle, UndoOutcome, UndoRecord,
 };
 use serde::{Deserialize, Serialize};
@@ -235,23 +236,45 @@ pub async fn start_copy_move_job(
 }
 
 /// Reports progress and can be cancelled the same way as a copy or a move with this job id.
+async fn run_tracked<T: Send + 'static>(
+    app: AppHandle,
+    job_id: String,
+    work: impl FnOnce(&TransferTracker) -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    let cancel = register_job(&job_id)?;
+    let on_progress = progress_emitter(app, job_id.clone());
+    let result = tokio::task::spawn_blocking(move || {
+        let tracker = TransferTracker::new(cancel);
+        run_transfer(&tracker, None, on_progress, || work(&tracker))
+    })
+    .await;
+    unregister_job(&job_id);
+    result.map_err(|error| error.to_string())?
+}
+
 #[tauri::command]
 pub async fn undo_file_operation(
     app: AppHandle,
     record_id: u32,
     job_id: String,
 ) -> Result<UndoOutcome, String> {
-    let cancel = register_job(&job_id)?;
-    let on_progress = progress_emitter(app, job_id.clone());
-    let result = tokio::task::spawn_blocking(move || {
-        let tracker = TransferTracker::new(cancel);
-        run_transfer(&tracker, None, on_progress, || {
-            run_undo(record_id, &tracker)
-        })
-    })
-    .await;
-    unregister_job(&job_id);
-    result.map_err(|error| error.to_string())?
+    run_tracked(app, job_id, move |tracker| run_undo(record_id, tracker)).await
+}
+
+#[tauri::command]
+pub async fn read_rename_targets(paths: Vec<String>) -> Result<RenameTargets, String> {
+    tokio::task::spawn_blocking(move || read_targets(&paths))
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn rename_items(
+    app: AppHandle,
+    items: Vec<RenameRequest>,
+    job_id: String,
+) -> Result<RenameOutcome, String> {
+    run_tracked(app, job_id, move |tracker| run_rename(items, tracker)).await
 }
 
 /// Reports progress and can be cancelled the same way as a copy or a move with this job id.

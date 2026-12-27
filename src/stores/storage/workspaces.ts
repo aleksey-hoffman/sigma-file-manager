@@ -7,7 +7,9 @@ import { HistoryIcon } from '@lucide/vue';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { LazyStore } from '@tauri-apps/plugin-store';
 import { defineStore } from 'pinia';
-import { ref, watch, computed, markRaw } from 'vue';
+import {
+  ref, watch, computed, markRaw, shallowRef,
+} from 'vue';
 import { useDebounceFn } from '@vueuse/core';
 import { useI18n } from 'vue-i18n';
 import { isFileDialogWindowLabel } from '@/modules/file-dialog/api';
@@ -19,8 +21,10 @@ import { UI_CONSTANTS } from '@/constants';
 import clone from '@/utils/clone';
 import {
   createMovedPathResolver,
+  relocateDirEntry,
   remapDirEntry,
-  replacePathPrefix,
+  type PathResolver,
+  type RenamedPath,
 } from '@/utils/file-operation-paths';
 import normalizePath, { canonicalizePath, getPathDisplayName } from '@/utils/normalize-path';
 import {
@@ -219,16 +223,16 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     tab.name = getPathDisplayName(path) || path;
   }
 
-  function updateTabGroupPathsAfterRename(tabGroup: TabGroup, oldPath: string, newPath: string) {
+  function updateTabGroupPathsAfterRename(tabGroup: TabGroup, resolvePath: PathResolver) {
     for (const tab of tabGroup) {
-      const updatedPath = replacePathPrefix(tab.path, oldPath, newPath);
+      const updatedPath = resolvePath(tab.path);
 
       if (updatedPath !== null) {
         updateTabPath(tab, updatedPath);
       }
 
-      tab.dirEntries = tab.dirEntries.map(entry => remapDirEntry(entry, oldPath, newPath));
-      tab.selectedDirEntries = tab.selectedDirEntries.map(entry => remapDirEntry(entry, oldPath, newPath));
+      tab.dirEntries = tab.dirEntries.map(entry => relocateDirEntry(entry, resolvePath));
+      tab.selectedDirEntries = tab.selectedDirEntries.map(entry => relocateDirEntry(entry, resolvePath));
     }
   }
 
@@ -913,10 +917,7 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     });
   }
 
-  const lastRenamedPath = ref<{
-    oldPath: string;
-    newPath: string;
-  } | null>(null);
+  const lastRenamedPaths = shallowRef<RenamedPath[] | null>(null);
   const pathRenameEpoch = ref(0);
   const lastMovedPaths = ref<MovedPathPair[] | null>(null);
   const lastDeletedPaths = ref<string[] | null>(null);
@@ -926,22 +927,21 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     lastModifiedDirectoryPaths.value = directoryPaths;
   }
 
-  function handlePathRenamed(oldPath: string, newPath: string) {
+  function handlePathsRenamed(renamedPaths: RenamedPath[]) {
+    const resolvePath = createMovedPathResolver(renamedPaths);
+
     for (const workspace of workspaces.value) {
       for (const tabGroup of workspace.tabGroups) {
-        updateTabGroupPathsAfterRename(tabGroup, oldPath, newPath);
+        updateTabGroupPathsAfterRename(tabGroup, resolvePath);
       }
     }
 
     for (const historyEntry of closedTabGroupHistory.value) {
-      updateTabGroupPathsAfterRename(historyEntry.tabGroup, oldPath, newPath);
+      updateTabGroupPathsAfterRename(historyEntry.tabGroup, resolvePath);
     }
 
     pathRenameEpoch.value += 1;
-    lastRenamedPath.value = {
-      oldPath,
-      newPath,
-    };
+    lastRenamedPaths.value = renamedPaths;
   }
 
   function handlePathsMoved(movedPaths: MovedPathPair[]) {
@@ -1221,9 +1221,9 @@ export const useWorkspacesStore = defineStore('workspaces', () => {
     setTabFilterQuery,
     setPendingLaunchReveal,
     clearPendingLaunchReveal,
-    lastRenamedPath,
+    lastRenamedPaths,
     pathRenameEpoch,
-    handlePathRenamed,
+    handlePathsRenamed,
     lastDeletedPaths,
     handlePathsMoved,
     lastMovedPaths,

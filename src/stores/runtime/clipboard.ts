@@ -9,10 +9,12 @@ import type { DirEntry } from '@/types/dir-entry';
 import { i18n } from '@/localization';
 import {
   arePathsEquivalent,
+  createMovedPathResolver,
   getParentPath,
   getSharedSourceDirectory,
   isDestinationInsideAnySourceDirectory,
-  remapDirEntry,
+  relocateDirEntry,
+  type RenamedPath,
 } from '@/utils/file-operation-paths';
 import { getPathLeafName } from '@/utils/normalize-path';
 import { isTrashedEntry } from '@/utils/trash-entry';
@@ -869,8 +871,9 @@ export const useClipboardStore = defineStore('clipboard', () => {
     }
   }
 
-  function remapPaths(oldPath: string, newPath: string): void {
-    const nextItems = clipboardItems.value.map(item => remapDirEntry(item, oldPath, newPath));
+  function remapPaths(renamedPaths: RenamedPath[]): void {
+    const resolvePath = createMovedPathResolver(renamedPaths);
+    const nextItems = clipboardItems.value.map(item => relocateDirEntry(item, resolvePath));
     const changed = nextItems.some((item, index) => item !== clipboardItems.value[index]);
 
     if (!changed) {

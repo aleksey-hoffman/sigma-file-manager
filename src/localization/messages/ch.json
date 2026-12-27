@@ -270,6 +270,34 @@
       "mime": "在 MIME 类型文本中搜索。"
     }
   },
+  "searchFilters": {
+    "title": "筛选条件",
+    "byKind": "按种类",
+    "byExtension": "按扩展名",
+    "excluded": "排除{name}",
+    "removeFilter": "移除筛选条件：{name}",
+    "missingKind": "请在冒号后输入种类：{kinds}",
+    "unknownKind": "“{value}”不是已知的种类。可以使用：{kinds}",
+    "missingExtension": "请在冒号后输入扩展名，例如 {example}",
+    "unknownExtension": "“{value}”不是扩展名",
+    "searchAsText": "作为文本搜索",
+    "activeFilters": "当前筛选条件：{filters}",
+    "removeAll": "移除筛选条件",
+    "filesHidden": "搜索选项中已关闭显示文件。",
+    "foldersHidden": "搜索选项中已关闭显示文件夹。",
+    "examples": {
+      "title": "使用筛选条件缩小搜索范围",
+      "kind": "仅图片",
+      "extension": "PDF 文件",
+      "exclude": "排除临时文件"
+    },
+    "kinds": {
+      "audio": "音频",
+      "code": "代码",
+      "app": "应用",
+      "font": "字体"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "新建文件夹/文件",
@@ -376,6 +404,92 @@
       "unsupported": "不支持"
     },
     "linkMetadataPerformanceWarning": "可能会增加内存使用量并降低性能。"
+  },
+  "bulkRename": {
+    "renameNItems": "重命名 0 项 | 重命名 1 项 | 重命名 {count} 项 | 重命名 {count} 项",
+    "description": "规则按从上到下的顺序应用。",
+    "addRule": "添加规则",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "removeRule": "移除规则",
+    "rules": {
+      "replace": "查找和替换",
+      "pattern": "名称模式",
+      "insert": "插入文本",
+      "remove": "移除文本",
+      "case": "字母大小写"
+    },
+    "find": "查找",
+    "replaceWith": "替换为",
+    "matchCase": "区分大小写",
+    "regex": "正则表达式",
+    "regexHint": "{first} 插入第一个分组，{named} 插入命名分组。",
+    "invalidRegex": "正则表达式无效：{reason}",
+    "slowRegex": "此表达式耗时过长，请尝试更简单的表达式。",
+    "tokens": {
+      "name": "名称",
+      "counter": "计数器",
+      "date": "修改日期",
+      "ext": "扩展名",
+      "folder": "上级文件夹"
+    },
+    "counterStart": "起始值",
+    "counterStep": "步长",
+    "counterDigits": "位数",
+    "order": "计数顺序",
+    "orders": {
+      "shown": "按显示顺序",
+      "reversed": "倒序",
+      "name": "按名称",
+      "oldest": "最旧优先",
+      "newest": "最新优先"
+    },
+    "letterCases": {
+      "lower": "小写",
+      "upper": "大写",
+      "title": "单词首字母大写",
+      "sentence": "句首字母大写"
+    },
+    "text": "文本",
+    "removeCount": "字符数",
+    "offset": "跳过",
+    "side": "起点",
+    "sides": {
+      "start": "开头",
+      "end": "结尾"
+    },
+    "applyTo": "应用于",
+    "targets": {
+      "name": "名称",
+      "extension": "扩展名",
+      "both": "名称和扩展名"
+    },
+    "preview": "预览",
+    "filters": {
+      "all": "全部",
+      "changed": "已更改",
+      "unchanged": "未更改",
+      "problems": "问题"
+    },
+    "includeAll": "包含全部",
+    "includeItem": "包含 {name}",
+    "noItems": "此处没有项目",
+    "excluded": "已跳过",
+    "noChange": "无更改",
+    "fixRule": "请修正有错误的规则",
+    "problemCount": "有 0 个问题需要解决 | 有 1 个问题需要解决 | 有 {count} 个问题需要解决 | 有 {count} 个问题需要解决",
+    "nothingChanges": "这些规则尚未更改任何内容",
+    "showProblems": "显示",
+    "problems": {
+      "empty": "名称为空",
+      "invalidCharacter": "不允许使用“{character}”",
+      "reserved": "此名称由系统保留",
+      "trailing": "名称不能以句点或空格结尾",
+      "tooLong": "名称过长",
+      "duplicate": "此列表中的另一项目会得到相同的名称",
+      "taken": "文件夹中已有同名项目",
+      "missing": "已不在原处"
+    }
   },
   "clipboard": {
     "remove": "从剪贴板中移除",
@@ -492,6 +606,45 @@
       "quickViewHint": "或按 {shortcut} 在快速查看中打开"
     }
   },
+  "mediaDetails": {
+    "heading": "媒体信息",
+    "title": "标题",
+    "artist": "艺术家",
+    "album": "专辑",
+    "track": "音轨",
+    "year": "年份",
+    "duration": "时长",
+    "totalDuration": "总时长：{duration}",
+    "dimensions": "尺寸",
+    "dateTaken": "拍摄日期",
+    "camera": "相机",
+    "lens": "镜头",
+    "exposure": "曝光",
+    "focalLength": "焦距",
+    "focalLengthWithEquivalent": "{value} mm（35 mm 等效焦距 {equivalent} mm）",
+    "location": "位置",
+    "frameRate": "帧率",
+    "videoCodec": "视频编码",
+    "audioCodec": "音频编码",
+    "bitrate": "比特率",
+    "sampleRate": "采样率",
+    "channels": "声道",
+    "mono": "单声道",
+    "stereo": "立体声",
+    "colorDepth": "颜色深度",
+    "resolution": "分辨率",
+    "units": {
+      "seconds": "{value} 秒",
+      "millimeters": "{value} mm",
+      "megapixels": "{value} MP",
+      "framesPerSecond": "{value} fps",
+      "kbps": "{value} kbps",
+      "mbps": "{value} Mbps",
+      "kilohertz": "{value} kHz",
+      "bits": "{value} 位",
+      "dpi": "{value} dpi"
+    }
+  },
   "dirSizeHints": {
     "partial": "部分统计",
     "unreadable": "无法读取",
@@ -557,7 +710,10 @@
       "missing": "已不在原处",
       "placeTaken": "原位置已有同名项目",
       "noRecycleBin": "此驱动器没有回收站且原始项目已不存在，因此已保留",
-      "throughLink": "其路径经过链接，因此未以管理员身份更改"
+      "throughLink": "其路径经过链接，因此未以管理员身份更改",
+      "nameTaken": "新名称已被其他项目使用",
+      "replaced": "预览后原位置出现了另一个项目，因此未作更改",
+      "swapFailed": "与其互换名称的某个项目无法重命名"
     }
   },
   "quickView": {
@@ -699,7 +855,8 @@
       "archive": "归档",
       "dirSize": "文件夹大小",
       "undo": "撤销",
-      "redo": "重做"
+      "redo": "重做",
+      "rename": "重命名"
     },
     "operationStatusShort": {
       "completed": "成功",
@@ -761,7 +918,10 @@
     "redoIncomplete": "部分项目无法重做",
     "nothingToUndo": "没有可撤销的操作",
     "nothingToRedo": "没有可重做的操作",
-    "replacedItemsNotRestored": "已被替换的项目无法恢复"
+    "replacedItemsNotRestored": "已被替换的项目无法恢复",
+    "renamingNItems": "正在重命名 0 项 | 正在重命名 1 项 | 正在重命名 {count} 项 | 正在重命名 {count} 项",
+    "renamedNItems": "已重命名 0 项 | 已重命名 1 项 | 已重命名 {count} 项 | 已重命名 {count} 项",
+    "failedToRenameItems": "无法重命名项目"
   },
   "filter": {
     "placeholder": "筛选",

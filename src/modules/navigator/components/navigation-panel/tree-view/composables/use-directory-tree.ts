@@ -22,7 +22,14 @@ import {
   type DirChangePayload,
 } from '@/modules/navigator/constants/dir-watcher';
 import { resolveNavigatorFolderSettings } from '@/modules/navigator/utils/resolve-navigator-folder-settings';
-import { arePathsEquivalent, normalizePathForComparison, remapDirEntry, replacePathPrefix } from '@/utils/file-operation-paths';
+import {
+  arePathsEquivalent,
+  createMovedPathResolver,
+  normalizePathForComparison,
+  relocateDirEntry,
+  type PathResolver,
+  type RenamedPath,
+} from '@/utils/file-operation-paths';
 import {
   getNavigableParentPath,
   isLocationsVirtualPath,
@@ -115,11 +122,11 @@ export function useDirectoryTree(options: {
     return `${navigatorSettings.showHiddenFiles ? '1' : '0'}|${folderParts.join('|')}`;
   }
 
-  function rekeyStringMap<T>(map: Map<string, T>, oldPath: string, newPath: string): void {
+  function rekeyStringMap<T>(map: Map<string, T>, resolvePath: PathResolver): void {
     const next = new Map<string, T>();
 
     for (const [pathKey, value] of map) {
-      const updatedKeyPath = replacePathPrefix(pathKey, oldPath, newPath) ?? pathKey;
+      const updatedKeyPath = resolvePath(pathKey) ?? pathKey;
       next.set(getPathKey(updatedKeyPath), value);
     }
 
@@ -130,11 +137,11 @@ export function useDirectoryTree(options: {
     }
   }
 
-  function remapExpandedPaths(expandedPathsByKey: Map<string, string>, oldPath: string, newPath: string) {
+  function remapExpandedPaths(expandedPathsByKey: Map<string, string>, resolvePath: PathResolver) {
     const nextExpanded = new Map<string, string>();
 
     for (const storedPath of expandedPathsByKey.values()) {
-      const updatedPath = replacePathPrefix(storedPath, oldPath, newPath) ?? storedPath;
+      const updatedPath = resolvePath(storedPath) ?? storedPath;
       nextExpanded.set(getPathKey(updatedPath), updatedPath);
     }
 
@@ -145,15 +152,16 @@ export function useDirectoryTree(options: {
     }
   }
 
-  function remapDirectoryTreePaths(oldPath: string, newPath: string) {
-    remapExpandedPaths(workingExpandedPaths, oldPath, newPath);
-    remapExpandedPaths(workingUserDirectoryExpandedPaths, oldPath, newPath);
+  function remapDirectoryTreePaths(renamedPaths: RenamedPath[]) {
+    const resolvePath = createMovedPathResolver(renamedPaths);
+    remapExpandedPaths(workingExpandedPaths, resolvePath);
+    remapExpandedPaths(workingUserDirectoryExpandedPaths, resolvePath);
 
     const nextChildren = new Map<string, DirEntry[]>();
 
     for (const [pathKey, entries] of workingChildrenByPath) {
-      const updatedEntries = entries.map(entry => remapDirEntry(entry, oldPath, newPath));
-      const updatedKeyPath = replacePathPrefix(pathKey, oldPath, newPath) ?? pathKey;
+      const updatedEntries = entries.map(entry => relocateDirEntry(entry, resolvePath));
+      const updatedKeyPath = resolvePath(pathKey) ?? pathKey;
       nextChildren.set(getPathKey(updatedKeyPath), updatedEntries);
     }
 
@@ -163,8 +171,8 @@ export function useDirectoryTree(options: {
       workingChildrenByPath.set(pathKey, entries);
     }
 
-    rekeyStringMap(loadGenerationByPath, oldPath, newPath);
-    rekeyStringMap(reloadTimers, oldPath, newPath);
+    rekeyStringMap(loadGenerationByPath, resolvePath);
+    rekeyStringMap(reloadTimers, resolvePath);
     publish();
   }
 
@@ -330,12 +338,10 @@ export function useDirectoryTree(options: {
     }
   }
 
-  watch(() => workspacesStore.lastRenamedPath, (renamed) => {
-    if (!renamed) {
-      return;
+  watch(() => workspacesStore.lastRenamedPaths, (renamedPaths) => {
+    if (renamedPaths) {
+      remapDirectoryTreePaths(renamedPaths);
     }
-
-    remapDirectoryTreePaths(renamed.oldPath, renamed.newPath);
   });
 
   watch(() => options.areUpdatesPaused(), (updatesPaused) => {

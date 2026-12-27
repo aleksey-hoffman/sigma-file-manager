@@ -30,8 +30,9 @@ import {
   arePathsEquivalent,
   createMovedPathResolver,
   normalizePathForComparison,
-  remapDirEntry,
-  replacePathPrefix,
+  relocateDirEntry,
+  type PathResolver,
+  type RenamedPath,
 } from '@/utils/file-operation-paths';
 import normalizePath, {
   getParentDirectory,
@@ -134,7 +135,7 @@ export function useFileBrowserNavigation(
   const itemCountsStore = useItemCountsStore();
   const platformStore = usePlatformStore();
   let preserveSelectionForPath: string | null = null;
-  let consumedChildRenameToken: string | null = null;
+  let refreshedRenamedPaths: RenamedPath[] | null = null;
 
   function getParentOfPath(path: string): string | null {
     return getNavigableParentPath(path, platformStore.currentPlatform);
@@ -1135,30 +1136,29 @@ export function useFileBrowserNavigation(
     }
   }
 
-  function applyRenamedPathToVisibleEntries(oldPath: string, newPath: string) {
+  function applyRenamedPathsToVisibleEntries(resolvePath: PathResolver) {
     if (!dirContents.value) {
       return;
     }
 
-    const updatedDirectoryPath = replacePathPrefix(dirContents.value.path, oldPath, newPath);
+    const updatedDirectoryPath = resolvePath(dirContents.value.path);
 
     dirContents.value = {
       ...dirContents.value,
       path: updatedDirectoryPath ?? dirContents.value.path,
-      entries: dirContents.value.entries.map(entry => remapDirEntry(entry, oldPath, newPath)),
+      entries: dirContents.value.entries.map(entry => relocateDirEntry(entry, resolvePath)),
     };
   }
 
-  watch(() => workspacesStore.lastRenamedPath, async (renamed) => {
-    if (!renamed || !currentPath.value) return;
+  watch(() => workspacesStore.lastRenamedPaths, async (renamedPaths) => {
+    if (!renamedPaths || !currentPath.value) return;
 
+    const resolvePath = createMovedPathResolver(renamedPaths);
     const pathBeforeRename = currentPath.value;
-    applyRenamedPathToVisibleEntries(renamed.oldPath, renamed.newPath);
-    history.value = history.value.map(historyPath => (
-      replacePathPrefix(historyPath, renamed.oldPath, renamed.newPath) ?? historyPath
-    ));
+    applyRenamedPathsToVisibleEntries(resolvePath);
+    history.value = history.value.map(historyPath => resolvePath(historyPath) ?? historyPath);
 
-    const updatedPath = replacePathPrefix(pathBeforeRename, renamed.oldPath, renamed.newPath);
+    const updatedPath = resolvePath(pathBeforeRename);
 
     if (!updatedPath || normalizePath(updatedPath) === normalizePath(pathBeforeRename)) {
       return;
@@ -1206,20 +1206,15 @@ export function useFileBrowserNavigation(
     if (!modifiedPaths || !currentPath.value) return;
 
     if (modifiedPaths.some(path => arePathsEquivalent(path, currentPath.value))) {
-      const renamed = workspacesStore.lastRenamedPath;
-      const renamedParent = renamed === null ? null : getParentOfPath(renamed.newPath);
-      const renameToken = renamed === null
-        ? null
-        : `${renamed.oldPath}\0${renamed.newPath}`;
+      const renamedPaths = workspacesStore.lastRenamedPaths;
       // The refresh after a child rename would otherwise clear the selection that
       // was just remapped onto the new name. Preserve it for that one refresh.
-      const preserveChildRename = renamed !== null
-        && renamedParent !== null
-        && renameToken !== consumedChildRenameToken
-        && arePathsEquivalent(renamedParent, currentPath.value);
+      const preserveChildRename = renamedPaths !== null
+        && renamedPaths !== refreshedRenamedPaths
+        && renamedPaths.some(({ to }) => arePathsEquivalent(getParentDirectory(to), currentPath.value));
 
       if (preserveChildRename) {
-        consumedChildRenameToken = renameToken;
+        refreshedRenamedPaths = renamedPaths;
         preserveSelectionForPath = currentPath.value;
       }
 

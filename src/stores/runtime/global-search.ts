@@ -12,9 +12,16 @@ import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useAppStateStore } from '@/stores/runtime/app-state';
 import { sharedDrives } from '@/modules/home/composables/use-drives';
 import { fetchUserDirectories, sharedUserDirectories } from '@/modules/home/composables/use-user-directories';
-import { normalizePathForComparison } from '@/utils/file-operation-paths';
+import {
+  createMovedPathResolver,
+  normalizePathForComparison,
+  relocateDirEntry,
+  type RenamedPath,
+} from '@/utils/file-operation-paths';
 import { SEARCH_CONSTANTS } from '@/constants';
 import type { DriveInfo } from '@/types/drive-info';
+import { getSearchKindAliases } from '@/utils/search-filter-labels';
+import { getSearchFilterRules, parseSearchQuery } from '@/utils/search-filters';
 import { waitForIdle, type WaitForIdleOptions } from '@/utils/wait-for-idle';
 
 type GlobalSearchDriveScanError = {
@@ -86,6 +93,10 @@ export function getDefaultSearchDriveRoots(
 export const useGlobalSearchStore = defineStore('globalSearch', () => {
   const isOpen = ref(false);
   const query = ref('');
+  const parsedQuery = computed(() => parseSearchQuery(query.value, getSearchKindAliases()));
+  const filterRules = computed(() => getSearchFilterRules(parsedQuery.value.filters));
+  /** An unfinished filter such as `kind:` has nothing to search for yet. */
+  const hasSearchTerms = computed(() => parsedQuery.value.text !== '' || filterRules.value.length > 0);
   const results = ref<GlobalSearchResult[]>([]);
   const resultsQuery = ref('');
   const isSearching = ref(false);
@@ -325,6 +336,15 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
     };
   }
 
+  /** The index follows a rename later, and until then the results would show the old names. */
+  function remapResults(renamedPaths: RenamedPath[]) {
+    const resolvePath = createMovedPathResolver(renamedPaths);
+    results.value = results.value.map(result => ({
+      ...result,
+      ...relocateDirEntry(result, resolvePath),
+    }));
+  }
+
   async function startScan(scanReasonValue: GlobalSearchScanReason = 'manual') {
     if (isScanInProgress.value) return;
 
@@ -411,7 +431,7 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
     const requestSequence = searchRequestSequence + 1;
     searchRequestSequence = requestSequence;
 
-    if (!trimmedSearchQuery) {
+    if (!hasSearchTerms.value) {
       results.value = [];
       isSearching.value = false;
       return;
@@ -429,7 +449,9 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
         include_directories: settings.includeDirectories ?? true,
         exact_match: settings.exactMatch ?? false,
         typo_tolerance: settings.typoTolerance ?? true,
+        filters: filterRules.value,
       };
+      const nameQuery = parsedQuery.value.text;
 
       const priorityPaths = getAllPriorityPaths();
 
@@ -438,7 +460,7 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
       if (indexedItemCount.value > 0) {
         searchPromises.push(
           invoke<GlobalSearchResult[]>('global_search_query', {
-            query: trimmedSearchQuery,
+            query: nameQuery,
             options: queryOptions,
           }),
         );
@@ -451,7 +473,7 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
         searchPromises.push(
           invoke<GlobalSearchResult[]>('global_search_query_paths', {
             paths: priorityPaths,
-            query: trimmedSearchQuery,
+            query: nameQuery,
             options: queryOptions,
           }),
         );
@@ -554,7 +576,7 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
   function search() {
     cancelPendingSearch();
 
-    if (!query.value.trim()) {
+    if (!hasSearchTerms.value) {
       results.value = [];
       isSearching.value = false;
       return;
@@ -731,7 +753,7 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
     const didScanFinish = wasScanning && !isScanning;
     const didIndexBecomeUsable = hasEntries && !hadEntries;
 
-    if (isOpen.value && query.value.trim() && (didScanFinish || didIndexBecomeUsable)) {
+    if (isOpen.value && hasSearchTerms.value && (didScanFinish || didIndexBecomeUsable)) {
       search();
     }
   });
@@ -761,7 +783,11 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
   return {
     isOpen,
     query,
+    parsedQuery,
+    filterRules,
+    hasSearchTerms,
     results,
+    remapResults,
     resultsQuery,
     isSearching,
     isScanInProgress,

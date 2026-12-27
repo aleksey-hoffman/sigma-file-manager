@@ -39,6 +39,7 @@ import type { ContextMenuItemRegistration } from '@/types/extension';
 import type { ContextMenuAction } from './types';
 import FileBrowserActionsMenu from './file-browser-actions-menu.vue';
 import FileBrowserExtensionMenuItems from './file-browser-extension-menu-items.vue';
+import { useSelectionDuration } from './composables/use-selection-duration';
 import { useFileBrowserContext } from './composables/use-file-browser-context';
 import { formatBytes } from './utils';
 import type { LinkCreationKind } from '@/utils/link-operations';
@@ -85,6 +86,8 @@ const hasSelection = computed(() => (props.selectedCount ?? 0) > 0);
 const showActivePaneIndicator = computed(() => props.isSplitView && props.isActivePane);
 
 const selectedEntriesArray = computed(() => props.selectedEntries ?? []);
+
+const selectionDuration = useSelectionDuration(() => selectedEntriesArray.value);
 
 const canRestoreSelection = computed(() =>
   selectedEntriesArray.value.length > 0 && selectedEntriesArray.value.every(isTrashedEntry));
@@ -314,6 +317,10 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
                 {{ selectionSizeDisplay.countStr }}
               </template>
             </span>
+          </template>
+          <template v-if="selectionDuration">
+            <span class="file-browser-status-bar__separator">·</span>
+            <span>{{ t('mediaDetails.totalDuration', { duration: selectionDuration }) }}</span>
           </template>
         </span>
         <Popover v-model:open="showItemsPopoverOpen">

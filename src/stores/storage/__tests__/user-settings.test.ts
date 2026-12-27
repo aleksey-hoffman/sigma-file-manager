@@ -328,7 +328,10 @@ describe('user settings folder settings path lifecycle', () => {
       'C:/Users/aleks/Old/Nested': folderSettings,
     });
 
-    await userSettingsStore.handlePathRenamed('C:/Users/aleks/Old', 'C:/Users/aleks/New');
+    await userSettingsStore.handlePathsMoved([{
+      from: 'C:/Users/aleks/Old',
+      to: 'C:/Users/aleks/New',
+    }]);
 
     expect(userSettingsStore.userSettings.navigator.folderSettings).toEqual({
       'C:/Users/aleks/New': folderSettings,
@@ -384,7 +387,10 @@ describe('user settings folder settings path lifecycle', () => {
       'C:/Users/aleks/Keep': partialSettings,
     } as unknown as NavigatorFolderSettingsMap);
 
-    await userSettingsStore.handlePathRenamed('C:/Users/aleks/Old', 'C:/Users/aleks/New');
+    await userSettingsStore.handlePathsMoved([{
+      from: 'C:/Users/aleks/Old',
+      to: 'C:/Users/aleks/New',
+    }]);
 
     expect(userSettingsStore.userSettings.navigator.folderSettings).toEqual({
       'C:/Users/aleks/New': fullSettings,

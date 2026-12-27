@@ -17,7 +17,7 @@ import { useWorkspacesStore } from '@/stores/storage/workspaces';
 import { useScrollRestoration } from '@/composables/use-scroll-restoration';
 import { i18n } from '@/localization';
 import type { DirEntry, DirContents } from '@/types/dir-entry';
-import type { NavigatorGrouping } from '@/types/user-settings';
+import type { ListSortColumn, NavigatorGrouping } from '@/types/user-settings';
 import type { Tab } from '@/types/workspaces';
 import { showOperationToast } from '@/utils/operation-toast';
 import { isTrashedEntry } from '@/utils/trash-entry';
@@ -33,6 +33,7 @@ import { useFileBrowserKeyboardNavigation } from './use-file-browser-keyboard-na
 import { useFileBrowserLifecycle } from './use-file-browser-lifecycle';
 import { useFileBrowserLinkMetadata } from './use-file-browser-link-metadata';
 import { useFileBrowserOutdatedFiles } from './use-file-browser-outdated-files';
+import { useFileBrowserMediaDetails } from './use-file-browser-media-details';
 import { useFileBrowserItemCounts } from './use-file-browser-item-counts';
 import { useFileBrowserDirSizes } from './use-file-browser-dir-sizes';
 import { useFileBrowserDrag } from './use-file-browser-drag';
@@ -88,6 +89,7 @@ interface DataSource {
   entries: ComputedRef<DirEntry[]>;
   entriesBeforeEntryFilter: ComputedRef<DirEntry[]>;
   grouping: ComputedRef<NavigatorGrouping>;
+  sortColumn: ComputedRef<ListSortColumn | null>;
   showHiddenFiles: ComputedRef<boolean>;
   currentPath: ComputedRef<string>;
   isDirectoryEmpty: ComputedRef<boolean>;
@@ -197,6 +199,7 @@ function setupNavigationDataSource(
     }),
     entriesBeforeEntryFilter: filteredEntries,
     grouping,
+    sortColumn,
     showHiddenFiles,
     currentPath: computed(() => navigation.currentPath.value),
     isDirectoryEmpty: computed(() => filteredIsDirectoryEmpty.value),
@@ -271,6 +274,7 @@ function setupExternalDataSource(options: UseFileBrowserOptions): DataSource {
     entries: sortedEntries,
     entriesBeforeEntryFilter: sortedEntries,
     grouping,
+    sortColumn,
     showHiddenFiles: showAllEntries,
     currentPath: computed(() => getBasePath()),
     isDirectoryEmpty,
@@ -418,6 +422,13 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     directoryEntries: computed(() => dataSource.dirContents.value?.entries ?? []),
     visibleRows: virtualLayout.visibleRows,
     layout: options.layout,
+  });
+  const mediaDetails = useFileBrowserMediaDetails({
+    currentPath: dataSource.currentPath,
+    directoryEntries: computed(() => options.externalEntries?.() ?? dataSource.dirContents.value?.entries ?? []),
+    visibleRows: virtualLayout.visibleRows,
+    layout: options.layout,
+    sortColumn: dataSource.sortColumn,
   });
   useFileBrowserItemCounts({
     enabled: !isExternalMode,
@@ -714,6 +725,7 @@ export function useFileBrowser(options: UseFileBrowserOptions) {
     dirContents: dataSource.dirContents,
     isLoading: dataSource.isLoading,
     isLinkMetadataLoading: linkMetadata.isLinkMetadataLoading,
+    isMediaSortLoading: mediaDetails.isMediaSortLoading,
     isRefreshing: dataSource.isRefreshing,
     error: dataSource.error,
 

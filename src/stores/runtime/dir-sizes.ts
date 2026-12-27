@@ -6,7 +6,12 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { replacePathPrefix } from '@/utils/file-operation-paths';
+import {
+  createMovedPathResolver,
+  replacePathPrefix,
+  type PathResolver,
+  type RenamedPath,
+} from '@/utils/file-operation-paths';
 import { rekeyPathMap } from '@/utils/rekey-path-map';
 import normalizePath, { canonicalizePath } from '@/utils/normalize-path';
 import { DIR_CHANGE_EVENT } from '@/modules/navigator/constants/dir-watcher';
@@ -123,30 +128,8 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     }
   }
 
-  function rememberRenamedPath(from: string, to: string) {
-    if (!from || from === to) {
-      return;
-    }
-
-    renamedPaths.set(from, to);
-  }
-
   function resolveRenamedPath(path: string): string {
-    let current = path;
-    const seen = new Set<string>();
-
-    while (!seen.has(current)) {
-      seen.add(current);
-      const next = renamedPaths.get(current);
-
-      if (!next || next === current) {
-        break;
-      }
-
-      current = next;
-    }
-
-    return current;
+    return renamedPaths.get(path) ?? path;
   }
 
   function forgetRenamedPathsWhenIdle() {
@@ -856,61 +839,61 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     }
   }
 
-  function remapPathSet(paths: Set<string>, oldPath: string, newPath: string): Set<string> {
-    const nextPaths = new Set<string>();
-    let changed = false;
-
-    for (const path of paths) {
-      const nextPath = replacePathPrefix(path, oldPath, newPath) ?? path;
-
-      if (nextPath !== path) {
-        changed = true;
-      }
-
-      nextPaths.add(nextPath);
-    }
-
-    return changed ? nextPaths : paths;
+  function remapPathSet(paths: Set<string>, resolvePath: PathResolver): Set<string> {
+    const nextPaths = new Set([...paths].map(path => resolvePath(path) ?? path));
+    return [...nextPaths].some(path => !paths.has(path)) ? nextPaths : paths;
   }
 
-  function remapPath(oldPath: string, newPath: string): void {
-    rememberRenamedPath(oldPath, newPath);
-
-    for (const path of [
+  function remapPaths(newlyRenamedPaths: RenamedPath[]): void {
+    const resolvePath = createMovedPathResolver(newlyRenamedPaths);
+    const involvedPaths = new Set([
+      ...newlyRenamedPaths.map(renamed => renamed.from),
       ...sizes.value.keys(),
       ...pendingPaths.value,
       ...completionIntervals.value.keys(),
-    ]) {
-      const nextPath = replacePathPrefix(path, oldPath, newPath);
+    ]);
 
-      if (nextPath && nextPath !== path) {
-        rememberRenamedPath(path, nextPath);
+    for (const [requestedPath, currentPath] of renamedPaths) {
+      renamedPaths.set(requestedPath, resolvePath(currentPath) ?? currentPath);
+    }
+
+    for (const path of involvedPaths) {
+      const nextPath = resolvePath(path);
+
+      if (path && nextPath && nextPath !== path) {
+        renamedPaths.set(path, nextPath);
       }
     }
 
-    const changed = rekeyPathMap(sizes.value, oldPath, newPath);
+    // Another folder can have a former name now, and its own size must not go somewhere else.
+    for (const { to } of newlyRenamedPaths) {
+      renamedPaths.delete(to);
+    }
 
-    if (changed) {
+    if (rekeyPathMap(sizes.value, resolvePath)) {
       sizes.value = new Map(sizes.value);
     }
 
-    pendingPaths.value = remapPathSet(pendingPaths.value, oldPath, newPath);
-    quickScanGaveUpPaths = remapPathSet(quickScanGaveUpPaths, oldPath, newPath);
+    pendingPaths.value = remapPathSet(pendingPaths.value, resolvePath);
+    quickScanGaveUpPaths = remapPathSet(quickScanGaveUpPaths, resolvePath);
 
-    for (const path of [...completionIntervals.value.keys()]) {
-      const nextPath = replacePathPrefix(path, oldPath, newPath);
-
-      if (!nextPath || nextPath === path) {
-        continue;
-      }
-
-      stopCompletionWatch(path);
-      watchCalculationCompletion(nextPath, `dir-size-${path}`);
-    }
+    const renamedWatches = [...completionIntervals.value.keys()].flatMap((path) => {
+      const nextPath = resolvePath(path);
+      return nextPath && nextPath !== path
+        ? [{
+            path,
+            nextPath,
+          }]
+        : [];
+    });
+    renamedWatches.forEach(({ path }) => stopCompletionWatch(path));
+    renamedWatches.forEach(({ path, nextPath }) => watchCalculationCompletion(nextPath, `dir-size-${path}`));
 
     invoke('remap_dir_size_cache', {
-      oldPath,
-      newPath,
+      renames: newlyRenamedPaths.map(({ from, to }) => ({
+        from,
+        to,
+      })),
     }).catch((error) => {
       console.error('Failed to remap directory size cache:', error);
     });
@@ -1067,7 +1050,7 @@ export const useDirSizesStore = defineStore('dir-sizes', () => {
     createDirectorySizeWatch,
     refreshSizesAfterCopyMove,
     cancelSize,
-    remapPath,
+    remapPaths,
     invalidate,
     invalidateAll,
     clearLocalCache,

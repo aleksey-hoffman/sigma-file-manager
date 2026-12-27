@@ -33,7 +33,14 @@ export type ExtensionViewSortColumn
     | 'created'
     | 'tags'
     | 'links'
-    | 'linkStatus';
+    | 'linkStatus'
+    | 'dimensions'
+    | 'duration'
+    | 'dateTaken'
+    | 'camera'
+    | 'artist'
+    | 'album'
+    | 'bitrate';
 
 export type ExtensionViewSortDirection = 'asc' | 'desc';
 

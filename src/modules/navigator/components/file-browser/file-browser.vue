@@ -182,6 +182,7 @@ provideFileBrowserContext({
   currentPath: fb.currentPath,
   isLoading: fb.isLoading,
   isLinkMetadataLoading: fb.isLinkMetadataLoading,
+  isMediaSortLoading: fb.isMediaSortLoading,
   isDirectoryEmpty: fb.isDirectoryEmpty,
   error: fb.error,
   selectedEntries: fb.selectedEntries,
