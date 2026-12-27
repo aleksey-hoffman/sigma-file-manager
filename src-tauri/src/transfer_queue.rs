@@ -15,6 +15,9 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter};
 use tokio::sync::oneshot;
 
+pub(crate) const UNDO: &str = "undo";
+/// The administrator helper can be cancelled but not paused.
+pub(crate) const ADMINISTRATOR_RETRY: &str = "administratorRetry";
 /// A transfer up to this size is done in a moment and never waits.
 const QUICK_BYTES: u64 = 64 * 1024 * 1024;
 const QUICK_ITEMS: u64 = 200;
@@ -184,7 +187,10 @@ impl TransferQueue {
     }
 
     fn set_paused(&mut self, job_id: &str, is_paused: bool) {
-        let Some(job) = self.job(job_id) else {
+        let Some(job) = self
+            .job(job_id)
+            .filter(|job| job.info.kind != ADMINISTRATOR_RETRY)
+        else {
             return;
         };
         job.state = match (job.state, is_paused) {
@@ -305,7 +311,7 @@ pub(crate) fn cancel_job(app: &AppHandle, job_id: &str) -> bool {
 pub(crate) fn has_unpaused_jobs() -> bool {
     with_queue(|queue| {
         queue.jobs.iter().any(|job| {
-            matches!(job.state, JobState::Waiting | JobState::Running) || job.info.kind == "undo"
+            matches!(job.state, JobState::Waiting | JobState::Running) || job.info.kind == UNDO
         })
     })
 }
@@ -371,6 +377,8 @@ pub fn list_copy_move_jobs() -> Vec<ActiveJob> {
         queue
             .jobs
             .iter()
+            // The window that asked for it is the only one that gets its result.
+            .filter(|job| job.info.kind != ADMINISTRATOR_RETRY)
             .map(|job| ActiveJob {
                 job_id: job.id.clone(),
                 state: job.state,

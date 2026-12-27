@@ -533,11 +533,14 @@
     "show": "Pokaži neuspele predmete",
     "copyList": "Kopiraj seznam",
     "listCopied": "Seznam je kopiran v odložišče",
+    "retryAsAdministrator": "Poskusi znova kot skrbnik",
+    "waitingForAdministrator": "Čakanje na dovoljenje skrbnika",
     "reasons": {
       "changed": "Po operaciji se je spremenil, zato je bil ohranjen",
       "missing": "Ni ga več tam",
       "placeTaken": "Na prvotnem mestu je zdaj drug predmet s tem imenom",
-      "noRecycleBin": "Ta pogon nima koša, izvirnika pa ni več, zato je bil predmet ohranjen"
+      "noRecycleBin": "Ta pogon nima koša, izvirnika pa ni več, zato je bil predmet ohranjen",
+      "throughLink": "Pot vodi prek povezave, zato element ni bil spremenjen kot skrbnik"
     }
   },
   "quickView": {

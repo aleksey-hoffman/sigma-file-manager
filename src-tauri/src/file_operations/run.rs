@@ -7,7 +7,7 @@
 use super::scan::TransferScan;
 use super::tracker::{TransferTotals, TransferTracker};
 use crate::keep_awake::KeepAwake;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
@@ -22,7 +22,7 @@ const SCAN_WAIT: Duration = Duration::from_millis(300);
 /// look faster or slower than one big file.
 const ITEM_WEIGHT_BYTES: u64 = 64 * 1024;
 
-#[derive(Clone, Debug, PartialEq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TransferProgress {
     /// Missing until the items are counted.

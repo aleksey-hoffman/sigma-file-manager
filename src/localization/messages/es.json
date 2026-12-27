@@ -533,11 +533,14 @@
     "show": "Mostrar elementos con errores",
     "copyList": "Copiar lista",
     "listCopied": "La lista se copió al portapapeles",
+    "retryAsAdministrator": "Reintentar como administrador",
+    "waitingForAdministrator": "Esperando el permiso de administrador",
     "reasons": {
       "changed": "Cambió después de la operación, por lo que se conservó",
       "missing": "Ya no está ahí",
       "placeTaken": "Ahora hay otro elemento con su nombre y ubicación originales",
-      "noRecycleBin": "Esta unidad no tiene papelera y el original ya no existe, por lo que se conservó"
+      "noRecycleBin": "Esta unidad no tiene papelera y el original ya no existe, por lo que se conservó",
+      "throughLink": "Su ruta pasa por un enlace, así que no se modificó como administrador"
     }
   },
   "quickView": {

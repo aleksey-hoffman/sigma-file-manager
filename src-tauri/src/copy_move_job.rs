@@ -8,7 +8,7 @@ use crate::file_operations::{
     PathResolution, Resume, SavedTransfer, TransferControl, TransferProgress, TransferScan,
     TransferTracker, TransferredPaths, UndoHandle, UndoOutcome, UndoRecord,
 };
-use crate::transfer_queue::{self, JobInfo, NewJob};
+use crate::transfer_queue::{self, JobInfo, NewJob, ADMINISTRATOR_RETRY, UNDO};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -70,9 +70,11 @@ pub struct CopyMoveJobFinishedPayload {
     /// A drive is gone. The transfer can go on when it is back.
     pub is_interrupted: bool,
     pub undo: Option<UndoHandle>,
+    /// Set when administrator rights could help with some of the failures.
+    pub administrator_retry_id: Option<u32>,
 }
 
-fn failed_job(job_id: String) -> CopyMoveJobFinishedPayload {
+pub(crate) fn failed_job(job_id: String) -> CopyMoveJobFinishedPayload {
     CopyMoveJobFinishedPayload {
         job_id,
         cancelled: false,
@@ -88,6 +90,7 @@ fn failed_job(job_id: String) -> CopyMoveJobFinishedPayload {
         new_conflicts: Vec::new(),
         is_interrupted: false,
         undo: None,
+        administrator_retry_id: None,
     }
 }
 
@@ -221,6 +224,7 @@ fn run_job(
         new_conflicts: Vec::new(),
         is_interrupted,
         undo,
+        administrator_retry_id: crate::elevated_transfer::offer(&tracker, is_move),
     }
 }
 
@@ -365,6 +369,23 @@ pub async fn start_copy_move_job(
     Ok(first_name)
 }
 
+/// The user waits for these jobs, so they don't wait for a drive.
+fn add_immediate_job(app: &AppHandle, job_id: &str, kind: &str) -> TransferControl {
+    let control = TransferControl::default();
+    transfer_queue::add_job(NewJob {
+        id: job_id.to_owned(),
+        control: control.clone(),
+        info: JobInfo {
+            kind: kind.to_string(),
+            source_paths: Vec::new(),
+            destination_path: String::new(),
+        },
+        goes_first: false,
+    });
+    transfer_queue::line_up(app, job_id, BTreeSet::new(), true);
+    control
+}
+
 /// Reports progress and can be cancelled the same way as a copy or a move with this job id.
 #[tauri::command]
 pub async fn undo_file_operation(
@@ -372,19 +393,7 @@ pub async fn undo_file_operation(
     record_id: u32,
     job_id: String,
 ) -> Result<UndoOutcome, String> {
-    let control = TransferControl::default();
-    transfer_queue::add_job(NewJob {
-        id: job_id.clone(),
-        control: control.clone(),
-        info: JobInfo {
-            kind: "undo".to_string(),
-            source_paths: Vec::new(),
-            destination_path: String::new(),
-        },
-        goes_first: false,
-    });
-    // The user waits for an undo, so it does not wait for a drive.
-    transfer_queue::line_up(&app, &job_id, BTreeSet::new(), true);
+    let control = add_immediate_job(&app, &job_id, UNDO);
     let on_progress = progress_emitter(app.clone(), job_id.clone());
     let result = tokio::task::spawn_blocking(move || {
         let tracker = TransferTracker::new(control);
@@ -395,6 +404,21 @@ pub async fn undo_file_operation(
     .await;
     transfer_queue::remove_job(&app, &job_id);
     result.map_err(|error| error.to_string())?
+}
+
+/// Reports progress and can be cancelled the same way as a copy or a move with this job id.
+#[tauri::command]
+pub async fn retry_as_administrator(
+    app: AppHandle,
+    retry_id: u32,
+    job_id: String,
+) -> Result<CopyMoveJobFinishedPayload, String> {
+    let cancel = add_immediate_job(&app, &job_id, ADMINISTRATOR_RETRY).cancel;
+    let on_progress = progress_emitter(app.clone(), job_id.clone());
+    let finished =
+        crate::elevated_transfer::retry(retry_id, job_id.clone(), cancel, on_progress).await;
+    transfer_queue::remove_job(&app, &job_id);
+    Ok(finished)
 }
 
 #[tauri::command]

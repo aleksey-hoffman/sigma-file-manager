@@ -515,6 +515,14 @@ function buildOperationDetails(operation: Operation): string {
       >
         {{ t('failedItems.show') }}
       </Button>
+      <Button
+        v-if="operation.failedItems?.retryAsAdministrator"
+        variant="link"
+        class="status-center-operation-row__failed-items"
+        @click="operation.failedItems.retryAsAdministrator"
+      >
+        {{ t('failedItems.retryAsAdministrator') }}
+      </Button>
     </div>
 
     <div class="status-center-operation-row__actions">

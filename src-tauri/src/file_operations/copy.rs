@@ -18,6 +18,8 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 fn copy_symlink(source: &Path, dest: &Path) -> io::Result<()> {
+    #[cfg(windows)]
+    let _pinned_folder = crate::guarded_path::pin_folder_of(dest)?;
     let target = fs::read_link(source)?;
     #[cfg(unix)]
     {
@@ -80,6 +82,22 @@ pub(super) fn cancelled_io_error() -> io::Error {
 /// Fails if the destination exists, and leaves nothing there if the copy does not finish.
 #[cfg(windows)]
 fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io::Result<()> {
+    if !crate::guarded_path::is_active() {
+        return copy_file_by_path(source, dest, progress);
+    }
+
+    let _pinned_source = crate::guarded_path::pin_file(source)?;
+    let _pinned_folder = crate::guarded_path::pin_folder_of(dest)?;
+    // A link with the name of the copy could make the system write somewhere else.
+    let unfinished = crate::guarded_path::random_sibling(dest);
+    copy_file_by_path(source, &unfinished, progress)?;
+    super::rename_exclusive(&unfinished, dest).inspect_err(|_| {
+        let _ = crate::open_folder::remove_item(&unfinished, false);
+    })
+}
+
+#[cfg(windows)]
+fn copy_file_by_path(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io::Result<()> {
     const PROGRESS_CONTINUE: u32 = 0;
     const PROGRESS_CANCEL: u32 = 1;
     const ERROR_REQUEST_ABORTED: i32 = 1235;
@@ -520,6 +538,9 @@ pub(super) fn create_dir_like(source: &Path, dest: &Path) -> Result<(), Transfer
     #[cfg(not(unix))]
     let created = {
         let _ = source;
+        #[cfg(windows)]
+        let _pinned_folder = crate::guarded_path::pin_folder_of(dest)
+            .map_err(|error| TransferError::from_io(dest, &error))?;
         fs::create_dir(dest)
     };
 
@@ -600,20 +621,46 @@ pub(super) fn finish_dir(source: &Path, dest: &Path) {
 
     #[cfg(windows)]
     {
-        use std::os::windows::fs::OpenOptionsExt;
+        use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
+        use std::os::windows::io::AsRawHandle;
+        use windows::Win32::Foundation::HANDLE;
         use windows::Win32::Storage::FileSystem::{
-            FILE_FLAG_BACKUP_SEMANTICS, FILE_WRITE_ATTRIBUTES,
+            FileBasicInfo, SetFileInformationByHandle, FILE_ATTRIBUTE_ARCHIVE,
+            FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_NOT_CONTENT_INDEXED, FILE_ATTRIBUTE_READONLY,
+            FILE_ATTRIBUTE_SYSTEM, FILE_BASIC_INFO, FILE_FLAG_BACKUP_SEMANTICS,
+            FILE_FLAG_OPEN_REPARSE_POINT, FILE_WRITE_ATTRIBUTES,
         };
 
-        if let Ok(modified) = metadata.modified() {
-            let _ = fs::OpenOptions::new()
-                .access_mode(FILE_WRITE_ATTRIBUTES.0)
-                .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0)
-                .open(dest)
-                .and_then(|folder| folder.set_modified(modified));
-        }
+        let copied_attributes = FILE_ATTRIBUTE_ARCHIVE
+            | FILE_ATTRIBUTE_HIDDEN
+            | FILE_ATTRIBUTE_NOT_CONTENT_INDEXED
+            | FILE_ATTRIBUTE_READONLY
+            | FILE_ATTRIBUTE_SYSTEM;
+        // What is zero is left as it is.
+        let info = FILE_BASIC_INFO {
+            LastWriteTime: metadata.last_write_time() as i64,
+            FileAttributes: metadata.file_attributes() & copied_attributes.0,
+            ..Default::default()
+        };
+        let opened = fs::OpenOptions::new()
+            .access_mode(FILE_WRITE_ATTRIBUTES.0)
+            .custom_flags((FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT).0)
+            .open(dest)
+            .and_then(|folder| {
+                crate::guarded_path::check_opened(&folder, dest)?;
+                Ok(folder)
+            });
 
-        copy_attributes(&metadata, dest);
+        if let Ok(folder) = opened {
+            let _ = unsafe {
+                SetFileInformationByHandle(
+                    HANDLE(folder.as_raw_handle()),
+                    FileBasicInfo,
+                    std::ptr::from_ref(&info).cast(),
+                    std::mem::size_of_val(&info) as u32,
+                )
+            };
+        }
     }
     #[cfg(unix)]
     {

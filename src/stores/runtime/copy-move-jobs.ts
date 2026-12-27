@@ -14,7 +14,8 @@ import { basenameFromPath, sourceDisplayNameFromPaths } from '@/utils/source-dis
 import { joinPath } from '@/utils/normalize-path';
 import { describeMissingSpace } from '@/modules/status-center/describe-missing-space';
 import { createRecordStep, type MoveFollower, type UndoRecord } from '@/composables/file-operation-undo';
-import { explainFailures, type FailedItem } from '@/stores/runtime/failed-items';
+import { recordMovedPaths } from '@/composables/record-moved-paths';
+import { explainFailures, type FailedItem, type FailedItems } from '@/stores/runtime/failed-items';
 import { useMissingSpaceStore, type MissingSpace } from '@/stores/runtime/missing-space';
 import { useOperationHistoryStore, type HistoryStep } from '@/stores/runtime/operation-history';
 import {
@@ -32,7 +33,7 @@ import { recordTransferResult } from '@/composables/record-transfer-result';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useInterruptedTransfersStore } from '@/stores/runtime/interrupted-transfers';
 import { useTransferReviewStore } from '@/stores/runtime/transfer-review';
-import { useStatusCenterStore } from './status-center';
+import { useStatusCenterStore, type Operation } from './status-center';
 
 const BYTES_PER_MEGABYTE = 1024 * 1024;
 
@@ -70,6 +71,8 @@ interface CopyMoveJobFinishedPayload {
   /** A drive is gone, and the transfer can go on when it is back. */
   isInterrupted?: boolean;
   undo?: UndoRecord | null;
+  /** Set when administrator rights could help with some of the failures. */
+  administratorRetryId?: number | null;
 }
 
 interface CopyMoveQueuePayload {
@@ -320,6 +323,11 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
         const isMove = existingOp?.type === 'move';
         const summary = payload.success ? '' : partialSummary(payload, isMove);
         const failedItems = explainFailures(payload.failures ?? [], payload.failedCount ?? 0);
+
+        if (payload.administratorRetryId && existingOp) {
+          offerAdministratorRetry(failedItems, payload.administratorRetryId, existingOp, handlers.involvedPaths);
+        }
+
         const undoStep = createRecordStep(payload.undo, {
           title: payload.success
             ? i18n.global.t(
@@ -363,19 +371,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
             ? `${i18n.global.t('missingSpace.title')}: ${describeMissingSpace(payload.missingSpace)}`
             : describeFailedItems(failedItems, payload.error);
           const errorText = [failureText || fallbackTitle, summary].filter(Boolean).join(' · ');
-          statusCenterStore.completeOperation(
-            payload.jobId,
-            'error',
-            errorText,
-          );
-
-          if (payload.isInterrupted) {
-            // It is listed with the other transfers that can go on.
-            statusCenterStore.removeOperation(payload.jobId);
-            void useInterruptedTransfersStore().refresh();
-          }
-
-          showOperationErrorToast({
+          reportFailure(payload.jobId, {
             title: payload.isInterrupted
               ? i18n.global.t(isMove
                   ? 'interruptedTransfers.moveInterrupted'
@@ -384,8 +380,14 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
             error: errorText,
             paths: handlers.involvedPaths,
             failedItems,
-            duration: 5000,
           });
+
+          if (payload.isInterrupted) {
+            // It is listed with the other transfers that can go on.
+            statusCenterStore.removeOperation(payload.jobId);
+            void useInterruptedTransfersStore().refresh();
+          }
+
           handlers.resolve(finishedPayloadToResult(payload));
         }
       },
@@ -563,6 +565,112 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
     });
     await recordTransferResult(sourcePaths, destinationPath, kind === 'move', result);
     return result;
+  }
+
+  function reportFailure(jobId: string, failure: Parameters<typeof showOperationErrorToast>[0]) {
+    useStatusCenterStore().completeOperation(jobId, 'error', failure.error ?? failure.title);
+    showOperationErrorToast({
+      ...failure,
+      duration: 5000,
+    });
+  }
+
+  function offerAdministratorRetry(
+    failedItems: FailedItems,
+    retryId: number,
+    operation: Operation,
+    involvedPaths: string[],
+  ) {
+    let isRunning = false;
+
+    failedItems.retryAsAdministrator = () => {
+      if (isRunning) {
+        return;
+      }
+
+      isRunning = true;
+      void retryAsAdministrator(retryId, operation, involvedPaths).then((wasTried) => {
+        isRunning = false;
+
+        if (wasTried) {
+          useStatusCenterStore().updateOperation(operation.id, {
+            failedItems: {
+              ...failedItems,
+              retryAsAdministrator: undefined,
+            },
+          });
+        }
+      });
+    };
+  }
+
+  /** Returns false when the helper did not do its work, so the user can try once more. */
+  async function retryAsAdministrator(
+    retryId: number,
+    failedOperation: Operation,
+    involvedPaths: string[],
+  ): Promise<boolean> {
+    const statusCenterStore = useStatusCenterStore();
+    const { type, label, path, sourceDisplayName } = failedOperation;
+    const isMove = type === 'move';
+    const title = i18n.global.t(isMove ? 'fileBrowser.moveFailed' : 'fileBrowser.copyFailed');
+    const jobId = uniqueId();
+    statusCenterStore.addOperation({
+      id: jobId,
+      type,
+      status: 'in-progress',
+      label,
+      path,
+      message: i18n.global.t('failedItems.waitingForAdministrator'),
+      sourceDisplayName,
+    });
+
+    try {
+      const payload = await invoke<CopyMoveJobFinishedPayload>('retry_as_administrator', {
+        retryId,
+        jobId,
+      });
+      const summary = payload.success ? '' : partialSummary(payload, isMove);
+      const movedPaths = payload.movedPaths ?? [];
+
+      if (payload.cancelled && payload.copiedCount == null) {
+        // The user declined the prompt of Windows.
+        statusCenterStore.removeOperation(jobId);
+        return false;
+      }
+
+      if (movedPaths.length > 0) {
+        await recordMovedPaths(movedPaths);
+      }
+
+      if (payload.cancelled) {
+        statusCenterStore.completeOperation(jobId, 'cancelled', summary);
+      }
+      else if (payload.success) {
+        statusCenterStore.completeOperation(jobId, 'completed');
+        toastCopyMoveSuccess(payload, isMove ? 'move' : 'copy', null);
+      }
+      else {
+        const failedItems = explainFailures(payload.failures ?? [], payload.failedCount ?? 0);
+        statusCenterStore.updateOperation(jobId, { failedItems });
+        reportFailure(jobId, {
+          title,
+          error: [describeFailedItems(failedItems, payload.error), summary].filter(Boolean).join(' · '),
+          paths: involvedPaths,
+          failedItems,
+        });
+      }
+
+      return payload.copiedCount != null;
+    }
+    catch (error) {
+      reportFailure(jobId, {
+        title,
+        error: String(error),
+        paths: [],
+      });
+      return false;
+    }
   }
 
   async function cancelJob(jobId: string) {

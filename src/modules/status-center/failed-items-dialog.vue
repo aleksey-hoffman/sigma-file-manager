@@ -7,7 +7,7 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ScrollAreaRoot, ScrollAreaViewport } from 'reka-ui';
-import { CopyIcon, TriangleAlertIcon } from '@lucide/vue';
+import { CopyIcon, ShieldIcon, TriangleAlertIcon } from '@lucide/vue';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -62,6 +62,11 @@ function focusList(event: Event) {
   if (event.target instanceof HTMLElement) {
     event.target.querySelector<HTMLElement>('.sigma-ui-scroll-area__viewport')?.focus();
   }
+}
+
+function retry() {
+  failedItemsStore.close();
+  failedItemsStore.failedItems.retryAsAdministrator?.();
 }
 
 function copyList() {
@@ -138,6 +143,14 @@ function copyList() {
         >
           <CopyIcon :size="14" />
           {{ t('failedItems.copyList') }}
+        </Button>
+        <Button
+          v-if="failedItemsStore.failedItems.retryAsAdministrator"
+          variant="outline"
+          @click="retry"
+        >
+          <ShieldIcon :size="14" />
+          {{ t('failedItems.retryAsAdministrator') }}
         </Button>
         <Button @click="failedItemsStore.close">
           {{ t('common.close') }}
