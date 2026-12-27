@@ -30,6 +30,12 @@ impl Workers {
     fn pool(&self, source: &Path, dest: &Path) -> Option<&ThreadPool> {
         self.pool
             .get_or_init(|| {
+                // The administrator helper holds the folders it works in, one item at a time.
+                #[cfg(windows)]
+                if crate::guarded_path::is_active() {
+                    return None;
+                }
+
                 // The drive that runs the tests should not decide what they cover.
                 if !cfg!(test) && (is_spinning_disk(source) || is_spinning_disk(dest)) {
                     return None;

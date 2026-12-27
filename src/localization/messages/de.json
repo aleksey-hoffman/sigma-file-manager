@@ -572,11 +572,14 @@
     "show": "Fehlgeschlagene Elemente anzeigen",
     "copyList": "Liste kopieren",
     "listCopied": "Liste wurde in die Zwischenablage kopiert",
+    "retryAsAdministrator": "Als Administrator wiederholen",
+    "waitingForAdministrator": "Warten auf Administratorberechtigung",
     "reasons": {
       "changed": "Wurde nach dem Vorgang geändert und daher beibehalten",
       "missing": "Nicht mehr vorhanden",
       "placeTaken": "Am ursprünglichen Ort gibt es jetzt ein anderes Element mit diesem Namen",
-      "noRecycleBin": "Dieses Laufwerk hat keinen Papierkorb und das Original ist nicht mehr vorhanden, daher wurde es beibehalten"
+      "noRecycleBin": "Dieses Laufwerk hat keinen Papierkorb und das Original ist nicht mehr vorhanden, daher wurde es beibehalten",
+      "throughLink": "Der Pfad führt über eine Verknüpfung, daher wurde es nicht als Administrator geändert"
     }
   },
   "quickView": {
