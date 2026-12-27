@@ -750,10 +750,12 @@ fn copy_new_items(
     tracker: &TransferTracker,
     destination: &Path,
     new_items: &mut NewItems,
+    resolution_for: impl Fn(&Path) -> ConflictResolution + Send + Sync,
     counts: &mut TransferCounts,
 ) {
     let copied = new_items.transfer(tracker, destination, |source, dest| {
-        copy_new_item(tracker, source, dest)
+        let copy = |target: &Path| copy_new_item(tracker, source, target);
+        with_free_name(dest, &mut dest.to_owned(), resolution_for(dest), copy)
             .map_err(|error| tracker.fail(source, Some(dest), error))
             .is_ok()
     });
@@ -764,12 +766,16 @@ fn move_new_items(
     tracker: &TransferTracker,
     destination: &Path,
     new_items: &mut NewItems,
+    resolution_for: impl Fn(&Path) -> ConflictResolution + Send + Sync,
     counts: &mut TransferCounts,
     moved: &mut transfer::MoveLog,
 ) {
     let logs = new_items.transfer(tracker, destination, |source, dest| {
         let mut log = transfer::MoveLog::default();
-        if let Err(error) = transfer::move_entry(tracker, source, dest, None, &mut log) {
+        let result = with_free_name(dest, &mut dest.to_owned(), resolution_for(dest), |target| {
+            transfer::move_entry(tracker, source, target, None, &mut log)
+        });
+        if let Err(error) = result {
             tracker.fail(source, Some(dest), error);
         }
         log
@@ -796,6 +802,27 @@ pub(crate) fn unique_sibling_path(dest: &Path) -> Result<PathBuf, String> {
         parent,
         name.to_string_lossy().as_ref(),
     ))
+}
+
+/// Another transfer can take a free name between the check and the first write. When both items
+/// should be kept, the next free name after `dest` is used then, and `target` tells which one.
+fn with_free_name<T>(
+    dest: &Path,
+    target: &mut PathBuf,
+    resolution: ConflictResolution,
+    mut transfer: impl FnMut(&Path) -> Result<T, TransferError>,
+) -> Result<T, TransferError> {
+    const MAX_RETRIES: usize = 20;
+
+    for _ in 0..MAX_RETRIES {
+        match transfer(target) {
+            Err(TransferError::NameTaken(_)) if resolution == ConflictResolution::AutoRename => {
+                *target = unique_sibling_path(dest)?;
+            }
+            result => return result,
+        }
+    }
+    transfer(target)
 }
 
 fn copy_merge(
@@ -826,7 +853,13 @@ fn copy_merge(
                 }
                 ConflictResolution::Replace => Ok(()),
                 ConflictResolution::AutoRename => {
-                    copy_new_item(tracker, source, &unique_sibling_path(dest)?)
+                    let mut target = unique_sibling_path(dest)?;
+                    with_free_name(
+                        dest,
+                        &mut target,
+                        ConflictResolution::AutoRename,
+                        |target| copy_new_item(tracker, source, target),
+                    )
                 }
             };
         }
@@ -866,7 +899,10 @@ fn copy_merge(
             ConflictResolution::AutoRename => target = unique_sibling_path(dest)?,
         }
     }
-    let result = copy_new_item(tracker, source, &target);
+    let resolution = get_path_resolution(&resolutions.choices, dest);
+    let result = with_free_name(dest, &mut target, resolution, |target| {
+        copy_new_item(tracker, source, target)
+    });
     outcome.changed |= path_entry_exists(&target);
     result
 }
@@ -967,7 +1003,10 @@ fn move_merge(
             ConflictResolution::Replace => {}
         }
     }
-    transfer::move_entry(tracker, source, &target, expected, moved)
+    let resolution = get_path_resolution(&plan.choices, dest);
+    with_free_name(dest, &mut target, resolution, |target| {
+        transfer::move_entry(tracker, source, target, expected, moved)
+    })
 }
 
 fn transfer_rejected(error: String) -> FileOperationResult {
@@ -1039,6 +1078,10 @@ pub(crate) fn copy_items_impl(
         .as_deref()
         .map(ConflictResolution::from_str);
     let merge_map = per_path_resolutions.map(MergePlan::new);
+    let resolution_for = |dest: &Path| match &merge_map {
+        Some(map) => get_path_resolution(&map.choices, dest),
+        None => legacy_resolution.unwrap_or(ConflictResolution::AutoRename),
+    };
 
     if let Err(rejected) = check_destination_folder(destination) {
         return (rejected, false);
@@ -1094,7 +1137,13 @@ pub(crate) fn copy_items_impl(
         if is_collected {
             continue;
         }
-        copy_new_items(tracker, destination, &mut new_items, &mut counts);
+        copy_new_items(
+            tracker,
+            destination,
+            &mut new_items,
+            resolution_for,
+            &mut counts,
+        );
 
         if let Some(item) = resumed {
             match copy_resumed_item(tracker, source, item) {
@@ -1128,7 +1177,7 @@ pub(crate) fn copy_items_impl(
             continue;
         }
 
-        let dest_path = if source_and_destination_same_directory(source, destination) {
+        let mut dest_path = if source_and_destination_same_directory(source, destination) {
             get_unique_destination_path(destination, &file_name)
         } else {
             let initial_dest = transfer_names.destination_path(source, destination, &file_name);
@@ -1175,7 +1224,14 @@ pub(crate) fn copy_items_impl(
 
         let copied = check_copy_destination(source, &dest_path)
             .map_err(TransferError::from)
-            .and_then(|()| copy_new_item(tracker, source, &dest_path));
+            .and_then(|()| {
+                with_free_name(
+                    &destination.join(&file_name),
+                    &mut dest_path,
+                    resolution_for(&destination.join(&file_name)),
+                    |target| copy_new_item(tracker, source, target),
+                )
+            });
 
         match copied {
             Ok(()) => {
@@ -1186,7 +1242,13 @@ pub(crate) fn copy_items_impl(
         }
     }
 
-    copy_new_items(tracker, destination, &mut new_items, &mut counts);
+    copy_new_items(
+        tracker,
+        destination,
+        &mut new_items,
+        resolution_for,
+        &mut counts,
+    );
     finish_transfer(tracker, counts, Vec::new())
 }
 
@@ -1277,6 +1339,10 @@ pub(crate) fn move_items_impl(
         .as_deref()
         .map(ConflictResolution::from_str);
     let merge_map = per_path_resolutions.map(MergePlan::new);
+    let resolution_for = |dest: &Path| match &merge_map {
+        Some(map) => get_path_resolution(&map.choices, dest),
+        None => legacy_resolution.unwrap_or(ConflictResolution::Skip),
+    };
 
     if let Err(rejected) = check_destination_folder(destination) {
         return (rejected, false);
@@ -1356,6 +1422,7 @@ pub(crate) fn move_items_impl(
             tracker,
             destination,
             &mut new_items,
+            resolution_for,
             &mut counts,
             &mut moved,
         );
@@ -1387,19 +1454,19 @@ pub(crate) fn move_items_impl(
                 });
             }
         } else {
-            let (final_dest_path, replace) = if path_entry_exists(&dest_path) {
+            let (mut final_dest_path, replace) = if path_entry_exists(&dest_path) {
                 match legacy_resolution.unwrap_or(ConflictResolution::Skip) {
                     ConflictResolution::Skip => {
                         counts.skipped += 1;
                         continue;
                     }
-                    ConflictResolution::Replace => (dest_path, true),
+                    ConflictResolution::Replace => (dest_path.clone(), true),
                     ConflictResolution::AutoRename => {
                         (get_unique_destination_path(destination, &file_name), false)
                     }
                 }
             } else {
-                (dest_path, false)
+                (dest_path.clone(), false)
             };
             let mut replaced_version = None;
             let result = if replace {
@@ -1411,12 +1478,19 @@ pub(crate) fn move_items_impl(
             }
             .and_then(|expected| {
                 replaced_version = expected;
-                transfer::move_entry(
-                    tracker,
-                    source,
-                    &final_dest_path,
-                    replaced_version.as_deref(),
-                    &mut moved,
+                with_free_name(
+                    &destination.join(&file_name),
+                    &mut final_dest_path,
+                    resolution_for(&dest_path),
+                    |target| {
+                        transfer::move_entry(
+                            tracker,
+                            source,
+                            target,
+                            replaced_version.as_deref(),
+                            &mut moved,
+                        )
+                    },
                 )
             });
             if let Err(error) = result {
@@ -1440,6 +1514,7 @@ pub(crate) fn move_items_impl(
         tracker,
         destination,
         &mut new_items,
+        resolution_for,
         &mut counts,
         &mut moved,
     );
@@ -3034,6 +3109,79 @@ pub(crate) mod tests {
 
         assert!(!result.success);
         assert_eq!(read_file(&source), b"a");
+    }
+
+    #[test]
+    fn two_transfers_that_keep_both_never_take_each_others_name() {
+        for round in 0..60 {
+            let temp = tempdir().unwrap();
+            let destination = temp.path().join("destination");
+            fs::create_dir(&destination).unwrap();
+            let is_move = round % 3 == 2;
+            let is_file = round % 2 == 1;
+            let start = std::sync::Barrier::new(4);
+
+            std::thread::scope(|scope| {
+                for index in 0..4 {
+                    let item = temp.path().join(index.to_string()).join("item");
+                    if is_file {
+                        write_file(&item, index.to_string().as_bytes());
+                    } else {
+                        write_file(&item.join("a.txt"), index.to_string().as_bytes());
+                    }
+                    let (start, destination) = (&start, &destination);
+                    scope.spawn(move || {
+                        let sources = vec![item.to_string_lossy().to_string()];
+                        let target = destination.to_string_lossy().to_string();
+                        let keep_both = Some("auto-rename".to_string());
+                        let tracker = TransferTracker::default();
+                        start.wait();
+                        let (result, _) = if is_move {
+                            let mut report = MoveReport::default();
+                            move_items_impl(sources, target, keep_both, None, &mut report, &tracker)
+                        } else {
+                            copy_items_impl(sources, target, keep_both, None, &tracker)
+                        };
+                        assert!(result.success, "{:?}", result.error);
+                    });
+                }
+            });
+
+            let mut contents: Vec<_> = fs::read_dir(&destination)
+                .unwrap()
+                .map(|entry| {
+                    let path = entry.unwrap().path();
+                    read_file(&if is_file { path } else { path.join("a.txt") })
+                })
+                .collect();
+            contents.sort();
+            assert_eq!(contents, [b"0", b"1", b"2", b"3"]);
+        }
+    }
+
+    #[test]
+    fn a_name_that_is_taken_meanwhile_fails_unless_both_are_kept() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("source.txt");
+        let dest = temp.path().join("dest.txt");
+        write_file(&source, b"mine");
+        write_file(&dest, b"other");
+        let copy = |target: &mut PathBuf, resolution| {
+            with_free_name(&dest, target, resolution, |target| {
+                copy_new_item(&TransferTracker::default(), &source, target)
+            })
+        };
+
+        for resolution in [ConflictResolution::Skip, ConflictResolution::Replace] {
+            let result = copy(&mut dest.clone(), resolution);
+            assert!(matches!(result, Err(TransferError::NameTaken(_))));
+        }
+
+        let mut target = dest.clone();
+        copy(&mut target, ConflictResolution::AutoRename).unwrap();
+        assert_ne!(target, dest);
+        assert_eq!(read_file(&target), b"mine");
+        assert_eq!(read_file(&dest), b"other");
     }
 
     #[test]

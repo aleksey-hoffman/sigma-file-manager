@@ -23,6 +23,8 @@ pub(crate) enum TransferError {
     Cancelled,
     AccessDenied(String),
     DiskFull(String),
+    /// Something else is at the path that should get a new item.
+    NameTaken(String),
     /// An undo that would lose something leaves the item alone.
     Kept(FailureKind),
     Failed(String),
@@ -69,6 +71,7 @@ impl TransferError {
             std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded => {
                 Self::DiskFull(message)
             }
+            std::io::ErrorKind::AlreadyExists => Self::NameTaken(message),
             _ if has_code => Self::Failed(message),
             _ => message.into(),
         }
@@ -81,7 +84,7 @@ impl TransferError {
             Self::Cancelled => self,
             Self::AccessDenied(_) => Self::AccessDenied(message),
             Self::DiskFull(_) => Self::DiskFull(message),
-            Self::Kept(_) | Self::Failed(_) => Self::Failed(message),
+            Self::NameTaken(_) | Self::Kept(_) | Self::Failed(_) => Self::Failed(message),
         }
     }
 
@@ -89,9 +92,10 @@ impl TransferError {
         match self {
             Self::Cancelled => CANCELLED_MESSAGE,
             Self::Kept(kind) => kind.message(),
-            Self::AccessDenied(message) | Self::DiskFull(message) | Self::Failed(message) => {
-                message
-            }
+            Self::AccessDenied(message)
+            | Self::DiskFull(message)
+            | Self::NameTaken(message)
+            | Self::Failed(message) => message,
         }
     }
 }
@@ -124,6 +128,7 @@ impl From<TransferError> for std::io::Error {
         let kind = match error {
             TransferError::AccessDenied(_) => std::io::ErrorKind::PermissionDenied,
             TransferError::DiskFull(_) => std::io::ErrorKind::StorageFull,
+            TransferError::NameTaken(_) => std::io::ErrorKind::AlreadyExists,
             _ => std::io::ErrorKind::Other,
         };
         Self::new(kind, error.to_string())

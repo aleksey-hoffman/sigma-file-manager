@@ -452,12 +452,33 @@ pub(super) fn copy_dir(
     new_item: Option<&NewItem>,
 ) -> Result<(), TransferError> {
     tracker.check_cancel()?;
-    if !(tracker.is_resumed() && reuse_dir(dest)) {
+    let is_new = !(tracker.is_resumed() && reuse_dir(dest));
+    if is_new {
         create_dir_like(source, dest)?;
     }
-    if let Some(new_item) = new_item {
-        new_item.add_written(dest, Stamp::read(dest).ok().as_ref());
+    let stamp = new_item.and_then(|_| Stamp::read(dest).ok());
+    let result = copy_dir_entries(tracker, source, dest, new_item);
+    if is_new && remove_if_cancelled(&result, dest) {
+        return result;
     }
+    if let Some(new_item) = new_item {
+        new_item.add_written(dest, stamp.as_ref());
+    }
+    result
+}
+
+/// A folder without anything in it is no use after a cancel. Returns whether it's gone.
+pub(super) fn remove_if_cancelled<T>(result: &Result<T, TransferError>, folder: &Path) -> bool {
+    // This fails when something is in the folder.
+    matches!(result, Err(TransferError::Cancelled)) && fs::remove_dir(folder).is_ok()
+}
+
+fn copy_dir_entries(
+    tracker: &TransferTracker,
+    source: &Path,
+    dest: &Path,
+    new_item: Option<&NewItem>,
+) -> Result<(), TransferError> {
     let entries = read_dir_entries(source)?;
 
     if entries.is_empty() {

@@ -3,7 +3,8 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 use super::copy::{
-    copy_leaf, create_dir_like, finish_dir, free_dir_path, read_dir_entries, reuse_dir,
+    copy_leaf, create_dir_like, finish_dir, free_dir_path, read_dir_entries, remove_if_cancelled,
+    reuse_dir,
 };
 use super::journal::{Record, Version};
 use super::parallel::for_each_item;
@@ -538,7 +539,8 @@ fn copy_tree(
     if before.kind == EntryType::Dir {
         target = free_dir_path(tracker, source, dest.to_owned())?;
         let dest = target.as_path();
-        if !(tracker.is_resumed() && reuse_dir(dest)) {
+        let is_new = !(tracker.is_resumed() && reuse_dir(dest));
+        if is_new {
             create_dir_like(source, dest)?;
         }
         let entries = read_dir_entries(source)?;
@@ -578,7 +580,11 @@ fn copy_tree(
             }
         }
         if let Some(error) = first_error {
-            return Err(error);
+            let result = Err(error);
+            if is_new {
+                remove_if_cancelled(&result, dest);
+            }
+            return result;
         }
         if !tracker.has_finished_folder(dest) {
             finish_dir(source, dest);
@@ -593,7 +599,10 @@ fn copy_tree(
     } else {
         unit = true;
         if !tracker.is_resumed() && crate::utils::path_entry_exists(dest) {
-            return Err(format!("Destination already exists: {}", dest.display()).into());
+            return Err(TransferError::NameTaken(format!(
+                "Destination already exists: {}",
+                dest.display()
+            )));
         }
         let copied = copy_leaf(tracker, source, dest, None)?;
         output = match copied.stamp {
@@ -943,6 +952,31 @@ mod tests {
             .entries
             .iter()
             .any(|entry| entry.name == saved.file_name().unwrap().to_string_lossy()));
+    }
+
+    #[test]
+    fn a_cancelled_move_to_another_drive_leaves_no_empty_folder() {
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("source");
+        for folder in 0..30 {
+            let folder = source.join(folder.to_string()).join("inner");
+            fs::create_dir_all(&folder).unwrap();
+            fs::write(folder.join("file"), b"content").unwrap();
+        }
+        let dest = temp.path().join("dest");
+        let cancel = std::sync::Arc::new(AtomicBool::new(false));
+        let mut tracker = TransferTracker::new(cancel.clone());
+        tracker.on_item = Some(Box::new(move |_, _| cancel.store(true, Ordering::Relaxed)));
+
+        let result = copy_then_remove(&tracker, &source, &dest, None, &mut MoveLog::default());
+
+        assert_eq!(result, Err(TransferError::Cancelled));
+        for entry in walkdir::WalkDir::new(&dest).into_iter().map(Result::unwrap) {
+            let is_empty_folder =
+                entry.file_type().is_dir() && fs::read_dir(entry.path()).unwrap().count() == 0;
+            assert!(!is_empty_folder, "{}", entry.path().display());
+        }
+        assert_eq!(fs::read_dir(&source).unwrap().count(), 30);
     }
 
     #[cfg(windows)]
