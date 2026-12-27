@@ -80,32 +80,11 @@ async function handleColumnHeaderClick(column: ListSortColumn) {
 
 const headerScrollRef = ref<HTMLElement | null>(null);
 const headerMeasurementSignature = computed(() => {
-  const visibility = columnVisibility.value;
-
   return [
     visibleListColumnOrderKey.value,
     locale.value,
-    visibility.items,
-    visibility.size,
-    visibility.modified,
-    visibility.created,
-    visibility.tags,
-    visibility.kind,
-    visibility.links,
-    visibility.linkStatus,
-    visibility.originalLocation,
-    visibility.deletedAt,
-    userSettingsStore.userSettings.navigator.listColumnWidths.name,
-    userSettingsStore.userSettings.navigator.listColumnWidths.items,
-    userSettingsStore.userSettings.navigator.listColumnWidths.size,
-    userSettingsStore.userSettings.navigator.listColumnWidths.modified,
-    userSettingsStore.userSettings.navigator.listColumnWidths.created,
-    userSettingsStore.userSettings.navigator.listColumnWidths.tags,
-    userSettingsStore.userSettings.navigator.listColumnWidths.kind,
-    userSettingsStore.userSettings.navigator.listColumnWidths.links,
-    userSettingsStore.userSettings.navigator.listColumnWidths.linkStatus,
-    userSettingsStore.userSettings.navigator.listColumnWidths.originalLocation,
-    userSettingsStore.userSettings.navigator.listColumnWidths.deletedAt,
+    visibleOptionalListColumns.value.map(column => column.id).join(),
+    JSON.stringify(userSettingsStore.userSettings.navigator.listColumnWidths),
     listColumnFillWidth.value,
   ].join('|');
 });
@@ -476,8 +455,10 @@ defineExpose({
 
 .file-browser-list-view__columns-popover.sigma-ui-popover-content {
   display: flex;
+  overflow: auto;
   width: auto;
   min-width: 200px;
+  max-height: var(--reka-popover-content-available-height);
   flex-direction: column;
   padding: 8px 12px;
   gap: 8px;

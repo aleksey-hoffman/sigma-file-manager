@@ -10,6 +10,7 @@ import type { ListSortColumn, ListSortDirection } from '@/types/user-settings';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useItemCountsStore } from '@/stores/runtime/item-counts';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
+import { useMediaDetailsStore } from '@/stores/runtime/media-details';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import {
   sortFileBrowserEntries,
@@ -20,6 +21,7 @@ import {
   createFileBrowserQuickSearchCache,
   createFileBrowserQuickSearchMatcher,
 } from '@/modules/navigator/components/file-browser/utils/file-browser-entry-quick-search';
+import { isMediaListColumnId } from '@/utils/media-details';
 import { isAlwaysHiddenWindowsSystemEntry } from '@/utils/is-always-hidden-windows-system-entry';
 
 type DirectoryContents = {
@@ -37,6 +39,7 @@ export function useFileBrowserEntries(
   const dirSizesStore = useDirSizesStore();
   const itemCountsStore = useItemCountsStore();
   const linkMetadataStore = useLinkMetadataStore();
+  const mediaDetailsStore = useMediaDetailsStore();
   const userStatsStore = useUserStatsStore();
   const quickSearchCache = shallowRef(createFileBrowserQuickSearchCache());
 
@@ -81,6 +84,13 @@ export function useFileBrowserEntries(
           tags: [],
           taggedItems: [],
           getLinkSortFields: entry => linkMetadataStore.getSortFields(entry),
+        };
+      }
+      else if (isMediaListColumnId(column) && mediaDetailsStore.sortRevision >= 0) {
+        sortContext = {
+          tags: [],
+          taggedItems: [],
+          getMediaDetails: mediaDetailsStore.getDetailsForSorting,
         };
       }
 

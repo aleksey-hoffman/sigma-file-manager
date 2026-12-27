@@ -128,6 +128,13 @@ describe('file-browser-list-columns', () => {
       'kind',
       'links',
       'linkStatus',
+      'dimensions',
+      'duration',
+      'dateTaken',
+      'camera',
+      'artist',
+      'album',
+      'bitrate',
     ]);
   });
 

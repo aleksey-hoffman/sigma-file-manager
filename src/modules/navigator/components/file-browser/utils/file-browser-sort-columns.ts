@@ -7,6 +7,7 @@ import type {
   ListSortColumn,
   ListSortDirection,
 } from '@/types/user-settings';
+import { MEDIA_LIST_COLUMN_IDS } from '@/utils/media-details';
 import { isRecycleBinVirtualPath } from '@/utils/virtual-path-constants';
 
 export const FILE_BROWSER_SORT_COLUMNS: readonly ListSortColumn[] = [
@@ -19,6 +20,7 @@ export const FILE_BROWSER_SORT_COLUMNS: readonly ListSortColumn[] = [
   'kind',
   'links',
   'linkStatus',
+  ...MEDIA_LIST_COLUMN_IDS,
 ];
 
 const RECYCLE_BIN_SORT_COLUMNS: readonly ListSortColumn[] = [
@@ -39,6 +41,13 @@ export const FILE_BROWSER_SORT_COLUMN_LABEL_KEYS: Record<ListSortColumn, string>
   kind: 'fileProperties.kind',
   links: 'fileProperties.links',
   linkStatus: 'fileProperties.linkStatus',
+  dimensions: 'mediaDetails.dimensions',
+  duration: 'mediaDetails.duration',
+  dateTaken: 'mediaDetails.dateTaken',
+  camera: 'mediaDetails.camera',
+  artist: 'mediaDetails.artist',
+  album: 'mediaDetails.album',
+  bitrate: 'mediaDetails.bitrate',
   originalLocation: 'recycleBin.originalLocation',
   deletedAt: 'recycleBin.dateDeleted',
 };
