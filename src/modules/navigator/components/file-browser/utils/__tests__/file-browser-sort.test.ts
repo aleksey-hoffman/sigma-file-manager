@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { DirEntry } from '@/types/dir-entry';
+import type { MediaDetails } from '@/types/media-details';
 import { sortFileBrowserEntries } from '../file-browser-sort';
 
 function createEntry(overrides: Partial<DirEntry>): DirEntry {
@@ -261,5 +262,25 @@ describe('sortFileBrowserEntries', () => {
     const sorted = sortFileBrowserEntries(entries, 'linkStatus', 'asc');
 
     expect(sorted.map(entry => entry.name)).toEqual(['broken', 'valid']);
+  });
+
+  it('keeps files without a media detail at the end in both directions', () => {
+    const entries = ['c.mp3', 'text.txt', 'a.mp3', 'b.mp3', 'folder'].map(name => createEntry({ name }));
+    const durations: Record<string, number> = {
+      'a.mp3': 30,
+      'b.mp3': 10,
+      'c.mp3': 10,
+    };
+
+    function sortNames(direction: 'asc' | 'desc') {
+      return sortFileBrowserEntries(entries, 'duration', direction, {
+        tags: [],
+        taggedItems: [],
+        getMediaDetails: entry => ({ duration: durations[entry.name] ?? null }) as MediaDetails,
+      }).map(entry => entry.name);
+    }
+
+    expect(sortNames('asc')).toEqual(['b.mp3', 'c.mp3', 'a.mp3', 'folder', 'text.txt']);
+    expect(sortNames('desc')).toEqual(['a.mp3', 'b.mp3', 'c.mp3', 'folder', 'text.txt']);
   });
 });

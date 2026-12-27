@@ -270,6 +270,34 @@
       "mime": "在 MIME 类型文本中搜索。"
     }
   },
+  "searchFilters": {
+    "title": "筛选条件",
+    "byKind": "按种类",
+    "byExtension": "按扩展名",
+    "excluded": "排除{name}",
+    "removeFilter": "移除筛选条件：{name}",
+    "missingKind": "请在冒号后输入种类：{kinds}",
+    "unknownKind": "“{value}”不是已知的种类。可以使用：{kinds}",
+    "missingExtension": "请在冒号后输入扩展名，例如 {example}",
+    "unknownExtension": "“{value}”不是扩展名",
+    "searchAsText": "作为文本搜索",
+    "activeFilters": "当前筛选条件：{filters}",
+    "removeAll": "移除筛选条件",
+    "filesHidden": "搜索选项中已关闭显示文件。",
+    "foldersHidden": "搜索选项中已关闭显示文件夹。",
+    "examples": {
+      "title": "使用筛选条件缩小搜索范围",
+      "kind": "仅图片",
+      "extension": "PDF 文件",
+      "exclude": "排除临时文件"
+    },
+    "kinds": {
+      "audio": "音频",
+      "code": "代码",
+      "app": "应用",
+      "font": "字体"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "新建文件夹/文件",
@@ -559,6 +587,45 @@
       "tooLarge": "大文件 ({size})，不会自动加载预览",
       "onlineOnly": "此文件仅在线可用，加载预览会下载该文件",
       "quickViewHint": "或按 {shortcut} 在快速查看中打开"
+    }
+  },
+  "mediaDetails": {
+    "heading": "媒体信息",
+    "title": "标题",
+    "artist": "艺术家",
+    "album": "专辑",
+    "track": "音轨",
+    "year": "年份",
+    "duration": "时长",
+    "totalDuration": "总时长：{duration}",
+    "dimensions": "尺寸",
+    "dateTaken": "拍摄日期",
+    "camera": "相机",
+    "lens": "镜头",
+    "exposure": "曝光",
+    "focalLength": "焦距",
+    "focalLengthWithEquivalent": "{value} mm（35 mm 等效焦距 {equivalent} mm）",
+    "location": "位置",
+    "frameRate": "帧率",
+    "videoCodec": "视频编码",
+    "audioCodec": "音频编码",
+    "bitrate": "比特率",
+    "sampleRate": "采样率",
+    "channels": "声道",
+    "mono": "单声道",
+    "stereo": "立体声",
+    "colorDepth": "颜色深度",
+    "resolution": "分辨率",
+    "units": {
+      "seconds": "{value} 秒",
+      "millimeters": "{value} mm",
+      "megapixels": "{value} MP",
+      "framesPerSecond": "{value} fps",
+      "kbps": "{value} kbps",
+      "mbps": "{value} Mbps",
+      "kilohertz": "{value} kHz",
+      "bits": "{value} 位",
+      "dpi": "{value} dpi"
     }
   },
   "dirSizeHints": {

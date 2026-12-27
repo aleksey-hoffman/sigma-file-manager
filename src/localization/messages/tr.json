@@ -270,6 +270,34 @@
       "mime": "MIME türü metninde ara."
     }
   },
+  "searchFilters": {
+    "title": "Filtreler",
+    "byKind": "Türe göre",
+    "byExtension": "Uzantıya göre",
+    "excluded": "{name} hariç",
+    "removeFilter": "Filtreyi kaldır: {name}",
+    "missingKind": "İki noktadan sonra bir tür yazın: {kinds}",
+    "unknownKind": "\"{value}\" bilinen bir tür değil. Şunları deneyin: {kinds}",
+    "missingExtension": "İki noktadan sonra bir uzantı yazın, örneğin {example}",
+    "unknownExtension": "\"{value}\" bir uzantı değil",
+    "searchAsText": "Metin olarak ara",
+    "activeFilters": "Etkin filtreler: {filters}",
+    "removeAll": "Filtreleri kaldır",
+    "filesHidden": "Dosyalar arama seçeneklerinde gizlenmiş.",
+    "foldersHidden": "Klasörler arama seçeneklerinde gizlenmiş.",
+    "examples": {
+      "title": "Aramayı bir filtreyle daraltın",
+      "kind": "Yalnızca görüntüler",
+      "extension": "PDF dosyaları",
+      "exclude": "Geçici dosyalar hariç"
+    },
+    "kinds": {
+      "audio": "Ses",
+      "code": "Kod",
+      "app": "Uygulamalar",
+      "font": "Yazı tipleri"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "Yeni klasör / dosya",
@@ -559,6 +587,45 @@
       "tooLarge": "Büyük dosya ({size}). Önizleme otomatik olarak yüklenmez",
       "onlineOnly": "Bu dosya yalnızca çevrimiçi. Önizlemeyi yüklemek dosyayı indirir",
       "quickViewHint": "Veya Hızlı Görünüm'de açmak için {shortcut} tuşuna basın"
+    }
+  },
+  "mediaDetails": {
+    "heading": "Medya ayrıntıları",
+    "title": "Başlık",
+    "artist": "Sanatçı",
+    "album": "Albüm",
+    "track": "Parça",
+    "year": "Yıl",
+    "duration": "Süre",
+    "totalDuration": "Toplam süre: {duration}",
+    "dimensions": "Görüntü boyutu",
+    "dateTaken": "Çekim tarihi",
+    "camera": "Kamera",
+    "lens": "Lens",
+    "exposure": "Pozlama",
+    "focalLength": "Odak uzaklığı",
+    "focalLengthWithEquivalent": "{value} mm (35 mm formatında {equivalent} mm)",
+    "location": "Konum",
+    "frameRate": "Kare hızı",
+    "videoCodec": "Video kodeği",
+    "audioCodec": "Ses kodeği",
+    "bitrate": "Bit hızı",
+    "sampleRate": "Örnekleme hızı",
+    "channels": "Kanallar",
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "colorDepth": "Renk derinliği",
+    "resolution": "Çözünürlük",
+    "units": {
+      "seconds": "{value} sn",
+      "millimeters": "{value} mm",
+      "megapixels": "{value} MP",
+      "framesPerSecond": "{value} fps",
+      "kbps": "{value} kb/sn",
+      "mbps": "{value} Mb/sn",
+      "kilohertz": "{value} kHz",
+      "bits": "{value} bit",
+      "dpi": "{value} dpi"
     }
   },
   "dirSizeHints": {

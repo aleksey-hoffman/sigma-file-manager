@@ -5,6 +5,13 @@
 import type { DirEntry } from '@/types/dir-entry';
 import { i18n } from '@/localization';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { getSearchKindAliases } from '@/utils/search-filter-labels';
+import {
+  createSearchFilterMatcher,
+  getSearchFilterRules,
+  parseSearchQuery,
+  unquoteSearchText,
+} from '@/utils/search-filters';
 import { formatBytes, formatDate, formatFileBrowserListModifiedDate } from '../utils';
 import { isRelativeDateDisplayEnabled } from '@/utils/relative-date-display';
 import { getFileBrowserEntryResolvedSizeBytes, type DirSizesStore } from './file-browser-sort';
@@ -325,14 +332,31 @@ export function createFileBrowserQuickSearchMatcher(
   dirSizesStore: DirSizesStore,
   cache?: FileBrowserQuickSearchCache,
 ): (entry: DirEntry) => boolean {
-  const trimmed = filterQueryRaw.trim();
+  const { text, filters } = parseSearchQuery(filterQueryRaw, getSearchKindAliases());
+  const matchesText = createTextMatcher(text, dirSizesStore, cache);
+  const rules = getSearchFilterRules(filters);
+
+  if (rules.length === 0) {
+    return matchesText;
+  }
+
+  const matchesFilters = createSearchFilterMatcher(rules);
+  return entry => matchesFilters(entry) && matchesText(entry);
+}
+
+function createTextMatcher(
+  text: string,
+  dirSizesStore: DirSizesStore,
+  cache?: FileBrowserQuickSearchCache,
+): (entry: DirEntry) => boolean {
+  const trimmed = text.trim();
 
   if (!trimmed) {
     return () => true;
   }
 
   const parsed = parseQuickSearchQuery(trimmed);
-  const valueRaw = parsed.property !== null ? parsed.value.trim() : trimmed;
+  const valueRaw = unquoteSearchText(parsed.property !== null ? parsed.value.trim() : trimmed);
   const valueNormalized = valueRaw.toLowerCase();
   const context = getQuickSearchContext();
 

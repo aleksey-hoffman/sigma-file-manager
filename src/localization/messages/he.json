@@ -270,6 +270,34 @@
       "mime": "חפש בטקסט סוג ה-MIME."
     }
   },
+  "searchFilters": {
+    "title": "מסננים",
+    "byKind": "לפי סוג",
+    "byExtension": "לפי סיומת",
+    "excluded": "ללא {name}",
+    "removeFilter": "הסר מסנן: {name}",
+    "missingKind": "הוסף סוג אחרי הנקודתיים: {kinds}",
+    "unknownKind": "\"{value}\" אינו סוג מוכר. אפשר להשתמש ב: {kinds}",
+    "missingExtension": "הוסף סיומת אחרי הנקודתיים, למשל {example}",
+    "unknownExtension": "\"{value}\" אינה סיומת",
+    "searchAsText": "חפש כטקסט",
+    "activeFilters": "מסננים פעילים: {filters}",
+    "removeAll": "הסר מסננים",
+    "filesHidden": "הקבצים מוסתרים באפשרויות החיפוש.",
+    "foldersHidden": "התיקיות מוסתרות באפשרויות החיפוש.",
+    "examples": {
+      "title": "צמצם את החיפוש בעזרת מסנן",
+      "kind": "תמונות בלבד",
+      "extension": "קובצי PDF",
+      "exclude": "ללא קבצים זמניים"
+    },
+    "kinds": {
+      "audio": "שמע",
+      "code": "קוד",
+      "app": "יישומים",
+      "font": "גופנים"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "תיקייה / קובץ חדש",
@@ -559,6 +587,45 @@
       "tooLarge": "קובץ גדול ({size}). התצוגה המקדימה לא נטענת אוטומטית",
       "onlineOnly": "הקובץ הזה זמין רק באינטרנט. טעינת התצוגה המקדימה תוריד אותו",
       "quickViewHint": "או לחץ {shortcut} כדי לפתוח בתצוגה מהירה"
+    }
+  },
+  "mediaDetails": {
+    "heading": "פרטי מדיה",
+    "title": "כותרת",
+    "artist": "אמן",
+    "album": "אלבום",
+    "track": "רצועה",
+    "year": "שנה",
+    "duration": "משך",
+    "totalDuration": "משך כולל: {duration}",
+    "dimensions": "ממדים",
+    "dateTaken": "תאריך הצילום",
+    "camera": "מצלמה",
+    "lens": "עדשה",
+    "exposure": "חשיפה",
+    "focalLength": "אורך מוקד",
+    "focalLengthWithEquivalent": "{value} מ\"מ ({equivalent} מ\"מ בפורמט 35 מ\"מ)",
+    "location": "מיקום",
+    "frameRate": "קצב פריימים",
+    "videoCodec": "מקודד וידאו",
+    "audioCodec": "מקודד שמע",
+    "bitrate": "קצב סיביות",
+    "sampleRate": "קצב דגימה",
+    "channels": "ערוצים",
+    "mono": "מונו",
+    "stereo": "סטריאו",
+    "colorDepth": "עומק צבע",
+    "resolution": "רזולוציה",
+    "units": {
+      "seconds": "{value} שנ'",
+      "millimeters": "{value} מ\"מ",
+      "megapixels": "{value} מגה-פיקסל",
+      "framesPerSecond": "{value} פריימים לשנייה",
+      "kbps": "{value} קילו-ביט לשנייה",
+      "mbps": "{value} מגה-ביט לשנייה",
+      "kilohertz": "{value} קילו-הרץ",
+      "bits": "{value} סיביות",
+      "dpi": "{value} נקודות לאינץ'"
     }
   },
   "dirSizeHints": {

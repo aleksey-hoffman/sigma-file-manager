@@ -270,6 +270,34 @@
       "mime": "MIMEタイプの文字列を検索します。"
     }
   },
+  "searchFilters": {
+    "title": "フィルター",
+    "byKind": "種類で絞り込む",
+    "byExtension": "拡張子で絞り込む",
+    "excluded": "{name} 以外",
+    "removeFilter": "フィルターを解除: {name}",
+    "missingKind": "コロンの後に種類を入力してください: {kinds}",
+    "unknownKind": "「{value}」という種類はありません。使える種類: {kinds}",
+    "missingExtension": "コロンの後に拡張子を入力してください (例: {example})",
+    "unknownExtension": "「{value}」は拡張子ではありません",
+    "searchAsText": "テキストとして検索",
+    "activeFilters": "使用中のフィルター: {filters}",
+    "removeAll": "フィルターを解除",
+    "filesHidden": "検索オプションでファイルが非表示になっています。",
+    "foldersHidden": "検索オプションでフォルダーが非表示になっています。",
+    "examples": {
+      "title": "フィルターで検索を絞り込む",
+      "kind": "画像のみ",
+      "extension": "PDF ファイル",
+      "exclude": "一時ファイルを除く"
+    },
+    "kinds": {
+      "audio": "オーディオ",
+      "code": "コード",
+      "app": "アプリ",
+      "font": "フォント"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "新しいフォルダー/ファイル",
@@ -559,6 +587,45 @@
       "tooLarge": "大きなファイル ({size})。プレビューは自動では読み込まれません",
       "onlineOnly": "このファイルはオンラインのみです。プレビューを読み込むとダウンロードされます",
       "quickViewHint": "または {shortcut} を押してクイックビューで開きます"
+    }
+  },
+  "mediaDetails": {
+    "heading": "メディアの詳細",
+    "title": "タイトル",
+    "artist": "アーティスト",
+    "album": "アルバム",
+    "track": "トラック",
+    "year": "年",
+    "duration": "長さ",
+    "totalDuration": "合計時間: {duration}",
+    "dimensions": "寸法",
+    "dateTaken": "撮影日時",
+    "camera": "カメラ",
+    "lens": "レンズ",
+    "exposure": "露出",
+    "focalLength": "焦点距離",
+    "focalLengthWithEquivalent": "{value} mm（35 mm 判換算 {equivalent} mm）",
+    "location": "位置情報",
+    "frameRate": "フレームレート",
+    "videoCodec": "ビデオコーデック",
+    "audioCodec": "オーディオコーデック",
+    "bitrate": "ビットレート",
+    "sampleRate": "サンプルレート",
+    "channels": "チャンネル",
+    "mono": "モノラル",
+    "stereo": "ステレオ",
+    "colorDepth": "色深度",
+    "resolution": "解像度",
+    "units": {
+      "seconds": "{value} 秒",
+      "millimeters": "{value} mm",
+      "megapixels": "{value} MP",
+      "framesPerSecond": "{value} fps",
+      "kbps": "{value} kbps",
+      "mbps": "{value} Mbps",
+      "kilohertz": "{value} kHz",
+      "bits": "{value} ビット",
+      "dpi": "{value} dpi"
     }
   },
   "dirSizeHints": {

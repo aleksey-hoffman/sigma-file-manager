@@ -270,6 +270,34 @@
       "mime": "MIME प्रकार टेक्स्ट में खोजें।"
     }
   },
+  "searchFilters": {
+    "title": "फ़िल्टर",
+    "byKind": "किस्म के अनुसार",
+    "byExtension": "एक्सटेंशन के अनुसार",
+    "excluded": "{name} नहीं",
+    "removeFilter": "फ़िल्टर हटाएँ: {name}",
+    "missingKind": "कोलन के बाद किस्म लिखें: {kinds}",
+    "unknownKind": "\"{value}\" कोई ज्ञात किस्म नहीं है। ये आज़माएँ: {kinds}",
+    "missingExtension": "कोलन के बाद एक्सटेंशन लिखें, जैसे {example}",
+    "unknownExtension": "\"{value}\" एक्सटेंशन नहीं है",
+    "searchAsText": "टेक्स्ट के रूप में खोजें",
+    "activeFilters": "सक्रिय फ़िल्टर: {filters}",
+    "removeAll": "फ़िल्टर हटाएँ",
+    "filesHidden": "खोज विकल्पों में फ़ाइलें छिपी हुई हैं।",
+    "foldersHidden": "खोज विकल्पों में फ़ोल्डर छिपे हुए हैं।",
+    "examples": {
+      "title": "फ़िल्टर से खोज को सीमित करें",
+      "kind": "केवल छवियाँ",
+      "extension": "PDF फ़ाइलें",
+      "exclude": "अस्थायी फ़ाइलों के बिना"
+    },
+    "kinds": {
+      "audio": "ऑडियो",
+      "code": "कोड",
+      "app": "ऐप्स",
+      "font": "फ़ॉन्ट"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "नया फ़ोल्डर/फ़ाइल",
@@ -559,6 +587,45 @@
       "tooLarge": "बड़ी फ़ाइल ({size})। पूर्वावलोकन अपने आप लोड नहीं होता",
       "onlineOnly": "यह फ़ाइल केवल ऑनलाइन है। पूर्वावलोकन लोड करने पर यह डाउनलोड हो जाएगी",
       "quickViewHint": "या क्विक व्यू में खोलने के लिए {shortcut} दबाएँ"
+    }
+  },
+  "mediaDetails": {
+    "heading": "मीडिया विवरण",
+    "title": "शीर्षक",
+    "artist": "कलाकार",
+    "album": "एल्बम",
+    "track": "ट्रैक",
+    "year": "वर्ष",
+    "duration": "अवधि",
+    "totalDuration": "कुल अवधि: {duration}",
+    "dimensions": "आयाम",
+    "dateTaken": "फ़ोटो लेने की तारीख",
+    "camera": "कैमरा",
+    "lens": "लेंस",
+    "exposure": "एक्सपोज़र",
+    "focalLength": "फ़ोकल लंबाई",
+    "focalLengthWithEquivalent": "{value} मिमी (35 मिमी फ़ॉर्मेट में {equivalent} मिमी)",
+    "location": "स्थान",
+    "frameRate": "फ़्रेम दर",
+    "videoCodec": "वीडियो कोडेक",
+    "audioCodec": "ऑडियो कोडेक",
+    "bitrate": "बिटरेट",
+    "sampleRate": "सैंपल दर",
+    "channels": "चैनल",
+    "mono": "मोनो",
+    "stereo": "स्टीरियो",
+    "colorDepth": "रंग गहराई",
+    "resolution": "रिज़ॉल्यूशन",
+    "units": {
+      "seconds": "{value} से॰",
+      "millimeters": "{value} मिमी",
+      "megapixels": "{value} MP",
+      "framesPerSecond": "{value} fps",
+      "kbps": "{value} kbps",
+      "mbps": "{value} Mbps",
+      "kilohertz": "{value} kHz",
+      "bits": "{value}-बिट",
+      "dpi": "{value} dpi"
     }
   },
   "dirSizeHints": {

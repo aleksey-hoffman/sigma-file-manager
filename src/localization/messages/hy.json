@@ -270,6 +270,34 @@
       "mime": "Որոնել MIME տիպի տեքստում։"
     }
   },
+  "searchFilters": {
+    "title": "Զտիչներ",
+    "byKind": "Ըստ տեսակի",
+    "byExtension": "Ըստ ընդլայնման",
+    "excluded": "Բացի {name}",
+    "removeFilter": "Հեռացնել զտիչը՝ {name}",
+    "missingKind": "Երկու կետից հետո նշեք տեսակը՝ {kinds}",
+    "unknownKind": "«{value}»-ը հայտնի տեսակ չէ։ Փորձեք՝ {kinds}",
+    "missingExtension": "Երկու կետից հետո նշեք ընդլայնումը, օրինակ՝ {example}",
+    "unknownExtension": "«{value}»-ը ընդլայնում չէ",
+    "searchAsText": "Որոնել որպես տեքստ",
+    "activeFilters": "Ակտիվ զտիչներ՝ {filters}",
+    "removeAll": "Հեռացնել զտիչները",
+    "filesHidden": "Ֆայլերը թաքցված են որոնման ընտրանքներում։",
+    "foldersHidden": "Պանակները թաքցված են որոնման ընտրանքներում։",
+    "examples": {
+      "title": "Նեղացրեք որոնումը զտիչով",
+      "kind": "Միայն նկարներ",
+      "extension": "PDF ֆայլեր",
+      "exclude": "Առանց ժամանակավոր ֆայլերի"
+    },
+    "kinds": {
+      "audio": "Ձայնային ֆայլեր",
+      "code": "Կոդ",
+      "app": "Հավելվածներ",
+      "font": "Տառատեսակներ"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "Նոր պանակ / ֆայլ",
@@ -559,6 +587,45 @@
       "tooLarge": "Մեծ ֆայլ ({size})։ Նախադիտումը ավտոմատ չի բեռնվում",
       "onlineOnly": "Այս ֆայլը միայն առցանց է։ Նախադիտումը բեռնելիս այն կներբեռնվի",
       "quickViewHint": "Կամ սեղմեք {shortcut}՝ արագ դիտումում բացելու համար"
+    }
+  },
+  "mediaDetails": {
+    "heading": "Մեդիայի տվյալներ",
+    "title": "Վերնագիր",
+    "artist": "Կատարող",
+    "album": "Ալբոմ",
+    "track": "Հետագիծ",
+    "year": "Տարի",
+    "duration": "Տևողություն",
+    "totalDuration": "Ընդհանուր տևողություն՝ {duration}",
+    "dimensions": "Չափեր",
+    "dateTaken": "Նկարահանման ամսաթիվ",
+    "camera": "Տեսախցիկ",
+    "lens": "Օբյեկտիվ",
+    "exposure": "Լուսակայում",
+    "focalLength": "Կիզակետային հեռավորություն",
+    "focalLengthWithEquivalent": "{value} մմ ({equivalent} մմ 35 մմ ձևաչափում)",
+    "location": "Տեղադրություն",
+    "frameRate": "Կադրերի հաճախականություն",
+    "videoCodec": "Տեսանյութի կոդեկ",
+    "audioCodec": "Ձայնի կոդեկ",
+    "bitrate": "Բիթային արագություն",
+    "sampleRate": "Նմուշառման հաճախականություն",
+    "channels": "Ալիքներ",
+    "mono": "Մոնո",
+    "stereo": "Ստերեո",
+    "colorDepth": "Գույնի խորություն",
+    "resolution": "Լուծաչափ",
+    "units": {
+      "seconds": "{value} վ",
+      "millimeters": "{value} մմ",
+      "megapixels": "{value} Մպ",
+      "framesPerSecond": "{value} կադր/վ",
+      "kbps": "{value} կբիթ/վ",
+      "mbps": "{value} Մբիթ/վ",
+      "kilohertz": "{value} կՀց",
+      "bits": "{value} բիթ",
+      "dpi": "{value} dpi"
     }
   },
   "dirSizeHints": {

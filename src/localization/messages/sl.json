@@ -270,6 +270,34 @@
       "mime": "Išči v besedilu vrste MIME."
     }
   },
+  "searchFilters": {
+    "title": "Filtri",
+    "byKind": "Po vrsti",
+    "byExtension": "Po končnici",
+    "excluded": "Brez: {name}",
+    "removeFilter": "Odstrani filter: {name}",
+    "missingKind": "Za dvopičjem navedite vrsto: {kinds}",
+    "unknownKind": "»{value}« ni znana vrsta. Poskusite: {kinds}",
+    "missingExtension": "Za dvopičjem navedite končnico, na primer {example}",
+    "unknownExtension": "»{value}« ni končnica",
+    "searchAsText": "Išči kot besedilo",
+    "activeFilters": "Aktivni filtri: {filters}",
+    "removeAll": "Odstrani filtre",
+    "filesHidden": "Datoteke so skrite v možnostih iskanja.",
+    "foldersHidden": "Mape so skrite v možnostih iskanja.",
+    "examples": {
+      "title": "Zožite iskanje s filtrom",
+      "kind": "Samo slike",
+      "extension": "Datoteke PDF",
+      "exclude": "Brez začasnih datotek"
+    },
+    "kinds": {
+      "audio": "Zvok",
+      "code": "Koda",
+      "app": "Aplikacije",
+      "font": "Pisave"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "Nova mapa / datoteka",
@@ -559,6 +587,45 @@
       "tooLarge": "Velika datoteka ({size}). Predogled se ne naloži samodejno",
       "onlineOnly": "Ta datoteka je samo v spletu. Nalaganje predogleda jo prenese",
       "quickViewHint": "Ali pritisnite {shortcut}, da jo odprete v hitrem ogledu"
+    }
+  },
+  "mediaDetails": {
+    "heading": "Podrobnosti o predstavnosti",
+    "title": "Naslov",
+    "artist": "Izvajalec",
+    "album": "Album",
+    "track": "Skladba",
+    "year": "Leto",
+    "duration": "Trajanje",
+    "totalDuration": "Skupno trajanje: {duration}",
+    "dimensions": "Mere",
+    "dateTaken": "Datum posnetka",
+    "camera": "Fotoaparat",
+    "lens": "Objektiv",
+    "exposure": "Osvetlitev",
+    "focalLength": "Goriščna razdalja",
+    "focalLengthWithEquivalent": "{value} mm ({equivalent} mm v formatu 35 mm)",
+    "location": "Lokacija",
+    "frameRate": "Hitrost sličic",
+    "videoCodec": "Video kodek",
+    "audioCodec": "Zvočni kodek",
+    "bitrate": "Bitna hitrost",
+    "sampleRate": "Frekvenca vzorčenja",
+    "channels": "Kanali",
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "colorDepth": "Barvna globina",
+    "resolution": "Ločljivost",
+    "units": {
+      "seconds": "{value} s",
+      "millimeters": "{value} mm",
+      "megapixels": "{value} MP",
+      "framesPerSecond": "{value} sl/s",
+      "kbps": "{value} kb/s",
+      "mbps": "{value} Mb/s",
+      "kilohertz": "{value} kHz",
+      "bits": "{value}-bitno",
+      "dpi": "{value} dpi"
     }
   },
   "dirSizeHints": {

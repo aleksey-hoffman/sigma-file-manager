@@ -7,6 +7,7 @@ import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useGlobalSearchStore } from '@/stores/runtime/global-search';
 import { useItemCountsStore } from '@/stores/runtime/item-counts';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
+import { useMediaDetailsStore } from '@/stores/runtime/media-details';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
@@ -23,6 +24,7 @@ export async function recordRenamedPaths(renamedPaths: RenamedPath[]): Promise<v
   useDirSizesStore().remapPaths(renamedPaths);
   useItemCountsStore().remapPaths(renamedPaths);
   useLinkMetadataStore().remapPaths(renamedPaths);
+  useMediaDetailsStore().remapPaths(renamedPaths);
   useClipboardStore().remapPaths(renamedPaths);
   useGlobalSearchStore().remapResults(renamedPaths);
   workspacesStore.handleDirectoryContentsChanged([

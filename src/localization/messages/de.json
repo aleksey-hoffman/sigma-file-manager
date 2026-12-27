@@ -270,6 +270,34 @@
       "mime": "Im MIME-Typ-Text suchen."
     }
   },
+  "searchFilters": {
+    "title": "Filter",
+    "byKind": "Nach Art",
+    "byExtension": "Nach Dateiendung",
+    "excluded": "Nicht {name}",
+    "removeFilter": "Filter entfernen: {name}",
+    "missingKind": "Nach dem Doppelpunkt eine Art angeben: {kinds}",
+    "unknownKind": "„{value}“ ist keine bekannte Art. Möglich sind: {kinds}",
+    "missingExtension": "Nach dem Doppelpunkt eine Dateiendung angeben, zum Beispiel {example}",
+    "unknownExtension": "„{value}“ ist keine Dateiendung",
+    "searchAsText": "Als Text suchen",
+    "activeFilters": "Aktive Filter: {filters}",
+    "removeAll": "Filter entfernen",
+    "filesHidden": "Dateien sind in den Suchoptionen ausgeblendet.",
+    "foldersHidden": "Ordner sind in den Suchoptionen ausgeblendet.",
+    "examples": {
+      "title": "Suche mit einem Filter eingrenzen",
+      "kind": "Nur Bilder",
+      "extension": "PDF-Dateien",
+      "exclude": "Ohne temporäre Dateien"
+    },
+    "kinds": {
+      "audio": "Audio",
+      "code": "Code",
+      "app": "Apps",
+      "font": "Schriftarten"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "Neuer Ordner oder neue Datei",
@@ -559,6 +587,45 @@
       "tooLarge": "Große Datei ({size}). Die Vorschau wird nicht automatisch geladen",
       "onlineOnly": "Diese Datei ist nur online verfügbar. Beim Laden der Vorschau wird sie heruntergeladen",
       "quickViewHint": "Oder drücken Sie {shortcut}, um sie in der Schnellansicht zu öffnen"
+    }
+  },
+  "mediaDetails": {
+    "heading": "Mediendetails",
+    "title": "Titel",
+    "artist": "Interpret",
+    "album": "Album",
+    "track": "Titelnummer",
+    "year": "Jahr",
+    "duration": "Dauer",
+    "totalDuration": "Gesamtdauer: {duration}",
+    "dimensions": "Abmessungen",
+    "dateTaken": "Aufnahmedatum",
+    "camera": "Kamera",
+    "lens": "Objektiv",
+    "exposure": "Belichtung",
+    "focalLength": "Brennweite",
+    "focalLengthWithEquivalent": "{value} mm ({equivalent} mm im Kleinbildformat)",
+    "location": "Standort",
+    "frameRate": "Bildrate",
+    "videoCodec": "Video-Codec",
+    "audioCodec": "Audio-Codec",
+    "bitrate": "Bitrate",
+    "sampleRate": "Abtastrate",
+    "channels": "Kanäle",
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "colorDepth": "Farbtiefe",
+    "resolution": "Auflösung",
+    "units": {
+      "seconds": "{value} s",
+      "millimeters": "{value} mm",
+      "megapixels": "{value} MP",
+      "framesPerSecond": "{value} fps",
+      "kbps": "{value} kbit/s",
+      "mbps": "{value} Mbit/s",
+      "kilohertz": "{value} kHz",
+      "bits": "{value} Bit",
+      "dpi": "{value} dpi"
     }
   },
   "dirSizeHints": {

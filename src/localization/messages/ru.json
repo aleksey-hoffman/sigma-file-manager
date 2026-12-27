@@ -270,6 +270,34 @@
       "mime": "Искать в тексте MIME-типа."
     }
   },
+  "searchFilters": {
+    "title": "Фильтры",
+    "byKind": "По виду",
+    "byExtension": "По расширению",
+    "excluded": "Кроме: {name}",
+    "removeFilter": "Убрать фильтр: {name}",
+    "missingKind": "Укажите вид после двоеточия: {kinds}",
+    "unknownKind": "«{value}» — неизвестный вид. Можно указать: {kinds}",
+    "missingExtension": "Укажите расширение после двоеточия, например {example}",
+    "unknownExtension": "«{value}» — не расширение",
+    "searchAsText": "Искать как текст",
+    "activeFilters": "Активные фильтры: {filters}",
+    "removeAll": "Убрать фильтры",
+    "filesHidden": "Файлы скрыты в параметрах поиска.",
+    "foldersHidden": "Папки скрыты в параметрах поиска.",
+    "examples": {
+      "title": "Уточните поиск с помощью фильтра",
+      "kind": "Только изображения",
+      "extension": "Файлы PDF",
+      "exclude": "Без временных файлов"
+    },
+    "kinds": {
+      "audio": "Аудио",
+      "code": "Код",
+      "app": "Приложения",
+      "font": "Шрифты"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "Новая папка или файл",
@@ -559,6 +587,45 @@
       "tooLarge": "Большой файл ({size}). Превью не загружается автоматически",
       "onlineOnly": "Файл хранится только в облаке. При загрузке превью он будет скачан",
       "quickViewHint": "Или нажмите {shortcut}, чтобы открыть в быстром просмотре"
+    }
+  },
+  "mediaDetails": {
+    "heading": "Сведения о медиафайле",
+    "title": "Название",
+    "artist": "Исполнитель",
+    "album": "Альбом",
+    "track": "Номер трека",
+    "year": "Год",
+    "duration": "Длительность",
+    "totalDuration": "Общая длительность: {duration}",
+    "dimensions": "Размер кадра",
+    "dateTaken": "Дата съёмки",
+    "camera": "Камера",
+    "lens": "Объектив",
+    "exposure": "Экспозиция",
+    "focalLength": "Фокусное расстояние",
+    "focalLengthWithEquivalent": "{value} мм ({equivalent} мм в формате 35 мм)",
+    "location": "Местоположение",
+    "frameRate": "Частота кадров",
+    "videoCodec": "Видеокодек",
+    "audioCodec": "Аудиокодек",
+    "bitrate": "Битрейт",
+    "sampleRate": "Частота дискретизации",
+    "channels": "Каналы",
+    "mono": "Моно",
+    "stereo": "Стерео",
+    "colorDepth": "Глубина цвета",
+    "resolution": "Разрешение",
+    "units": {
+      "seconds": "{value} с",
+      "millimeters": "{value} мм",
+      "megapixels": "{value} Мп",
+      "framesPerSecond": "{value} кадр/с",
+      "kbps": "{value} кбит/с",
+      "mbps": "{value} Мбит/с",
+      "kilohertz": "{value} кГц",
+      "bits": "{value} бит",
+      "dpi": "{value} dpi"
     }
   },
   "dirSizeHints": {

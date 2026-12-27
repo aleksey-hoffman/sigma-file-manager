@@ -270,6 +270,34 @@
       "mime": "Tìm trong chuỗi loại MIME."
     }
   },
+  "searchFilters": {
+    "title": "Bộ lọc",
+    "byKind": "Theo dạng",
+    "byExtension": "Theo phần mở rộng",
+    "excluded": "Trừ {name}",
+    "removeFilter": "Xóa bộ lọc: {name}",
+    "missingKind": "Thêm một dạng sau dấu hai chấm: {kinds}",
+    "unknownKind": "\"{value}\" không phải là một dạng đã biết. Hãy thử: {kinds}",
+    "missingExtension": "Thêm phần mở rộng sau dấu hai chấm, ví dụ {example}",
+    "unknownExtension": "\"{value}\" không phải là phần mở rộng",
+    "searchAsText": "Tìm dưới dạng văn bản",
+    "activeFilters": "Bộ lọc đang dùng: {filters}",
+    "removeAll": "Xóa bộ lọc",
+    "filesHidden": "Tệp đang bị ẩn trong tùy chọn tìm kiếm.",
+    "foldersHidden": "Thư mục đang bị ẩn trong tùy chọn tìm kiếm.",
+    "examples": {
+      "title": "Thu hẹp tìm kiếm bằng bộ lọc",
+      "kind": "Chỉ hình ảnh",
+      "extension": "Tệp PDF",
+      "exclude": "Không có tệp tạm"
+    },
+    "kinds": {
+      "audio": "Âm thanh",
+      "code": "Mã nguồn",
+      "app": "Ứng dụng",
+      "font": "Phông chữ"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "Thư mục/tệp mới",
@@ -559,6 +587,45 @@
       "tooLarge": "Tệp lớn ({size}). Bản xem trước không tự động tải",
       "onlineOnly": "Tệp này chỉ có trực tuyến. Tải bản xem trước sẽ tải tệp xuống",
       "quickViewHint": "Hoặc nhấn {shortcut} để mở trong Xem nhanh"
+    }
+  },
+  "mediaDetails": {
+    "heading": "Chi tiết phương tiện",
+    "title": "Tiêu đề",
+    "artist": "Nghệ sĩ",
+    "album": "Album",
+    "track": "Bài số",
+    "year": "Năm",
+    "duration": "Thời lượng",
+    "totalDuration": "Tổng thời lượng: {duration}",
+    "dimensions": "Kích thước khung hình",
+    "dateTaken": "Ngày chụp",
+    "camera": "Máy ảnh",
+    "lens": "Ống kính",
+    "exposure": "Phơi sáng",
+    "focalLength": "Tiêu cự",
+    "focalLengthWithEquivalent": "{value} mm ({equivalent} mm ở định dạng 35 mm)",
+    "location": "Vị trí",
+    "frameRate": "Tốc độ khung hình",
+    "videoCodec": "Codec video",
+    "audioCodec": "Codec âm thanh",
+    "bitrate": "Tốc độ bit",
+    "sampleRate": "Tần số lấy mẫu",
+    "channels": "Kênh",
+    "mono": "Đơn âm",
+    "stereo": "Âm thanh nổi",
+    "colorDepth": "Độ sâu màu",
+    "resolution": "Độ phân giải",
+    "units": {
+      "seconds": "{value} giây",
+      "millimeters": "{value} mm",
+      "megapixels": "{value} MP",
+      "framesPerSecond": "{value} fps",
+      "kbps": "{value} kbps",
+      "mbps": "{value} Mbps",
+      "kilohertz": "{value} kHz",
+      "bits": "{value} bit",
+      "dpi": "{value} dpi"
     }
   },
   "dirSizeHints": {

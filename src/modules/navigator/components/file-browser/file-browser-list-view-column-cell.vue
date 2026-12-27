@@ -5,11 +5,12 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { ListReorderableColumnId } from '@/types/user-settings';
+import type { ListReorderableColumnId, MediaListColumnId } from '@/types/user-settings';
 import type { ItemTag } from '@/types/user-stats';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ItemTagsField } from '@/components/ui/tag-selector';
 import type { DirEntry } from '@/types/dir-entry';
+import { isMediaListColumnId } from '@/utils/media-details';
 import FileBrowserListSizeSpinner from './file-browser-list-size-spinner.vue';
 import FileBrowserListSizeValue from './file-browser-list-size-value.vue';
 
@@ -44,6 +45,9 @@ interface FileBrowserListViewColumnRow {
   linksDisplay: string;
   linkStatusLabel: string;
   isLinkSkeletonVisible: boolean;
+  isMediaLoading: boolean;
+  takenDate: FileBrowserListDateDisplay;
+  mediaTexts: Partial<Record<MediaListColumnId, string>>;
 }
 
 const props = defineProps<{
@@ -73,7 +77,29 @@ const locationParts = computed(() => {
   };
 });
 
-const columnClass = computed(() => `file-browser-list-view__entry-${props.columnId}`);
+const dateDisplay = computed(() => {
+  switch (props.columnId) {
+    case 'modified':
+      return props.row.modifiedDate;
+    case 'created':
+      return props.row.createdDate;
+    case 'deletedAt':
+      return props.row.deletedDate;
+    case 'dateTaken':
+      return props.row.takenDate;
+    default:
+      return null;
+  }
+});
+
+const mediaText = computed(() => {
+  return isMediaListColumnId(props.columnId) ? props.row.mediaTexts[props.columnId] : undefined;
+});
+
+const columnClass = computed(() => [
+  `file-browser-list-view__entry-${props.columnId}`,
+  isMediaListColumnId(props.columnId) && 'file-browser-list-view__entry-media',
+]);
 
 const tagsColumnInteractionAttrs = computed(() => {
   if (props.columnId !== 'tags') {
@@ -95,7 +121,11 @@ const tagsColumnInteractionAttrs = computed(() => {
     :class="columnClass"
     v-bind="tagsColumnInteractionAttrs"
   >
-    <template v-if="props.columnId === 'items'">
+    <Skeleton
+      v-if="props.columnId === 'dateTaken' && props.row.isMediaLoading"
+      class="file-browser-list-view__media-skeleton"
+    />
+    <template v-else-if="props.columnId === 'items'">
       {{ props.row.itemsDisplay }}
     </template>
     <template v-else-if="props.columnId === 'size'">
@@ -113,31 +143,18 @@ const tagsColumnInteractionAttrs = computed(() => {
         :title="props.row.sizeTitle"
       />
     </template>
-    <template v-else-if="props.columnId === 'modified'">
+    <template v-else-if="dateDisplay">
       <span
-        v-if="props.row.modifiedDate.showHoverSwap"
+        v-if="dateDisplay.showHoverSwap"
         class="file-browser-list-view__date-hover file-browser-list-view__date-hover--relative"
       >
-        <span class="file-browser-list-view__date-hover-primary">{{ props.row.modifiedDate.primary }}</span>
-        <span class="file-browser-list-view__date-hover-absolute">{{ props.row.modifiedDate.absolute }}</span>
+        <span class="file-browser-list-view__date-hover-primary">{{ dateDisplay.primary }}</span>
+        <span class="file-browser-list-view__date-hover-absolute">{{ dateDisplay.absolute }}</span>
       </span>
       <span
         v-else
         class="file-browser-list-view__date-hover"
-      >{{ props.row.modifiedDate.primary }}</span>
-    </template>
-    <template v-else-if="props.columnId === 'created'">
-      <span
-        v-if="props.row.createdDate.showHoverSwap"
-        class="file-browser-list-view__date-hover file-browser-list-view__date-hover--relative"
-      >
-        <span class="file-browser-list-view__date-hover-primary">{{ props.row.createdDate.primary }}</span>
-        <span class="file-browser-list-view__date-hover-absolute">{{ props.row.createdDate.absolute }}</span>
-      </span>
-      <span
-        v-else
-        class="file-browser-list-view__date-hover"
-      >{{ props.row.createdDate.primary }}</span>
+      >{{ dateDisplay.primary }}</span>
     </template>
     <template v-else-if="props.columnId === 'originalLocation'">
       <span
@@ -151,19 +168,6 @@ const tagsColumnInteractionAttrs = computed(() => {
         >{{ locationParts.start }}</span>
         <span class="file-browser-list-view__location-folder">{{ locationParts.folder }}</span>
       </span>
-    </template>
-    <template v-else-if="props.columnId === 'deletedAt'">
-      <span
-        v-if="props.row.deletedDate.showHoverSwap"
-        class="file-browser-list-view__date-hover file-browser-list-view__date-hover--relative"
-      >
-        <span class="file-browser-list-view__date-hover-primary">{{ props.row.deletedDate.primary }}</span>
-        <span class="file-browser-list-view__date-hover-absolute">{{ props.row.deletedDate.absolute }}</span>
-      </span>
-      <span
-        v-else
-        class="file-browser-list-view__date-hover"
-      >{{ props.row.deletedDate.primary }}</span>
     </template>
     <template v-else-if="props.columnId === 'tags'">
       <ItemTagsField
@@ -203,10 +207,37 @@ const tagsColumnInteractionAttrs = computed(() => {
         class="file-browser-list-view__column-value"
       >{{ props.row.linkStatusLabel }}</span>
     </template>
+    <template v-else>
+      <Skeleton
+        v-if="props.row.isMediaLoading"
+        class="file-browser-list-view__media-skeleton"
+      />
+      <bdi
+        v-else
+        :title="mediaText"
+      >{{ mediaText ?? '—' }}</bdi>
+    </template>
   </span>
 </template>
 
 <style scoped>
+/* Most files are read within a few milliseconds, the placeholder would only flash. */
+.file-browser-list-view__media-skeleton {
+  width: 60px;
+  max-width: 100%;
+  height: 10px;
+  animation:
+    file-browser-list-view-media-skeleton-delay 200ms,
+    sigma-ui-skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes file-browser-list-view-media-skeleton-delay {
+  from,
+  to {
+    visibility: hidden;
+  }
+}
+
 .file-browser-list-view__location {
   display: inline-flex;
   max-width: 100%;

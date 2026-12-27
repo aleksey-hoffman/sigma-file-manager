@@ -241,6 +241,7 @@ async function compactColumnWidths() {
   width: 100%;
   min-width: 180px;
   flex-direction: column;
+  flex-shrink: 0;
   gap: 8px;
 }
 </style>

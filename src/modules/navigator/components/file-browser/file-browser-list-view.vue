@@ -14,6 +14,7 @@ import { useClipboardStore } from '@/stores/runtime/clipboard';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
 import { useItemCountsStore } from '@/stores/runtime/item-counts';
+import { useMediaDetailsStore } from '@/stores/runtime/media-details';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { usePlatformStore } from '@/stores/runtime/platform';
 import FileBrowserEntryIcon from './file-browser-entry-icon.vue';
@@ -40,11 +41,14 @@ import type {
   FileBrowserListVirtualRow,
 } from './composables/use-file-browser-virtual-layout';
 import type { ItemTag } from '@/types/user-stats';
+import type { MediaDetails } from '@/types/media-details';
+import type { MediaListColumnId } from '@/types/user-settings';
 import {
   getDirEntryKindKey,
   getDirEntryLinksDisplay,
   getDirEntryLinkStatusKey,
 } from '@/utils/dir-entry-link-metadata';
+import { getMediaColumnText, getMediaDateTimestamp, MEDIA_LIST_COLUMN_IDS } from '@/utils/media-details';
 import {
   formatAbsoluteDateDisplay,
   formatRelativeDateDisplay,
@@ -111,6 +115,9 @@ interface FileBrowserListDisplayRow extends FileBrowserListVirtualRow {
   linksDisplay: string;
   linkStatusLabel: string;
   isLinkSkeletonVisible: boolean;
+  isMediaLoading: boolean;
+  takenDate: FileBrowserListDateDisplay;
+  mediaTexts: Partial<Record<MediaListColumnId, string>>;
   linkTargetKindLabel: string;
   memoKey: string;
 }
@@ -139,6 +146,7 @@ const clipboardStore = useClipboardStore();
 const dirSizesStore = useDirSizesStore();
 const linkMetadataStore = useLinkMetadataStore();
 const itemCountsStore = useItemCountsStore();
+const mediaDetailsStore = useMediaDetailsStore();
 const userSettingsStore = useUserSettingsStore();
 const platformStore = usePlatformStore();
 const { clipboardItems, clipboardType, showClipboardUi } = storeToRefs(clipboardStore);
@@ -159,9 +167,11 @@ function getOptionalColumnId(column: FileBrowserVisibleOptionalListColumn) {
 const showModifiedColumn = computed(() => columnVisibility.value.modified);
 const showCreatedColumn = computed(() => columnVisibility.value.created);
 const showDeletedAtColumn = computed(() => columnVisibility.value.deletedAt === true);
+const showTakenColumn = computed(() => columnVisibility.value.dateTaken === true);
+const visibleMediaColumnIds = computed(() => MEDIA_LIST_COLUMN_IDS.filter(columnId => columnVisibility.value[columnId]));
 const shouldTrackListRelativeTime = computed(() => {
   return props.trackRelativeTime
-    && (showModifiedColumn.value || showCreatedColumn.value || showDeletedAtColumn.value)
+    && (showModifiedColumn.value || showCreatedColumn.value || showDeletedAtColumn.value || showTakenColumn.value)
     && ctx.entries.value.some(entry => (
       entry.modified_time > 0 || entry.created_time > 0 || (entry.trash_metadata?.deleted_at ?? 0) > 0
     ));
@@ -183,6 +193,7 @@ const visibleColumnMemoKey = computed(() => {
     visible.linkTarget && 'linkTarget',
     visible.originalLocation && 'originalLocation',
     visible.deletedAt && 'deletedAt',
+    ...visibleMediaColumnIds.value,
   ].filter(Boolean).join('|');
 });
 const {
@@ -331,6 +342,31 @@ function getEntryTagSummary(tags: ItemTag[], selectedTagIds: string[]): string {
   return t('tags.title');
 }
 
+function getMediaTexts(details: MediaDetails | null | undefined): Partial<Record<MediaListColumnId, string>> {
+  const texts: Partial<Record<MediaListColumnId, string>> = {};
+
+  for (const columnId of visibleMediaColumnIds.value) {
+    const text = columnId === 'dateTaken' ? null : getMediaColumnText(details, columnId, locale.value, t);
+
+    if (text) {
+      texts[columnId] = text;
+    }
+  }
+
+  return texts;
+}
+
+function getTakenDate(details: MediaDetails | null | undefined): FileBrowserListDateDisplay {
+  const timestamp = details ? getMediaDateTimestamp(details) : 0;
+
+  return timestamp
+    ? getDateDisplay(timestamp)
+    : {
+        ...emptyDateDisplay,
+        primary: '—',
+      };
+}
+
 async function handleToggleEntryTag(entry: DirEntry, tagId: string) {
   await toggleTagForEntries([entry], tagId);
 }
@@ -400,6 +436,10 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
   const isLinkSkeletonVisible = isMetadataColumnVisible && linkMetadataStore.isSkeletonVisible(entry.path);
   const linksDisplay = visible.links ? getDirEntryLinksDisplay(entry) : '';
   const linkStatusLabel = visible.linkStatus ? getLinkStatusDisplay(entry) : '';
+  const mediaDetails = visibleMediaColumnIds.value.length > 0 ? mediaDetailsStore.getDetails(entry) : null;
+  const isMediaLoading = mediaDetails === undefined;
+  const mediaTexts = getMediaTexts(mediaDetails);
+  const takenDate = visible.dateTaken ? getTakenDate(mediaDetails) : emptyDateDisplay;
   const isTagSelectorMounted = visible.tags && activeTagSelectorPath.value === entry.path;
   const tagSummary = visible.tags ? getEntryTagSummary(selectedTags, selectedTagIds) : '';
   const shownDate = [modifiedDate, deletedDate, createdDate].find(date => date.absolute);
@@ -451,6 +491,10 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
     linksDisplay,
     linkStatusLabel,
     isLinkSkeletonVisible ? 'link-skeleton' : '',
+    isMediaLoading ? 'media-loading' : '',
+    takenDate.primary,
+    takenDate.absolute,
+    JSON.stringify(mediaTexts),
     isTagSelectorMounted ? 'tags-open' : '',
     isDimmed ? 'dimmed' : '',
   ];
@@ -484,6 +528,9 @@ function createDisplayRow(row: FileBrowserListVirtualRow): FileBrowserListDispla
     linksDisplay,
     linkStatusLabel,
     isLinkSkeletonVisible,
+    isMediaLoading,
+    takenDate,
+    mediaTexts,
     linkTargetKindLabel,
     memoKey: memoParts.join('|'),
   };
@@ -843,12 +890,12 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
   height: 10px;
 }
 
-.file-browser-list-view__metadata-skeleton {
+:deep(.file-browser-list-view__metadata-skeleton) {
   width: 42px;
   height: 10px;
 }
 
-.file-browser-list-view__column-value {
+:deep(.file-browser-list-view__column-value) {
   overflow: hidden;
   min-width: 42px;
   text-overflow: ellipsis;
@@ -857,17 +904,19 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 
 .file-browser-list-view__entry-kind,
 .file-browser-list-view__entry-links,
-.file-browser-list-view__entry-link-status,
+.file-browser-list-view__entry-linkStatus,
 .file-browser-list-view__entry-items,
 .file-browser-list-view__entry-size,
 .file-browser-list-view__entry-modified,
 .file-browser-list-view__entry-created,
 .file-browser-list-view__entry-originalLocation,
 .file-browser-list-view__entry-deletedAt,
+.file-browser-list-view__entry-media,
 .file-browser-list-view__entry-tags {
   position: relative;
   z-index: 1;
   overflow: hidden;
+  align-content: center;
   color: hsl(var(--muted-foreground));
   font-size: 12px;
   text-overflow: ellipsis;
@@ -890,17 +939,17 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 }
 
 .file-browser-list-view__entry-links,
-.file-browser-list-view__entry-link-status {
+.file-browser-list-view__entry-linkStatus {
   display: flex;
   align-items: center;
 }
 
-.file-browser-list-view__entry-links .file-browser-list-view__column-value,
-.file-browser-list-view__entry-link-status .file-browser-list-view__column-value {
+.file-browser-list-view__entry-links :deep(.file-browser-list-view__column-value),
+.file-browser-list-view__entry-linkStatus :deep(.file-browser-list-view__column-value) {
   flex: 1;
 }
 
-.file-browser-list-view__size-skeleton {
+:deep(.file-browser-list-view__size-skeleton) {
   width: 50px;
   height: 12px;
 }
@@ -994,7 +1043,8 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 .file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-created,
 .file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-originalLocation,
 .file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-deletedAt,
-.file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-link-status,
+.file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-media,
+.file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-linkStatus,
 .file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-tags,
 .file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-tags :deep(.item-tags-field__static),
 .file-browser-list-view__entry[data-selected][data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-tags :deep(.tag-selector__trigger) {
@@ -1008,6 +1058,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-created,
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-originalLocation,
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-deletedAt,
+.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-media,
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-tags,
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-tags :deep(.item-tags-field__static),
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="copy"] .file-browser-list-view__entry-tags :deep(.tag-selector__trigger) {
@@ -1021,6 +1072,7 @@ const visibleRows = computed<FileBrowserListVisibleRow[]>(() => {
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-created,
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-originalLocation,
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-deletedAt,
+.file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-media,
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-tags,
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-tags :deep(.item-tags-field__static),
 .file-browser-list-view__entry[data-in-clipboard][data-clipboard-type="move"] .file-browser-list-view__entry-tags :deep(.tag-selector__trigger) {

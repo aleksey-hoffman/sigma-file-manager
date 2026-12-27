@@ -23,6 +23,7 @@ export interface FileBrowserContext {
   showHiddenFiles: ComputedRef<boolean>;
   isLoading: Ref<boolean>;
   isLinkMetadataLoading: ComputedRef<boolean>;
+  isMediaSortLoading: ComputedRef<boolean>;
   isDirectoryEmpty: ComputedRef<boolean>;
   error: Ref<string | null>;
 

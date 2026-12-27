@@ -270,6 +270,34 @@
       "mime": "MIME قسم کے متن میں تلاش کریں۔"
     }
   },
+  "searchFilters": {
+    "title": "فلٹرز",
+    "byKind": "نوعیت کے لحاظ سے",
+    "byExtension": "ایکسٹینشن کے لحاظ سے",
+    "excluded": "{name} کے بغیر",
+    "removeFilter": "فلٹر ہٹائیں: {name}",
+    "missingKind": "کولن کے بعد نوعیت لکھیں: {kinds}",
+    "unknownKind": "\"{value}\" کوئی معلوم نوعیت نہیں ہے۔ یہ آزمائیں: {kinds}",
+    "missingExtension": "کولن کے بعد ایکسٹینشن لکھیں، مثلاً {example}",
+    "unknownExtension": "\"{value}\" ایکسٹینشن نہیں ہے",
+    "searchAsText": "متن کے طور پر تلاش کریں",
+    "activeFilters": "فعال فلٹرز: {filters}",
+    "removeAll": "فلٹرز ہٹائیں",
+    "filesHidden": "تلاش کے اختیارات میں فائلیں چھپی ہوئی ہیں۔",
+    "foldersHidden": "تلاش کے اختیارات میں فولڈر چھپے ہوئے ہیں۔",
+    "examples": {
+      "title": "فلٹر سے تلاش محدود کریں",
+      "kind": "صرف تصاویر",
+      "extension": "PDF فائلیں",
+      "exclude": "عارضی فائلوں کے بغیر"
+    },
+    "kinds": {
+      "audio": "آڈیو",
+      "code": "کوڈ",
+      "app": "ایپس",
+      "font": "فونٹس"
+    }
+  },
   "fileBrowser": {
     "newItem": {
       "title": "نیا فولڈر / فائل",
@@ -559,6 +587,45 @@
       "tooLarge": "بڑی فائل ({size})۔ پیش نظارہ خود بخود لوڈ نہیں ہوتا",
       "onlineOnly": "یہ فائل صرف آن لائن ہے۔ پیش نظارہ لوڈ کرنے سے یہ ڈاؤن لوڈ ہو جائے گی",
       "quickViewHint": "یا فوری منظر میں کھولنے کے لیے {shortcut} دبائیں"
+    }
+  },
+  "mediaDetails": {
+    "heading": "میڈیا کی تفصیلات",
+    "title": "عنوان",
+    "artist": "فنکار",
+    "album": "البم",
+    "track": "ٹریک",
+    "year": "سال",
+    "duration": "دورانیہ",
+    "totalDuration": "کل دورانیہ: {duration}",
+    "dimensions": "ابعاد",
+    "dateTaken": "تصویر لینے کی تاریخ",
+    "camera": "کیمرا",
+    "lens": "لینس",
+    "exposure": "ایکسپوژر",
+    "focalLength": "فوکل لمبائی",
+    "focalLengthWithEquivalent": "{value} ملی میٹر (35 ملی میٹر فارمیٹ میں {equivalent} ملی میٹر)",
+    "location": "مقام",
+    "frameRate": "فریم ریٹ",
+    "videoCodec": "ویڈیو کوڈیک",
+    "audioCodec": "آڈیو کوڈیک",
+    "bitrate": "بٹ ریٹ",
+    "sampleRate": "سیمپل ریٹ",
+    "channels": "چینلز",
+    "mono": "مونو",
+    "stereo": "سٹیریو",
+    "colorDepth": "رنگ کی گہرائی",
+    "resolution": "ریزولوشن",
+    "units": {
+      "seconds": "{value} سیکنڈ",
+      "millimeters": "{value} ملی میٹر",
+      "megapixels": "{value} میگا پکسل",
+      "framesPerSecond": "{value} فریم فی سیکنڈ",
+      "kbps": "{value} کلو بٹ فی سیکنڈ",
+      "mbps": "{value} میگا بٹ فی سیکنڈ",
+      "kilohertz": "{value} کلو ہرٹز",
+      "bits": "{value} بٹ",
+      "dpi": "{value} ڈاٹس فی انچ"
     }
   },
   "dirSizeHints": {
