@@ -20,6 +20,13 @@ const columnSkeletonClassMap: Record<ListReorderableColumnId, string> = {
   kind: 'file-browser-loading__kind',
   links: 'file-browser-loading__links',
   linkStatus: 'file-browser-loading__link-status',
+  dimensions: 'file-browser-loading__kind',
+  duration: 'file-browser-loading__size',
+  dateTaken: 'file-browser-loading__created',
+  camera: 'file-browser-loading__kind',
+  artist: 'file-browser-loading__kind',
+  album: 'file-browser-loading__kind',
+  bitrate: 'file-browser-loading__size',
   originalLocation: 'file-browser-loading__original-location',
   deletedAt: 'file-browser-loading__deleted-at',
 };

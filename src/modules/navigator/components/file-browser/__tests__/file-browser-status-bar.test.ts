@@ -22,6 +22,13 @@ vi.mock('@/stores/runtime/dir-sizes', () => ({
   useDirSizesStore: () => ({ getSize: () => null }),
 }));
 
+vi.mock('@/stores/runtime/media-details', () => ({
+  useMediaDetailsStore: () => ({
+    getDetails: () => null,
+    needsDetails: () => false,
+  }),
+}));
+
 vi.mock('../composables/use-file-browser-context', () => ({
   useFileBrowserContext: () => ({}),
 }));

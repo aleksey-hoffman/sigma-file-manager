@@ -10,6 +10,7 @@ import type {
   ListReorderableColumnId,
   RecycleBinColumnId,
 } from '@/types/user-settings';
+import { MEDIA_LIST_COLUMN_IDS } from '@/utils/media-details';
 
 export type FileBrowserListColumnId
   = | 'name'
@@ -32,6 +33,7 @@ export const FILE_BROWSER_LIST_REORDERABLE_COLUMN_IDS: readonly ListReorderableC
   'kind',
   'links',
   'linkStatus',
+  ...MEDIA_LIST_COLUMN_IDS,
 ];
 
 const RECYCLE_BIN_COLUMN_IDS: readonly RecycleBinColumnId[] = ['originalLocation', 'deletedAt'];
@@ -93,6 +95,48 @@ export const FILE_BROWSER_LIST_COLUMN_DEFINITIONS: readonly FileBrowserListColum
     defaultMax: 120,
   },
   {
+    id: 'dimensions',
+    visibilityKey: 'dimensions',
+    defaultMin: 105,
+    defaultMax: 130,
+  },
+  {
+    id: 'duration',
+    visibilityKey: 'duration',
+    defaultMin: 85,
+    defaultMax: 110,
+  },
+  {
+    id: 'dateTaken',
+    visibilityKey: 'dateTaken',
+    defaultMin: 120,
+    defaultMax: 160,
+  },
+  {
+    id: 'camera',
+    visibilityKey: 'camera',
+    defaultMin: 100,
+    defaultMax: 180,
+  },
+  {
+    id: 'artist',
+    visibilityKey: 'artist',
+    defaultMin: 100,
+    defaultMax: 180,
+  },
+  {
+    id: 'album',
+    visibilityKey: 'album',
+    defaultMin: 100,
+    defaultMax: 180,
+  },
+  {
+    id: 'bitrate',
+    visibilityKey: 'bitrate',
+    defaultMin: 80,
+    defaultMax: 100,
+  },
+  {
     id: 'originalLocation',
     visibilityKey: 'originalLocation',
     defaultMin: 90,
@@ -116,6 +160,13 @@ const DEFAULT_LIST_COLUMN_FLEX_WEIGHTS: Record<FileBrowserListColumnId, number> 
   kind: 1,
   links: 1,
   linkStatus: 1,
+  dimensions: 1,
+  duration: 1,
+  dateTaken: 1,
+  camera: 1,
+  artist: 1,
+  album: 1,
+  bitrate: 1,
   originalLocation: 3,
   deletedAt: 1,
 };

@@ -73,9 +73,13 @@ function isValidLocale(locale: string): boolean {
   return isValid;
 }
 
-export function formatDuration(durationMs: number, appLocale: string): string {
+export function getNumberFormatLocale(appLocale: string): string {
   const intlLocale = toIntlLocale(appLocale);
-  const locale = isValidLocale(intlLocale) ? intlLocale : 'en';
+  return isValidLocale(intlLocale) ? intlLocale : 'en';
+}
+
+export function formatDuration(durationMs: number, appLocale: string): string {
+  const locale = getNumberFormatLocale(appLocale);
 
   function formatUnit(value: number, unit: 'hour' | 'minute' | 'second') {
     return new Intl.NumberFormat(locale, {

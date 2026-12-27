@@ -6,6 +6,7 @@ import { useClipboardStore, type FileOperationResult } from '@/stores/runtime/cl
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { useItemCountsStore } from '@/stores/runtime/item-counts';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
+import { useMediaDetailsStore } from '@/stores/runtime/media-details';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
@@ -18,6 +19,7 @@ export async function recordRenamedPath(oldPath: string, newPath: string): Promi
   const dirSizesStore = useDirSizesStore();
   const itemCountsStore = useItemCountsStore();
   const linkMetadataStore = useLinkMetadataStore();
+  const mediaDetailsStore = useMediaDetailsStore();
   const clipboardStore = useClipboardStore();
 
   workspacesStore.handlePathRenamed(oldPath, newPath);
@@ -26,6 +28,7 @@ export async function recordRenamedPath(oldPath: string, newPath: string): Promi
   dirSizesStore.remapPath(oldPath, newPath);
   itemCountsStore.remapPath(oldPath, newPath);
   linkMetadataStore.remapPath(oldPath, newPath);
+  mediaDetailsStore.remapPath(oldPath, newPath);
   clipboardStore.remapPaths(oldPath, newPath);
   workspacesStore.handleDirectoryContentsChanged([getParentDirectory(oldPath)]);
 }
