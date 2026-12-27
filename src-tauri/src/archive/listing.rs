@@ -6,7 +6,7 @@
 //! compressed tar means decompressing all of it, so it's read once for the check, the conflicts,
 //! the extraction and the browsing.
 
-use std::path::{Component, Path, PathBuf};
+use std::path::{is_separator, Component, Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 use std::time::SystemTime;
 
@@ -38,6 +38,17 @@ pub struct ArchiveEntry {
     pub link_target: Option<Vec<u8>>,
 }
 
+/// Windows takes a name like `c:notes` for a path on that drive, which would replace the folders
+/// before it.
+fn without_drive(name: &str, is_windows: bool) -> String {
+    match name.as_bytes() {
+        [letter, b':', ..] if is_windows && letter.is_ascii_alphabetic() => {
+            name.replacen(':', "_", 1)
+        }
+        _ => name.to_string(),
+    }
+}
+
 impl ArchiveEntry {
     fn decoded_name(&self, encoding: Option<&str>) -> Result<String, String> {
         match (encoding, &self.raw_name) {
@@ -49,9 +60,13 @@ impl ArchiveEntry {
     /// The path inside the archive, without anything that could lead out of the destination.
     pub fn relative_path(&self, encoding: Option<&str>) -> Result<PathBuf, String> {
         let name = self.decoded_name(encoding)?;
-        let path = Path::new(name.trim_start_matches(['/', '\\']));
+        let path = name
+            .trim_start_matches(['/', '\\'])
+            .split(is_separator)
+            .map(|name| without_drive(name, cfg!(windows)))
+            .collect::<PathBuf>();
 
-        if name.contains('\0') || !is_safe_archive_relative_path(path) {
+        if name.contains('\0') || !is_safe_archive_relative_path(&path) {
             return Err(ARCHIVE_ERROR_UNSAFE_PATH.to_string());
         }
 

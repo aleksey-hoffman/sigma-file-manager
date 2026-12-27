@@ -33,6 +33,25 @@ fn open(path: &Path) -> Result<ZipArchive<BufReader<File>>, String> {
     ZipArchive::new(BufReader::new(open_file(path)?)).map_err(zip_error)
 }
 
+/// The path of an entry inside the archive, or `None` for one that leads out of it. Names that only
+/// Windows can't store are kept, because the extraction changes them.
+fn path_inside(name: &str) -> Option<String> {
+    let mut names = Vec::new();
+    for (index, component) in name.split(['/', '\\']).enumerate() {
+        let is_drive = index == 0
+            && matches!(component.as_bytes(), [letter, b':'] if letter.is_ascii_alphabetic());
+        match component {
+            "" | "." => {}
+            ".." => {
+                names.pop()?;
+            }
+            _ if is_drive => {}
+            _ => names.push(component),
+        }
+    }
+    Some(names.join("/"))
+}
+
 pub fn list(path: &Path) -> Result<ArchiveListing, String> {
     let archive = open(path)?;
     let mut entries = Vec::with_capacity(archive.len());
@@ -41,8 +60,8 @@ pub fn list(path: &Path) -> Result<ArchiveListing, String> {
         let file = archive.by_index_data(index).map_err(zip_error)?;
         let raw_name = file.name_raw();
         // Names that lead out of the archive keep their `..`, so the extraction refuses them.
-        let name = match file.enclosed_name() {
-            Some(name) => name.to_string_lossy().into_owned(),
+        let name = match file.name().ok().and_then(|name| path_inside(&name)) {
+            Some(name) => name,
             None => format!("../{}", String::from_utf8_lossy(raw_name)),
         };
         let modified_ms = file.last_modified().and_then(|time| {
@@ -114,4 +133,38 @@ pub fn extract(
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::path_inside;
+
+    #[test]
+    fn only_names_that_lead_out_of_the_archive_are_refused() {
+        for (name, expected) in [
+            ("a/b.txt", "a/b.txt"),
+            ("a\\b.txt", "a/b.txt"),
+            ("./a//b/", "a/b"),
+            ("a/../b.txt", "b.txt"),
+            ("/etc/file", "etc/file"),
+            ("C:\\folder\\a.txt", "folder/a.txt"),
+            ("10:30 notes.txt", "10:30 notes.txt"),
+            ("what?.txt", "what?.txt"),
+            ("CON", "CON"),
+            ("a/c:b", "a/c:b"),
+        ] {
+            assert_eq!(path_inside(name).as_deref(), Some(expected), "{name}");
+        }
+
+        for name in [
+            "../a",
+            "a/../../b",
+            "..\\a",
+            "/../a",
+            "C:/../a",
+            "C:\\..\\a",
+        ] {
+            assert_eq!(path_inside(name), None, "{name}");
+        }
+    }
 }

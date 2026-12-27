@@ -328,6 +328,20 @@ fn names_that_lead_out_of_the_archive_are_refused() {
         assert!(!temp.path().join("inside").exists());
     }
 
+    let archive = temp.path().join("out.zip");
+    let mut zip = zip::ZipWriter::new(File::create(&archive).unwrap());
+    for name in ["good.txt", "a/../../out.txt"] {
+        zip.start_file(name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+    }
+    zip.finish().unwrap();
+    let destination = temp.path().join("inside/of/folder");
+    assert_eq!(
+        extract(&archive, &destination, None).unwrap_err(),
+        ARCHIVE_ERROR_UNSAFE_PATH
+    );
+    assert!(!temp.path().join("inside").exists());
+
     // A path from the root of the drive goes into the destination, like with every other program.
     let archive = temp.path().join("absolute.tar");
     write_tar(&archive, &[("/etc/file.txt", b"1")]);

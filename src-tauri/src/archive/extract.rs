@@ -164,7 +164,7 @@ pub struct ExtractOptions<'a> {
 /// Windows takes some signs in a name for something else: a colon starts a hidden stream, and a
 /// dot at the end disappears.
 fn windows_file_name(name: &str) -> String {
-    const RESERVED: [&str; 4] = ["CON", "PRN", "AUX", "NUL"];
+    const RESERVED: [&str; 6] = ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"];
 
     let mut safe_name: String = name
         .chars()
@@ -185,20 +185,27 @@ fn windows_file_name(name: &str) -> String {
         .unwrap_or_default()
         .trim_end()
         .to_ascii_uppercase();
-    let is_numbered_device = stem.len() == 4
-        && (stem.starts_with("COM") || stem.starts_with("LPT"))
-        && stem.as_bytes()[3].is_ascii_digit();
+    let is_numbered_device = ["COM", "LPT"]
+        .iter()
+        .filter_map(|device| stem.strip_prefix(device))
+        .any(|number| {
+            matches!(number.as_bytes(), [b'0'..=b'9']) || matches!(number, "¹" | "²" | "³")
+        });
     if RESERVED.contains(&stem.as_str()) || is_numbered_device {
         safe_name.insert(0, '_');
     }
     safe_name
 }
 
+fn windows_path(path: &Path) -> PathBuf {
+    path.iter()
+        .map(|name| windows_file_name(&name.to_string_lossy()))
+        .collect()
+}
+
 pub fn writable_path(path: PathBuf) -> PathBuf {
     if cfg!(windows) {
-        path.iter()
-            .map(|name| windows_file_name(&name.to_string_lossy()))
-            .collect()
+        windows_path(&path)
     } else {
         path
     }
@@ -226,7 +233,7 @@ fn plan_entries(
             None => entry.relative_path(encoding)?,
         };
         entries.push(PlannedEntry {
-            relative_path: writable_path(relative_path),
+            relative_path,
             is_dir: entry.is_dir,
             size: entry.size.unwrap_or(0),
             archive_index,
@@ -249,7 +256,45 @@ fn plan_entries(
 
     entries.retain(|entry| !entry.relative_path.as_os_str().is_empty());
     keep_newest_duplicates(&mut entries);
+    if cfg!(windows) {
+        use_windows_names(&mut entries);
+    }
     Ok(entries)
+}
+
+/// Different names can become the same one, like `a?` and `a*`. No file may take the place of
+/// another then, so the later one gets a number.
+fn use_windows_names(entries: &mut [PlannedEntry]) {
+    let mut taken = HashSet::with_capacity(entries.len());
+    let mut changed_files = Vec::new();
+    for (position, entry) in entries.iter_mut().enumerate() {
+        let path = windows_path(&entry.relative_path);
+        if path != entry.relative_path && !entry.is_dir {
+            changed_files.push(position);
+        } else {
+            taken.insert(path.clone());
+        }
+        entry.relative_path = path;
+    }
+
+    for position in changed_files {
+        let path = &mut entries[position].relative_path;
+        let original = path.clone();
+        let mut number = 2;
+        while !taken.insert(path.clone()) {
+            *path = numbered_path(&original, number);
+            number += 1;
+        }
+    }
+}
+
+fn numbered_path(path: &Path, number: usize) -> PathBuf {
+    let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+    let extension = path
+        .extension()
+        .map(|extension| format!(".{}", extension.to_string_lossy()))
+        .unwrap_or_default();
+    path.with_file_name(format!("{stem} ({number}){extension}"))
 }
 
 /// A tar that was added to can hold a file several times. The last one is the current one.
@@ -675,6 +720,87 @@ mod tests {
     fn accepts_simple_relative_paths() {
         assert!(is_safe_archive_relative_path(Path::new("a/b")));
         assert!(is_safe_archive_relative_path(Path::new("./a")));
+    }
+
+    #[test]
+    fn names_that_windows_does_not_allow_are_changed_without_losing_a_file() {
+        let mut entries: Vec<_> = [
+            ("10:30 notes.txt", false),
+            ("what?.txt", false),
+            ("what*.txt", false),
+            ("what_.txt", false),
+            ("CON", false),
+            ("com¹.log", false),
+            ("dots./end.", false),
+            ("plain/a.txt", false),
+            ("a:b", true),
+            ("a:b/c.txt", false),
+        ]
+        .into_iter()
+        .enumerate()
+        .map(|(archive_index, (path, is_dir))| PlannedEntry {
+            relative_path: PathBuf::from(path),
+            is_dir,
+            size: 0,
+            archive_index,
+        })
+        .collect();
+
+        use_windows_names(&mut entries);
+
+        let paths: Vec<_> = entries
+            .iter()
+            .map(|entry| entry.relative_path.to_string_lossy().replace('\\', "/"))
+            .collect();
+        assert_eq!(
+            paths,
+            [
+                "10_30 notes.txt",
+                "what_ (2).txt",
+                "what_ (3).txt",
+                "what_.txt",
+                "_CON",
+                "_com¹.log",
+                "dots_/end_",
+                "plain/a.txt",
+                "a_b",
+                "a_b/c.txt",
+            ]
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_zip_with_names_that_windows_does_not_allow_is_extracted() {
+        let temp = tempfile::tempdir().unwrap();
+        let zip_path = temp.path().join("notes.zip");
+        write_zip_with_files(
+            &zip_path,
+            &[
+                "10:30 notes.txt",
+                "what?.txt",
+                "CON",
+                "folder/c:d.txt",
+                "good.txt",
+            ],
+        );
+
+        let extract_dir = temp.path().join("out");
+        extract_zip_to_directory(&zip_path, &extract_dir, None, None).unwrap();
+
+        for (file, content) in [
+            ("10_30 notes.txt", "10:30 notes.txt"),
+            ("what_.txt", "what?.txt"),
+            ("_CON", "CON"),
+            ("folder/c_d.txt", "folder/c:d.txt"),
+            ("good.txt", "good.txt"),
+        ] {
+            assert_eq!(
+                fs::read_to_string(extract_dir.join(file)).unwrap(),
+                content,
+                "{file}"
+            );
+        }
     }
 
     #[cfg(windows)]
