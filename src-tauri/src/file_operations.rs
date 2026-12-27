@@ -2067,9 +2067,52 @@ fn validate_item_name(name: &str) -> Result<(), String> {
 
     let mut components = Path::new(name).components();
     match (components.next(), components.next()) {
-        (Some(std::path::Component::Normal(_)), None) => Ok(()),
-        _ => Err(format!("Invalid name: {name}")),
+        (Some(std::path::Component::Normal(_)), None) => {}
+        _ => return Err(format!("Invalid name: {name}")),
     }
+
+    if cfg!(windows) {
+        validate_windows_name(name)?;
+    }
+    Ok(())
+}
+
+/// Windows doesn't fail on all of these: it drops a dot or a space at the end, opens a device
+/// for a reserved name, and takes the text after a colon for a stream of the file.
+fn validate_windows_name(name: &str) -> Result<(), String> {
+    if let Some(character) = name
+        .chars()
+        .find(|character| character.is_ascii_control() || r#"<>:"/\|?*"#.contains(*character))
+    {
+        return Err(format!(
+            "Name contains an invalid character: {}",
+            character.escape_default()
+        ));
+    }
+
+    if name.ends_with(['.', ' ']) {
+        return Err("Name can't end with a dot or a space".to_string());
+    }
+
+    let stem = name.split('.').next().unwrap_or(name).trim_end_matches(' ');
+    let is_reserved = ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"]
+        .iter()
+        .any(|reserved| stem.eq_ignore_ascii_case(reserved))
+        || is_numbered_device(stem);
+    if is_reserved {
+        return Err(format!("Name is reserved by the system: {name}"));
+    }
+    Ok(())
+}
+
+fn is_numbered_device(stem: &str) -> bool {
+    let mut characters = stem.chars();
+    let Some(number) = characters.next_back() else {
+        return false;
+    };
+    let prefix = characters.as_str();
+    matches!(number, '1'..='9' | '¹' | '²' | '³')
+        && (prefix.eq_ignore_ascii_case("COM") || prefix.eq_ignore_ascii_case("LPT"))
 }
 
 /// The result of an operation that can be undone with the record of this id.
@@ -2875,6 +2918,65 @@ pub(crate) mod tests {
             assert!(!result.success, "{new_name} should be rejected");
         }
 
+        assert_eq!(read_file(&source), b"a");
+    }
+
+    #[test]
+    fn names_that_windows_would_change_or_reserve_are_refused() {
+        for name in [
+            "CON",
+            "nul.txt",
+            "com1",
+            "com1.tar.gz",
+            "LPT9.log",
+            "LPT9 .txt",
+            "lpt²",
+            "CONIN$",
+            "trailing.",
+            "trailing ",
+            "a:b",
+            "a?",
+            "a\tb",
+        ] {
+            assert!(validate_windows_name(name).is_err(), "{name:?}");
+        }
+
+        for name in [
+            "console.txt",
+            "com",
+            "com0",
+            "com10",
+            "null",
+            "my con",
+            ".con",
+            "a.nul",
+            "é",
+            "名前.txt",
+        ] {
+            assert_eq!(validate_windows_name(name), Ok(()), "{name:?}");
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn reserved_names_are_refused_when_renaming_and_creating() {
+        let temp = tempdir().unwrap();
+        let source = temp.path().join("a.txt");
+        write_file(&source, b"a");
+
+        for name in ["CON", "nul.txt", "com1", "LPT9.log", "trailing."] {
+            let renamed =
+                rename_item_on_disk(source.to_string_lossy().to_string(), name.to_string());
+            assert!(!renamed.success, "{name}");
+            let created = create_item_on_disk(
+                temp.path().to_string_lossy().to_string(),
+                name.to_string(),
+                false,
+            );
+            assert!(!created.success, "{name}");
+        }
+
+        assert_eq!(fs::read_dir(temp.path()).unwrap().count(), 1);
         assert_eq!(read_file(&source), b"a");
     }
 

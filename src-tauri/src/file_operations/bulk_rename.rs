@@ -979,6 +979,17 @@ mod tests {
         assert_eq!(folder.files(), map(&[("a", "a"), ("b", "b")]));
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn reserved_names_are_refused_before_anything_changes() {
+        let folder = Folder::with(&["a", "b"]);
+        for name in ["CON", "nul.txt", "com1", "LPT9.log", "trailing."] {
+            let requests = folder.requests(&[("a", "c"), ("b", name)]);
+            assert!(run_rename(requests, &TransferTracker::default()).is_err());
+        }
+        assert_eq!(folder.files(), map(&[("a", "a"), ("b", "b")]));
+    }
+
     #[test]
     fn changing_only_the_case_works_when_the_folder_ignores_it() {
         let folder = Folder::with(&["a", "b", "c"]);
