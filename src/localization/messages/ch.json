@@ -550,11 +550,14 @@
     "show": "显示失败的项目",
     "copyList": "复制列表",
     "listCopied": "列表已复制到剪贴板",
+    "retryAsAdministrator": "以管理员身份重试",
+    "waitingForAdministrator": "正在等待管理员权限",
     "reasons": {
       "changed": "操作后发生了更改，因此已保留",
       "missing": "已不在原处",
       "placeTaken": "原位置已有同名项目",
-      "noRecycleBin": "此驱动器没有回收站且原始项目已不存在，因此已保留"
+      "noRecycleBin": "此驱动器没有回收站且原始项目已不存在，因此已保留",
+      "throughLink": "其路径经过链接，因此未以管理员身份更改"
     }
   },
   "quickView": {

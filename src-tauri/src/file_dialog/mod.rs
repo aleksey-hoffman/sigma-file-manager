@@ -18,6 +18,8 @@ mod window;
 use serde::Serialize;
 
 #[cfg(windows)]
+pub use server::{create_instance as create_pipe, PipeSecurity};
+#[cfg(windows)]
 pub use sfm_file_dialog_common::LAUNCH_FLAG;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

@@ -550,11 +550,14 @@
     "show": "失敗したアイテムを表示",
     "copyList": "リストをコピー",
     "listCopied": "リストをクリップボードにコピーしました",
+    "retryAsAdministrator": "管理者として再試行",
+    "waitingForAdministrator": "管理者の許可を待っています",
     "reasons": {
       "changed": "操作後に変更されたため、そのまま残しました",
       "missing": "すでに存在しません",
       "placeTaken": "元の場所に同じ名前の別のアイテムがあります",
-      "noRecycleBin": "このドライブにはごみ箱がなく、元のアイテムも存在しないため、そのまま残しました"
+      "noRecycleBin": "このドライブにはごみ箱がなく、元のアイテムも存在しないため、そのまま残しました",
+      "throughLink": "パスがリンクを経由しているため、管理者として変更しませんでした"
     }
   },
   "quickView": {

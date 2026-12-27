@@ -4,7 +4,7 @@
 
 use super::copy::{copy_leaf, create_dir_like, finish_dir, read_dir_entries};
 use super::parallel::for_each_item;
-use super::tracker::{TransferError, TransferTracker};
+use super::tracker::{CopyVersions, FailedEntry, KeptFolder, TransferError, TransferTracker};
 use super::{ensure_replace_keeps_source, rename_exclusive, should_fallback_to_copy_delete};
 use std::collections::HashSet;
 use std::fs;
@@ -31,6 +31,8 @@ impl Drop for StageRegistration {
 struct Stage {
     directory: tempfile::TempDir,
     _registration: StageRegistration,
+    #[cfg(windows)]
+    _pinned_folder: Option<crate::guarded_path::Pin>,
 }
 
 pub(crate) fn is_active_stage(path: &Path) -> bool {
@@ -43,6 +45,9 @@ pub(crate) fn is_active_stage(path: &Path) -> bool {
 }
 
 fn staging_dir(dest: &Path) -> Result<Stage, TransferError> {
+    #[cfg(windows)]
+    let pinned_folder = crate::guarded_path::pin_folder_of(dest)
+        .map_err(|error| TransferError::from_io(dest, &error))?;
     let mut stages = STAGES
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -55,6 +60,8 @@ fn staging_dir(dest: &Path) -> Result<Stage, TransferError> {
     Ok(Stage {
         directory,
         _registration: StageRegistration(path),
+        #[cfg(windows)]
+        _pinned_folder: pinned_folder,
     })
 }
 
@@ -139,9 +146,8 @@ fn install(
     check: impl Fn() -> Result<(), TransferError>,
 ) -> std::io::Result<Installed> {
     use std::io::Error;
-    let other = |error: TransferError| Error::other(error.to_string());
     let Some(expected) = expected else {
-        check().map_err(other)?;
+        check()?;
         rename_exclusive(from, dest)?;
         return Ok(Installed { cleanup: Ok(()) });
     };
@@ -151,13 +157,13 @@ fn install(
             dest.display()
         ))
     };
-    if reviewed_tree(dest, &check).map_err(other)?.0 != expected {
+    if reviewed_tree(dest, &check)?.0 != expected {
         return Err(changed());
     }
-    check().map_err(other)?;
+    check()?;
 
     // Never let TempDir recursively clean a displaced item on an error path.
-    let backup_dir = staging_dir(dest).map_err(other)?;
+    let backup_dir = staging_dir(dest)?;
     let dir = backup_dir.directory.keep();
     let backup = dir.join("previous");
     if let Err(error) = rename_exclusive(dest, &backup) {
@@ -165,11 +171,11 @@ fn install(
         return Err(error);
     }
     let commit = || {
-        let (actual, entries) = reviewed_tree(&backup, &check).map_err(other)?;
+        let (actual, entries) = reviewed_tree(&backup, &check)?;
         if actual != expected {
             return Err(changed());
         }
-        check().map_err(other)?;
+        check()?;
         rename_exclusive(from, dest)?;
         Ok(entries)
     };
@@ -393,6 +399,15 @@ struct CopiedEntry {
     before: Stamp,
     output: Stamp,
     is_source_removed: bool,
+}
+
+impl CopiedEntry {
+    fn versions(&self) -> CopyVersions {
+        CopyVersions {
+            source: self.before.token(),
+            target: self.output.token(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -660,7 +675,19 @@ fn remove_sources(
 
         if !matches!(removed, Some(Ok(()))) {
             if let Some(Err(error)) = removed {
-                tracker.fail(path, None, error.with_context("Copied, but not removed"));
+                tracker.record_failure(FailedEntry {
+                    source: path.to_owned(),
+                    target: Some(target.clone()),
+                    replaced_version: None,
+                    copied: Some(entry.versions()),
+                    error: error.with_context("Copied, but not removed"),
+                });
+            } else {
+                tracker.note_kept_folder(KeptFolder {
+                    source: path.to_owned(),
+                    target: target.clone(),
+                    versions: entry.versions(),
+                });
             }
             kept_folders.extend(path.parent().map(Path::to_owned));
             continue;
@@ -743,6 +770,44 @@ mod tests {
             .entries
             .iter()
             .any(|entry| entry.name == saved.file_name().unwrap().to_string_lossy()));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_replacement_in_a_protected_folder_can_be_retried_as_administrator() {
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("source");
+        let folder = temp.path().join("protected");
+        let dest = folder.join("file");
+        fs::create_dir(&folder).unwrap();
+        fs::write(&source, b"new").unwrap();
+        fs::write(&dest, b"old").unwrap();
+        let version = review(&dest).unwrap();
+        let denied = std::process::Command::new("icacls")
+            .arg(&folder)
+            .args(["/deny", "*S-1-1-0:(AD)"])
+            .output()
+            .unwrap();
+        assert!(denied.status.success());
+        let tracker = TransferTracker::default();
+
+        let copied = replace_copy(&tracker, &source, &dest, &version).map(|_| ());
+        let moved = move_entry(
+            &tracker,
+            &source,
+            &dest,
+            Some(&version),
+            &mut MoveLog::default(),
+        );
+
+        for result in [copied, moved] {
+            assert!(
+                matches!(result, Err(TransferError::AccessDenied(_))),
+                "{result:?}"
+            );
+        }
+        assert_eq!(fs::read(&source).unwrap(), b"new");
+        assert_eq!(fs::read(&dest).unwrap(), b"old");
     }
 
     #[test]
