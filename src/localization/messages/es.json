@@ -377,6 +377,92 @@
     },
     "linkMetadataPerformanceWarning": "Puede aumentar el uso de memoria y reducir el rendimiento."
   },
+  "bulkRename": {
+    "renameNItems": "Renombrar 0 elementos | Renombrar 1 elemento | Renombrar {count} elementos | Renombrar {count} elementos",
+    "description": "Las reglas se aplican de arriba abajo.",
+    "addRule": "Añadir una regla",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "removeRule": "Quitar regla",
+    "rules": {
+      "replace": "Buscar y reemplazar",
+      "pattern": "Patrón de nombre",
+      "insert": "Insertar texto",
+      "remove": "Quitar texto",
+      "case": "Mayúsculas y minúsculas"
+    },
+    "find": "Buscar",
+    "replaceWith": "Reemplazar con",
+    "matchCase": "Distinguir mayúsculas y minúsculas",
+    "regex": "Expresión regular",
+    "regexHint": "{first} inserta el primer grupo y {named} un grupo con nombre.",
+    "invalidRegex": "Expresión regular no válida: {reason}",
+    "slowRegex": "Esta expresión tarda demasiado. Prueba con una más sencilla.",
+    "tokens": {
+      "name": "Nombre",
+      "counter": "Contador",
+      "date": "Fecha de modificación",
+      "ext": "Extensión",
+      "folder": "Carpeta contenedora"
+    },
+    "counterStart": "Inicio",
+    "counterStep": "Paso",
+    "counterDigits": "Dígitos",
+    "order": "Orden del contador",
+    "orders": {
+      "shown": "Como se muestra",
+      "reversed": "Inverso",
+      "name": "Por nombre",
+      "oldest": "Más antiguos primero",
+      "newest": "Más recientes primero"
+    },
+    "letterCases": {
+      "lower": "minúsculas",
+      "upper": "MAYÚSCULAS",
+      "title": "Cada Palabra En Mayúscula",
+      "sentence": "Primera letra en mayúscula"
+    },
+    "text": "Texto",
+    "removeCount": "Caracteres",
+    "offset": "Omitir",
+    "side": "Desde",
+    "sides": {
+      "start": "El principio",
+      "end": "El final"
+    },
+    "applyTo": "Aplicar a",
+    "targets": {
+      "name": "Nombre",
+      "extension": "Extensión",
+      "both": "Nombre y extensión"
+    },
+    "preview": "Vista previa",
+    "filters": {
+      "all": "Todos",
+      "changed": "Con cambios",
+      "unchanged": "Sin cambios",
+      "problems": "Problemas"
+    },
+    "includeAll": "Incluir todos",
+    "includeItem": "Incluir {name}",
+    "noItems": "No hay elementos aquí",
+    "excluded": "Omitido",
+    "noChange": "Sin cambios",
+    "fixRule": "Corrige la regla que tiene un error",
+    "problemCount": "0 problemas por resolver | 1 problema por resolver | {count} problemas por resolver | {count} problemas por resolver",
+    "nothingChanges": "Estas reglas aún no cambian nada",
+    "showProblems": "Mostrar",
+    "problems": {
+      "empty": "El nombre está vacío",
+      "invalidCharacter": "No se permite «{character}»",
+      "reserved": "El sistema reserva este nombre",
+      "trailing": "El nombre no puede terminar en punto o espacio",
+      "tooLong": "El nombre es demasiado largo",
+      "duplicate": "Otro elemento de esta lista recibe el mismo nombre",
+      "taken": "Otro elemento de la carpeta ya tiene este nombre",
+      "missing": "Ya no está ahí"
+    }
+  },
   "clipboard": {
     "remove": "Quitar del portapapeles",
     "preparedForCopying": "Preparado para copiar",
@@ -537,7 +623,10 @@
       "changed": "Cambió después de la operación, por lo que se conservó",
       "missing": "Ya no está ahí",
       "placeTaken": "Ahora hay otro elemento con su nombre y ubicación originales",
-      "noRecycleBin": "Esta unidad no tiene papelera y el original ya no existe, por lo que se conservó"
+      "noRecycleBin": "Esta unidad no tiene papelera y el original ya no existe, por lo que se conservó",
+      "nameTaken": "Otro elemento ya tiene el nombre nuevo",
+      "replaced": "Otro elemento ocupó su lugar después de la vista previa, por lo que no se modificó",
+      "swapFailed": "No se pudo renombrar un elemento con el que intercambia el nombre"
     }
   },
   "quickView": {
@@ -679,7 +768,8 @@
       "archive": "Archivo",
       "dirSize": "Tamaño de carpeta",
       "undo": "Deshacer",
-      "redo": "Rehacer"
+      "redo": "Rehacer",
+      "rename": "Renombrar"
     },
     "operationStatusShort": {
       "completed": "Correcto",
@@ -741,7 +831,10 @@
     "redoIncomplete": "Algunos elementos no se pudieron rehacer",
     "nothingToUndo": "No hay nada que deshacer",
     "nothingToRedo": "No hay nada que rehacer",
-    "replacedItemsNotRestored": "Los elementos reemplazados no se pudieron recuperar"
+    "replacedItemsNotRestored": "Los elementos reemplazados no se pudieron recuperar",
+    "renamingNItems": "Renombrando 0 elementos | Renombrando 1 elemento | Renombrando {count} elementos | Renombrando {count} elementos",
+    "renamedNItems": "0 elementos renombrados | 1 elemento renombrado | {count} elementos renombrados | {count} elementos renombrados",
+    "failedToRenameItems": "No se pudieron renombrar los elementos"
   },
   "filter": {
     "placeholder": "Filtrar",

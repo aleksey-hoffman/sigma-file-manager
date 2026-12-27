@@ -12,7 +12,12 @@ import { useUserPathsStore } from '@/stores/storage/user-paths';
 import { useAppStateStore } from '@/stores/runtime/app-state';
 import { sharedDrives } from '@/modules/home/composables/use-drives';
 import { fetchUserDirectories, sharedUserDirectories } from '@/modules/home/composables/use-user-directories';
-import { normalizePathForComparison } from '@/utils/file-operation-paths';
+import {
+  createMovedPathResolver,
+  normalizePathForComparison,
+  relocateDirEntry,
+  type RenamedPath,
+} from '@/utils/file-operation-paths';
 import { SEARCH_CONSTANTS } from '@/constants';
 import type { DriveInfo } from '@/types/drive-info';
 import { waitForIdle, type WaitForIdleOptions } from '@/utils/wait-for-idle';
@@ -323,6 +328,15 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
       parallel_scan: settings.parallelScan ?? false,
       scan_reason: scanReasonValue,
     };
+  }
+
+  /** The index follows a rename later, and until then the results would show the old names. */
+  function remapResults(renamedPaths: RenamedPath[]) {
+    const resolvePath = createMovedPathResolver(renamedPaths);
+    results.value = results.value.map(result => ({
+      ...result,
+      ...relocateDirEntry(result, resolvePath),
+    }));
   }
 
   async function startScan(scanReasonValue: GlobalSearchScanReason = 'manual') {
@@ -762,6 +776,7 @@ export const useGlobalSearchStore = defineStore('globalSearch', () => {
     isOpen,
     query,
     results,
+    remapResults,
     resultsQuery,
     isSearching,
     isScanInProgress,

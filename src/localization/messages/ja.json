@@ -377,6 +377,92 @@
     },
     "linkMetadataPerformanceWarning": "メモリ使用量が増え、パフォーマンスが低下する可能性があります。"
   },
+  "bulkRename": {
+    "renameNItems": "0 個のアイテムの名前を変更 | 1 個のアイテムの名前を変更 | {count} 個のアイテムの名前を変更 | {count} 個のアイテムの名前を変更",
+    "description": "ルールは上から順に適用されます。",
+    "addRule": "ルールを追加",
+    "moveUp": "上へ移動",
+    "moveDown": "下へ移動",
+    "removeRule": "ルールを削除",
+    "rules": {
+      "replace": "検索と置換",
+      "pattern": "名前のパターン",
+      "insert": "テキストを挿入",
+      "remove": "テキストを削除",
+      "case": "大文字と小文字"
+    },
+    "find": "検索",
+    "replaceWith": "置換後の文字列",
+    "matchCase": "大文字と小文字を区別",
+    "regex": "正規表現",
+    "regexHint": "{first} は最初のグループ、{named} は名前付きグループを挿入します。",
+    "invalidRegex": "正規表現が無効です: {reason}",
+    "slowRegex": "この式は時間がかかりすぎます。もっと簡単な式をお試しください。",
+    "tokens": {
+      "name": "名前",
+      "counter": "カウンター",
+      "date": "更新日",
+      "ext": "拡張子",
+      "folder": "親フォルダー"
+    },
+    "counterStart": "開始",
+    "counterStep": "増分",
+    "counterDigits": "桁数",
+    "order": "番号の順序",
+    "orders": {
+      "shown": "表示順",
+      "reversed": "逆順",
+      "name": "名前順",
+      "oldest": "古い順",
+      "newest": "新しい順"
+    },
+    "letterCases": {
+      "lower": "小文字",
+      "upper": "大文字",
+      "title": "単語の先頭を大文字",
+      "sentence": "先頭の文字だけ大文字"
+    },
+    "text": "テキスト",
+    "removeCount": "文字数",
+    "offset": "スキップ",
+    "side": "基準",
+    "sides": {
+      "start": "先頭",
+      "end": "末尾"
+    },
+    "applyTo": "適用先",
+    "targets": {
+      "name": "名前",
+      "extension": "拡張子",
+      "both": "名前と拡張子"
+    },
+    "preview": "プレビュー",
+    "filters": {
+      "all": "すべて",
+      "changed": "変更あり",
+      "unchanged": "変更なし",
+      "problems": "問題"
+    },
+    "includeAll": "すべて含める",
+    "includeItem": "{name} を含める",
+    "noItems": "ここにアイテムはありません",
+    "excluded": "スキップ",
+    "noChange": "変更なし",
+    "fixRule": "エラーのあるルールを修正してください",
+    "problemCount": "解決が必要な問題が 0 件あります | 解決が必要な問題が 1 件あります | 解決が必要な問題が {count} 件あります | 解決が必要な問題が {count} 件あります",
+    "nothingChanges": "このルールではまだ何も変わりません",
+    "showProblems": "表示",
+    "problems": {
+      "empty": "名前が空です",
+      "invalidCharacter": "「{character}」は使用できません",
+      "reserved": "この名前はシステムで予約されています",
+      "trailing": "名前の末尾にピリオドやスペースは使用できません",
+      "tooLong": "名前が長すぎます",
+      "duplicate": "このリストの別のアイテムが同じ名前になります",
+      "taken": "フォルダー内の別のアイテムがすでにこの名前を使用しています",
+      "missing": "すでに存在しません"
+    }
+  },
   "clipboard": {
     "remove": "クリップボードから外す",
     "preparedForCopying": "コピー準備完了",
@@ -537,7 +623,10 @@
       "changed": "操作後に変更されたため、そのまま残しました",
       "missing": "すでに存在しません",
       "placeTaken": "元の場所に同じ名前の別のアイテムがあります",
-      "noRecycleBin": "このドライブにはごみ箱がなく、元のアイテムも存在しないため、そのまま残しました"
+      "noRecycleBin": "このドライブにはごみ箱がなく、元のアイテムも存在しないため、そのまま残しました",
+      "nameTaken": "別のアイテムがすでに新しい名前を使用しています",
+      "replaced": "プレビュー後に別のアイテムに置き換わったため、変更しませんでした",
+      "swapFailed": "名前を入れ替える相手のアイテムの名前を変更できませんでした"
     }
   },
   "quickView": {
@@ -679,7 +768,8 @@
       "archive": "アーカイブ",
       "dirSize": "フォルダー サイズ",
       "undo": "元に戻す",
-      "redo": "やり直し"
+      "redo": "やり直し",
+      "rename": "名前の変更"
     },
     "operationStatusShort": {
       "completed": "成功",
@@ -741,7 +831,10 @@
     "redoIncomplete": "一部のアイテムはやり直せませんでした",
     "nothingToUndo": "元に戻す操作はありません",
     "nothingToRedo": "やり直す操作はありません",
-    "replacedItemsNotRestored": "置き換えられたアイテムは復元できませんでした"
+    "replacedItemsNotRestored": "置き換えられたアイテムは復元できませんでした",
+    "renamingNItems": "0 個のアイテムの名前を変更中 | 1 個のアイテムの名前を変更中 | {count} 個のアイテムの名前を変更中 | {count} 個のアイテムの名前を変更中",
+    "renamedNItems": "0 個のアイテムの名前を変更しました | 1 個のアイテムの名前を変更しました | {count} 個のアイテムの名前を変更しました | {count} 個のアイテムの名前を変更しました",
+    "failedToRenameItems": "アイテムの名前を変更できませんでした"
   },
   "filter": {
     "placeholder": "フィルター",

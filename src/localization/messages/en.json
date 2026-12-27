@@ -377,6 +377,92 @@
     },
     "linkMetadataPerformanceWarning": "May increase memory usage and reduce performance."
   },
+  "bulkRename": {
+    "renameNItems": "Rename 0 items | Rename 1 item | Rename {count} items | Rename {count} items",
+    "description": "Rules apply from top to bottom.",
+    "addRule": "Add a rule",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "removeRule": "Remove rule",
+    "rules": {
+      "replace": "Find and replace",
+      "pattern": "Name pattern",
+      "insert": "Insert text",
+      "remove": "Remove text",
+      "case": "Letter case"
+    },
+    "find": "Find",
+    "replaceWith": "Replace with",
+    "matchCase": "Match case",
+    "regex": "Regular expression",
+    "regexHint": "{first} inserts the first group, {named} a named group.",
+    "invalidRegex": "Invalid regular expression: {reason}",
+    "slowRegex": "This expression takes too long. Try a simpler one.",
+    "tokens": {
+      "name": "Name",
+      "counter": "Counter",
+      "date": "Date modified",
+      "ext": "Extension",
+      "folder": "Parent folder"
+    },
+    "counterStart": "Start",
+    "counterStep": "Step",
+    "counterDigits": "Digits",
+    "order": "Count in order",
+    "orders": {
+      "shown": "As shown",
+      "reversed": "Reversed",
+      "name": "By name",
+      "oldest": "Oldest first",
+      "newest": "Newest first"
+    },
+    "letterCases": {
+      "lower": "lowercase",
+      "upper": "UPPERCASE",
+      "title": "Title Case",
+      "sentence": "Sentence case"
+    },
+    "text": "Text",
+    "removeCount": "Characters",
+    "offset": "Skip",
+    "side": "From",
+    "sides": {
+      "start": "The start",
+      "end": "The end"
+    },
+    "applyTo": "Apply to",
+    "targets": {
+      "name": "Name",
+      "extension": "Extension",
+      "both": "Name and extension"
+    },
+    "preview": "Preview",
+    "filters": {
+      "all": "All",
+      "changed": "Changed",
+      "unchanged": "Unchanged",
+      "problems": "Problems"
+    },
+    "includeAll": "Include all",
+    "includeItem": "Include {name}",
+    "noItems": "No items here",
+    "excluded": "Skipped",
+    "noChange": "No change",
+    "fixRule": "Fix the rule that has an error",
+    "problemCount": "0 problems to fix | 1 problem to fix | {count} problems to fix | {count} problems to fix",
+    "nothingChanges": "These rules don't change anything yet",
+    "showProblems": "Show",
+    "problems": {
+      "empty": "The name is empty",
+      "invalidCharacter": "“{character}” is not allowed",
+      "reserved": "This name is reserved by the system",
+      "trailing": "The name can't end with a dot or a space",
+      "tooLong": "The name is too long",
+      "duplicate": "Another item in this list gets the same name",
+      "taken": "Another item in the folder already has this name",
+      "missing": "It is no longer there"
+    }
+  },
   "clipboard": {
     "remove": "Remove from clipboard",
     "preparedForCopying": "Prepared for copying",
@@ -537,7 +623,10 @@
       "changed": "It changed after the operation, so it was kept",
       "missing": "It is no longer there",
       "placeTaken": "Another item now has its original name and place",
-      "noRecycleBin": "This drive has no recycle bin and the original is gone, so it was kept"
+      "noRecycleBin": "This drive has no recycle bin and the original is gone, so it was kept",
+      "nameTaken": "Another item already has the new name",
+      "replaced": "Another item took its place after the preview, so it was left alone",
+      "swapFailed": "An item it trades names with couldn't be renamed"
     }
   },
   "quickView": {
@@ -679,7 +768,8 @@
       "archive": "Archive",
       "dirSize": "Folder size",
       "undo": "Undo",
-      "redo": "Redo"
+      "redo": "Redo",
+      "rename": "Rename"
     },
     "operationStatusShort": {
       "completed": "Success",
@@ -741,7 +831,10 @@
     "redoIncomplete": "Some items could not be redone",
     "nothingToUndo": "Nothing to undo",
     "nothingToRedo": "Nothing to redo",
-    "replacedItemsNotRestored": "Items that were replaced could not be brought back"
+    "replacedItemsNotRestored": "Items that were replaced could not be brought back",
+    "renamingNItems": "Renaming 0 items | Renaming 1 item | Renaming {count} items | Renaming {count} items",
+    "renamedNItems": "Renamed 0 items | Renamed 1 item | Renamed {count} items | Renamed {count} items",
+    "failedToRenameItems": "Failed to rename items"
   },
   "filter": {
     "placeholder": "Filter",

@@ -2,6 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
+mod bulk_rename;
 mod copy;
 mod parallel;
 mod run;
@@ -9,6 +10,8 @@ mod scan;
 mod tracker;
 mod transfer;
 mod undo;
+pub(crate) use bulk_rename::{read_targets, run_rename};
+pub use bulk_rename::{RenameOutcome, RenameRequest, RenameTargets};
 pub(crate) use run::run_transfer;
 pub use run::TransferProgress;
 pub(crate) use scan::TransferScan;
@@ -1564,10 +1567,35 @@ fn rename_exclusive_linux(from: &Path, to: &Path) -> std::io::Result<()> {
     };
 
     if result == 0 {
-        Ok(())
-    } else {
-        Err(std::io::Error::last_os_error())
+        return Ok(());
     }
+
+    let error = std::io::Error::last_os_error();
+    match error.raw_os_error() {
+        Some(libc::EINVAL | libc::ENOSYS) => rename_if_free(from, to),
+        _ => Err(error),
+    }
+}
+
+/// For network and FUSE drives that can't refuse to replace an item. A hard link can.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn rename_if_free(from: &Path, to: &Path) -> std::io::Result<()> {
+    if fs::symlink_metadata(from)?.is_file() {
+        match fs::hard_link(from, to) {
+            Ok(()) => {
+                return fs::remove_file(from).inspect_err(|_| {
+                    let _ = fs::remove_file(to);
+                })
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => return Err(error),
+            Err(_) => {}
+        }
+    }
+
+    if path_entry_exists(to) {
+        return Err(std::io::ErrorKind::AlreadyExists.into());
+    }
+    fs::rename(from, to)
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -1588,9 +1616,14 @@ fn rename_exclusive_macos(from: &Path, to: &Path) -> std::io::Result<()> {
     let result = unsafe { renamex_np(from_c.as_ptr(), to_c.as_ptr(), RENAME_EXCL) };
 
     if result == 0 {
-        Ok(())
+        return Ok(());
+    }
+
+    let error = std::io::Error::last_os_error();
+    if error.raw_os_error() == Some(libc::ENOTSUP) {
+        rename_if_free(from, to)
     } else {
-        Err(std::io::Error::last_os_error())
+        Err(error)
     }
 }
 
@@ -3313,6 +3346,25 @@ pub(crate) mod tests {
         assert_eq!(read_file(&source), b"data");
         assert_eq!(listed_names(temp.path()), vec![os("file.txt")]);
         assert_no_temporary_rename_files(temp.path());
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[test]
+    fn drives_without_an_exclusive_rename_never_replace_an_item() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = |name: &str| temp.path().join(name);
+        fs::write(path("file"), b"file").unwrap();
+        fs::write(path("taken"), b"taken").unwrap();
+        fs::create_dir(path("folder")).unwrap();
+        fs::create_dir(path("empty")).unwrap();
+
+        assert!(rename_if_free(&path("file"), &path("taken")).is_err());
+        assert!(rename_if_free(&path("folder"), &path("empty")).is_err());
+        assert_eq!(fs::read(path("taken")).unwrap(), b"taken");
+        rename_if_free(&path("file"), &path("new file")).unwrap();
+        rename_if_free(&path("folder"), &path("new folder")).unwrap();
+        assert_eq!(fs::read(path("new file")).unwrap(), b"file");
+        assert!(path("new folder").is_dir() && !path("file").exists());
     }
 
     #[cfg(unix)]

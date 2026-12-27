@@ -33,7 +33,7 @@ const dirSizesStore = useDirSizesStore();
 const failedItemsStore = useFailedItemsStore();
 const { cancelOperation } = useCancelOperation();
 
-const isTransfer = computed(() => ['copy', 'move', 'undo', 'redo'].includes(props.operation.type));
+const isTransfer = computed(() => ['copy', 'move', 'rename', 'undo', 'redo'].includes(props.operation.type));
 
 const isActive = computed(() =>
   props.operation.status === 'in-progress'

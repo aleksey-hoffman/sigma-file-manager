@@ -61,9 +61,11 @@ export function replacePathPrefix(path: string, oldPrefix: string, newPrefix: st
   return `${canonicalNewPrefix}${canonicalPath.slice(canonicalOldPrefix.length)}`;
 }
 
-export function createMovedPathResolver(
-  movedPaths: MovedPathPair[],
-): (path: string) => string | null {
+export type RenamedPath = Pick<MovedPathPair, 'from' | 'to'>;
+export type PathResolver = (path: string) => string | null;
+
+/** All moves happen at once, so two paths can trade places. */
+export function createMovedPathResolver(movedPaths: RenamedPath[]): PathResolver {
   const movedPathsByKey = new Map(
     movedPaths.map(movedPath => [normalizePathForComparison(movedPath.from), movedPath]),
   );
@@ -85,25 +87,24 @@ export function createMovedPathResolver(
   };
 }
 
-export function remapDirEntry(entry: DirEntry, oldPath: string, newPath: string): DirEntry {
-  const updatedPath = replacePathPrefix(entry.path, oldPath, newPath);
+export function relocateDirEntry(entry: DirEntry, resolvePath: PathResolver): DirEntry {
+  const updatedPath = resolvePath(entry.path);
 
   if (!updatedPath || updatedPath === entry.path) {
     return entry;
   }
 
-  if (arePathsEquivalent(entry.path, oldPath)) {
-    return {
-      ...entry,
-      path: updatedPath,
-      name: getPathLeafName(updatedPath),
-    };
-  }
+  const updatedName = getPathLeafName(updatedPath);
 
   return {
     ...entry,
     path: updatedPath,
+    name: getPathLeafName(entry.path) === updatedName ? entry.name : updatedName,
   };
+}
+
+export function remapDirEntry(entry: DirEntry, oldPath: string, newPath: string): DirEntry {
+  return relocateDirEntry(entry, path => replacePathPrefix(path, oldPath, newPath));
 }
 
 export function getParentPath(path: string): string {

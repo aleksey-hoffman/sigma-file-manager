@@ -206,29 +206,30 @@ fn lock_mutex<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     }
 }
 
+/// A job that was started before a rename still uses the old path.
 fn canonical_cache_path(path: &str) -> String {
-    let mut current = normalize_path(path);
-    let aliases = lock_mutex(&PATH_ALIASES);
-
-    for _ in 0..8 {
-        match aliases.get(&current) {
-            Some(next) if next != &current => current = next.clone(),
-            _ => break,
-        }
-    }
-
-    current
+    let path = normalize_path(path);
+    lock_mutex(&PATH_ALIASES)
+        .get(&path)
+        .cloned()
+        .unwrap_or(path)
 }
 
 fn remember_path_aliases(moved: &[(String, String)]) {
+    let moved: HashMap<&String, &String> = moved.iter().map(|(from, to)| (from, to)).collect();
+    let new_paths: std::collections::HashSet<&&String> = moved.values().collect();
     let mut aliases = lock_mutex(&PATH_ALIASES);
 
-    for (from, to) in moved {
-        let from = normalize_path(from);
-        let to = normalize_path(to);
+    for alias in aliases.values_mut() {
+        if let Some(new_path) = moved.get(alias) {
+            *alias = (*new_path).clone();
+        }
+    }
+    aliases.retain(|path, _| !new_paths.contains(&path));
 
-        if from != to {
-            aliases.insert(from, to);
+    for (from, to) in &moved {
+        if !new_paths.contains(from) {
+            aliases.insert((*from).clone(), (*to).clone());
         }
     }
 }
@@ -1064,93 +1065,100 @@ pub async fn get_dir_sizes_batch(
     .unwrap_or_default()
 }
 
-fn cached_paths_match(left: &str, right: &str, case_insensitive: bool) -> bool {
-    left == right
-        || (case_insensitive
-            && (left.eq_ignore_ascii_case(right) || left.to_lowercase() == right.to_lowercase()))
+#[derive(Debug, Clone, Deserialize)]
+pub struct PathRename {
+    pub from: String,
+    pub to: String,
 }
 
-fn remap_cached_path(
-    path: &str,
-    old_path: &str,
-    new_path: &str,
-    case_insensitive: bool,
-) -> Option<String> {
-    let path = normalize_path(path);
-    let old_path = normalize_path(old_path).trim_end_matches('/').to_string();
-    let new_path = normalize_path(new_path).trim_end_matches('/').to_string();
-
-    if old_path.is_empty() || path.is_empty() {
-        return None;
-    }
-
-    if cached_paths_match(&path, &old_path, case_insensitive) {
-        return Some(new_path);
-    }
-
-    let old_len = old_path.len();
-
-    if path.len() <= old_len || !path.is_char_boundary(old_len) {
-        return None;
-    }
-
-    let (prefix, suffix) = path.split_at(old_len);
-
-    if suffix.starts_with('/') && cached_paths_match(prefix, &old_path, case_insensitive) {
-        return Some(format!("{new_path}{suffix}"));
-    }
-
-    None
+/// Renames that happened at the same time, so two paths can trade places.
+struct PathRenames {
+    new_paths: HashMap<String, String>,
+    ignores_case: bool,
 }
 
-fn remap_size_cache_keys(
-    old_path: &str,
-    new_path: &str,
-    case_insensitive: bool,
-) -> Vec<(String, String)> {
-    let mut cache = lock_mutex(&SIZE_CACHE);
-    let keys: Vec<String> = cache.iter().map(|(key, _)| key.clone()).collect();
-    let mut moved = Vec::new();
-
-    for key in keys {
-        let Some(remapped) = remap_cached_path(&key, old_path, new_path, case_insensitive) else {
-            continue;
+impl PathRenames {
+    fn new(renames: &[PathRename], ignores_case: bool) -> Self {
+        let trimmed = |path: &str| normalize_path(path).trim_end_matches('/').to_string();
+        let mut paths = Self {
+            new_paths: HashMap::with_capacity(renames.len()),
+            ignores_case,
         };
 
-        if remapped == key {
-            continue;
+        for rename in renames {
+            let old_path = trimmed(&rename.from);
+            if !old_path.is_empty() {
+                let key = paths.key(&old_path);
+                paths.new_paths.insert(key, trimmed(&rename.to));
+            }
         }
 
-        if let Some(entry) = cache.pop(&key) {
-            cache.put(remapped.clone(), entry);
-            moved.push((key, remapped));
+        paths
+    }
+
+    fn key(&self, path: &str) -> String {
+        if self.ignores_case {
+            path.to_lowercase()
+        } else {
+            path.to_owned()
+        }
+    }
+
+    /// The new path of a renamed folder or of anything in it.
+    fn find(&self, path: &str) -> Option<String> {
+        let path = normalize_path(path);
+        let mut end = path.len();
+
+        while end > 0 {
+            if let Some(new_path) = self.new_paths.get(&self.key(&path[..end])) {
+                return Some(format!("{new_path}{}", &path[end..]));
+            }
+            end = path[..end].rfind('/')?;
+        }
+
+        None
+    }
+
+    fn moved_keys<'keys>(
+        &self,
+        keys: impl Iterator<Item = &'keys String>,
+    ) -> Vec<(String, String)> {
+        keys.filter_map(|key| {
+            let new_path = self.find(key)?;
+            (new_path != *key).then(|| (key.clone(), new_path))
+        })
+        .collect()
+    }
+}
+
+fn remap_size_cache_keys(renames: &PathRenames) -> Vec<(String, String)> {
+    let mut cache = lock_mutex(&SIZE_CACHE);
+    let moved = renames.moved_keys(cache.iter().map(|(key, _)| key));
+    let entries: Vec<_> = moved.iter().map(|(key, _)| cache.pop(key)).collect();
+
+    for ((_, new_path), entry) in moved.iter().zip(entries) {
+        if let Some(entry) = entry {
+            cache.put(new_path.clone(), entry);
         }
     }
 
     moved
 }
 
-fn remap_hash_map_keys<T>(
-    map: &mut HashMap<String, T>,
-    old_path: &str,
-    new_path: &str,
-    case_insensitive: bool,
-) -> Vec<(String, String)> {
-    let keys: Vec<String> = map.keys().cloned().collect();
-    let mut moved = Vec::new();
+/// A job goes on under the new path. When another folder has its old path now, the measurement
+/// would be saved for the wrong one, so it stops.
+fn remap_jobs(renames: &PathRenames) -> Vec<(String, String)> {
+    let mut jobs = lock_mutex(&JOBS);
+    let moved = renames.moved_keys(jobs.keys());
+    let new_paths: std::collections::HashSet<&String> = moved.iter().map(|(_, to)| to).collect();
+    let entries: Vec<_> = moved.iter().map(|(key, _)| jobs.remove(key)).collect();
 
-    for key in keys {
-        let Some(remapped) = remap_cached_path(&key, old_path, new_path, case_insensitive) else {
-            continue;
-        };
-
-        if remapped == key {
-            continue;
-        }
-
-        if let Some(value) = map.remove(&key) {
-            map.insert(remapped.clone(), value);
-            moved.push((key, remapped));
+    for ((old_path, new_path), job) in moved.iter().zip(entries) {
+        if let Some(job) = job {
+            if new_paths.contains(old_path) {
+                job.cancel.store(true, Ordering::SeqCst);
+            }
+            jobs.insert(new_path.clone(), job);
         }
     }
 
@@ -1158,25 +1166,19 @@ fn remap_hash_map_keys<T>(
 }
 
 #[tauri::command]
-pub fn remap_dir_size_cache(old_path: String, new_path: String) {
-    let case_insensitive = match crate::dir_reader::path_volume_is_case_sensitive(old_path.clone())
-    {
+pub fn remap_dir_size_cache(renames: Vec<PathRename>) {
+    let Some(first) = renames.first() else {
+        return;
+    };
+    let ignores_case = match crate::dir_reader::path_volume_is_case_sensitive(first.from.clone()) {
         Ok(is_case_sensitive) => !is_case_sensitive,
         Err(_) => cfg!(windows) || cfg!(target_os = "macos"),
     };
+    let renames = PathRenames::new(&renames, ignores_case);
 
-    saved::rename(&old_path, &new_path, case_insensitive);
-    let mut moved = remap_size_cache_keys(&old_path, &new_path, case_insensitive);
-    {
-        let mut jobs = lock_mutex(&JOBS);
-        moved.extend(remap_hash_map_keys(
-            &mut *jobs,
-            &old_path,
-            &new_path,
-            case_insensitive,
-        ));
-    }
-
+    saved::rename(&renames);
+    let mut moved = remap_size_cache_keys(&renames);
+    moved.extend(remap_jobs(&renames));
     remember_path_aliases(&moved);
 }
 

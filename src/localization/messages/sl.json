@@ -377,6 +377,92 @@
     },
     "linkMetadataPerformanceWarning": "Lahko poveča porabo pomnilnika in zmanjša zmogljivost."
   },
+  "bulkRename": {
+    "renameNItems": "Preimenuj 0 predmetov | Preimenuj {count} predmet | Preimenuj {count} predmeta | Preimenuj {count} predmete | Preimenuj {count} predmetov",
+    "description": "Pravila se uporabijo od zgoraj navzdol.",
+    "addRule": "Dodaj pravilo",
+    "moveUp": "Premakni gor",
+    "moveDown": "Premakni dol",
+    "removeRule": "Odstrani pravilo",
+    "rules": {
+      "replace": "Najdi in zamenjaj",
+      "pattern": "Vzorec imena",
+      "insert": "Vstavi besedilo",
+      "remove": "Odstrani besedilo",
+      "case": "Velike in male črke"
+    },
+    "find": "Najdi",
+    "replaceWith": "Zamenjaj z",
+    "matchCase": "Razlikuj velike in male črke",
+    "regex": "Regularni izraz",
+    "regexHint": "{first} vstavi prvo skupino, {named} pa poimenovano.",
+    "invalidRegex": "Neveljaven regularni izraz: {reason}",
+    "slowRegex": "Ta izraz traja predolgo. Poskusite s preprostejšim.",
+    "tokens": {
+      "name": "Ime",
+      "counter": "Števec",
+      "date": "Datum spremembe",
+      "ext": "Končnica",
+      "folder": "Nadrejena mapa"
+    },
+    "counterStart": "Začetek",
+    "counterStep": "Korak",
+    "counterDigits": "Števke",
+    "order": "Vrstni red štetja",
+    "orders": {
+      "shown": "Kot je prikazano",
+      "reversed": "Obrnjen",
+      "name": "Po imenu",
+      "oldest": "Najprej najstarejši",
+      "newest": "Najprej najnovejši"
+    },
+    "letterCases": {
+      "lower": "male črke",
+      "upper": "VELIKE ČRKE",
+      "title": "Vsaka Beseda Z Veliko",
+      "sentence": "Prva črka velika"
+    },
+    "text": "Besedilo",
+    "removeCount": "Znaki",
+    "offset": "Preskoči",
+    "side": "Šteto od",
+    "sides": {
+      "start": "Začetka",
+      "end": "Konca"
+    },
+    "applyTo": "Uporabi za",
+    "targets": {
+      "name": "Ime",
+      "extension": "Končnico",
+      "both": "Ime in končnico"
+    },
+    "preview": "Predogled",
+    "filters": {
+      "all": "Vsi",
+      "changed": "Spremenjeni",
+      "unchanged": "Nespremenjeni",
+      "problems": "Težave"
+    },
+    "includeAll": "Vključi vse",
+    "includeItem": "Vključi {name}",
+    "noItems": "Tukaj ni predmetov",
+    "excluded": "Preskočeno",
+    "noChange": "Brez sprememb",
+    "fixRule": "Popravite pravilo z napako",
+    "problemCount": "Odpraviti je treba 0 težav | Odpraviti je treba {count} težavo | Odpraviti je treba {count} težavi | Odpraviti je treba {count} težave | Odpraviti je treba {count} težav",
+    "nothingChanges": "Ta pravila še ničesar ne spremenijo",
+    "showProblems": "Pokaži",
+    "problems": {
+      "empty": "Ime je prazno",
+      "invalidCharacter": "Znak »{character}« ni dovoljen",
+      "reserved": "To ime je rezervirano za sistem",
+      "trailing": "Ime se ne sme končati s piko ali presledkom",
+      "tooLong": "Ime je predolgo",
+      "duplicate": "Drug predmet na tem seznamu dobi enako ime",
+      "taken": "Drug predmet v mapi že ima to ime",
+      "missing": "Ni ga več tam"
+    }
+  },
   "clipboard": {
     "remove": "Odstrani iz odložišča",
     "preparedForCopying": "Pripravljeno za kopiranje",
@@ -537,7 +623,10 @@
       "changed": "Po operaciji se je spremenil, zato je bil ohranjen",
       "missing": "Ni ga več tam",
       "placeTaken": "Na prvotnem mestu je zdaj drug predmet s tem imenom",
-      "noRecycleBin": "Ta pogon nima koša, izvirnika pa ni več, zato je bil predmet ohranjen"
+      "noRecycleBin": "Ta pogon nima koša, izvirnika pa ni več, zato je bil predmet ohranjen",
+      "nameTaken": "Drug predmet že ima novo ime",
+      "replaced": "Po predogledu je na njegovem mestu drug predmet, zato ni bil spremenjen",
+      "swapFailed": "Predmeta, s katerim si zamenja ime, ni bilo mogoče preimenovati"
     }
   },
   "quickView": {
@@ -679,7 +768,8 @@
       "archive": "Arhiv",
       "dirSize": "Velikost mape",
       "undo": "Razveljavitev",
-      "redo": "Ponovna uveljavitev"
+      "redo": "Ponovna uveljavitev",
+      "rename": "Preimenovanje"
     },
     "operationStatusShort": {
       "completed": "Uspeh",
@@ -741,7 +831,10 @@
     "redoIncomplete": "Pri nekaterih predmetih ponovna uveljavitev ni uspela",
     "nothingToUndo": "Ni ničesar za razveljavitev",
     "nothingToRedo": "Ni ničesar za ponovno uveljavitev",
-    "replacedItemsNotRestored": "Zamenjanih predmetov ni bilo mogoče obnoviti"
+    "replacedItemsNotRestored": "Zamenjanih predmetov ni bilo mogoče obnoviti",
+    "renamingNItems": "Preimenovanje 0 predmetov | Preimenovanje {count} predmeta | Preimenovanje {count} predmetov | Preimenovanje {count} predmetov | Preimenovanje {count} predmetov",
+    "renamedNItems": "Preimenovanih 0 predmetov | Preimenovan {count} predmet | Preimenovana {count} predmeta | Preimenovani {count} predmeti | Preimenovanih {count} predmetov",
+    "failedToRenameItems": "Preimenovanje predmetov ni uspelo"
   },
   "filter": {
     "placeholder": "Filter",

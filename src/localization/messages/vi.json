@@ -377,6 +377,92 @@
     },
     "linkMetadataPerformanceWarning": "Có thể tăng mức sử dụng bộ nhớ và giảm hiệu năng."
   },
+  "bulkRename": {
+    "renameNItems": "Đổi tên 0 mục | Đổi tên 1 mục | Đổi tên {count} mục | Đổi tên {count} mục",
+    "description": "Các quy tắc được áp dụng từ trên xuống dưới.",
+    "addRule": "Thêm quy tắc",
+    "moveUp": "Di chuyển lên",
+    "moveDown": "Di chuyển xuống",
+    "removeRule": "Xóa quy tắc",
+    "rules": {
+      "replace": "Tìm và thay thế",
+      "pattern": "Mẫu tên",
+      "insert": "Chèn văn bản",
+      "remove": "Xóa văn bản",
+      "case": "Chữ hoa/thường"
+    },
+    "find": "Tìm",
+    "replaceWith": "Thay bằng",
+    "matchCase": "Phân biệt chữ hoa/thường",
+    "regex": "Biểu thức chính quy",
+    "regexHint": "{first} chèn nhóm đầu tiên, {named} chèn nhóm có tên.",
+    "invalidRegex": "Biểu thức chính quy không hợp lệ: {reason}",
+    "slowRegex": "Biểu thức này chạy quá lâu. Hãy thử biểu thức đơn giản hơn.",
+    "tokens": {
+      "name": "Tên",
+      "counter": "Bộ đếm",
+      "date": "Ngày sửa đổi",
+      "ext": "Phần mở rộng",
+      "folder": "Thư mục cha"
+    },
+    "counterStart": "Bắt đầu",
+    "counterStep": "Bước",
+    "counterDigits": "Số chữ số",
+    "order": "Thứ tự đếm",
+    "orders": {
+      "shown": "Như hiển thị",
+      "reversed": "Đảo ngược",
+      "name": "Theo tên",
+      "oldest": "Cũ nhất trước",
+      "newest": "Mới nhất trước"
+    },
+    "letterCases": {
+      "lower": "chữ thường",
+      "upper": "CHỮ HOA",
+      "title": "Viết Hoa Mỗi Từ",
+      "sentence": "Viết hoa chữ cái đầu"
+    },
+    "text": "Văn bản",
+    "removeCount": "Ký tự",
+    "offset": "Bỏ qua",
+    "side": "Tính từ",
+    "sides": {
+      "start": "Đầu",
+      "end": "Cuối"
+    },
+    "applyTo": "Áp dụng cho",
+    "targets": {
+      "name": "Tên",
+      "extension": "Phần mở rộng",
+      "both": "Tên và phần mở rộng"
+    },
+    "preview": "Xem trước",
+    "filters": {
+      "all": "Tất cả",
+      "changed": "Thay đổi",
+      "unchanged": "Không đổi",
+      "problems": "Vấn đề"
+    },
+    "includeAll": "Bao gồm tất cả",
+    "includeItem": "Bao gồm {name}",
+    "noItems": "Không có mục nào ở đây",
+    "excluded": "Đã bỏ qua",
+    "noChange": "Không thay đổi",
+    "fixRule": "Hãy sửa quy tắc bị lỗi",
+    "problemCount": "0 vấn đề cần xử lý | 1 vấn đề cần xử lý | {count} vấn đề cần xử lý | {count} vấn đề cần xử lý",
+    "nothingChanges": "Các quy tắc này chưa thay đổi gì",
+    "showProblems": "Hiển thị",
+    "problems": {
+      "empty": "Tên trống",
+      "invalidCharacter": "Không được dùng “{character}”",
+      "reserved": "Tên này được hệ thống dành riêng",
+      "trailing": "Tên không được kết thúc bằng dấu chấm hoặc khoảng trắng",
+      "tooLong": "Tên quá dài",
+      "duplicate": "Một mục khác trong danh sách này nhận cùng tên",
+      "taken": "Một mục khác trong thư mục đã có tên này",
+      "missing": "Không còn ở đó nữa"
+    }
+  },
   "clipboard": {
     "remove": "Bỏ khỏi clipboard",
     "preparedForCopying": "Đã chuẩn bị để sao chép",
@@ -537,7 +623,10 @@
       "changed": "Đã thay đổi sau thao tác nên được giữ lại",
       "missing": "Không còn ở đó nữa",
       "placeTaken": "Vị trí ban đầu hiện đã có một mục khác cùng tên",
-      "noRecycleBin": "Ổ đĩa này không có thùng rác và bản gốc không còn nên mục này được giữ lại"
+      "noRecycleBin": "Ổ đĩa này không có thùng rác và bản gốc không còn nên mục này được giữ lại",
+      "nameTaken": "Một mục khác đã có tên mới",
+      "replaced": "Một mục khác đã thế chỗ sau khi xem trước nên mục này được giữ nguyên",
+      "swapFailed": "Không thể đổi tên một mục mà nó hoán đổi tên"
     }
   },
   "quickView": {
@@ -679,7 +768,8 @@
       "archive": "Lưu trữ",
       "dirSize": "Kích thước thư mục",
       "undo": "Hoàn tác",
-      "redo": "Làm lại"
+      "redo": "Làm lại",
+      "rename": "Đổi tên"
     },
     "operationStatusShort": {
       "completed": "Thành công",
@@ -741,7 +831,10 @@
     "redoIncomplete": "Không thể làm lại một số mục",
     "nothingToUndo": "Không có gì để hoàn tác",
     "nothingToRedo": "Không có gì để làm lại",
-    "replacedItemsNotRestored": "Không thể khôi phục các mục đã bị thay thế"
+    "replacedItemsNotRestored": "Không thể khôi phục các mục đã bị thay thế",
+    "renamingNItems": "Đang đổi tên 0 mục | Đang đổi tên 1 mục | Đang đổi tên {count} mục | Đang đổi tên {count} mục",
+    "renamedNItems": "Đã đổi tên 0 mục | Đã đổi tên 1 mục | Đã đổi tên {count} mục | Đã đổi tên {count} mục",
+    "failedToRenameItems": "Không thể đổi tên các mục"
   },
   "filter": {
     "placeholder": "Lọc",

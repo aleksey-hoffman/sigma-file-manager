@@ -483,6 +483,8 @@ pub fn run() {
             archive::encoding::check_archive,
             copy_move_job::start_copy_move_job,
             copy_move_job::undo_file_operation,
+            copy_move_job::read_rename_targets,
+            copy_move_job::rename_items,
             copy_move_job::cancel_copy_move_job,
             delete_job::recycle_bin_unavailable_paths,
             delete_job::start_delete_job,

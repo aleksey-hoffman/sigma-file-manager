@@ -4,30 +4,37 @@
 
 import { useClipboardStore, type FileOperationResult } from '@/stores/runtime/clipboard';
 import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
+import { useGlobalSearchStore } from '@/stores/runtime/global-search';
 import { useItemCountsStore } from '@/stores/runtime/item-counts';
 import { useLinkMetadataStore } from '@/stores/runtime/link-metadata';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useUserStatsStore } from '@/stores/storage/user-stats';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
+import type { RenamedPath } from '@/utils/file-operation-paths';
 import { getParentDirectory } from '@/utils/normalize-path';
 
-export async function recordRenamedPath(oldPath: string, newPath: string): Promise<void> {
+/** The renames happened at the same time, so items can have traded names. */
+export async function recordRenamedPaths(renamedPaths: RenamedPath[]): Promise<void> {
   const workspacesStore = useWorkspacesStore();
-  const userStatsStore = useUserStatsStore();
-  const userSettingsStore = useUserSettingsStore();
-  const dirSizesStore = useDirSizesStore();
-  const itemCountsStore = useItemCountsStore();
-  const linkMetadataStore = useLinkMetadataStore();
-  const clipboardStore = useClipboardStore();
 
-  workspacesStore.handlePathRenamed(oldPath, newPath);
-  await userStatsStore.handlePathRenamed(oldPath, newPath);
-  await userSettingsStore.handlePathRenamed(oldPath, newPath);
-  dirSizesStore.remapPath(oldPath, newPath);
-  itemCountsStore.remapPath(oldPath, newPath);
-  linkMetadataStore.remapPath(oldPath, newPath);
-  clipboardStore.remapPaths(oldPath, newPath);
-  workspacesStore.handleDirectoryContentsChanged([getParentDirectory(oldPath)]);
+  workspacesStore.handlePathsRenamed(renamedPaths);
+  await useUserStatsStore().handlePathsMoved(renamedPaths);
+  await useUserSettingsStore().handlePathsMoved(renamedPaths);
+  useDirSizesStore().remapPaths(renamedPaths);
+  useItemCountsStore().remapPaths(renamedPaths);
+  useLinkMetadataStore().remapPaths(renamedPaths);
+  useClipboardStore().remapPaths(renamedPaths);
+  useGlobalSearchStore().remapResults(renamedPaths);
+  workspacesStore.handleDirectoryContentsChanged([
+    ...new Set(renamedPaths.flatMap(({ from, to }) => [getParentDirectory(from), getParentDirectory(to)])),
+  ]);
+}
+
+export async function recordRenamedPath(oldPath: string, newPath: string): Promise<void> {
+  await recordRenamedPaths([{
+    from: oldPath,
+    to: newPath,
+  }]);
 }
 
 export async function recordStrandedRename(result: FileOperationResult): Promise<void> {

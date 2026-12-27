@@ -27,7 +27,7 @@ vi.mock('@/utils/virtual-locations', async importOriginal => ({
 }));
 vi.mock('@/stores/storage/workspaces', () => ({
   useWorkspacesStore: () => reactive({
-    lastRenamedPath: null,
+    lastRenamedPaths: null,
     lastMovedPaths: null,
     lastDeletedPaths: null,
     lastModifiedDirectoryPaths: null,

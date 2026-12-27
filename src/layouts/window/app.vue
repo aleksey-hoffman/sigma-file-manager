@@ -9,6 +9,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/toaster';
 import { InfusionWrapper } from '@/components/ui/infusion';
 import { ChangelogDialog } from '@/modules/changelog';
+import { BulkRenameDialog } from '@/modules/bulk-rename';
 import { FileUnlockDialog } from '@/modules/file-unlock';
 import { FailedItemsDialog, MissingSpaceDialog } from '@/modules/status-center';
 import { RecycleBinDeleteDialog } from '@/modules/recycle-bin';
@@ -74,6 +75,7 @@ const { activeEmbedPageId, visitedEmbedPages } = useEmbedPages();
           </RouterView>
         </div>
       </div>
+      <BulkRenameDialog />
       <FileUnlockDialog />
       <FailedItemsDialog />
       <MissingSpaceDialog />
