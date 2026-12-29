@@ -94,7 +94,7 @@ impl IClassFactory_Impl for FailingClassFactory_Impl {
         _object: *mut *mut c_void,
     ) -> windows::core::Result<()> {
         if self.hangs {
-            std::thread::park_timeout(Duration::from_secs(60 * 60));
+            std::thread::sleep(Duration::from_secs(60 * 60));
         }
 
         Err(E_FAIL.into())
