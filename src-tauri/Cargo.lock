@@ -5217,14 +5217,14 @@ dependencies = [
 
 [[package]]
 name = "sfm-default-file-manager-common"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "sfm-file-dialog-common"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -5272,7 +5272,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "sigma-file-manager"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "arboard",
  "axum",
@@ -5357,7 +5357,7 @@ dependencies = [
 
 [[package]]
 name = "sigma-file-manager-dialog"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "sfm-file-dialog-common",
  "windows 0.62.2",
@@ -5366,7 +5366,7 @@ dependencies = [
 
 [[package]]
 name = "sigma-file-manager-launcher"
-version = "2.3.0"
+version = "2.4.0"
 dependencies = [
  "serde_json",
  "sfm-default-file-manager-common",

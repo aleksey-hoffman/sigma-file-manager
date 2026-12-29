@@ -1,7 +1,7 @@
 [package]
 name = "sigma-file-manager-dialog"
 description = "Sigma File Manager as the Open / Save dialog of other apps: a COM server DLL loaded into them"
-version = "2.3.0"
+version = "2.4.0"
 license = "GPL-3.0-or-later"
 authors = ["Aleksey Hoffman"]
 edition = "2021"
