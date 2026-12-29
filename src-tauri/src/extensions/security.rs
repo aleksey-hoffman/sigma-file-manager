@@ -124,15 +124,22 @@ pub fn is_private_ip_address(ip_address: &std::net::IpAddr) -> bool {
     }
 }
 
+/// Names that never come from public DNS: loopback names and mDNS.
+pub fn is_local_hostname(host: &str) -> bool {
+    let normalized_host = host.trim_end_matches('.').to_ascii_lowercase();
+
+    normalized_host == "localhost"
+        || normalized_host.ends_with(".localhost")
+        || normalized_host.ends_with(".local")
+}
+
 fn is_blocked_hostname(host: &str) -> bool {
     let normalized_host = host.trim_end_matches('.').to_ascii_lowercase();
 
     normalized_host.is_empty()
-        || normalized_host == "localhost"
-        || normalized_host.ends_with(".localhost")
+        || is_local_hostname(&normalized_host)
         || normalized_host == "metadata.google.internal"
         || normalized_host == "metadata"
-        || normalized_host.ends_with(".local")
 }
 
 /// String-level check for extension download URLs. Hostnames are checked
