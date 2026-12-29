@@ -1,5 +1,320 @@
 # Journal des modifications
 
+## [2.4.0] - December 2026
+
+**Résumé :** Transferts que l'on peut mettre en pause et reprendre après une interruption, corbeille et étagère de fichiers dans l'application, archives 7z, RAR et tar qui s'ouvrent comme des dossiers, renommage par lot, historique d'annulation, filtres de recherche, détails des médias, photos RAW, zoom des images dans l'aperçu rapide, un outil qui montre ce qui utilise un fichier, démarrage et indexation de la recherche beaucoup plus rapides, et un remplacement expérimental des boîtes de dialogue Ouvrir et Enregistrer sous Windows.
+
+- [Nouvelles fonctionnalités](#nouvelles-fonctionnalités)
+  - [Pause, file d'attente et reprise des transferts](#pause-file-dattente-et-reprise-des-transferts)
+  - [Corbeille](#corbeille)
+  - [Étagère de fichiers](#étagère-de-fichiers)
+  - [Archives](#archives)
+  - [Renommage par lot](#renommage-par-lot)
+  - [Historique d'annulation et de rétablissement](#historique-dannulation-et-de-rétablissement)
+  - [Filtres de recherche](#filtres-de-recherche)
+  - [Détails des médias](#détails-des-médias)
+  - [Photos RAW et autres miniatures](#photos-raw-et-autres-miniatures)
+  - [Zoom des images dans l'aperçu rapide](#zoom-des-images-dans-laperçu-rapide)
+  - [Déverrouiller les fichiers utilisés](#déverrouiller-les-fichiers-utilisés)
+  - [Éléments épinglés](#éléments-épinglés)
+  - [Boîtes de dialogue Ouvrir et Enregistrer](#boîtes-de-dialogue-ouvrir-et-enregistrer)
+- [Nouveaux paramètres](#nouveaux-paramètres)
+- [Nouveaux raccourcis](#nouveaux-raccourcis)
+- [Nouvelles langues](#nouvelles-langues)
+- [Performances](#performances)
+- [Améliorations UX](#améliorations-ux)
+  - [Opérations sur les fichiers](#opérations-sur-les-fichiers)
+  - [Recherche globale](#recherche-globale)
+  - [Options de dossier et vue partagée](#options-de-dossier-et-vue-partagée)
+  - [Lecteurs et emplacements réseau](#lecteurs-et-emplacements-réseau)
+  - [Intégration à Windows](#intégration-à-windows)
+  - [macOS](#macos)
+  - [Extensions](#extensions)
+  - [Accessibilité et langues de droite à gauche](#accessibilité-et-langues-de-droite-à-gauche)
+- [Améliorations de l'interface](#améliorations-de-linterface)
+- [Sécurité](#sécurité)
+- [Corrections de bugs](#corrections-de-bugs)
+
+### Nouvelles fonctionnalités
+
+#### Pause, file d'attente et reprise des transferts
+
+Contrôlez les copies et les déplacements en cours depuis le centre d'état.
+
+- **Pause et reprise** : mettez en pause un transfert ou tous, puis reprenez-les quand vous le souhaitez ;
+- **File d'attente** : les gros transferts sur le même lecteur s'exécutent l'un après l'autre au lieu de se ralentir mutuellement ; changez leur ordre ou lancez-en un tout de suite ;
+- **Limite de vitesse** : limitez la vitesse de l'ensemble des transferts, même pendant leur exécution ;
+- **Reprise après une interruption** : si l'application ou l'ordinateur s'arrête au milieu d'un transfert, ou si un lecteur est déconnecté, reprenez là où il s'est arrêté, ou supprimez les fichiers inachevés et gardez ceux qui sont terminés ;
+- **Progression par taille** : les transferts affichent la quantité de données copiées, la vitesse et le temps restant ; un gros fichier isolé ne semble donc plus bloqué ;
+- **Quitter sans risque** : si vous quittez depuis la zone de notification pendant un transfert, l'application demande s'il faut quitter maintenant ou une fois le transfert terminé ;
+
+![transfers](./public/changelog/assets/2.4.0/transfers.webp)
+
+#### Corbeille
+
+Ouvrez la corbeille depuis la barre latérale ou avec `Alt+6`, comme un onglet normal du navigateur.
+
+- **Restaurer** : remettez les éléments à leur emplacement d'origine, ou copiez-les et déplacez-les ailleurs ;
+- **Nettoyer** : supprimez définitivement les éléments sélectionnés, ou supprimez tout avec `Vider la corbeille` ;
+- **Détails** : voyez d'où et quand chaque élément a été supprimé ;
+- **Toujours à jour** : la liste et l'icône de la barre latérale suivent les changements faits dans d'autres applications ;
+
+Sous macOS, l'affichage de la corbeille nécessite l'accès complet au disque.
+
+![recycle-bin](./public/changelog/assets/2.4.0/recycle-bin.webp)
+
+#### Étagère de fichiers
+
+Rassemblez des fichiers et des dossiers de différents endroits sur l'étagère de la barre latérale, puis copiez-les ou déplacez-les ensemble.
+
+- **Ajouter des éléments** : faites-les glisser sur l'étagère depuis le navigateur ou d'autres applications, appuyez sur `Ctrl+D`, ou utilisez `Ajouter à l'étagère` dans le menu contextuel ;
+- **Les utiliser** : faites glisser les éléments un par un ou ensemble, copiez-les ou déplacez-les vers le dossier ouvert, partagez-les ou supprimez-les ;
+- **Garder ouverte** : épinglez le panneau de l'étagère pour qu'il reste ouvert pendant la navigation ; appuyez sur `Alt+7` pour l'ouvrir ou le fermer ;
+
+L'étagère conserve ses éléments après un redémarrage.
+
+![shelf](./public/changelog/assets/2.4.0/shelf.webp)
+
+#### Archives
+
+- **Plus de formats** : extrayez les archives 7z, RAR et tar, y compris gz, bz2, xz et zst ; créez des archives 7z et tar.gz en plus de zip. Certaines archives RAR, par exemple chiffrées, nécessitent 7-Zip ou WinRAR sur votre ordinateur ;
+- **Ouvrir comme des dossiers** : double-cliquez sur une archive pour voir son contenu, ouvrir des fichiers et copier ou faire glisser des éléments sans tout extraire. Le contenu d'une archive ne peut pas être modifié ;
+
+Pour ouvrir les archives dans leur programme par défaut, désactivez `Paramètres > Général > Vue des fichiers > Ouvrir les archives comme des dossiers`.
+
+![open-archive](./public/changelog/assets/2.4.0/open-archive.webp)
+
+#### Renommage par lot
+
+Sélectionnez plusieurs éléments et appuyez sur `F2` pour les renommer tous à la fois.
+
+- **Règles** : combinez la recherche et le remplacement (avec des expressions régulières), des modèles de nom avec compteur, date ou dossier parent, l'insertion et la suppression de texte, et la casse ;
+- **Aperçu en direct** : voyez chaque nouveau nom avant tout changement, avec les conflits et les noms non valides signalés ;
+- **Sans risque** : les fichiers existants ne sont jamais écrasés, les éléments peuvent échanger leurs noms, et tout le renommage s'annule en une seule étape ;
+
+![bulk-rename](./public/changelog/assets/2.4.0/bulk-rename.webp)
+
+#### Historique d'annulation et de rétablissement
+
+L'annulation n'est plus limitée au bouton de la notification.
+
+- **Annuler** : appuyez sur `Ctrl+Z` pour revenir sur les 100 dernières opérations sur les fichiers : copie, création, renommage, déplacement et mise à la corbeille ;
+- **Rétablir** : appuyez sur `Ctrl+Y` ou `Ctrl+Shift+Z` pour les refaire ;
+- **Éléments modifiés conservés** : l'annulation ne touche pas aux éléments qui ont changé entre-temps ;
+
+L'historique est conservé jusqu'à la fermeture de l'application. Les éléments remplacés ne peuvent pas être récupérés.
+
+#### Filtres de recherche
+
+Affinez les résultats de la recherche globale et de la recherche rapide en ajoutant des filtres à la requête.
+
+- **Par type** : `kind:image`, `kind:video`, `kind:audio`, `kind:document`, `kind:archive`, `kind:code`, `kind:app`, `kind:font`, `kind:folder` ;
+- **Par extension** : `ext:pdf` ;
+- **Exclure** : ajoutez un signe moins pour écarter des éléments, par exemple `-ext:tmp` ;
+- **Texte exact** : mettez le texte entre guillemets pour le rechercher exactement tel quel ;
+
+Des suggestions apparaissent pendant la saisie. Dans la recherche globale, utilisez un filtre sans nom pour voir les éléments correspondants les plus récents.
+
+![search-filters](./public/changelog/assets/2.4.0/search-filters.webp)
+
+#### Détails des médias
+
+Consultez les détails des images, des vidéos et des fichiers audio sans les ouvrir.
+
+- **Panneau d'informations** : dimensions, durée, date de prise de vue, appareil photo, objectif, exposition, artiste, album, codecs, débit, etc. ;
+- **Colonnes de la liste** : ajoutez les colonnes `Dimensions`, `Durée`, `Date de prise de vue`, `Appareil photo`, `Artiste`, `Album` et `Débit`, et triez selon elles ;
+- **Durée totale** : sélectionnez plusieurs chansons ou vidéos pour voir leur durée cumulée ;
+
+![media-columns-menu](./public/changelog/assets/2.4.0/media-columns-menu.webp)
+
+![media-columns-music](./public/changelog/assets/2.4.0/media-columns-music.webp)
+
+#### Photos RAW et autres miniatures
+
+- **Photos RAW** : DNG, CR2, CR3, NEF, ARW, ORF, RAF, RW2 et d'autres formats RAW ont maintenant des miniatures et s'ouvrent dans l'aperçu rapide, grâce à l'aperçu que l'appareil enregistre dans le fichier ;
+- **Miniatures Windows** : les fichiers que l'application ne peut pas afficher elle-même, comme HEIC, PSD, les documents et les vidéos HEVC ou FLV, montrent les mêmes miniatures que l'Explorateur de fichiers. Certains formats nécessitent un codec ou une autre application ;
+- **Sans recadrage** : affichez si vous le souhaitez l'image ou la vidéo entière dans les miniatures en grille et le panneau d'informations, au lieu de la recadrer ;
+
+#### Zoom des images dans l'aperçu rapide
+
+- **Zoom** : utilisez la molette de la souris ou `+` et `-` ; double-cliquez pour passer de la taille ajustée à 100%, ou appuyez sur `0` et `1` ;
+- **Déplacement** : faites glisser une image agrandie pour la déplacer ;
+- **Barre d'informations** : une nouvelle barre affiche le nom du fichier, les dimensions, la taille et la position, avec des boutons de zoom et de plein écran ;
+- **Bande de fichiers** : la bande de miniatures est plus petite et peut être masquée avec `T` ;
+- **TIFF** : les images TIFF s'ouvrent maintenant sous Windows et Linux ;
+
+![quick-view-zoom](./public/changelog/assets/2.4.0/quick-view-zoom.webp)
+
+#### Déverrouiller les fichiers utilisés
+
+Découvrez ce qui empêche de renommer, déplacer ou supprimer un fichier ou un dossier.
+
+- **Voir les processus** : choisissez `Déverrouiller` dans le menu contextuel pour afficher les processus qui utilisent l'élément ;
+- **Libérer l'élément** : arrêtez un processus ou, sous Windows, fermez seulement ses handles ;
+- **Depuis une erreur** : quand une opération échoue parce qu'un élément est utilisé, un bouton de la notification ouvre la même fenêtre ;
+
+![unlock](./public/changelog/assets/2.4.0/unlock.webp)
+
+#### Éléments épinglés
+
+Gardez les fichiers et dossiers importants en haut de leur dossier parent avec `Épingler en haut` dans le menu contextuel. Les favoris peuvent être épinglés automatiquement dans les paramètres.
+
+#### Boîtes de dialogue Ouvrir et Enregistrer
+
+Expérimental. Sous Windows, utilisez Sigma File Manager quand d'autres applications vous demandent d'ouvrir un fichier, d'enregistrer un fichier ou de choisir un dossier.
+
+- **Onglets et emplacements** : la boîte de dialogue présente les dossiers ouverts dans l'application sous forme d'onglets, les dossiers récents de l'application appelante, l'accès rapide et les lecteurs ;
+- **Aperçus** : les demandes d'images s'ouvrent en grille, et les fichiers sélectionnés affichent un aperçu ;
+- **Conflits de noms** : si le nom du fichier est déjà pris, la boîte de dialogue le signale aussitôt et en propose un libre ;
+- **Boîte de dialogue Windows** : vous pouvez revenir à tout moment à la boîte de dialogue Windows habituelle ;
+
+Activez cette fonction dans `Paramètres > Expérimental > Utiliser Sigma File Manager pour les boîtes de dialogue Ouvrir et Enregistrer`. Elle n'est pas disponible dans les versions Microsoft Store, portable et ARM. Les applications exécutées en tant qu'administrateur et les applications 32 bits gardent la boîte de dialogue Windows.
+
+![save-dialog](./public/changelog/assets/2.4.0/save-dialog.webp)
+
+### Nouveaux paramètres
+
+- **Lorsque la fenêtre est fermée** : gardez l'application dans la zone de notification ou quittez-la ;
+  `Paramètres > Général > Lorsque la fenêtre est fermée`
+- **Lorsque la fenêtre est ouverte** : restaurez les onglets précédents ou commencez avec un onglet par défaut ;
+  `Paramètres > Onglets > Lorsque la fenêtre est ouverte`
+- **Copie et déplacement** : choisissez si les transferts sur le même lecteur passent à tour de rôle et définissez une limite de vitesse ;
+  `Paramètres > Général > Copie et déplacement`
+- **Animations** : choisissez des animations courtes ou longues. Les animations sont maintenant désactivées par défaut ;
+  `Paramètres > Apparence > Animations`
+- **Épingler les favoris en haut** : affichez les favoris dans une section à part en haut de leur dossier parent ;
+  `Paramètres > Général > Vue des fichiers > Épingler les favoris en haut`
+- **Ouvrir les archives comme des dossiers** : explorez les archives dans le navigateur ou ouvrez-les dans leur programme par défaut ;
+  `Paramètres > Général > Vue des fichiers > Ouvrir les archives comme des dossiers`
+- **Ajustement des miniatures en grille** : recadrez les miniatures pour remplir la carte ou affichez l'image entière ;
+  `Paramètres > Général > Vue des fichiers > Ajustement des miniatures en grille`
+- **Ajustement des images et vidéos** : le même choix pour l'aperçu du panneau d'informations ;
+  `Paramètres > Apparence > Panneau d'informations > Ajustement des images et vidéos`
+- **Surveiller les dossiers utilisateur** : mettez à jour l'index de recherche quand d'autres applications modifient des fichiers dans vos dossiers utilisateur ;
+  `Paramètres > Recherche > Recherche globale > Surveiller les dossiers utilisateur`
+- **Télécharger les mises à jour automatiquement** : les mises à jour sont maintenant téléchargées en arrière-plan par défaut, et l'application vous prévient quand le programme d'installation est prêt ;
+  `Paramètres > À propos > Mises à jour de l'application > Télécharger les mises à jour automatiquement`
+- **Extensions shell ignorées** : sous Windows, voyez quelles extensions de menu contextuel d'autres applications ont été ignorées parce qu'elles ne répondaient plus, et réutilisez-les ;
+  `Paramètres > Général > Extensions shell ignorées`
+
+### Nouveaux raccourcis
+
+- **Annuler la dernière opération sur les fichiers** (`Ctrl+Z`) ;
+- **Rétablir la dernière opération annulée sur les fichiers** (`Ctrl+Y` / `Ctrl+Shift+Z`) ;
+- **Ouvrir la corbeille** (`Alt+6`) ;
+- **Ouvrir / fermer l'étagère** (`Alt+7`) ;
+- **Ajouter les éléments sélectionnés à l'étagère** (`Ctrl+D`) : appuyez de nouveau pour les retirer de l'étagère ;
+
+### Nouvelles langues
+
+- **Hongrois** (`Magyar`) : d'après la traduction de @berrybeten-hash (`Paramètres > Général > Langue`) ;
+
+### Performances
+
+- **Démarrage** : la fenêtre apparaît plus tôt, et les tâches d'arrière-plan attendent que l'application soit prête ;
+- **Indexation de la recherche** : l'index est mis à jour au lieu d'être reconstruit, et les analyses complètes sont plusieurs fois plus rapides et moins prioritaires ;
+- **Copie et déplacement** : les petits fichiers sont copiés à plusieurs en même temps ;
+- **Corbeille et suppression** : les grandes sélections sont traitées beaucoup plus vite ;
+- **Navigation dans les dossiers** : la sélection, le filtrage et le groupement sont plus rapides dans les grands dossiers. Merci à @Quantum-Quasar pour les idées et les mesures ;
+- **Miniatures des photos** : les miniatures des photos d'appareil apparaissent beaucoup plus vite ;
+- **Taille des dossiers** : les tailles calculées sont conservées après un redémarrage ;
+
+### Améliorations UX
+
+#### Opérations sur les fichiers
+
+- **Éléments en échec** : quand certains éléments échouent, les autres sont quand même traités, et tous les échecs sont listés avec leur raison ;
+- **Réessayer en tant qu'administrateur** : quand Windows refuse l'accès pendant une copie ou un déplacement, réessayez en tant qu'administrateur pour les seuls éléments refusés ;
+- **Espace libre** : l'application vérifie l'espace libre avant de copier ;
+- **Veille** : l'ordinateur reste éveillé pendant les longs transferts ;
+- **Suppression définitive** : affiche la progression par fichier et peut être annulée au milieu d'un grand dossier ;
+- **Limites de la corbeille** : sous Windows, les éléments qui ne peuvent pas aller dans la Corbeille sont repérés avant la suppression, et l'application explique pourquoi ;
+- **Confirmation** : la suppression d'éléments épinglés ou favoris demande maintenant une confirmation ;
+- **Ouverture de plusieurs fichiers** : les fichiers sélectionnés sont ouverts ensemble, les lecteurs multimédias les reçoivent donc tous ;
+
+#### Recherche globale
+
+- **Meilleurs résultats** : les fichiers sont trouvés par n'importe quelle partie du nom, y compris les noms chinois et japonais, et les noms les plus proches sont affichés en premier ;
+- **Résultats à jour** : les opérations sur les fichiers dans l'application mettent l'index à jour immédiatement ;
+- **Clavier** : utilisez les flèches pour choisir un résultat et `Enter` pour l'ouvrir ;
+- **Lecteurs réseau et WSL** : ils ne sont analysés que si vous les sélectionnez ;
+
+#### Options de dossier et vue partagée
+
+- **Options de dossier** : le menu a un nouveau design et s'utilise entièrement au clavier ;
+- **Volets liés** : liez ou déliez les volets avec le bouton du séparateur, séparément pour chaque onglet ;
+- **Palette de commandes** : nouvelles commandes pour la disposition, les éléments masqués, la vue partagée, les volets liés et les panneaux ;
+
+#### Lecteurs et emplacements réseau
+
+- **Emplacements réseau** : la connexion aux partages réseau est maintenant fiable et n'est plus en alpha. SMB est pris en charge sur tous les systèmes, SSHFS et NFS sous Linux et macOS ;
+- **Nom du serveur** : sous Windows, saisissez un nom comme `\\server` dans la barre d'adresse pour voir ses dossiers partagés ;
+- **Lecteurs reconnectés** : un onglet qui n'a pas pu ouvrir un dossier d'un lecteur déconnecté le charge dès le retour du lecteur ;
+- **Éjection** : un dossier ouvert n'empêche plus d'éjecter un lecteur sous Windows ;
+
+#### Intégration à Windows
+
+- **OneDrive** : parcourir un dossier ne télécharge plus ses fichiers, et les fichiers en ligne uniquement portent une icône de nuage ;
+- **Application Photos** : quand vous ouvrez une image depuis l'application, Photos et les visionneuses similaires peuvent passer à la suivante du dossier ;
+- **Outlook** : les pièces jointes peuvent être glissées ou collées depuis Outlook classique ;
+- **Menu contextuel** : une extension d'une autre application qui ne répond plus ne bloque plus le menu ;
+
+#### macOS
+
+- **Corbeille** : les fichiers mis à la corbeille peuvent maintenant être restaurés par l'annulation ;
+- **Ouvrir avec** : liste les applications installées qui peuvent ouvrir le fichier ;
+- **Volumes** : les volumes non montés peuvent être montés depuis l'application ;
+- **Raccourcis** : les libellés affichent les symboles Command, Option et Shift ;
+- **Mises à jour** : l'application trouve et télécharge le dmg adapté ;
+
+#### Extensions
+
+- **File d'installation** : installez plusieurs extensions à la fois ; celles qui attendent peuvent être annulées ;
+- **Taille des téléchargements** : la fenêtre de configuration indique la taille de chaque outil dont une extension a besoin ;
+- **Désinstallation** : demande une confirmation ;
+
+#### Accessibilité et langues de droite à gauche
+
+- **Lecteurs d'écran** : la liste et la grille de fichiers annoncent les noms, la position, la sélection, le tri et l'état des éléments ;
+- **Focus clavier** : `Tab` s'arrête sur un seul élément de la liste de fichiers au lieu de tous ;
+- **Disposition de droite à gauche** : les menus, curseurs, panneaux et zones de défilement sont maintenant bien disposés en persan, en hébreu et en ourdou ;
+
+### Améliorations de l'interface
+
+- **Notifications** : un nouveau design avec des icônes, des boutons de fermeture et des chemins plus courts ;
+- **Page À propos** : la version, les mises à jour, le journal des modifications et les liens du projet sont dans le nouvel onglet `À propos` des paramètres ; cliquez sur la version pour la copier dans un rapport de bug ;
+- **Arrière-plans** : les arrière-plans s'enchaînent en fondu, et ceux qui ne peuvent pas être téléchargés ne sont pas proposés ;
+- **Dossiers utilisateur** : le panneau de navigation affiche vos dossiers utilisateur en haut de l'arborescence ;
+
+### Sécurité
+
+- **Corrections de sécurité** : corrections pour les extensions et les archives (merci à @EnisAksu et @adityasunny06help-coder d'avoir signalé les problèmes). La mise à jour est recommandée à tous ;
+
+### Corrections de bugs
+
+- **Remplacer** : correction de la perte du fichier d'origine quand son remplacement échouait ;
+- **Déplacement entre lecteurs** : correction de la suppression des fichiers ajoutés à un dossier pendant son déplacement ;
+- **Fichiers modifiés** : correction du remplacement de fichiers modifiés après le choix de `Remplacer` ;
+- **Noms identiques** : correction d'un cas rare où deux copies ou deux archives recevant le même nom au même moment pouvaient s'écraser l'une l'autre ;
+- **Favoris et tags** : correction de leur effacement au démarrage avec un lecteur déconnecté, et de leur perte quand un déplacement ne se terminait qu'en partie ;
+- **Menu contextuel (Windows)** : correction de l'exécution d'une mauvaise commande avec plusieurs fichiers sélectionnés, par exemple la création d'une archive au lieu d'une analyse antivirus ;
+- **Raccourci de suppression** : correction de raccourcis comme `Delete` qui agissaient sur les fichiers sélectionnés alors qu'un menu ou une fenêtre contextuelle était ouvert ;
+- **Bouton Précédent** : correction de l'impossibilité de revenir au dossier où un onglet avait été ouvert ;
+- **Barre d'adresse** : correction des chemins collés ajoutés à l'ancien chemin, et de `Enter` ignoré juste après le collage ;
+- **Dossiers refusés** : correction du chemin, du titre de l'onglet et du panneau d'informations qui montraient le dossier précédent quand un dossier ne pouvait pas être ouvert ;
+- **Renommage** : les noms réservés par Windows, comme `CON`, sont maintenant refusés, et le renommage fonctionne sur davantage de lecteurs réseau ;
+- **Vue partagée** : correction du séparateur qui bougeait dans le mauvais sens après un changement d'onglet, et de problèmes de sélection dans les volets ;
+- **Notifications** : correction des boutons impossibles à cliquer quand une boîte de dialogue, un tiroir ou un menu était ouvert ;
+- **Thème d'icônes** : correction des icônes de fichiers colorées qui devenaient simples après le premier redémarrage d'une nouvelle installation ;
+- **Infobulles** : correction d'une infobulle de la barre latérale qui restait sur la liste de fichiers et bloquait les clics ;
+- **Extensions** : correction d'une installation en cours supprimée à l'ouverture de l'aperçu rapide ou de l'impression ;
+- **Mises à jour** : correction de vérifications de mises à jour manquées ;
+- **Alertes des logiciels de sécurité (Windows)** : l'indexation de la recherche et la taille des dossiers n'ouvrent plus les dossiers où Windows conserve les mots de passe enregistrés ;
+- **Tags par défaut** : correction de leurs noms qui restaient en anglais dans les autres langues ;
+- **Traductions** : correction de traductions incorrectes ou manquantes ;
+
+---
+
 ## [2.3.0] - November 2026
 
 **Résumé :** Panneau de navigation avec arborescence, options d'affichage et groupement propres à chaque dossier, annulation des opérations sur les fichiers, versions portable et signée pour Windows, version expérimentale avec Chromium pour Linux, nouveau design des onglets, des cartes de dossiers et du tableau de bord, calcul plus rapide de la taille des dossiers, opérations sur les fichiers plus sûres et sécurité renforcée des extensions.

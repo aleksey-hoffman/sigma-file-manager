@@ -1,5 +1,320 @@
 # Changelog
 
+## [2.4.0] - December 2026
+
+**Summary:** Pausable file transfers that can continue after an interruption, a recycle bin and a file shelf inside the app, 7z, RAR and tar archives that open like folders, bulk rename, undo history, search filters, media details, RAW photos, image zoom in Quick View, a tool that shows what keeps a file in use, much faster startup and search indexing, and an experimental replacement for the Open and Save dialogs on Windows.
+
+- [New Features](#new-features)
+  - [Pause, Queue, And Continue Transfers](#pause-queue-and-continue-transfers)
+  - [Recycle Bin](#recycle-bin)
+  - [File Shelf](#file-shelf)
+  - [Archives](#archives)
+  - [Bulk Rename](#bulk-rename)
+  - [Undo And Redo History](#undo-and-redo-history)
+  - [Search Filters](#search-filters)
+  - [Media Details](#media-details)
+  - [RAW Photos And More Thumbnails](#raw-photos-and-more-thumbnails)
+  - [Image Zoom In Quick View](#image-zoom-in-quick-view)
+  - [Unlock Files In Use](#unlock-files-in-use)
+  - [Pinned Items](#pinned-items)
+  - [Open And Save Dialogs](#open-and-save-dialogs)
+- [New Settings](#new-settings)
+- [New Shortcuts](#new-shortcuts)
+- [New Languages](#new-languages)
+- [Performance](#performance)
+- [UX Improvements](#ux-improvements)
+  - [File Operations](#file-operations)
+  - [Global Search](#global-search)
+  - [Folder Options And Split View](#folder-options-and-split-view)
+  - [Drives And Network Locations](#drives-and-network-locations)
+  - [Windows Integration](#windows-integration)
+  - [macOS](#macos)
+  - [Extensions](#extensions)
+  - [Accessibility And Right-To-Left Languages](#accessibility-and-right-to-left-languages)
+- [UI Improvements](#ui-improvements)
+- [Security](#security)
+- [Bug Fixes](#bug-fixes)
+
+### New Features
+
+#### Pause, Queue, And Continue Transfers
+
+Control copying and moving from the status center while it runs.
+
+- **Pause and resume**: pause one transfer or all of them, and resume them when you need;
+- **Queue**: large transfers on the same drive run one after another instead of slowing each other down; change their order or start one right away;
+- **Speed limit**: limit the speed of all transfers together, also while they run;
+- **Continue after an interruption**: if the app or the computer stops in the middle of a transfer, or a drive is disconnected, continue where it stopped, or discard the unfinished files and keep the finished ones;
+- **Progress by size**: transfers show the amount of data copied, the speed, and the time left, so a single large file no longer looks stuck;
+- **Quit safely**: quitting from the tray during a transfer asks whether to quit now or when it is finished;
+
+![transfers](./public/changelog/assets/2.4.0/transfers.webp)
+
+#### Recycle Bin
+
+Open the recycle bin from the sidebar or with `Alt+6` as a regular navigator tab.
+
+- **Restore**: put items back in their original location, or copy and move them somewhere else;
+- **Clean up**: delete selected items permanently, or remove everything with `Empty recycle bin`;
+- **Details**: see where each item was deleted from and when;
+- **Live updates**: the list and the sidebar icon follow changes made in other apps;
+
+On macOS, listing the trash requires Full Disk Access.
+
+![recycle-bin](./public/changelog/assets/2.4.0/recycle-bin.webp)
+
+#### File Shelf
+
+Gather files and folders from different places on the shelf in the sidebar, then copy or move them together.
+
+- **Add items**: drag them onto the shelf from the navigator or from other apps, press `Ctrl+D`, or use `Add to shelf` in the context menu;
+- **Use them**: drag items out one by one or together, copy or move them to the open folder, share, or delete them;
+- **Keep open**: pin the shelf panel so it stays open while you browse; press `Alt+7` to open or close it;
+
+The shelf keeps its items after a restart.
+
+![shelf](./public/changelog/assets/2.4.0/shelf.webp)
+
+#### Archives
+
+- **More formats**: extract 7z, RAR, and tar archives, including gz, bz2, xz, and zst; create 7z and tar.gz archives in addition to zip. Some RAR archives, such as encrypted ones, need 7-Zip or WinRAR on your computer;
+- **Open like folders**: double-click an archive to look inside it, open files, and copy or drag items out without extracting everything. The contents of an archive cannot be changed;
+
+To open archives in their default program instead, turn off `Settings > General > File view > Open archives like folders`.
+
+![open-archive](./public/changelog/assets/2.4.0/open-archive.webp)
+
+#### Bulk Rename
+
+Select several items and press `F2` to rename them all at once.
+
+- **Rules**: combine find and replace (with regular expressions), name patterns with a counter, date, or parent folder, inserting and removing text, and letter case;
+- **Live preview**: see every new name before anything changes, with conflicts and invalid names pointed out;
+- **Safe**: existing files are never overwritten, items can swap names, and the whole rename is a single undo step;
+
+![bulk-rename](./public/changelog/assets/2.4.0/bulk-rename.webp)
+
+#### Undo And Redo History
+
+Undo is no longer limited to the button in the notification.
+
+- **Undo**: press `Ctrl+Z` to go back through the last 100 file operations: copying, creating, renaming, moving, and moving to trash;
+- **Redo**: press `Ctrl+Y` or `Ctrl+Shift+Z` to do them again;
+- **Changed items are kept**: undo leaves alone items that have changed in the meantime;
+
+The history is kept until the app is closed. Items that were replaced cannot be brought back.
+
+#### Search Filters
+
+Narrow the results in the global search and in the quick search by adding filters to the query.
+
+- **By kind**: `kind:image`, `kind:video`, `kind:audio`, `kind:document`, `kind:archive`, `kind:code`, `kind:app`, `kind:font`, `kind:folder`;
+- **By extension**: `ext:pdf`;
+- **Exclude**: add a minus to leave items out, for example `-ext:tmp`;
+- **Exact text**: put text in quotes to search for it exactly as typed;
+
+Suggestions appear as you type. In the global search, use a filter without a name to see the newest matching items.
+
+![search-filters](./public/changelog/assets/2.4.0/search-filters.webp)
+
+#### Media Details
+
+See the details of images, videos, and audio files without opening them.
+
+- **Info panel**: dimensions, duration, date taken, camera, lens, exposure, artist, album, codecs, bitrate, and more;
+- **List columns**: add `Dimensions`, `Duration`, `Date taken`, `Camera`, `Artist`, `Album`, and `Bitrate` columns and sort by them;
+- **Total duration**: select several songs or videos to see how long they are together;
+
+![media-columns-menu](./public/changelog/assets/2.4.0/media-columns-menu.webp)
+
+![media-columns-music](./public/changelog/assets/2.4.0/media-columns-music.webp)
+
+#### RAW Photos And More Thumbnails
+
+- **RAW photos**: DNG, CR2, CR3, NEF, ARW, ORF, RAF, RW2, and other RAW formats now have thumbnails and open in Quick View, using the preview that the camera saves in the file;
+- **Windows thumbnails**: files that the app cannot preview itself, such as HEIC, PSD, documents, and HEVC or FLV videos, show the same thumbnails as File Explorer. Some formats need a codec or another app installed;
+- **No cropping**: optionally show the whole image or video in grid thumbnails and in the info panel instead of cropping it;
+
+#### Image Zoom In Quick View
+
+- **Zoom**: use the mouse wheel or `+` and `-`; double-click to switch between the fitted size and 100%, or press `0` and `1`;
+- **Pan**: drag a zoomed image to move it;
+- **Info bar**: a new bar shows the file name, dimensions, size, and position, with zoom and full screen buttons;
+- **File strip**: the thumbnail strip is smaller and can be hidden with `T`;
+- **TIFF**: TIFF images now open on Windows and Linux;
+
+![quick-view-zoom](./public/changelog/assets/2.4.0/quick-view-zoom.webp)
+
+#### Unlock Files In Use
+
+Find out what keeps a file or folder from being renamed, moved, or deleted.
+
+- **See the processes**: choose `Unlock` in the context menu to list the processes that use the item;
+- **Free the item**: end a process, or on Windows close only its handles;
+- **From an error**: when an operation fails because an item is in use, the notification has a button that opens the same window;
+
+![unlock](./public/changelog/assets/2.4.0/unlock.webp)
+
+#### Pinned Items
+
+Keep important files and folders at the top of their parent folder with `Pin to top` in the context menu. Favorites can be pinned automatically in the settings.
+
+#### Open And Save Dialogs
+
+Experimental. On Windows, use Sigma File Manager when other apps ask you to open a file, save a file, or select a folder.
+
+- **Tabs and places**: the dialog has the folders you have open in the app as tabs, the recent folders of the calling app, quick access, and drives;
+- **Previews**: image requests open as a grid, and selected files show a preview;
+- **Name conflicts**: when the file name is already taken, the dialog says so right away and offers a free one;
+- **Windows dialog**: you can switch to the regular Windows dialog at any time;
+
+Enable it in `Settings > Experimental > Use Sigma File Manager for Open and Save dialogs`. Not available in the Microsoft Store, portable, and ARM versions. Apps running as administrator and 32-bit apps keep the Windows dialog.
+
+![save-dialog](./public/changelog/assets/2.4.0/save-dialog.webp)
+
+### New Settings
+
+- **When the window is closed**: keep the app running in the tray or quit it;
+  `Settings > General > When the window is closed`
+- **When the window is opened**: restore previous tabs or start with a default tab;
+  `Settings > Tabs > When the window is opened`
+- **Copying and moving**: choose whether transfers on the same drive take turns, and set a speed limit;
+  `Settings > General > Copying and moving`
+- **Animations**: choose short or long animations. Animations are now off by default;
+  `Settings > UI appearance > Animations`
+- **Pin favorites to the top**: show favorites in a separate section at the top of their parent folder;
+  `Settings > General > File view > Pin favorites to the top`
+- **Open archives like folders**: look inside archives in the navigator or open them in their default program;
+  `Settings > General > File view > Open archives like folders`
+- **Grid thumbnail fit**: crop thumbnails to fill the card or show the whole image;
+  `Settings > General > File view > Grid thumbnail fit`
+- **Image and video fit**: the same choice for the info panel preview;
+  `Settings > UI appearance > Info panel > Image and video fit`
+- **Watch user folders**: update the search index when other apps change files in your user folders;
+  `Settings > Search > Global search > Watch user folders`
+- **Download updates automatically**: updates are now downloaded in the background by default, and the app tells you when the installer is ready;
+  `Settings > About > App updates > Download updates automatically`
+- **Skipped shell extensions**: on Windows, see which context menu extensions of other apps were skipped because they stopped responding, and use them again;
+  `Settings > General > Skipped shell extensions`
+
+### New Shortcuts
+
+- **Undo last file operation** (`Ctrl+Z`);
+- **Redo last undone file operation** (`Ctrl+Y` or `Ctrl+Shift+Z`);
+- **Open recycle bin** (`Alt+6`);
+- **Open / close shelf** (`Alt+7`);
+- **Add selected items to shelf** (`Ctrl+D`): press again to remove them from the shelf;
+
+### New Languages
+
+- **Hungarian** (`Magyar`): based on the translation by @berrybeten-hash (`Settings > General > Language`);
+
+### Performance
+
+- **Startup**: the window appears sooner, and background work waits until the app is ready;
+- **Search indexing**: the index is updated in place instead of being rebuilt, and full scans are several times faster and use a lower priority;
+- **Copying and moving**: many small files are copied several at a time;
+- **Moving to trash and deleting**: large selections are processed much faster;
+- **Folder browsing**: selecting, filtering, and grouping are faster in large folders. Thanks to @Quantum-Quasar for the ideas and benchmarks;
+- **Photo thumbnails**: thumbnails of camera photos appear much faster;
+- **Folder sizes**: calculated sizes are remembered after a restart;
+
+### UX Improvements
+
+#### File Operations
+
+- **Failed items**: when some items fail, the rest are still processed, and all failed items are listed with the reason;
+- **Retry as administrator**: when Windows denies access during a copy or move, retry only the denied items as administrator;
+- **Free space**: the app checks the free space before copying;
+- **Sleep**: the computer stays awake during long transfers;
+- **Permanent delete**: shows progress for each file and can be cancelled in the middle of a large folder;
+- **Recycle Bin limits**: on Windows, items that cannot go to the Recycle Bin are found before deleting, and the app explains why;
+- **Confirmation**: deleting pinned items or favorites now asks first;
+- **Opening several files**: selected files are opened together, so media players get all of them;
+
+#### Global Search
+
+- **Better matches**: files are found by any part of the name, including Chinese and Japanese names, and the closest names are listed first;
+- **Fresh results**: file operations in the app update the index right away;
+- **Keyboard**: use the arrow keys to select a result and `Enter` to open it;
+- **Network and WSL drives**: they are scanned only when you select them;
+
+#### Folder Options And Split View
+
+- **Folder options**: the menu has a new design with full keyboard access;
+- **Linked panes**: link or unlink split panes with the button on the divider, separately for each tab;
+- **Command palette**: new commands for layout, hidden items, split view, linked panes, and panels;
+
+#### Drives And Network Locations
+
+- **Network locations**: connecting to network shares is now reliable and no longer in alpha. SMB is supported on every system, SSHFS and NFS on Linux and macOS;
+- **Server name**: enter a name such as `\\server` in the address bar on Windows to see its shared folders;
+- **Reconnected drives**: a tab that could not open a folder on a disconnected drive loads it once the drive is back;
+- **Ejecting**: an open folder no longer prevents a drive from being ejected on Windows;
+
+#### Windows Integration
+
+- **OneDrive**: browsing a folder no longer downloads its files, and online-only files are marked with a cloud icon;
+- **Photos app**: when you open a picture from the app, Photos and similar viewers can go to the next one in the folder;
+- **Outlook**: attachments can be dragged or pasted from classic Outlook;
+- **Context menu**: an extension of another app that stops responding no longer freezes the menu;
+
+#### macOS
+
+- **Trash**: files moved to trash can now be restored with undo;
+- **Open with**: lists the installed apps that can open the file;
+- **Volumes**: unmounted volumes can be mounted from the app;
+- **Shortcuts**: labels show the Command, Option, and Shift symbols;
+- **Updates**: the app finds and downloads the matching dmg;
+
+#### Extensions
+
+- **Install queue**: install several extensions at once; the waiting ones can be cancelled;
+- **Download sizes**: the setup window shows the size of each tool that an extension needs;
+- **Uninstall**: asks for confirmation;
+
+#### Accessibility And Right-To-Left Languages
+
+- **Screen readers**: the file list and grid announce names, position, selection, sorting, and item state;
+- **Keyboard focus**: `Tab` stops at one item in the file list instead of every one;
+- **Right-to-left layout**: menus, sliders, panels, and scroll areas are now laid out correctly in Persian, Hebrew, and Urdu;
+
+### UI Improvements
+
+- **Notifications**: a new design with icons, close buttons, and shorter paths;
+- **About page**: the app version, updates, changelog, and project links are in the new `About` tab of the settings; click the version to copy it for bug reports;
+- **Backgrounds**: backgrounds fade smoothly from one to another, and those that cannot be downloaded are not offered;
+- **User directories**: the navigation panel shows your user directories at the top of the tree;
+
+### Security
+
+- **Security fixes**: fixes for extensions and archives (thanks to @EnisAksu and @adityasunny06help-coder for reporting the problems). Updating is recommended for everyone;
+
+### Bug Fixes
+
+- **Replace**: fixed the original file being lost when replacing it fails;
+- **Move between drives**: fixed files added to a folder during the move being deleted with it;
+- **Changed files**: fixed files being replaced when they changed after you chose `Replace`;
+- **Same names**: fixed a rare case where two copies or two archives that get the same name at the same moment could overwrite each other;
+- **Favorites and tags**: fixed them being cleared when the app starts with a drive disconnected, and not following items when a move finishes only partly;
+- **Context menu (Windows)**: fixed the wrong command running when several files are selected, for example an archive being created instead of a virus scan;
+- **Delete shortcut**: fixed shortcuts such as `Delete` acting on selected files while a menu or popover is open;
+- **Back button**: fixed not being able to go back to the folder where a tab was opened;
+- **Address bar**: fixed pasted paths being added to the old path, and `Enter` being ignored right after pasting;
+- **Denied folders**: fixed the path, tab title, and info panel showing the previous folder when a folder cannot be opened;
+- **Rename**: names reserved by Windows, such as `CON`, are now refused, and renaming works on more network drives;
+- **Split view**: fixed the divider moving in the wrong direction after switching tabs, and selection problems in split panes;
+- **Notifications**: fixed buttons that could not be clicked while a dialog, drawer, or menu is open;
+- **Icon theme**: fixed colored file icons turning into plain ones after the first restart of a new installation;
+- **Tooltips**: fixed a sidebar tooltip staying over the file list and blocking clicks;
+- **Extensions**: fixed an installation in progress being removed when Quick View or Print is opened;
+- **Updates**: fixed missed update checks;
+- **Security software warnings (Windows)**: search indexing and folder sizes no longer open the folders where Windows keeps saved passwords;
+- **Default tags**: fixed their names staying in English in other languages;
+- **Translations**: fixed incorrect and missing translations;
+
+---
+
 ## [2.3.0] - November 2026
 
 **Summary:** Navigation panel with a folder tree, per-folder view options and grouping, undo for file operations, portable and signed Windows builds, an experimental Chromium build for Linux, redesigned tabs, folder cards and dashboard, faster folder sizes, safer file operations, and stricter extension security.

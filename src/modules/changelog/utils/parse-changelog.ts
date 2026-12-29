@@ -57,14 +57,14 @@ export function parseChangelog(markdown: string): Release[] {
 
       if (currentFeatureTitle) {
         if (trimmedLine) {
-          currentFeatureContent.push(/^\s*-\s/.test(line) ? line : trimmedLine);
+          currentFeatureContent.push(line.trimEnd());
         }
       }
       else if (trimmedLine && !summary) {
         summary = trimmedLine;
       }
       else if (trimmedLine) {
-        contents.push(/^\s*-\s/.test(line) ? line : trimmedLine);
+        contents.push(line.trimEnd());
       }
     }
 

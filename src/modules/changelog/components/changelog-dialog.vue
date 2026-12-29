@@ -137,9 +137,14 @@ function renderInlineFormatting(text: string): string {
   result = result.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   result = result.replace(/`([^`]*)`/g, (matchedCode) => {
     const code = matchedCode.slice(1, -1);
-    return `<code class="changelog-dialog__inline-code">${escapeHtml(code)}</code>`;
+    return `<code class="changelog-dialog__inline-code" dir="auto">${escapeHtml(code)}</code>`;
   });
-  result = result.replace(/\[([^\]]+)\]\((#[^)]+)\)/g, '<a class="changelog-dialog__content-link" href="$2">$1</a>');
+  // Heading ids drop combining marks, so links need the same treatment to match in languages such as Hindi and Turkish.
+  result = result.replace(/\[([^\]]+)\]\(#([^)]+)\)/g, (_match, label, anchor) => {
+    return `<a class="changelog-dialog__content-link" href="#${createAnchorId(anchor)}">${label}</a>`;
+  });
+  // Right-to-left text would otherwise show "7-Zip" as "Zip-7" and "@name" as "name@".
+  result = result.replace(/(?<![\w#-])(?:@|\d+-)[A-Za-z][\w-]*/g, '<bdi>$&</bdi>');
   return result;
 }
 
@@ -235,6 +240,9 @@ function renderMarkdown(text: string): ChangelogBlock[] {
 
         result.push(`<li>${renderInlineFormatting(listContent)}`);
         lastListLevel = listLevel;
+      }
+      else if (trimmedLine && lastListLevel >= 0 && /^\s/.test(line)) {
+        result.push(`<br>${renderInlineFormatting(trimmedLine)}`);
       }
       else if (trimmedLine) {
         endList();
@@ -478,8 +486,8 @@ function renderMarkdown(text: string): ChangelogBlock[] {
   width: 240px;
   min-width: 240px;
   flex-direction: column;
-  border-right: 1px solid hsl(var(--border));
   background-color: hsl(var(--muted) / 30%);
+  border-inline-end: 1px solid hsl(var(--border));
 }
 
 .changelog-dialog__sidebar-header {
@@ -522,7 +530,7 @@ function renderMarkdown(text: string): ChangelogBlock[] {
   background: transparent;
   cursor: pointer;
   gap: 0.25rem;
-  text-align: left;
+  text-align: start;
   transition:
     background-color var(--motion-quick) var(--motion-ease),
     border-color var(--motion-quick) var(--motion-ease);
@@ -704,14 +712,15 @@ function renderMarkdown(text: string): ChangelogBlock[] {
 }
 
 .changelog-dialog__feature-list {
-  padding-left: 32px;
   margin: 0.5rem 0;
   list-style-type: disc;
+  padding-inline-start: 32px;
 }
 
 .changelog-dialog__feature-list--nested {
-  margin: 0.25rem 0 0.25rem 1rem;
+  margin: 0.25rem 0;
   list-style-type: circle;
+  margin-inline-start: 1rem;
 }
 
 .changelog-dialog__feature-list li {

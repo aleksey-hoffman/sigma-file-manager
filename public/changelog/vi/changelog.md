@@ -1,5 +1,320 @@
 # Nhật ký thay đổi
 
+## [2.4.0] - December 2026
+
+**Tóm tắt:** Truyền tệp có thể tạm dừng và tiếp tục sau khi bị gián đoạn, thùng rác và kệ tệp ngay trong ứng dụng, tệp nén 7z, RAR và tar mở như thư mục, đổi tên hàng loạt, lịch sử hoàn tác, bộ lọc tìm kiếm, thông tin chi tiết của tệp đa phương tiện, ảnh RAW, phóng to ảnh trong Xem nhanh, công cụ cho biết thứ gì đang dùng một tệp, khởi động và lập chỉ mục tìm kiếm nhanh hơn nhiều, cùng tính năng thử nghiệm thay thế hộp thoại Mở và Lưu trên Windows.
+
+- [Tính năng mới](#tính-năng-mới)
+  - [Tạm dừng, xếp hàng và tiếp tục truyền tệp](#tạm-dừng-xếp-hàng-và-tiếp-tục-truyền-tệp)
+  - [Thùng rác](#thùng-rác)
+  - [Kệ tệp](#kệ-tệp)
+  - [Tệp nén](#tệp-nén)
+  - [Đổi tên hàng loạt](#đổi-tên-hàng-loạt)
+  - [Lịch sử hoàn tác và làm lại](#lịch-sử-hoàn-tác-và-làm-lại)
+  - [Bộ lọc tìm kiếm](#bộ-lọc-tìm-kiếm)
+  - [Chi tiết đa phương tiện](#chi-tiết-đa-phương-tiện)
+  - [Ảnh RAW và thêm hình thu nhỏ](#ảnh-raw-và-thêm-hình-thu-nhỏ)
+  - [Phóng to ảnh trong Xem nhanh](#phóng-to-ảnh-trong-xem-nhanh)
+  - [Mở khóa tệp đang được dùng](#mở-khóa-tệp-đang-được-dùng)
+  - [Mục đã ghim](#mục-đã-ghim)
+  - [Hộp thoại Mở và Lưu](#hộp-thoại-mở-và-lưu)
+- [Cài đặt mới](#cài-đặt-mới)
+- [Phím tắt mới](#phím-tắt-mới)
+- [Ngôn ngữ mới](#ngôn-ngữ-mới)
+- [Hiệu suất](#hiệu-suất)
+- [Cải thiện trải nghiệm người dùng](#cải-thiện-trải-nghiệm-người-dùng)
+  - [Thao tác tệp](#thao-tác-tệp)
+  - [Tìm kiếm toàn hệ thống](#tìm-kiếm-toàn-hệ-thống)
+  - [Tùy chọn thư mục và chế độ chia màn hình](#tùy-chọn-thư-mục-và-chế-độ-chia-màn-hình)
+  - [Ổ đĩa và vị trí mạng](#ổ-đĩa-và-vị-trí-mạng)
+  - [Tích hợp với Windows](#tích-hợp-với-windows)
+  - [macOS](#macos)
+  - [Tiện ích mở rộng](#tiện-ích-mở-rộng)
+  - [Trợ năng và ngôn ngữ viết từ phải sang trái](#trợ-năng-và-ngôn-ngữ-viết-từ-phải-sang-trái)
+- [Cải thiện giao diện](#cải-thiện-giao-diện)
+- [Bảo mật](#bảo-mật)
+- [Sửa lỗi](#sửa-lỗi)
+
+### Tính năng mới
+
+#### Tạm dừng, xếp hàng và tiếp tục truyền tệp
+
+Điều khiển việc sao chép và di chuyển đang chạy từ trung tâm trạng thái.
+
+- **Tạm dừng và tiếp tục**: tạm dừng một hoặc tất cả lượt truyền và tiếp tục khi bạn cần;
+- **Hàng đợi**: các lượt truyền lớn trên cùng một ổ đĩa chạy lần lượt thay vì làm chậm lẫn nhau; đổi thứ tự hoặc bắt đầu ngay một lượt;
+- **Giới hạn tốc độ**: giới hạn tổng tốc độ của mọi lượt truyền, kể cả khi đang chạy;
+- **Tiếp tục sau gián đoạn**: nếu ứng dụng hoặc máy tính dừng giữa chừng, hoặc ổ đĩa bị ngắt kết nối, hãy tiếp tục từ chỗ đã dừng, hoặc bỏ các tệp chưa xong và giữ các tệp đã xong;
+- **Tiến độ theo dung lượng**: lượt truyền hiển thị lượng dữ liệu đã sao chép, tốc độ và thời gian còn lại, nên một tệp lớn không còn trông như bị treo;
+- **Thoát an toàn**: khi thoát từ khay hệ thống trong lúc truyền, ứng dụng hỏi nên thoát ngay hay đợi truyền xong;
+
+![transfers](./public/changelog/assets/2.4.0/transfers.webp)
+
+#### Thùng rác
+
+Mở thùng rác từ thanh bên hoặc bằng `Alt+6` như một thẻ bình thường của trình duyệt tệp.
+
+- **Khôi phục**: đưa các mục về vị trí ban đầu, hoặc sao chép và di chuyển chúng đến nơi khác;
+- **Dọn dẹp**: xóa vĩnh viễn các mục đã chọn hoặc xóa tất cả bằng `Dọn sạch thùng rác`;
+- **Chi tiết**: xem từng mục đã bị xóa từ đâu và khi nào;
+- **Luôn cập nhật**: danh sách và biểu tượng trên thanh bên thay đổi theo những gì xảy ra trong ứng dụng khác;
+
+Trên macOS, việc xem thùng rác cần quyền Truy cập toàn bộ đĩa.
+
+![recycle-bin](./public/changelog/assets/2.4.0/recycle-bin.webp)
+
+#### Kệ tệp
+
+Gom tệp và thư mục từ nhiều nơi lên kệ ở thanh bên, rồi sao chép hoặc di chuyển tất cả cùng lúc.
+
+- **Thêm mục**: kéo chúng lên kệ từ trình duyệt tệp hoặc ứng dụng khác, nhấn `Ctrl+D`, hoặc dùng `Thêm vào kệ` trong menu ngữ cảnh;
+- **Sử dụng**: kéo từng mục hoặc tất cả ra ngoài, sao chép hoặc di chuyển vào thư mục đang mở, chia sẻ hoặc xóa chúng;
+- **Giữ mở**: ghim bảng kệ để nó luôn mở khi bạn duyệt tệp; nhấn `Alt+7` để mở hoặc đóng;
+
+Kệ giữ nguyên các mục sau khi khởi động lại.
+
+![shelf](./public/changelog/assets/2.4.0/shelf.webp)
+
+#### Tệp nén
+
+- **Nhiều định dạng hơn**: giải nén tệp 7z, RAR và tar, gồm cả gz, bz2, xz và zst; tạo tệp 7z và tar.gz bên cạnh zip. Một số tệp RAR, chẳng hạn tệp được mã hóa, cần có 7-Zip hoặc WinRAR trên máy tính;
+- **Mở như thư mục**: nhấp đúp vào tệp nén để xem bên trong, mở tệp và sao chép hoặc kéo các mục ra mà không cần giải nén tất cả. Không thể thay đổi nội dung của tệp nén;
+
+Để mở tệp nén bằng chương trình mặc định, hãy tắt `Cài đặt > Chung > Chế độ xem tệp > Mở tệp nén như thư mục`.
+
+![open-archive](./public/changelog/assets/2.4.0/open-archive.webp)
+
+#### Đổi tên hàng loạt
+
+Chọn nhiều mục và nhấn `F2` để đổi tên tất cả cùng lúc.
+
+- **Quy tắc**: kết hợp tìm và thay thế (có hỗ trợ biểu thức chính quy), mẫu tên với bộ đếm, ngày hoặc thư mục cha, chèn và xóa văn bản, và chữ hoa/chữ thường;
+- **Xem trước trực tiếp**: xem mọi tên mới trước khi thay đổi, các xung đột và tên không hợp lệ được chỉ rõ;
+- **An toàn**: tệp hiện có không bao giờ bị ghi đè, các mục có thể hoán đổi tên cho nhau, và toàn bộ việc đổi tên được hoàn tác trong một bước;
+
+![bulk-rename](./public/changelog/assets/2.4.0/bulk-rename.webp)
+
+#### Lịch sử hoàn tác và làm lại
+
+Hoàn tác không còn giới hạn ở nút trong thông báo.
+
+- **Hoàn tác**: nhấn `Ctrl+Z` để quay lại qua 100 thao tác tệp gần nhất: sao chép, tạo, đổi tên, di chuyển và chuyển vào thùng rác;
+- **Làm lại**: nhấn `Ctrl+Y` hoặc `Ctrl+Shift+Z` để thực hiện lại chúng;
+- **Giữ nguyên mục đã thay đổi**: hoàn tác không động đến các mục đã thay đổi trong thời gian đó;
+
+Lịch sử được giữ cho đến khi đóng ứng dụng. Không thể lấy lại các mục đã bị thay thế.
+
+#### Bộ lọc tìm kiếm
+
+Thu hẹp kết quả tìm kiếm toàn hệ thống và tìm kiếm nhanh bằng cách thêm bộ lọc vào truy vấn.
+
+- **Theo loại**: `kind:image`, `kind:video`, `kind:audio`, `kind:document`, `kind:archive`, `kind:code`, `kind:app`, `kind:font`, `kind:folder`;
+- **Theo phần mở rộng**: `ext:pdf`;
+- **Loại trừ**: thêm dấu trừ để bỏ qua các mục, ví dụ `-ext:tmp`;
+- **Văn bản chính xác**: đặt văn bản trong dấu ngoặc kép để tìm đúng như đã nhập;
+
+Gợi ý xuất hiện khi bạn nhập. Trong tìm kiếm toàn hệ thống, dùng bộ lọc mà không cần tên để xem các mục khớp mới nhất.
+
+![search-filters](./public/changelog/assets/2.4.0/search-filters.webp)
+
+#### Chi tiết đa phương tiện
+
+Xem chi tiết của ảnh, video và tệp âm thanh mà không cần mở.
+
+- **Bảng thông tin**: kích thước khung hình, thời lượng, ngày chụp, máy ảnh, ống kính, phơi sáng, nghệ sĩ, album, codec, tốc độ bit và nhiều hơn nữa;
+- **Cột danh sách**: thêm các cột `Kích thước khung hình`, `Thời lượng`, `Ngày chụp`, `Máy ảnh`, `Nghệ sĩ`, `Album` và `Tốc độ bit` rồi sắp xếp theo chúng;
+- **Tổng thời lượng**: chọn nhiều bài hát hoặc video để xem tổng thời lượng của chúng;
+
+![media-columns-menu](./public/changelog/assets/2.4.0/media-columns-menu.webp)
+
+![media-columns-music](./public/changelog/assets/2.4.0/media-columns-music.webp)
+
+#### Ảnh RAW và thêm hình thu nhỏ
+
+- **Ảnh RAW**: DNG, CR2, CR3, NEF, ARW, ORF, RAF, RW2 và các định dạng RAW khác nay có hình thu nhỏ và mở được trong Xem nhanh, dùng ảnh xem trước mà máy ảnh lưu trong tệp;
+- **Hình thu nhỏ của Windows**: các tệp mà ứng dụng không tự xem trước được, như HEIC, PSD, tài liệu và video HEVC hoặc FLV, hiển thị hình thu nhỏ giống File Explorer. Một số định dạng cần cài codec hoặc ứng dụng khác;
+- **Không cắt xén**: nếu muốn, hiển thị toàn bộ ảnh hoặc video trong hình thu nhỏ dạng lưới và trong bảng thông tin thay vì cắt xén;
+
+#### Phóng to ảnh trong Xem nhanh
+
+- **Thu phóng**: dùng con lăn chuột hoặc `+` và `-`; nhấp đúp để chuyển giữa kích thước vừa cửa sổ và 100%, hoặc nhấn `0` và `1`;
+- **Di chuyển ảnh**: kéo ảnh đã phóng to để di chuyển;
+- **Thanh thông tin**: thanh mới hiển thị tên tệp, kích thước khung hình, dung lượng và vị trí, cùng các nút thu phóng và toàn màn hình;
+- **Dải tệp**: dải hình thu nhỏ nhỏ gọn hơn và có thể ẩn bằng `T`;
+- **TIFF**: ảnh TIFF nay mở được trên Windows và Linux;
+
+![quick-view-zoom](./public/changelog/assets/2.4.0/quick-view-zoom.webp)
+
+#### Mở khóa tệp đang được dùng
+
+Tìm hiểu điều gì khiến tệp hoặc thư mục không thể đổi tên, di chuyển hoặc xóa.
+
+- **Xem tiến trình**: chọn `Mở khóa` trong menu ngữ cảnh để liệt kê các tiến trình đang dùng mục đó;
+- **Giải phóng mục**: kết thúc tiến trình, hoặc trên Windows chỉ đóng các handle của nó;
+- **Từ thông báo lỗi**: khi thao tác thất bại vì một mục đang được dùng, thông báo có nút mở cùng cửa sổ này;
+
+![unlock](./public/changelog/assets/2.4.0/unlock.webp)
+
+#### Mục đã ghim
+
+Giữ các tệp và thư mục quan trọng ở đầu thư mục cha bằng `Ghim lên đầu` trong menu ngữ cảnh. Các mục yêu thích có thể được ghim tự động trong cài đặt.
+
+#### Hộp thoại Mở và Lưu
+
+Thử nghiệm. Trên Windows, dùng Sigma File Manager khi ứng dụng khác yêu cầu bạn mở tệp, lưu tệp hoặc chọn thư mục.
+
+- **Thẻ và vị trí**: hộp thoại có các thư mục đang mở trong ứng dụng dưới dạng thẻ, các thư mục gần đây của ứng dụng đã gọi hộp thoại, truy cập nhanh và các ổ đĩa;
+- **Xem trước**: yêu cầu chọn ảnh mở ở dạng lưới, và tệp được chọn có bản xem trước;
+- **Trùng tên**: khi tên tệp đã được dùng, hộp thoại báo ngay và đề xuất một tên còn trống;
+- **Hộp thoại Windows**: bạn có thể chuyển sang hộp thoại Windows thông thường bất cứ lúc nào;
+
+Bật tính năng này trong `Cài đặt > Thử nghiệm > Dùng Sigma File Manager cho hộp thoại Mở và Lưu`. Không có trong bản Microsoft Store, bản di động và bản ARM. Ứng dụng chạy với quyền quản trị viên và ứng dụng 32-bit vẫn dùng hộp thoại Windows.
+
+![save-dialog](./public/changelog/assets/2.4.0/save-dialog.webp)
+
+### Cài đặt mới
+
+- **Khi cửa sổ được đóng**: để ứng dụng tiếp tục chạy trong khay hệ thống hoặc thoát hẳn;
+  `Cài đặt > Chung > Khi cửa sổ được đóng`
+- **Khi cửa sổ được mở**: khôi phục các thẻ trước đó hoặc bắt đầu với một thẻ mặc định;
+  `Cài đặt > Tab > Khi cửa sổ được mở`
+- **Sao chép và di chuyển**: chọn xem các lượt truyền trên cùng ổ đĩa có chạy lần lượt hay không và đặt giới hạn tốc độ;
+  `Cài đặt > Chung > Sao chép và di chuyển`
+- **Hiệu ứng chuyển động**: chọn hiệu ứng ngắn hoặc dài. Hiệu ứng nay tắt theo mặc định;
+  `Cài đặt > Giao diện > Hiệu ứng chuyển động`
+- **Ghim mục yêu thích lên đầu**: hiển thị mục yêu thích trong một phần riêng ở đầu thư mục cha;
+  `Cài đặt > Chung > Chế độ xem tệp > Ghim mục yêu thích lên đầu`
+- **Mở tệp nén như thư mục**: xem bên trong tệp nén ngay trong trình duyệt tệp hoặc mở chúng bằng chương trình mặc định;
+  `Cài đặt > Chung > Chế độ xem tệp > Mở tệp nén như thư mục`
+- **Cách hiển thị hình thu nhỏ trong lưới**: cắt hình thu nhỏ cho vừa khung hoặc hiển thị toàn bộ ảnh;
+  `Cài đặt > Chung > Chế độ xem tệp > Cách hiển thị hình thu nhỏ trong lưới`
+- **Cách hiển thị ảnh và video**: lựa chọn tương tự cho bản xem trước trong bảng thông tin;
+  `Cài đặt > Giao diện > Bảng thông tin > Cách hiển thị ảnh và video`
+- **Theo dõi thư mục người dùng**: cập nhật chỉ mục tìm kiếm khi ứng dụng khác thay đổi tệp trong thư mục người dùng của bạn;
+  `Cài đặt > Tìm kiếm > Tìm kiếm toàn hệ thống > Theo dõi thư mục người dùng`
+- **Tự động tải bản cập nhật**: bản cập nhật nay được tải trong nền theo mặc định, và ứng dụng báo cho bạn khi trình cài đặt đã sẵn sàng;
+  `Cài đặt > Giới thiệu > Cập nhật ứng dụng > Tự động tải bản cập nhật`
+- **Tiện ích shell bị bỏ qua**: trên Windows, xem những tiện ích menu ngữ cảnh nào của ứng dụng khác đã bị bỏ qua vì ngừng phản hồi, và dùng lại chúng;
+  `Cài đặt > Chung > Tiện ích shell bị bỏ qua`
+
+### Phím tắt mới
+
+- **Hoàn tác thao tác tệp gần nhất** (`Ctrl+Z`);
+- **Làm lại thao tác tệp vừa hoàn tác** (`Ctrl+Y` / `Ctrl+Shift+Z`);
+- **Mở thùng rác** (`Alt+6`);
+- **Mở / đóng kệ** (`Alt+7`);
+- **Thêm các mục đã chọn vào kệ** (`Ctrl+D`): nhấn lần nữa để xóa chúng khỏi kệ;
+
+### Ngôn ngữ mới
+
+- **Tiếng Hungary** (`Magyar`): dựa trên bản dịch của @berrybeten-hash (`Cài đặt > Chung > Ngôn ngữ`);
+
+### Hiệu suất
+
+- **Khởi động**: cửa sổ xuất hiện sớm hơn, và công việc nền chờ đến khi ứng dụng sẵn sàng;
+- **Lập chỉ mục tìm kiếm**: chỉ mục được cập nhật tại chỗ thay vì xây dựng lại, và việc quét toàn bộ nhanh hơn nhiều lần với mức ưu tiên thấp hơn;
+- **Sao chép và di chuyển**: nhiều tệp nhỏ được sao chép cùng lúc;
+- **Chuyển vào thùng rác và xóa**: số lượng lớn các mục được xử lý nhanh hơn nhiều;
+- **Duyệt thư mục**: chọn, lọc và nhóm nhanh hơn trong thư mục lớn. Cảm ơn @Quantum-Quasar về các ý tưởng và phép đo;
+- **Hình thu nhỏ của ảnh**: hình thu nhỏ của ảnh chụp từ máy ảnh xuất hiện nhanh hơn nhiều;
+- **Dung lượng thư mục**: dung lượng đã tính được ghi nhớ sau khi khởi động lại;
+
+### Cải thiện trải nghiệm người dùng
+
+#### Thao tác tệp
+
+- **Mục bị lỗi**: khi một số mục bị lỗi, các mục còn lại vẫn được xử lý, và mọi mục lỗi được liệt kê kèm lý do;
+- **Thử lại với quyền quản trị viên**: khi Windows từ chối quyền truy cập trong lúc sao chép hoặc di chuyển, chỉ thử lại các mục bị từ chối với quyền quản trị viên;
+- **Dung lượng trống**: ứng dụng kiểm tra dung lượng trống trước khi sao chép;
+- **Chế độ ngủ**: máy tính luôn thức trong các lượt truyền dài;
+- **Xóa vĩnh viễn**: hiển thị tiến độ của từng tệp và có thể hủy giữa chừng trong thư mục lớn;
+- **Giới hạn của Thùng rác**: trên Windows, các mục không thể đưa vào Thùng rác được phát hiện trước khi xóa, và ứng dụng giải thích lý do;
+- **Xác nhận**: việc xóa mục đã ghim hoặc mục yêu thích nay cần xác nhận;
+- **Mở nhiều tệp**: các tệp đã chọn được mở cùng nhau, nên trình phát đa phương tiện nhận được tất cả;
+
+#### Tìm kiếm toàn hệ thống
+
+- **Kết quả khớp hơn**: tệp được tìm thấy theo bất kỳ phần nào của tên, kể cả tên tiếng Trung và tiếng Nhật, và các tên gần nhất được xếp trước;
+- **Kết quả mới nhất**: thao tác tệp trong ứng dụng cập nhật chỉ mục ngay lập tức;
+- **Bàn phím**: dùng phím mũi tên để chọn kết quả và `Enter` để mở;
+- **Ổ đĩa mạng và WSL**: chỉ được quét khi bạn chọn chúng;
+
+#### Tùy chọn thư mục và chế độ chia màn hình
+
+- **Tùy chọn thư mục**: menu có thiết kế mới và dùng được hoàn toàn bằng bàn phím;
+- **Ngăn liên kết**: liên kết hoặc bỏ liên kết các ngăn bằng nút trên thanh chia, riêng cho từng thẻ;
+- **Bảng lệnh**: các lệnh mới cho bố cục, mục ẩn, chế độ chia màn hình, ngăn liên kết và các bảng;
+
+#### Ổ đĩa và vị trí mạng
+
+- **Vị trí mạng**: kết nối với thư mục chia sẻ qua mạng nay ổn định và không còn ở giai đoạn alpha. SMB được hỗ trợ trên mọi hệ thống, SSHFS và NFS trên Linux và macOS;
+- **Tên máy chủ**: trên Windows, nhập một tên như `\\server` vào thanh địa chỉ để xem các thư mục chia sẻ của nó;
+- **Ổ đĩa kết nối lại**: thẻ không mở được thư mục trên ổ đĩa đã ngắt kết nối sẽ tải thư mục đó khi ổ đĩa quay lại;
+- **Đẩy ổ đĩa**: thư mục đang mở không còn ngăn việc đẩy ổ đĩa trên Windows;
+
+#### Tích hợp với Windows
+
+- **OneDrive**: duyệt một thư mục không còn tải các tệp của nó xuống, và tệp chỉ có trực tuyến được đánh dấu bằng biểu tượng đám mây;
+- **Ứng dụng Ảnh**: khi bạn mở ảnh từ ứng dụng, Ảnh và các trình xem tương tự có thể chuyển sang ảnh tiếp theo trong thư mục;
+- **Outlook**: có thể kéo hoặc dán tệp đính kèm từ Outlook cổ điển;
+- **Menu ngữ cảnh**: tiện ích của ứng dụng khác ngừng phản hồi không còn làm treo menu;
+
+#### macOS
+
+- **Thùng rác**: tệp đã chuyển vào thùng rác nay có thể khôi phục bằng hoàn tác;
+- **Mở bằng**: liệt kê các ứng dụng đã cài có thể mở tệp;
+- **Ổ đĩa**: có thể gắn các ổ đĩa chưa gắn ngay từ ứng dụng;
+- **Phím tắt**: nhãn hiển thị ký hiệu Command, Option và Shift;
+- **Cập nhật**: ứng dụng tìm và tải tệp dmg phù hợp;
+
+#### Tiện ích mở rộng
+
+- **Hàng đợi cài đặt**: cài nhiều tiện ích cùng lúc; có thể hủy những tiện ích đang chờ;
+- **Dung lượng tải xuống**: cửa sổ thiết lập hiển thị dung lượng của từng công cụ mà tiện ích cần;
+- **Gỡ cài đặt**: yêu cầu xác nhận;
+
+#### Trợ năng và ngôn ngữ viết từ phải sang trái
+
+- **Trình đọc màn hình**: danh sách và lưới tệp đọc tên, vị trí, trạng thái chọn, cách sắp xếp và trạng thái của mục;
+- **Tiêu điểm bàn phím**: `Tab` dừng ở một mục trong danh sách tệp thay vì ở mọi mục;
+- **Bố cục từ phải sang trái**: menu, thanh trượt, bảng và vùng cuộn nay được bố trí đúng trong tiếng Ba Tư, tiếng Do Thái và tiếng Urdu;
+
+### Cải thiện giao diện
+
+- **Thông báo**: thiết kế mới với biểu tượng, nút đóng và đường dẫn ngắn hơn;
+- **Trang giới thiệu**: phiên bản ứng dụng, cập nhật, nhật ký thay đổi và liên kết dự án nằm trong tab `Giới thiệu` mới của phần cài đặt; nhấp vào phiên bản để sao chép khi báo lỗi;
+- **Hình nền**: hình nền chuyển mượt từ hình này sang hình khác, và những hình không tải được sẽ không được đề xuất;
+- **Thư mục người dùng**: bảng điều hướng hiển thị các thư mục người dùng của bạn ở đầu cây;
+
+### Bảo mật
+
+- **Bản sửa lỗi bảo mật**: sửa lỗi cho tiện ích mở rộng và tệp nén (cảm ơn @EnisAksu và @adityasunny06help-coder đã báo cáo các vấn đề). Mọi người nên cập nhật;
+
+### Sửa lỗi
+
+- **Thay thế**: sửa lỗi mất tệp gốc khi thay thế thất bại;
+- **Di chuyển giữa các ổ đĩa**: sửa lỗi tệp được thêm vào thư mục trong lúc di chuyển bị xóa cùng thư mục đó;
+- **Tệp đã thay đổi**: sửa lỗi thay thế cả những tệp đã thay đổi sau khi bạn chọn `Thay thế`;
+- **Trùng tên**: sửa một trường hợp hiếm gặp khi hai bản sao hoặc hai tệp nén nhận cùng một tên cùng lúc có thể ghi đè lên nhau;
+- **Mục yêu thích và nhãn thẻ**: sửa lỗi chúng bị xóa khi khởi động ứng dụng lúc ổ đĩa bị ngắt kết nối, và không đi theo các mục khi việc di chuyển chỉ hoàn thành một phần;
+- **Menu ngữ cảnh (Windows)**: sửa lỗi chạy sai lệnh khi chọn nhiều tệp, ví dụ tạo tệp nén thay vì quét vi-rút;
+- **Phím tắt xóa**: sửa lỗi các phím tắt như `Delete` tác động đến tệp đã chọn khi menu hoặc cửa sổ bật lên đang mở;
+- **Nút Quay lại**: sửa lỗi không thể quay lại thư mục nơi thẻ được mở;
+- **Thanh địa chỉ**: sửa lỗi đường dẫn đã dán bị nối vào đường dẫn cũ, và `Enter` bị bỏ qua ngay sau khi dán;
+- **Thư mục bị từ chối**: sửa lỗi đường dẫn, tiêu đề thẻ và bảng thông tin hiển thị thư mục trước đó khi không mở được một thư mục;
+- **Đổi tên**: các tên dành riêng của Windows, như `CON`, nay bị từ chối, và việc đổi tên hoạt động trên nhiều ổ đĩa mạng hơn;
+- **Chế độ chia màn hình**: sửa lỗi thanh chia di chuyển sai hướng sau khi chuyển thẻ, và các lỗi chọn mục trong các ngăn;
+- **Thông báo**: sửa các nút không nhấp được khi hộp thoại, ngăn kéo hoặc menu đang mở;
+- **Chủ đề biểu tượng**: sửa lỗi biểu tượng tệp có màu trở thành biểu tượng đơn giản sau lần khởi động lại đầu tiên của bản cài mới;
+- **Chú giải**: sửa lỗi chú giải của thanh bên nằm lại trên danh sách tệp và chặn các cú nhấp;
+- **Tiện ích mở rộng**: sửa lỗi tiện ích đang cài bị gỡ khi mở Xem nhanh hoặc In;
+- **Cập nhật**: sửa lỗi bỏ sót việc kiểm tra cập nhật;
+- **Cảnh báo của phần mềm bảo mật (Windows)**: lập chỉ mục tìm kiếm và tính dung lượng thư mục không còn mở các thư mục nơi Windows giữ mật khẩu đã lưu;
+- **Nhãn thẻ mặc định**: sửa lỗi tên của chúng vẫn là tiếng Anh trong các ngôn ngữ khác;
+- **Bản dịch**: sửa các bản dịch sai và thiếu;
+
+---
+
 ## [2.3.0] - November 2026
 
 **Tóm tắt:** Bảng điều hướng với cây thư mục, tùy chọn hiển thị và nhóm riêng cho từng thư mục, hoàn tác thao tác tệp, bản di động và bản có chữ ký cho Windows, bản Chromium thử nghiệm cho Linux, thiết kế mới cho thẻ, thẻ thư mục và bảng điều khiển, tính dung lượng thư mục nhanh hơn, thao tác tệp an toàn hơn và bảo mật tiện ích chặt chẽ hơn.

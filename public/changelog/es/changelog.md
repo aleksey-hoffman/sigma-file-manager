@@ -1,5 +1,320 @@
 # Registro de cambios
 
+## [2.4.0] - December 2026
+
+**Resumen:** Transferencias que se pueden pausar y continuar tras una interrupción, papelera y bandeja de archivos dentro de la aplicación, archivos 7z, RAR y tar que se abren como carpetas, cambio de nombre en lote, historial para deshacer, filtros de búsqueda, detalles multimedia, fotos RAW, zoom de imágenes en la vista rápida, una herramienta que muestra qué mantiene un archivo en uso, un inicio y una indexación mucho más rápidos y un reemplazo experimental de los diálogos de abrir y guardar en Windows.
+
+- [Nuevas funciones](#nuevas-funciones)
+  - [Pausar, poner en cola y continuar transferencias](#pausar-poner-en-cola-y-continuar-transferencias)
+  - [Papelera](#papelera)
+  - [Bandeja de archivos](#bandeja-de-archivos)
+  - [Archivos comprimidos](#archivos-comprimidos)
+  - [Cambio de nombre en lote](#cambio-de-nombre-en-lote)
+  - [Historial de deshacer y rehacer](#historial-de-deshacer-y-rehacer)
+  - [Filtros de búsqueda](#filtros-de-búsqueda)
+  - [Detalles multimedia](#detalles-multimedia)
+  - [Fotos RAW y más miniaturas](#fotos-raw-y-más-miniaturas)
+  - [Zoom de imágenes en la vista rápida](#zoom-de-imágenes-en-la-vista-rápida)
+  - [Desbloquear archivos en uso](#desbloquear-archivos-en-uso)
+  - [Elementos fijados](#elementos-fijados)
+  - [Diálogos de abrir y guardar](#diálogos-de-abrir-y-guardar)
+- [Nuevas configuraciones](#nuevas-configuraciones)
+- [Nuevos atajos de teclado](#nuevos-atajos-de-teclado)
+- [Nuevos idiomas](#nuevos-idiomas)
+- [Rendimiento](#rendimiento)
+- [Mejoras de UX](#mejoras-de-ux)
+  - [Operaciones de archivos](#operaciones-de-archivos)
+  - [Búsqueda global](#búsqueda-global)
+  - [Opciones de carpeta y vista dividida](#opciones-de-carpeta-y-vista-dividida)
+  - [Unidades y ubicaciones de red](#unidades-y-ubicaciones-de-red)
+  - [Integración con Windows](#integración-con-windows)
+  - [macOS](#macos)
+  - [Extensiones](#extensiones)
+  - [Accesibilidad e idiomas de derecha a izquierda](#accesibilidad-e-idiomas-de-derecha-a-izquierda)
+- [Mejoras de interfaz](#mejoras-de-interfaz)
+- [Seguridad](#seguridad)
+- [Corrección de errores](#corrección-de-errores)
+
+### Nuevas funciones
+
+#### Pausar, poner en cola y continuar transferencias
+
+Controla las copias y los movimientos desde el centro de estado mientras se realizan.
+
+- **Pausar y reanudar**: pausa una transferencia o todas y reanúdalas cuando lo necesites;
+- **Cola**: las transferencias grandes de la misma unidad se hacen una tras otra en lugar de ralentizarse entre sí; cambia su orden o inicia una de inmediato;
+- **Límite de velocidad**: limita la velocidad de todas las transferencias en conjunto, también mientras se realizan;
+- **Continuar tras una interrupción**: si la aplicación o el equipo se detiene en mitad de una transferencia, o se desconecta una unidad, continúa donde se quedó o descarta los archivos sin terminar y conserva los terminados;
+- **Progreso por tamaño**: las transferencias muestran la cantidad de datos copiados, la velocidad y el tiempo restante, así que un solo archivo grande ya no parece bloqueado;
+- **Salir de forma segura**: al salir desde la bandeja del sistema durante una transferencia, la aplicación pregunta si quieres salir ahora o cuando termine;
+
+![transfers](./public/changelog/assets/2.4.0/transfers.webp)
+
+#### Papelera
+
+Abre la papelera desde la barra lateral o con `Alt+6` como una pestaña normal del explorador.
+
+- **Restaurar**: devuelve los elementos a su ubicación original, o cópialos y muévelos a otro lugar;
+- **Limpiar**: elimina definitivamente los elementos seleccionados o quítalo todo con `Vaciar papelera`;
+- **Detalles**: consulta de dónde y cuándo se eliminó cada elemento;
+- **Siempre al día**: la lista y el icono de la barra lateral reflejan los cambios hechos en otras aplicaciones;
+
+En macOS, ver la papelera requiere acceso total al disco.
+
+![recycle-bin](./public/changelog/assets/2.4.0/recycle-bin.webp)
+
+#### Bandeja de archivos
+
+Reúne archivos y carpetas de distintos lugares en la bandeja de la barra lateral y luego cópialos o muévelos juntos.
+
+- **Añadir elementos**: arrástralos a la bandeja desde el explorador o desde otras aplicaciones, pulsa `Ctrl+D` o usa `Añadir a la bandeja` en el menú contextual;
+- **Usarlos**: arrastra los elementos fuera uno a uno o juntos, cópialos o muévelos a la carpeta abierta, compártelos o elimínalos;
+- **Mantener abierta**: fija el panel de la bandeja para que siga abierto mientras navegas; pulsa `Alt+7` para abrirlo o cerrarlo;
+
+La bandeja conserva sus elementos después de reiniciar.
+
+![shelf](./public/changelog/assets/2.4.0/shelf.webp)
+
+#### Archivos comprimidos
+
+- **Más formatos**: extrae archivos 7z, RAR y tar, incluidos gz, bz2, xz y zst; crea archivos 7z y tar.gz además de zip. Algunos archivos RAR, como los cifrados, necesitan 7-Zip o WinRAR en el equipo;
+- **Abrir como carpetas**: haz doble clic en un archivo comprimido para ver su contenido, abrir archivos y copiar o arrastrar elementos sin extraerlo todo. El contenido no se puede modificar;
+
+Para abrirlos en su programa predeterminado, desactiva `Configuración > General > Vista de archivos > Abrir archivos comprimidos como carpetas`.
+
+![open-archive](./public/changelog/assets/2.4.0/open-archive.webp)
+
+#### Cambio de nombre en lote
+
+Selecciona varios elementos y pulsa `F2` para cambiarles el nombre a todos a la vez.
+
+- **Reglas**: combina buscar y reemplazar (con expresiones regulares), patrones de nombre con contador, fecha o carpeta superior, insertar y quitar texto, y mayúsculas y minúsculas;
+- **Vista previa en vivo**: mira todos los nombres nuevos antes de aplicar nada, con los conflictos y los nombres no válidos señalados;
+- **Seguro**: los archivos existentes nunca se sobrescriben, los elementos pueden intercambiar sus nombres y todo el cambio se deshace en un solo paso;
+
+![bulk-rename](./public/changelog/assets/2.4.0/bulk-rename.webp)
+
+#### Historial de deshacer y rehacer
+
+Deshacer ya no se limita al botón de la notificación.
+
+- **Deshacer**: pulsa `Ctrl+Z` para retroceder por las últimas 100 operaciones de archivos: copiar, crear, cambiar el nombre, mover y mover a la papelera;
+- **Rehacer**: pulsa `Ctrl+Y` o `Ctrl+Shift+Z` para volver a hacerlas;
+- **Los elementos modificados se conservan**: deshacer no toca los elementos que han cambiado mientras tanto;
+
+El historial se conserva hasta que se cierra la aplicación. Los elementos reemplazados no se pueden recuperar.
+
+#### Filtros de búsqueda
+
+Reduce los resultados de la búsqueda global y de la búsqueda rápida añadiendo filtros a la consulta.
+
+- **Por tipo**: `kind:image`, `kind:video`, `kind:audio`, `kind:document`, `kind:archive`, `kind:code`, `kind:app`, `kind:font`, `kind:folder`;
+- **Por extensión**: `ext:pdf`;
+- **Excluir**: añade un signo menos para dejar elementos fuera, por ejemplo `-ext:tmp`;
+- **Texto exacto**: pon el texto entre comillas para buscarlo tal como está escrito;
+
+Las sugerencias aparecen mientras escribes. En la búsqueda global, usa un filtro sin nombre para ver los elementos coincidentes más recientes.
+
+![search-filters](./public/changelog/assets/2.4.0/search-filters.webp)
+
+#### Detalles multimedia
+
+Consulta los detalles de imágenes, videos y archivos de audio sin abrirlos.
+
+- **Panel de información**: dimensiones, duración, fecha de captura, cámara, objetivo, exposición, artista, álbum, códecs, tasa de bits y más;
+- **Columnas de la lista**: añade las columnas `Dimensiones`, `Duración`, `Fecha de captura`, `Cámara`, `Artista`, `Álbum` y `Tasa de bits`, y ordena por ellas;
+- **Duración total**: selecciona varias canciones o videos para ver cuánto duran en conjunto;
+
+![media-columns-menu](./public/changelog/assets/2.4.0/media-columns-menu.webp)
+
+![media-columns-music](./public/changelog/assets/2.4.0/media-columns-music.webp)
+
+#### Fotos RAW y más miniaturas
+
+- **Fotos RAW**: DNG, CR2, CR3, NEF, ARW, ORF, RAF, RW2 y otros formatos RAW ahora tienen miniaturas y se abren en la vista rápida con la vista previa que la cámara guarda en el archivo;
+- **Miniaturas de Windows**: los archivos que la aplicación no puede previsualizar por sí misma, como HEIC, PSD, documentos y videos HEVC o FLV, muestran las mismas miniaturas que el Explorador de archivos. Algunos formatos necesitan un códec u otra aplicación;
+- **Sin recortar**: si quieres, muestra la imagen o el video completos en las miniaturas de la cuadrícula y en el panel de información en lugar de recortarlos;
+
+#### Zoom de imágenes en la vista rápida
+
+- **Zoom**: usa la rueda del ratón o `+` y `-`; haz doble clic para alternar entre el tamaño ajustado y el 100%, o pulsa `0` y `1`;
+- **Desplazar**: arrastra una imagen ampliada para moverla;
+- **Barra de información**: una barra nueva muestra el nombre del archivo, las dimensiones, el tamaño y la posición, con botones de zoom y pantalla completa;
+- **Tira de archivos**: la tira de miniaturas es más pequeña y se puede ocultar con `T`;
+- **TIFF**: las imágenes TIFF ahora se abren en Windows y Linux;
+
+![quick-view-zoom](./public/changelog/assets/2.4.0/quick-view-zoom.webp)
+
+#### Desbloquear archivos en uso
+
+Descubre qué impide cambiar el nombre, mover o eliminar un archivo o una carpeta.
+
+- **Ver los procesos**: elige `Desbloquear` en el menú contextual para ver los procesos que usan el elemento;
+- **Liberar el elemento**: finaliza un proceso o, en Windows, cierra solo sus identificadores;
+- **Desde un error**: cuando una operación falla porque un elemento está en uso, la notificación tiene un botón que abre la misma ventana;
+
+![unlock](./public/changelog/assets/2.4.0/unlock.webp)
+
+#### Elementos fijados
+
+Mantén los archivos y carpetas importantes al principio de su carpeta con `Fijar arriba` en el menú contextual. Los favoritos se pueden fijar automáticamente desde la configuración.
+
+#### Diálogos de abrir y guardar
+
+Experimental. En Windows, usa Sigma File Manager cuando otras aplicaciones te pidan abrir un archivo, guardarlo o seleccionar una carpeta.
+
+- **Pestañas y lugares**: el diálogo muestra como pestañas las carpetas que tienes abiertas en la aplicación, las carpetas recientes de la aplicación que lo abrió, el acceso rápido y las unidades;
+- **Vistas previas**: al pedir imágenes se abre en cuadrícula, y los archivos seleccionados muestran una vista previa;
+- **Conflictos de nombres**: si el nombre del archivo ya existe, el diálogo lo indica al momento y ofrece uno libre;
+- **Diálogo de Windows**: puedes cambiar al diálogo normal de Windows en cualquier momento;
+
+Actívalo en `Configuración > Experimental > Usar Sigma File Manager para los diálogos de abrir y guardar`. No está disponible en las versiones de Microsoft Store, portátil y ARM. Las aplicaciones que se ejecutan como administrador y las de 32 bits conservan el diálogo de Windows.
+
+![save-dialog](./public/changelog/assets/2.4.0/save-dialog.webp)
+
+### Nuevas configuraciones
+
+- **Cuando se cierra la ventana**: mantén la aplicación en la bandeja del sistema o ciérrala;
+  `Configuración > General > Cuando se cierra la ventana`
+- **Cuando se abre la ventana**: restaura las pestañas anteriores o empieza con una pestaña predeterminada;
+  `Configuración > Pestañas > Cuando se abre la ventana`
+- **Copiar y mover**: elige si las transferencias de la misma unidad se hacen por turnos y establece un límite de velocidad;
+  `Configuración > General > Copiar y mover`
+- **Animaciones**: elige animaciones cortas o largas. Ahora las animaciones están desactivadas de forma predeterminada;
+  `Configuración > Apariencia > Animaciones`
+- **Fijar favoritos al principio**: muestra los favoritos en una sección aparte al principio de su carpeta;
+  `Configuración > General > Vista de archivos > Fijar favoritos al principio`
+- **Abrir archivos comprimidos como carpetas**: mira dentro de los archivos comprimidos en el explorador o ábrelos en su programa predeterminado;
+  `Configuración > General > Vista de archivos > Abrir archivos comprimidos como carpetas`
+- **Ajuste de miniaturas en la cuadrícula**: recorta las miniaturas para llenar la tarjeta o muestra la imagen completa;
+  `Configuración > General > Vista de archivos > Ajuste de miniaturas en la cuadrícula`
+- **Ajuste de imágenes y videos**: la misma opción para la vista previa del panel de información;
+  `Configuración > Apariencia > Panel de información > Ajuste de imágenes y videos`
+- **Vigilar carpetas de usuario**: actualiza el índice de búsqueda cuando otras aplicaciones cambian archivos en tus carpetas de usuario;
+  `Configuración > Búsqueda > Búsqueda global > Vigilar carpetas de usuario`
+- **Descargar actualizaciones automáticamente**: ahora las actualizaciones se descargan en segundo plano de forma predeterminada, y la aplicación avisa cuando el instalador está listo;
+  `Configuración > Acerca de > Actualizaciones de la aplicación > Descargar actualizaciones automáticamente`
+- **Extensiones de shell omitidas**: en Windows, consulta qué extensiones del menú contextual de otras aplicaciones se omitieron porque dejaron de responder y vuelve a usarlas;
+  `Configuración > General > Extensiones de shell omitidas`
+
+### Nuevos atajos de teclado
+
+- **Deshacer la última operación de archivo** (`Ctrl+Z`);
+- **Rehacer la última operación de archivo deshecha** (`Ctrl+Y` / `Ctrl+Shift+Z`);
+- **Abrir la papelera** (`Alt+6`);
+- **Abrir / cerrar bandeja** (`Alt+7`);
+- **Añadir los elementos seleccionados a la bandeja** (`Ctrl+D`): púlsalo de nuevo para quitarlos de la bandeja;
+
+### Nuevos idiomas
+
+- **Húngaro** (`Magyar`): basado en la traducción de @berrybeten-hash (`Configuración > General > Idioma`);
+
+### Rendimiento
+
+- **Inicio**: la ventana aparece antes y el trabajo en segundo plano espera a que la aplicación esté lista;
+- **Indexación de la búsqueda**: el índice se actualiza en lugar de reconstruirse, y los análisis completos son varias veces más rápidos y usan una prioridad más baja;
+- **Copiar y mover**: los archivos pequeños se copian varios a la vez;
+- **Papelera y eliminación**: las selecciones grandes se procesan mucho más rápido;
+- **Navegación por carpetas**: seleccionar, filtrar y agrupar es más rápido en carpetas grandes. Gracias a @Quantum-Quasar por las ideas y las mediciones;
+- **Miniaturas de fotos**: las miniaturas de las fotos de cámara aparecen mucho más rápido;
+- **Tamaño de las carpetas**: los tamaños calculados se recuerdan después de reiniciar;
+
+### Mejoras de UX
+
+#### Operaciones de archivos
+
+- **Elementos con errores**: cuando algunos elementos fallan, el resto se procesa igualmente y todos los fallidos se muestran con el motivo;
+- **Reintentar como administrador**: cuando Windows deniega el acceso al copiar o mover, reintenta como administrador solo los elementos denegados;
+- **Espacio libre**: la aplicación comprueba el espacio libre antes de copiar;
+- **Suspensión**: el equipo permanece activo durante las transferencias largas;
+- **Eliminación definitiva**: muestra el progreso por archivo y se puede cancelar en mitad de una carpeta grande;
+- **Límites de la papelera**: en Windows, los elementos que no pueden ir a la papelera se detectan antes de eliminar, y la aplicación explica el motivo;
+- **Confirmación**: ahora se pide confirmación antes de eliminar elementos fijados o favoritos;
+- **Abrir varios archivos**: los archivos seleccionados se abren juntos, así que los reproductores los reciben todos;
+
+#### Búsqueda global
+
+- **Mejores coincidencias**: los archivos se encuentran por cualquier parte del nombre, incluidos los nombres en chino y japonés, y los más parecidos aparecen primero;
+- **Resultados al día**: las operaciones de archivos en la aplicación actualizan el índice de inmediato;
+- **Teclado**: usa las flechas para seleccionar un resultado y `Enter` para abrirlo;
+- **Unidades de red y WSL**: solo se analizan si las seleccionas;
+
+#### Opciones de carpeta y vista dividida
+
+- **Opciones de carpeta**: el menú tiene un diseño nuevo y se puede usar por completo con el teclado;
+- **Paneles vinculados**: vincula o desvincula los paneles con el botón del divisor, por separado en cada pestaña;
+- **Paleta de comandos**: nuevos comandos para el diseño, los elementos ocultos, la vista dividida, los paneles vinculados y los paneles laterales;
+
+#### Unidades y ubicaciones de red
+
+- **Ubicaciones de red**: la conexión a recursos compartidos ahora es fiable y deja de estar en fase alfa. SMB funciona en todos los sistemas; SSHFS y NFS, en Linux y macOS;
+- **Nombre del servidor**: en Windows, escribe un nombre como `\\server` en la barra de direcciones para ver sus carpetas compartidas;
+- **Unidades reconectadas**: una pestaña que no pudo abrir una carpeta de una unidad desconectada la carga cuando la unidad vuelve;
+- **Expulsar**: una carpeta abierta ya no impide expulsar una unidad en Windows;
+
+#### Integración con Windows
+
+- **OneDrive**: explorar una carpeta ya no descarga sus archivos, y los que solo están en línea se marcan con un icono de nube;
+- **Aplicación Fotos**: al abrir una imagen desde la aplicación, Fotos y otros visores parecidos pueden pasar a la siguiente de la carpeta;
+- **Outlook**: los archivos adjuntos se pueden arrastrar o pegar desde el Outlook clásico;
+- **Menú contextual**: una extensión de otra aplicación que deja de responder ya no bloquea el menú;
+
+#### macOS
+
+- **Papelera**: los archivos movidos a la papelera ahora se pueden restaurar al deshacer;
+- **Abrir con**: muestra las aplicaciones instaladas que pueden abrir el archivo;
+- **Volúmenes**: los volúmenes sin montar se pueden montar desde la aplicación;
+- **Atajos**: las etiquetas muestran los símbolos de Command, Option y Shift;
+- **Actualizaciones**: la aplicación encuentra y descarga el dmg adecuado;
+
+#### Extensiones
+
+- **Cola de instalación**: instala varias extensiones a la vez; las que esperan se pueden cancelar;
+- **Tamaño de las descargas**: la ventana de configuración muestra el tamaño de cada herramienta que necesita una extensión;
+- **Desinstalar**: pide confirmación;
+
+#### Accesibilidad e idiomas de derecha a izquierda
+
+- **Lectores de pantalla**: la lista y la cuadrícula de archivos anuncian los nombres, la posición, la selección, el orden y el estado de los elementos;
+- **Foco del teclado**: `Tab` se detiene en un solo elemento de la lista de archivos en lugar de en todos;
+- **Diseño de derecha a izquierda**: los menús, controles deslizantes, paneles y áreas de desplazamiento ahora se muestran correctamente en persa, hebreo y urdu;
+
+### Mejoras de interfaz
+
+- **Notificaciones**: un diseño nuevo con iconos, botones para cerrar y rutas más cortas;
+- **Página de información**: la versión, las actualizaciones, la lista de cambios y los enlaces del proyecto están en la nueva pestaña `Acerca de` de la configuración; haz clic en la versión para copiarla en los informes de errores;
+- **Fondos**: los fondos cambian con una transición suave, y los que no se pueden descargar no se ofrecen;
+- **Directorios de usuario**: el panel de navegación muestra tus directorios de usuario al principio del árbol;
+
+### Seguridad
+
+- **Correcciones de seguridad**: correcciones para las extensiones y los archivos comprimidos (gracias a @EnisAksu y @adityasunny06help-coder por informar de los problemas). Se recomienda a todos actualizar;
+
+### Corrección de errores
+
+- **Reemplazar**: corregida la pérdida del archivo original cuando falla el reemplazo;
+- **Mover entre unidades**: corregido que los archivos añadidos a una carpeta mientras se movía se eliminaran con ella;
+- **Archivos modificados**: corregido el reemplazo de archivos que habían cambiado después de elegir `Reemplazar`;
+- **Nombres iguales**: corregido un caso poco frecuente en el que dos copias o dos archivos comprimidos que recibían el mismo nombre a la vez podían sobrescribirse;
+- **Favoritos y etiquetas**: corregido que se borraran al iniciar la aplicación con una unidad desconectada y que no siguieran a los elementos cuando un movimiento terminaba solo en parte;
+- **Menú contextual (Windows)**: corregido que se ejecutara el comando equivocado con varios archivos seleccionados, por ejemplo crear un archivo comprimido en lugar de analizar en busca de virus;
+- **Atajo de eliminar**: corregido que atajos como `Delete` actuaran sobre los archivos seleccionados con un menú o panel emergente abierto;
+- **Botón Atrás**: corregido que no se pudiera volver a la carpeta en la que se abrió una pestaña;
+- **Barra de direcciones**: corregido que las rutas pegadas se añadieran a la ruta anterior y que se ignorara `Enter` justo después de pegar;
+- **Carpetas sin acceso**: corregido que la ruta, el título de la pestaña y el panel de información mostraran la carpeta anterior cuando no se podía abrir una carpeta;
+- **Cambiar nombre**: los nombres reservados por Windows, como `CON`, ahora se rechazan, y el cambio de nombre funciona en más unidades de red;
+- **Vista dividida**: corregido que el divisor se moviera en la dirección equivocada tras cambiar de pestaña, y problemas de selección en los paneles;
+- **Notificaciones**: corregidos los botones que no se podían pulsar con un diálogo, un panel lateral o un menú abierto;
+- **Tema de iconos**: corregido que los iconos de archivo de colores se volvieran simples tras el primer reinicio de una instalación nueva;
+- **Descripciones emergentes**: corregido que una descripción de la barra lateral se quedara sobre la lista de archivos y bloqueara los clics;
+- **Extensiones**: corregido que una instalación en curso se eliminara al abrir la vista rápida o la impresión;
+- **Actualizaciones**: corregidas las comprobaciones de actualizaciones que no se realizaban;
+- **Avisos del software de seguridad (Windows)**: la indexación de la búsqueda y el tamaño de las carpetas ya no abren las carpetas donde Windows guarda las contraseñas;
+- **Etiquetas predeterminadas**: corregido que sus nombres siguieran en inglés en otros idiomas;
+- **Traducciones**: corregidas traducciones incorrectas y ausentes;
+
+---
+
 ## [2.3.0] - November 2026
 
 **Resumen:** Panel de navegación con árbol de carpetas, opciones de vista y agrupación por carpeta, deshacer operaciones de archivos, versiones portátil y firmada para Windows, una versión experimental con Chromium para Linux, nuevo diseño de pestañas, tarjetas de carpetas y tablero, cálculo más rápido del tamaño de las carpetas, operaciones de archivos más seguras y mayor seguridad de las extensiones.
