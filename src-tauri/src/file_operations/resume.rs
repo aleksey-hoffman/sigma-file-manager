@@ -10,6 +10,7 @@
 //! an unfinished copy belongs to the user, so it stays and the copy gets another name.
 
 use super::copy::{copy_file_details, same_link};
+use super::drive_clock::{is_same_time, DriveClock};
 use super::journal::{now_ms, Record, SavedTransfer, Version};
 use super::tracker::{FileProgress, TransferError, TransferTracker};
 use super::transfer::{is_active_stage, is_stage_name, register_stage, EntryType, Stage, Stamp};
@@ -19,7 +20,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 /// The system can lose what was written this long before a crash of the computer, or before a
 /// drive was pulled out.
@@ -52,6 +53,8 @@ struct Finished {
 }
 
 struct WrittenFile {
+    /// The first moment at which the app can have changed it.
+    written_since: u64,
     /// The last moment at which the app can have changed it.
     written_until: u64,
     finished: Option<Finished>,
@@ -76,11 +79,21 @@ pub(crate) struct Resume {
     moved: Vec<(PathBuf, PathBuf)>,
     removed_folders: Vec<PathBuf>,
     has_replaced_items: bool,
+    destination: PathBuf,
+    /// How the destination keeps times. `None` when it can't be found out.
+    clock: OnceLock<Option<DriveClock>>,
 }
 
 struct Run {
     boot: u64,
     last_active: u64,
+    lost_drive_at: Vec<u64>,
+}
+
+struct Started {
+    run_index: usize,
+    since: u64,
+    done: Option<(u64, Version, Version)>,
 }
 
 fn content_of_stage(directory: &Path) -> PathBuf {
@@ -128,10 +141,13 @@ fn settle_backup(backup: &Backup) -> bool {
 
 impl Resume {
     pub(crate) fn new(saved: SavedTransfer) -> Self {
-        let mut resume = Self::default();
+        let mut resume = Self {
+            destination: PathBuf::from(&saved.header.request.destination_path),
+            ..Self::default()
+        };
         let mut runs: Vec<Run> = Vec::new();
         let mut file_ids: HashMap<u32, PathBuf> = HashMap::new();
-        let mut files: HashMap<PathBuf, (usize, Option<(u64, Version, Version)>)> = HashMap::new();
+        let mut files: HashMap<PathBuf, Started> = HashMap::new();
         let mut stages: HashMap<PathBuf, (PathBuf, PathBuf)> = HashMap::new();
         let mut backups: Vec<Backup> = Vec::new();
 
@@ -146,6 +162,7 @@ impl Resume {
                 Record::Run { at, boot } => runs.push(Run {
                     boot,
                     last_active: at,
+                    lost_drive_at: Vec::new(),
                 }),
                 Record::Beat(beat) => set_active(beat.at),
                 Record::Item { source, target } => {
@@ -171,8 +188,22 @@ impl Resume {
                     }
                 }
                 Record::RemovedFolder { path } => resume.removed_folders.push(path),
-                Record::Start { id, target } => {
-                    files.insert(target.clone(), (run_index, None));
+                Record::LostDrive { at } => {
+                    set_active(at);
+                    if let Some(run) = runs.last_mut() {
+                        run.lost_drive_at.push(at);
+                    }
+                }
+                Record::Start { id, at, target } => {
+                    set_active(at);
+                    // A file that an earlier run began can still have the time from then.
+                    let since = files.get(&target).map_or(at, |file| file.since.min(at));
+                    let started = Started {
+                        run_index,
+                        since,
+                        done: None,
+                    };
+                    files.insert(target.clone(), started);
                     file_ids.insert(id, target);
                 }
                 Record::Done {
@@ -182,8 +213,8 @@ impl Resume {
                     target,
                 } => {
                     set_active(at);
-                    if let Some(path) = file_ids.get(&id) {
-                        files.insert(path.clone(), (run_index, Some((at, source, target))));
+                    if let Some(file) = file_ids.get(&id).and_then(|path| files.get_mut(path)) {
+                        file.done = Some((at, source, target));
                     }
                 }
                 Record::Stage {
@@ -244,7 +275,8 @@ impl Resume {
 
         let mut boots: Vec<u64> = runs.iter().skip(1).map(|run| run.boot).collect();
         boots.push(sysinfo::System::boot_time());
-        for (path, (run_index, finished)) in files {
+        for (path, file) in files {
+            let run_index = file.run_index;
             let (last_active, unsafe_ms) = match (runs.get(run_index), boots.get(run_index)) {
                 (Some(run), Some(next_boot))
                     if run.boot.abs_diff(*next_boot) <= SAME_BOOT_TOLERANCE_S =>
@@ -254,12 +286,20 @@ impl Resume {
                 (Some(run), _) => (run.last_active, UNSAFE_AFTER_CRASH_MS),
                 _ => (0, UNSAFE_AFTER_CRASH_MS),
             };
+            let can_be_lost_with_drive = |done_at: u64| {
+                runs.get(run_index).is_some_and(|run| {
+                    run.lost_drive_at.iter().any(|lost_at| {
+                        done_at <= *lost_at && *lost_at <= done_at + UNSAFE_AFTER_CRASH_MS
+                    })
+                })
+            };
             let written = WrittenFile {
+                written_since: file.since,
                 written_until: last_active + LAST_RECORD_TOLERANCE_MS,
-                finished: finished.map(|(at, source, target)| Finished {
+                finished: file.done.map(|(at, source, target)| Finished {
                     source,
                     target,
-                    is_safe: at + unsafe_ms < last_active,
+                    is_safe: at + unsafe_ms < last_active && !can_be_lost_with_drive(at),
                 }),
             };
             resume
@@ -324,14 +364,58 @@ impl Resume {
         })
     }
 
-    /// Removes what the transfer left unfinished. Only files that nobody changed since.
+    /// Whether the file at `path` is still the way the app left it, and not one that the user put
+    /// there or changed. When this can't be told, it counts as the user's.
+    fn is_own_file(&self, path: &Path, file: &WrittenFile, source: Option<Version>) -> bool {
+        let clock = self
+            .clock
+            .get_or_init(|| DriveClock::read(&self.destination));
+        let (Some(clock), Ok(stamp)) = (clock, Stamp::read(path)) else {
+            return false;
+        };
+        if clock.keeps_change_time {
+            return clock.was_changed_before(path, file.written_until);
+        }
+        // A program can set the modified time, so everything else has to fit too.
+        if !clock.was_created_before(path, file.written_until) {
+            return false;
+        }
+        let version = stamp.version();
+        file.finished
+            .is_some_and(|finished| finished.target == version)
+            || source.is_some_and(|source| {
+                // The copy gets the time of its source at the end.
+                source.0 == version.0 && is_same_time(source.1, version.1)
+                    || version.0 <= source.0
+                        && clock.was_modified_between(path, file.written_since, file.written_until)
+            })
+    }
+
+    /// Removes what the transfer left unfinished or what was lost on its way to the drive. Only
+    /// files that nobody changed since.
     pub(crate) fn discard(self) {
         for (path, file) in &self.files {
-            if file.finished.is_none() && was_last_changed_before(path, file.written_until) {
-                let source = self.source_of(path);
-                if source.is_some_and(|source| !is_whole_copy(&source, path)) {
-                    let _ = crate::open_folder::remove_item(path, false);
+            if file.finished.is_some_and(|finished| finished.is_safe) {
+                continue;
+            }
+            let Some(source) = self.source_of(path) else {
+                continue;
+            };
+            let version = fs::metadata(&source)
+                .ok()
+                .map(|metadata| Stamp::version_of(&metadata));
+            if !self.is_own_file(path, file, version) {
+                continue;
+            }
+            let is_damaged = match file.finished {
+                None => !is_whole_copy(&source, path),
+                Some(finished) => {
+                    version == Some(finished.source)
+                        && has_same_content(&source, path).is_ok_and(|is_same| !is_same)
                 }
+            };
+            if is_damaged {
+                let _ = crate::open_folder::remove_item(path, false);
             }
         }
         self.remove_stages();
@@ -377,53 +461,28 @@ fn in_new_place(path: PathBuf, new_places: &HashMap<PathBuf, PathBuf>) -> PathBu
     }
 }
 
-/// Unlike the modified time, this one can't be set by a program that copies a file.
-fn last_change_ms(path: &Path) -> Option<u64> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        let metadata = fs::symlink_metadata(path).ok()?;
-        u64::try_from(metadata.ctime() * 1000 + metadata.ctime_nsec() / 1_000_000).ok()
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::io::AsRawHandle;
-        use windows::Win32::Foundation::HANDLE;
-        use windows::Win32::Storage::FileSystem::{
-            FileBasicInfo, GetFileInformationByHandleEx, FILE_BASIC_INFO,
-        };
-
-        /// From 1601 to 1970.
-        const EPOCH_OFFSET_MS: u64 = 11_644_473_600_000;
-
-        let file = File::open(path).ok()?;
-        let mut info = FILE_BASIC_INFO::default();
-        unsafe {
-            GetFileInformationByHandleEx(
-                HANDLE(file.as_raw_handle()),
-                FileBasicInfo,
-                std::ptr::from_mut(&mut info).cast(),
-                std::mem::size_of_val(&info) as u32,
-            )
-            .ok()?
-        };
-        // Zero on a FAT drive, which does not keep it.
-        (info.ChangeTime as u64 / 10_000).checked_sub(EPOCH_OFFSET_MS)
-    }
-}
-
-fn was_last_changed_before(path: &Path, time_ms: u64) -> bool {
-    last_change_ms(path).is_some_and(|changed| changed <= time_ms)
+fn has_same_content(source: &Path, copy: &Path) -> Result<bool, TransferError> {
+    let size = |path: &Path| {
+        fs::metadata(path)
+            .map(|metadata| metadata.len())
+            .map_err(|error| TransferError::from_io(path, &error))
+    };
+    let source_size = size(source)?;
+    Ok(source_size == size(copy)?
+        && compare(source, copy, true, &mut |_| Ok(()))?.matching_bytes == source_size)
 }
 
 fn is_whole_copy(source: &Path, copy: &Path) -> bool {
     let (Ok(source_file), Ok(copy_file)) = (fs::metadata(source), fs::metadata(copy)) else {
         return false;
     };
-    source_file.len() == copy_file.len()
-        && source_file.modified().ok() == copy_file.modified().ok()
-        && compare(source, copy, true, &mut |_| Ok(()))
-            .is_ok_and(|comparison| comparison.matching_bytes == source_file.len())
+    let (source_version, copy_version) = (
+        Stamp::version_of(&source_file),
+        Stamp::version_of(&copy_file),
+    );
+    source_version.0 == copy_version.0
+        && is_same_time(source_version.1, copy_version.1)
+        && has_same_content(source, copy).unwrap_or(false)
 }
 
 struct Comparison {
@@ -700,10 +759,8 @@ impl TransferTracker {
             return give_way();
         }
         let version = Stamp::version_of(&metadata);
-        let written = self
-            .resume
-            .as_ref()
-            .and_then(|resume| resume.files.get(dest));
+        let resume = self.resume.as_ref();
+        let written = resume.and_then(|resume| resume.files.get(dest));
 
         if let Some(finished) = written.and_then(|written| written.finished) {
             if copy.version() == finished.target {
@@ -720,7 +777,9 @@ impl TransferTracker {
         let _turn = self.workers.wait_for_turn(metadata.len());
         let progress = self.start_file(source, metadata.len());
         let is_ours = is_staged
-            || written.is_some_and(|written| was_last_changed_before(dest, written.written_until));
+            || resume
+                .zip(written)
+                .is_some_and(|(resume, written)| resume.is_own_file(dest, written, Some(version)));
         let comparison = compare(source, dest, is_ours, &mut |bytes| {
             progress.confirm_to(bytes);
             self.wait_while_paused();
@@ -896,7 +955,7 @@ mod tests {
                 .lines()
                 .filter_map(|line| serde_json::from_str(line).ok())
                 .filter_map(|record| match record {
-                    Record::Start { id, target }
+                    Record::Start { id, target, .. }
                         if names.iter().any(|name| target == self.path(name)) =>
                     {
                         Some(format!("\"done\":{{\"id\":{id},"))
@@ -1059,6 +1118,7 @@ mod tests {
             let version = Stamp::read(&source.join(name)).unwrap().version();
             records.push(Record::Start {
                 id: id as u32,
+                at: now_ms(),
                 target: target.join(name),
             });
             records.push(Record::Done {
@@ -1184,6 +1244,224 @@ mod tests {
         );
         assert!(fixture.path("dest/.sfm-mine").exists());
         assert!(names_in(&fixture.journals()).is_empty());
+    }
+
+    /// A destination that works like a FAT drive: no change time, and the others in steps of two
+    /// seconds.
+    fn use_fat_times(resume: &Resume, offset_ms: i64) {
+        let clock = DriveClock {
+            offset_ms,
+            keeps_change_time: false,
+        };
+        resume.clock.set(Some(clock)).unwrap();
+    }
+
+    fn set_time(path: &Path, time: std::time::SystemTime) {
+        let file = File::options().write(true).open(path).unwrap();
+        file.set_modified(time).unwrap();
+    }
+
+    fn round_up(time: std::time::SystemTime) -> std::time::SystemTime {
+        let since = time.duration_since(std::time::UNIX_EPOCH).unwrap();
+        std::time::UNIX_EPOCH + std::time::Duration::from_secs(since.as_secs() / 2 * 2 + 2)
+    }
+
+    fn modified(path: &Path) -> std::time::SystemTime {
+        fs::metadata(path).unwrap().modified().unwrap()
+    }
+
+    const DAY: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
+
+    /// A copy that a FAT drive dropped out of. "a" has other content at its full size and "b" too,
+    /// but with the time of its source. The user put "inner/c" there and changed "inner/d".
+    fn copy_to_fat_drive_that_dropped_out() -> Fixture {
+        let fixture = Fixture::new("copy");
+        for name in ["a", "b", "inner/c", "inner/d"] {
+            let source = fixture.path("source").join(name);
+            set_time(&source, std::time::SystemTime::now() - 3 * DAY);
+        }
+        drop({
+            let tracker = fixture.begin();
+            fixture.run(&tracker);
+            tracker
+        });
+        let target = |name: &str| fixture.path("dest/source").join(name);
+        fs::write(target("a"), b"old rubbish!").unwrap();
+        set_time(&target("a"), round_up(modified(&target("a"))));
+        fs::write(target("b"), b"old rubbish!").unwrap();
+        set_time(&target("b"), round_up(modified(&fixture.path("source/b"))));
+        fs::write(target("inner/c"), b"pasted").unwrap();
+        set_time(&target("inner/c"), std::time::SystemTime::now() - DAY);
+        fs::write(target("inner/d"), b"edited").unwrap();
+        set_time(
+            &target("inner/d"),
+            std::time::SystemTime::now() + std::time::Duration::from_secs(60),
+        );
+        fixture.forget_finished(&[
+            "dest/source/a",
+            "dest/source/b",
+            "dest/source/inner/c",
+            "dest/source/inner/d",
+        ]);
+        fixture
+    }
+
+    #[test]
+    fn a_copy_to_a_fat_drive_replaces_only_its_own_damaged_files() {
+        let fixture = copy_to_fat_drive_that_dropped_out();
+        let tracker = fixture.resume();
+        use_fat_times(tracker.resume.as_ref().unwrap(), 0);
+        let (result, _) = fixture.run(&tracker);
+
+        assert!(result.success, "{:?}", result.error);
+        let target = fixture.path("dest/source");
+        assert_eq!(names_in(&target), ["a", "b", "inner"]);
+        assert_eq!(
+            names_in(&target.join("inner")),
+            ["c", "c (1)", "d", "d (1)"]
+        );
+        for (name, content) in [
+            ("a", "content of a"),
+            ("b", "content of b"),
+            ("inner/c", "pasted"),
+            ("inner/c (1)", "content of inner/c"),
+            ("inner/d", "edited"),
+            ("inner/d (1)", "content of inner/d"),
+        ] {
+            assert_eq!(fs::read_to_string(target.join(name)).unwrap(), content);
+        }
+    }
+
+    #[test]
+    fn discarding_a_copy_to_a_fat_drive_removes_only_its_own_damaged_files() {
+        let fixture = copy_to_fat_drive_that_dropped_out();
+        let (_journal, saved) = Journal::take(&fixture.journals(), "job").unwrap();
+        let resume = Resume::new(saved);
+        use_fat_times(&resume, 0);
+        resume.discard();
+
+        assert_eq!(names_in(&fixture.path("dest/source")), ["inner"]);
+        let inner = fixture.path("dest/source/inner");
+        assert_eq!(fs::read(inner.join("c")).unwrap(), b"pasted");
+        assert_eq!(fs::read(inner.join("d")).unwrap(), b"edited");
+    }
+
+    #[test]
+    fn a_whole_copy_on_a_fat_drive_survives_discarding() {
+        let fixture = Fixture::new("copy");
+        drop({
+            let tracker = fixture.begin();
+            fixture.run(&tracker);
+            tracker
+        });
+        let copy = fixture.path("dest/source/a");
+        set_time(&copy, round_up(modified(&fixture.path("source/a"))));
+        fixture.forget_finished(&["dest/source/a"]);
+        let (_journal, saved) = Journal::take(&fixture.journals(), "job").unwrap();
+        let resume = Resume::new(saved);
+        use_fat_times(&resume, 0);
+        resume.discard();
+        fixture.assert_copied();
+    }
+
+    #[test]
+    fn a_drive_with_a_wrong_clock_does_not_hide_whose_file_it_is() {
+        for (offset_ms, is_removed) in [(0, false), (-3_600_000, true)] {
+            let fixture = Fixture::new("copy");
+            drop({
+                let tracker = fixture.begin();
+                fixture.run(&tracker);
+                tracker
+            });
+            let copy = fixture.path("dest/source/a");
+            fs::write(&copy, b"cont").unwrap();
+            let hour = std::time::Duration::from_secs(3600);
+            set_time(&copy, std::time::SystemTime::now() - hour);
+            fixture.forget_finished(&["dest/source/a"]);
+            let (_journal, saved) = Journal::take(&fixture.journals(), "job").unwrap();
+            let resume = Resume::new(saved);
+            use_fat_times(&resume, offset_ms);
+            // The test can't set when a file was created, so only the modified time is wrong.
+            let file = &resume.files[&copy];
+            let clock = resume.clock.get().unwrap().unwrap();
+            assert_eq!(
+                clock.was_modified_between(&copy, file.written_since, file.written_until),
+                is_removed
+            );
+        }
+    }
+
+    #[test]
+    fn nothing_is_removed_from_a_drive_that_can_not_be_checked() {
+        let fixture = copy_to_fat_drive_that_dropped_out();
+        let (_journal, saved) = Journal::take(&fixture.journals(), "job").unwrap();
+        let resume = Resume::new(saved);
+        resume.clock.set(None).unwrap();
+        resume.discard();
+        assert_eq!(names_in(&fixture.path("dest/source")), ["a", "b", "inner"]);
+    }
+
+    #[test]
+    fn files_from_just_before_a_drive_dropped_out_are_checked_again() {
+        for has_lost_drive in [false, true] {
+            let fixture = Fixture::new("copy");
+            drop({
+                let tracker = fixture.begin();
+                fixture.run(&tracker);
+                if has_lost_drive {
+                    let journal = tracker.journal.as_ref().unwrap();
+                    journal.write(&Record::LostDrive { at: now_ms() + 1 });
+                }
+                // The copy went on for a while after that.
+                tracker.journal.as_ref().unwrap().write(&Record::Beat(
+                    super::super::journal::Beat {
+                        at: now_ms() + 5 * 60 * 1000,
+                        ..Default::default()
+                    },
+                ));
+                tracker
+            });
+            let copy = fixture.path("dest/source/a");
+            let time = modified(&copy);
+            fs::write(&copy, b"old rubbish!").unwrap();
+            set_time(&copy, time);
+
+            let (result, _) = fixture.run(&fixture.resume());
+            assert!(result.success, "{:?}", result.error);
+            let content = fs::read_to_string(&copy).unwrap();
+            assert_eq!(content == "content of a", has_lost_drive);
+            assert_eq!(names_in(&fixture.path("dest/source")), ["a", "b", "inner"]);
+        }
+    }
+
+    #[test]
+    fn a_drive_that_comes_back_before_the_end_was_still_lost() {
+        let fixture = Fixture::new("copy");
+        let tracker = fixture.begin();
+        let source = fixture.path("source/a");
+        tracker.fail(&source, None, "broken".to_string());
+        assert!(!tracker.has_lost_drive());
+
+        fs::rename(fixture.path("dest"), fixture.path("gone")).unwrap();
+        tracker.fail(&source, None, "broken".to_string());
+        fs::rename(fixture.path("gone"), fixture.path("dest")).unwrap();
+        tracker.fail(&source, None, "broken".to_string());
+
+        assert!(tracker.has_lost_drive());
+        tracker.close_journal(true);
+        let (_, saved) = Journal::take(&fixture.journals(), "job").unwrap();
+        let lost = |record: &&Record| matches!(record, Record::LostDrive { .. });
+        assert_eq!(saved.records.iter().filter(lost).count(), 1);
+    }
+
+    #[test]
+    fn the_clock_of_a_drive_is_read_without_leaving_anything() {
+        let folder = tempfile::tempdir().unwrap();
+        let clock = DriveClock::read(folder.path()).unwrap();
+        assert!(clock.offset_ms.abs() < 60_000);
+        assert!(clock.keeps_change_time);
+        assert!(names_in(folder.path()).is_empty());
+        assert!(DriveClock::read(&folder.path().join("missing")).is_none());
     }
 
     #[test]

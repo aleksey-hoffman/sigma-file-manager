@@ -4,6 +4,7 @@
 
 mod bulk_rename;
 mod copy;
+mod drive_clock;
 mod journal;
 mod pace;
 mod parallel;

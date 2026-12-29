@@ -2,7 +2,7 @@
 // License: GNU GPLv3 or later. See the license file in the project root for more information.
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
-use super::journal::{now_ms, Beat, Journal};
+use super::journal::{now_ms, Beat, Journal, Record};
 use super::pace::{PauseGate, TransferControl, SPEED_LIMITER};
 use super::parallel::Workers;
 use super::resume::Resume;
@@ -17,6 +17,8 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 /// The most failures that are kept with their reason. The rest are only counted.
 const MAX_LISTED_FAILURES: usize = 2000;
+/// After a drive was gone, it is not looked for again for this long.
+const LOST_DRIVE_CHECK_MS: u64 = 5000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum TransferError {
@@ -340,6 +342,8 @@ pub(crate) struct TransferTracker {
     cancel: Arc<AtomicBool>,
     pause: Arc<PauseGate>,
     is_stopped: AtomicBool,
+    /// When a drive was last found missing, or zero.
+    drive_lost_at: AtomicU64,
     not_enough_space: OnceLock<NotEnoughSpace>,
     copied_bytes: AtomicU64,
     finished_items: AtomicU64,
@@ -526,6 +530,24 @@ impl TransferTracker {
         self.finished_items.fetch_add(1, Ordering::Relaxed);
     }
 
+    /// A drive that drops out for a moment is back before the transfer ends, so this is checked
+    /// when a file fails.
+    fn look_for_lost_drive(&self) {
+        let Some(journal) = &self.journal else {
+            return;
+        };
+        let now = now_ms();
+        let lost_at = self.drive_lost_at.load(Ordering::Relaxed);
+        if now.saturating_sub(lost_at) >= LOST_DRIVE_CHECK_MS && journal.is_drive_gone() {
+            self.drive_lost_at.store(now, Ordering::Relaxed);
+            journal.write(&Record::LostDrive { at: now });
+        }
+    }
+
+    pub(crate) fn has_lost_drive(&self) -> bool {
+        self.drive_lost_at.load(Ordering::Relaxed) > 0
+    }
+
     /// A full disk fails every file that is left, so it ends the transfer.
     pub(super) fn record_failure(&self, failed: FailedEntry) {
         if failed.error == TransferError::Cancelled {
@@ -538,6 +560,8 @@ impl TransferTracker {
         {
             return;
         }
+
+        self.look_for_lost_drive();
 
         let mut failures = lock(&self.failures);
         failures.total += 1;

@@ -79,6 +79,7 @@ pub(super) enum Record {
     },
     Start {
         id: u32,
+        at: u64,
         #[serde(with = "path_text")]
         target: PathBuf,
     },
@@ -111,6 +112,10 @@ pub(super) enum Record {
         directory: PathBuf,
     },
     Beat(Beat),
+    /// A drive of the transfer was gone at this moment.
+    LostDrive {
+        at: u64,
+    },
 }
 
 /// Keeps names that are not valid Unicode.
@@ -223,6 +228,8 @@ pub(crate) struct Journal {
     next_id: AtomicU32,
     last_sync: Mutex<Option<Instant>>,
     is_syncing: Arc<AtomicBool>,
+    /// They are there as long as the drives are.
+    folders: Vec<PathBuf>,
 }
 
 fn file_name(id: &str) -> Option<String> {
@@ -250,7 +257,17 @@ fn lock_patiently(file: &File) -> std::io::Result<()> {
 }
 
 impl Journal {
-    fn new(path: PathBuf, file: File, next_id: u32) -> Self {
+    fn new(path: PathBuf, file: File, next_id: u32, request: &CopyMoveJobRequest) -> Self {
+        // One source is enough, because this is looked at for each of many failed files.
+        let source_folder = request
+            .source_paths
+            .first()
+            .and_then(|path| Path::new(path).parent());
+        let folders = source_folder
+            .into_iter()
+            .chain([Path::new(&request.destination_path)])
+            .map(Path::to_owned)
+            .collect();
         Self {
             path,
             writer: Mutex::new(Writer {
@@ -260,6 +277,7 @@ impl Journal {
             next_id: AtomicU32::new(next_id),
             last_sync: Mutex::default(),
             is_syncing: Arc::default(),
+            folders,
         }
     }
 
@@ -282,7 +300,7 @@ impl Journal {
         let mut line = serde_json::to_vec(&header)?;
         line.push(b'\n');
         file.write_all(&line)?;
-        Ok(Self::new(path, file, 0))
+        Ok(Self::new(path, file, 0, request))
     }
 
     /// Takes the journal of a transfer that was interrupted.
@@ -306,7 +324,8 @@ impl Journal {
             })
             .max()
             .unwrap_or(0);
-        Ok((Self::new(path, file, next_id), saved))
+        let journal = Self::new(path, file, next_id, &saved.header.request);
+        Ok((journal, saved))
     }
 
     fn writer(&self) -> MutexGuard<'_, Writer> {
@@ -337,6 +356,7 @@ impl Journal {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         self.write(&Record::Start {
             id,
+            at: now_ms(),
             target: target.to_owned(),
         });
         id
@@ -363,6 +383,10 @@ impl Journal {
             }
             is_syncing.store(false, Ordering::Relaxed);
         });
+    }
+
+    pub(super) fn is_drive_gone(&self) -> bool {
+        self.folders.iter().any(|folder| !folder.exists())
     }
 
     pub(crate) fn delete(self) {

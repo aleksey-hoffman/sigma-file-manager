@@ -201,8 +201,10 @@ fn run_job(
         available_bytes: missing.available_bytes,
         can_ignore: has_written_nothing || is_saved,
     });
-    let is_interrupted =
-        !result.success && !cancelled && missing_space.is_none() && has_lost_drive(&request_paths);
+    let is_interrupted = !result.success
+        && !cancelled
+        && missing_space.is_none()
+        && (tracker.has_lost_drive() || has_lost_drive(&request_paths));
     let failures = tracker
         .failed_entries()
         .iter()
@@ -415,7 +417,10 @@ pub async fn undo_file_operation(
     record_id: u32,
     job_id: String,
 ) -> Result<UndoOutcome, String> {
-    run_tracked(app, job_id, UNDO, move |tracker| run_undo(record_id, tracker)).await
+    run_tracked(app, job_id, UNDO, move |tracker| {
+        run_undo(record_id, tracker)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -431,7 +436,10 @@ pub async fn rename_items(
     items: Vec<RenameRequest>,
     job_id: String,
 ) -> Result<RenameOutcome, String> {
-    run_tracked(app, job_id, RENAME, move |tracker| run_rename(items, tracker)).await
+    run_tracked(app, job_id, RENAME, move |tracker| {
+        run_rename(items, tracker)
+    })
+    .await
 }
 
 /// Reports progress and can be cancelled the same way as a copy or a move with this job id.
