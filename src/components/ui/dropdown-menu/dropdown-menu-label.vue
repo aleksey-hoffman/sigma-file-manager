@@ -31,6 +31,6 @@ const forwardedProps = useForwardProps(props);
 }
 
 .sigma-ui-dropdown-menu-label--inset {
-  padding-left: 2rem;
+  padding-inline-start: 2rem;
 }
 </style>

@@ -823,6 +823,10 @@ export const useUserSettingsStore = defineStore('userSettings', () => {
     await initUserSettings();
     const loadedFromBootstrap = hydrateUserSettingsFromBootstrap(resolvedBootstrapFile);
 
+    if (resolvedBootstrapFile?.status === 'missing') {
+      await setUserSettingsStorage(USER_SETTINGS_SCHEMA_VERSION_KEY, USER_SETTINGS_SCHEMA_VERSION);
+    }
+
     if (!loadedFromBootstrap && userSettingsStorage.value) {
       try {
         await migrateUserSettingsStorage(userSettingsStorage.value);

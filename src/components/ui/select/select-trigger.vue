@@ -37,6 +37,7 @@ const forwardedProps = useForwardProps(props);
   background-color: hsl(var(--input));
   font-size: 0.875rem;
   font-weight: 500;
+  gap: 0.5rem;
   line-height: 1.25rem;
 }
 
@@ -60,6 +61,7 @@ const forwardedProps = useForwardProps(props);
 .sigma-ui-select-trigger__icon {
   width: 1rem;
   height: 1rem;
+  flex-shrink: 0;
   opacity: 0.5;
 }
 </style>

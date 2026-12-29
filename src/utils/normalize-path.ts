@@ -152,6 +152,28 @@ export function joinPath(parentPath: string, childName: string): string {
   return `${canonicalParentPath}/${trimmedChildName}`;
 }
 
+export function resolveDotSegments(path: string): string {
+  const normalizedPath = normalizePath(path);
+
+  if (!/(^|\/)\.{1,2}(\/|$)/.test(normalizedPath)) {
+    return path;
+  }
+
+  const root = /^(?:\/\/[^/]+(?:\/[^/]+)?|[A-Za-z]:|)(?=\/|$)/.exec(normalizedPath)?.[0] ?? '';
+  const resolvedSegments: string[] = [];
+
+  for (const segment of normalizedPath.slice(root.length).split('/')) {
+    if (segment === '..') {
+      resolvedSegments.pop();
+    }
+    else if (segment && segment !== '.') {
+      resolvedSegments.push(segment);
+    }
+  }
+
+  return `${root}/${resolvedSegments.join('/')}`;
+}
+
 export function isSameOrDescendantPath(childPath: string, parentPath: string): boolean {
   const canonicalChildPath = canonicalizePath(childPath);
   const canonicalParentPath = canonicalizePath(parentPath);

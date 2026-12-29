@@ -43,7 +43,7 @@ const forwardedProps = useForwardProps(props);
   width: 1rem;
   height: 1rem;
   flex-shrink: 0;
-  margin-right: 0.5rem;
+  margin-inline-end: 0.5rem;
   opacity: 0.5;
 }
 

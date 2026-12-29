@@ -42,12 +42,13 @@ const forwardedProps = useForwardProps(props);
   display: flex;
   width: 100%;
   align-items: center;
-  padding: 0.375rem 2rem 0.375rem 0.5rem;
   border-radius: var(--radius-sm);
   color: hsl(var(--foreground));
   cursor: default;
   font-size: 0.875rem;
   outline: none;
+  padding-block: 0.375rem;
+  padding-inline: 0.5rem 2rem;
   user-select: none;
 }
 
@@ -63,12 +64,12 @@ const forwardedProps = useForwardProps(props);
 
 .sigma-ui-select-item__indicator-wrapper {
   position: absolute;
-  right: 0.5rem;
   display: flex;
   width: 0.875rem;
   height: 0.875rem;
   align-items: center;
   justify-content: center;
+  inset-inline-end: 0.5rem;
 }
 
 .sigma-ui-select-item__check-icon {

@@ -575,7 +575,7 @@
     },
     "optionsDialog": {
       "passwordTitle": "アーカイブのパスワードが必要です",
-      "passwordDescription": "このアーカイブは暗号化されています。展開するにはパスワードを入力してください。",
+      "passwordDescription": "このアーカイブは暗号化されています。内容を表示するにはパスワードを入力してください。",
       "encodingTitle": "ファイル名のエンコーディング",
       "encodingDescription": "このアーカイブの一部のファイル名は非 UTF-8 エンコーディングを使用しています。正しいエンコーディングを選択してください。",
       "passwordLabel": "パスワード",

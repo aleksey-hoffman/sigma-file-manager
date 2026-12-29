@@ -254,14 +254,14 @@ function onItemSelect(event: Event, option: ComboboxOption): void {
 .combobox__trigger {
   display: flex;
   justify-content: flex-start;
-  text-align: left;
+  text-align: start;
 }
 
 .combobox__chevron {
   width: 1rem;
   height: 1rem;
   flex-shrink: 0;
-  margin-left: auto;
+  margin-inline-start: auto;
   opacity: 0.5;
 }
 
@@ -276,10 +276,10 @@ function onItemSelect(event: Event, option: ComboboxOption): void {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 0;
   display: flex;
   align-items: center;
   padding: 0 0.75rem;
+  inset-inline-start: 0;
 }
 
 .combobox__search-icon-icon {
@@ -290,18 +290,18 @@ function onItemSelect(event: Event, option: ComboboxOption): void {
 
 .combobox__input {
   height: var(--control-height);
-  padding-left: 2.25rem;
   border: none;
   border-radius: 0;
   background-color: transparent;
   box-shadow: none;
   color: hsl(var(--foreground));
   outline: none;
+  padding-inline-start: 2.25rem;
 }
 
 .combobox__check {
   width: 1rem;
   height: 1rem;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 </style>

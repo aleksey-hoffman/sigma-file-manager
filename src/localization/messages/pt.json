@@ -575,7 +575,7 @@
     },
     "optionsDialog": {
       "passwordTitle": "Senha do arquivo necessária",
-      "passwordDescription": "Este arquivo está criptografado. Digite a senha para extrair o conteúdo.",
+      "passwordDescription": "Este arquivo está criptografado. Digite a senha para acessar o conteúdo.",
       "encodingTitle": "Codificação dos nomes de arquivo",
       "encodingDescription": "Alguns nomes de arquivo neste arquivo usam codificação diferente de UTF-8. Selecione a codificação correta.",
       "passwordLabel": "Senha",

@@ -29,6 +29,7 @@ import normalizePath, {
   isWslPath,
   isWslHostRootUncPath,
   joinPath,
+  resolveDotSegments,
   stripTrailingSlashesPreservingRoot,
 } from '@/utils/normalize-path';
 
@@ -47,6 +48,18 @@ describe('normalizePath on Linux and macOS', () => {
     expect(normalizePath(filePath)).toBe(filePath);
     expect(getPathLeafName(filePath)).toBe('back\\slash.txt');
     expect(getParentPath(filePath)).toBe('/home/user');
+  });
+});
+
+describe('resolveDotSegments', () => {
+  it('stops at the root of a drive, a network share and the Unix file system', () => {
+    expect(resolveDotSegments('C:\\Users\\..\\..\\..')).toBe('C:/');
+    expect(resolveDotSegments('//server/share/docs/../..')).toBe('//server/share/');
+    expect(resolveDotSegments('/home/../..')).toBe('/');
+  });
+
+  it('keeps names that only contain dots', () => {
+    expect(resolveDotSegments('/home/./..config/...')).toBe('/home/..config/...');
   });
 });
 

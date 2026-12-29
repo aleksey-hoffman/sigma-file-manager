@@ -104,6 +104,11 @@ describe('typed names', () => {
     expect(resolveTypedPath('D:/Work/Drafts', '/report.pdf')).toBe('D:/report.pdf');
     expect(resolveTypedPath('D:/Work/Drafts', '\\\\server\\share\\report.pdf')).toBe('//server/share/report.pdf');
   });
+
+  it('resolves ".." instead of keeping it in the path', () => {
+    expect(resolveTypedPath('D:/Work/Drafts', '..')).toBe('D:/Work');
+    expect(resolveTypedPath('D:/Work/Drafts', '../Final/report.pdf')).toBe('D:/Work/Final/report.pdf');
+  });
 });
 
 describe('specIsForImages', () => {

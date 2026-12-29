@@ -14,6 +14,8 @@ import { RecycleBinDeleteDialog } from '@/modules/recycle-bin';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 
 const userSettingsStore = useUserSettingsStore();
+
+const TOAST_OFFSET_ABOVE_FOOTER = { bottom: 72 };
 </script>
 
 <template>
@@ -21,7 +23,10 @@ const userSettingsStore = useUserSettingsStore();
     class="file-dialog-layout"
     :style="{ '--font': userSettingsStore.defaultFontFamily }"
   >
-    <Toaster />
+    <Toaster
+      :offset="TOAST_OFFSET_ABOVE_FOOTER"
+      :mobile-offset="TOAST_OFFSET_ABOVE_FOOTER"
+    />
     <TooltipProvider :delay-duration="userSettingsStore.userSettings.tooltipDelayMs">
       <RouterView />
       <BulkRenameDialog />

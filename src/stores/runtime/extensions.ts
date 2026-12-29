@@ -67,6 +67,7 @@ import {
   cloneSerializableValue,
 } from '@/modules/extensions/utils/manifest-utils';
 import {
+  dismissThemesInstalledToast,
   getExtensionDisplayName,
   showDependenciesInstalledToast,
   showExtensionReadyToast,
@@ -1203,6 +1204,7 @@ export const useExtensionsStore = defineStore('extensions', () => {
         await cleanupOrphanedSharedBinaries(orphanedBinaries);
 
         await storageStore.removeInstalledExtension(extensionId);
+        dismissThemesInstalledToast(extensionId);
         clearInstalledIconThemeCache();
 
         if (installed?.manifest.contributes?.iconThemes?.length) {

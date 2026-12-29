@@ -13,6 +13,7 @@ import {
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { openNavigatorPath, openNavigatorPathInNewTab } from '@/utils/open-navigator-directory';
 import { usePlatformStore } from '@/stores/runtime/platform';
+import { isolateLeftToRight } from '@/utils/bidi';
 import toReadableBytes from '@/utils/to-readable-bytes';
 import { getPathDisplayValue } from '@/utils/normalize-path';
 import type { DriveInfo } from '@/types/drive-info';
@@ -50,11 +51,11 @@ const formattedSpaceInfo = computed(() => {
   }
 
   if (!hasSpaceData.value) {
-    return getPathDisplayValue(props.drive.mount_point);
+    return isolateLeftToRight(getPathDisplayValue(props.drive.mount_point));
   }
 
-  const available = toReadableBytes(props.drive.available_space, 1);
-  const total = toReadableBytes(props.drive.total_space, 1);
+  const available = isolateLeftToRight(toReadableBytes(props.drive.available_space, 1));
+  const total = isolateLeftToRight(toReadableBytes(props.drive.total_space, 1));
   return t('drives.freeOf', {
     available,
     total,

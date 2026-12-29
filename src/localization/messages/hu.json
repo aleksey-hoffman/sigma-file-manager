@@ -575,7 +575,7 @@
     },
     "optionsDialog": {
       "passwordTitle": "Archívumjelszó szükséges",
-      "passwordDescription": "Ez az archívum titkosított. Adja meg a jelszót a tartalom kibontásához.",
+      "passwordDescription": "Ez az archívum titkosított. Adja meg a jelszót a tartalom eléréséhez.",
       "encodingTitle": "Fájlnév-kódolás",
       "encodingDescription": "Az archívum egyes fájlnevei nem UTF-8 kódolást használnak. Válassza ki a helyes kódolást a megfelelő megjelenítéshez.",
       "passwordLabel": "Jelszó",
