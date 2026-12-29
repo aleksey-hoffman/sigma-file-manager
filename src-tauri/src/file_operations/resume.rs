@@ -10,7 +10,7 @@
 //! an unfinished copy belongs to the user, so it stays and the copy gets another name.
 
 use super::copy::{copy_file_details, same_link};
-use super::drive_clock::{is_same_time, DriveClock};
+use super::drive_clock::{is_kept_time, is_same_time, DriveClock};
 use super::journal::{now_ms, Record, SavedTransfer, Version};
 use super::tracker::{FileProgress, TransferError, TransferTracker};
 use super::transfer::{is_active_stage, is_stage_name, register_stage, EntryType, Stage, Stamp};
@@ -472,6 +472,32 @@ fn has_same_content(source: &Path, copy: &Path) -> Result<bool, TransferError> {
         && compare(source, copy, true, &mut |_| Ok(()))?.matching_bytes == source_size)
 }
 
+/// Writing the details again takes as long as copying a small file, and wears out a flash drive.
+fn has_same_details(
+    source: &fs::Metadata,
+    source_version: Version,
+    copy: &Path,
+    copy_version: Version,
+) -> bool {
+    let has_same_mode = fs::symlink_metadata(copy).is_ok_and(|copy| {
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::MetadataExt;
+            use windows::Win32::Storage::FileSystem::{
+                FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_READONLY, FILE_ATTRIBUTE_SYSTEM,
+            };
+            // Every new copy has the archive attribute, and FAT drives don't keep the others.
+            let kept = FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_SYSTEM;
+            (source.file_attributes() ^ copy.file_attributes()) & kept.0 == 0
+        }
+        #[cfg(not(windows))]
+        {
+            source.permissions() == copy.permissions()
+        }
+    });
+    has_same_mode && is_kept_time(source_version.1, copy_version.1)
+}
+
 fn is_whole_copy(source: &Path, copy: &Path) -> bool {
     let (Ok(source_file), Ok(copy_file)) = (fs::metadata(source), fs::metadata(copy)) else {
         return false;
@@ -787,13 +813,15 @@ impl TransferTracker {
         })?;
 
         if comparison.matching_bytes == metadata.len() && copy.size == metadata.len() {
-            let details = File::options()
-                .write(true)
-                .open(dest)
-                .and_then(|file| copy_file_details(source, dest, &file));
-            // A read-only copy got its details already.
-            if details.is_err() && copy.version() != version {
-                return remove_copy(dest);
+            if !has_same_details(&metadata, version, dest, copy.version()) {
+                let details = File::options()
+                    .write(true)
+                    .open(dest)
+                    .and_then(|file| copy_file_details(source, dest, &file));
+                // A read-only copy got its details already.
+                if details.is_err() && copy.version() != version {
+                    return remove_copy(dest);
+                }
             }
             progress.finish_resumed();
         } else if !is_ours && !comparison.has_only_gaps {
@@ -1462,6 +1490,43 @@ mod tests {
         assert!(clock.keeps_change_time);
         assert!(names_in(folder.path()).is_empty());
         assert!(DriveClock::read(&folder.path().join("missing")).is_none());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_whole_copy_is_checked_without_writing_to_it() {
+        use std::os::unix::fs::MetadataExt;
+        for has_right_mode in [true, false] {
+            let fixture = Fixture::new("copy");
+            drop({
+                let tracker = fixture.begin();
+                fixture.run(&tracker);
+                tracker
+            });
+            let copy = fixture.path("dest/source/a");
+            if !has_right_mode {
+                use std::os::unix::fs::PermissionsExt;
+                fs::set_permissions(&copy, fs::Permissions::from_mode(0o600)).unwrap();
+            }
+            let changed = |path: &Path| {
+                let metadata = fs::metadata(path).unwrap();
+                (metadata.ctime(), metadata.ctime_nsec())
+            };
+            let before = changed(&copy);
+            fixture.forget_finished(&["dest/source/a"]);
+            std::thread::sleep(std::time::Duration::from_millis(30));
+
+            let (result, _) = fixture.run(&fixture.resume());
+            assert!(result.success, "{:?}", result.error);
+            fixture.assert_copied();
+            assert_eq!(changed(&copy) == before, has_right_mode);
+            assert_eq!(
+                fs::metadata(&copy).unwrap().permissions(),
+                fs::metadata(fixture.path("source/a"))
+                    .unwrap()
+                    .permissions()
+            );
+        }
     }
 
     #[test]

@@ -33,13 +33,22 @@ fn to_ms(time: SystemTime) -> i64 {
     }
 }
 
+/// In the units of `Stamp::version`.
+const UNITS_PER_MS: i64 = if cfg!(windows) { 10_000 } else { 1_000_000 };
+
 /// Whether two modified times of `Stamp::version` are the same on a drive that rounds them.
 pub(super) fn is_same_time(left: i64, right: i64) -> bool {
-    #[cfg(windows)]
-    const UNITS_PER_MS: u64 = 10_000;
-    #[cfg(not(windows))]
-    const UNITS_PER_MS: u64 = 1_000_000;
-    left.abs_diff(right) <= TIME_STEP_MS as u64 * UNITS_PER_MS
+    left.abs_diff(right) <= (TIME_STEP_MS * UNITS_PER_MS) as u64
+}
+
+/// Whether the copy already has the time of its source, as exactly as the drive can keep it.
+pub(super) fn is_kept_time(source: i64, copy: i64) -> bool {
+    // FAT drives keep steps of two seconds, exFAT drives of ten milliseconds.
+    let is_rounded = |step_ms: i64| {
+        let step = step_ms * UNITS_PER_MS;
+        copy % step == 0 && source.abs_diff(copy) <= step as u64
+    };
+    source == copy || is_rounded(TIME_STEP_MS) || is_rounded(10)
 }
 
 impl DriveClock {
@@ -123,5 +132,21 @@ fn last_change_ms(path: &Path) -> Option<i64> {
         };
         // Zero on a FAT drive, which does not keep it.
         (info.ChangeTime > 0).then(|| info.ChangeTime / 10_000 - EPOCH_OFFSET_MS)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_rounded_time_needs_no_second_try() {
+        let units = |ms: i64| ms * UNITS_PER_MS;
+        let source = units(1_000_003) + 7;
+        assert!(is_kept_time(source, source));
+        assert!(is_kept_time(source, units(1_002_000)));
+        assert!(is_kept_time(source, units(1_000_010)));
+        assert!(!is_kept_time(source, units(1_001_003)));
+        assert!(!is_kept_time(source, units(1_004_000)));
     }
 }
