@@ -1,5 +1,320 @@
 # Değişiklik Günlüğü
 
+## [2.4.0] - December 2026
+
+**Özet:** Duraklatılabilen ve kesintiden sonra sürdürülebilen aktarımlar, uygulama içinde çöp kutusu ve dosya rafı, klasör gibi açılan 7z, RAR ve tar arşivleri, toplu yeniden adlandırma, geri alma geçmişi, arama filtreleri, medya ayrıntıları, RAW fotoğraflar, hızlı görünümde görüntü yakınlaştırma, bir dosyayı neyin kullandığını gösteren araç, çok daha hızlı açılış ve arama dizini oluşturma ve Windows'taki Aç ve Kaydet pencereleri için deneysel bir seçenek.
+
+- [Yeni Özellikler](#yeni-özellikler)
+  - [Aktarımları Duraklatma, Sıraya Alma ve Sürdürme](#aktarımları-duraklatma-sıraya-alma-ve-sürdürme)
+  - [Çöp Kutusu](#çöp-kutusu)
+  - [Dosya Rafı](#dosya-rafı)
+  - [Arşivler](#arşivler)
+  - [Toplu Yeniden Adlandırma](#toplu-yeniden-adlandırma)
+  - [Geri Alma ve Yineleme Geçmişi](#geri-alma-ve-yineleme-geçmişi)
+  - [Arama Filtreleri](#arama-filtreleri)
+  - [Medya Ayrıntıları](#medya-ayrıntıları)
+  - [RAW Fotoğraflar ve Daha Fazla Küçük Resim](#raw-fotoğraflar-ve-daha-fazla-küçük-resim)
+  - [Hızlı Görünümde Görüntü Yakınlaştırma](#hızlı-görünümde-görüntü-yakınlaştırma)
+  - [Kullanımdaki Dosyaların Kilidini Açma](#kullanımdaki-dosyaların-kilidini-açma)
+  - [Sabitlenmiş Öğeler](#sabitlenmiş-öğeler)
+  - [Aç ve Kaydet Pencereleri](#aç-ve-kaydet-pencereleri)
+- [Yeni Ayarlar](#yeni-ayarlar)
+- [Yeni Kısayollar](#yeni-kısayollar)
+- [Yeni Diller](#yeni-diller)
+- [Performans](#performans)
+- [Kullanıcı Deneyimi İyileştirmeleri](#kullanıcı-deneyimi-i̇yileştirmeleri)
+  - [Dosya İşlemleri](#dosya-i̇şlemleri)
+  - [Genel Arama](#genel-arama)
+  - [Klasör Seçenekleri ve Bölünmüş Görünüm](#klasör-seçenekleri-ve-bölünmüş-görünüm)
+  - [Sürücüler ve Ağ Konumları](#sürücüler-ve-ağ-konumları)
+  - [Windows Entegrasyonu](#windows-entegrasyonu)
+  - [macOS](#macos)
+  - [Uzantılar](#uzantılar)
+  - [Erişilebilirlik ve Sağdan Sola Yazılan Diller](#erişilebilirlik-ve-sağdan-sola-yazılan-diller)
+- [Arayüz İyileştirmeleri](#arayüz-i̇yileştirmeleri)
+- [Güvenlik](#güvenlik)
+- [Hata Düzeltmeleri](#hata-düzeltmeleri)
+
+### Yeni Özellikler
+
+#### Aktarımları Duraklatma, Sıraya Alma ve Sürdürme
+
+Kopyalama ve taşımayı sürerken durum merkezinden yönetin.
+
+- **Duraklatma ve sürdürme**: bir aktarımı veya hepsini duraklatın, istediğinizde sürdürün;
+- **Sıra**: aynı sürücüdeki büyük aktarımlar birbirini yavaşlatmak yerine art arda çalışır; sıralarını değiştirin veya birini hemen başlatın;
+- **Hız sınırı**: tüm aktarımların toplam hızını, çalışırlarken bile sınırlayın;
+- **Kesintiden sonra sürdürme**: uygulama veya bilgisayar aktarımın ortasında durursa ya da bir sürücü çıkarılırsa kaldığı yerden devam edin veya yarım kalan dosyaları silip tamamlananları tutun;
+- **Boyuta göre ilerleme**: aktarımlar kopyalanan veri miktarını, hızı ve kalan süreyi gösterir; böylece tek bir büyük dosya artık takılmış gibi görünmez;
+- **Güvenli çıkış**: aktarım sırasında sistem tepsisinden çıkarken uygulama hemen mi yoksa aktarım bitince mi kapanacağını sorar;
+
+![transfers](./public/changelog/assets/2.4.0/transfers.webp)
+
+#### Çöp Kutusu
+
+Çöp kutusunu kenar çubuğundan veya `Alt+6` ile normal bir navigatör sekmesi olarak açın.
+
+- **Geri yükleme**: öğeleri özgün konumlarına geri koyun ya da başka bir yere kopyalayın veya taşıyın;
+- **Temizleme**: seçili öğeleri kalıcı olarak silin veya `Çöp kutusunu boşalt` ile her şeyi kaldırın;
+- **Ayrıntılar**: her öğenin nereden ve ne zaman silindiğini görün;
+- **Anında güncelleme**: liste ve kenar çubuğundaki simge, diğer uygulamalarda yapılan değişiklikleri izler;
+
+macOS'ta çöp kutusunu listelemek için Tam Disk Erişimi gerekir.
+
+![recycle-bin](./public/changelog/assets/2.4.0/recycle-bin.webp)
+
+#### Dosya Rafı
+
+Farklı yerlerdeki dosya ve klasörleri kenar çubuğundaki rafta toplayın, ardından birlikte kopyalayın veya taşıyın.
+
+- **Öğe ekleme**: öğeleri navigatörden veya diğer uygulamalardan rafa sürükleyin, `Ctrl+D` tuşlarına basın veya bağlam menüsünde `Rafa ekle` seçeneğini kullanın;
+- **Kullanma**: öğeleri tek tek veya birlikte dışarı sürükleyin, açık klasöre kopyalayın veya taşıyın, paylaşın veya silin;
+- **Açık tutma**: gezinirken açık kalması için raf panelini sabitleyin; açmak veya kapatmak için `Alt+7` tuşlarına basın;
+
+Raf, yeniden başlatmadan sonra öğelerini korur.
+
+![shelf](./public/changelog/assets/2.4.0/shelf.webp)
+
+#### Arşivler
+
+- **Daha fazla biçim**: gz, bz2, xz ve zst dahil 7z, RAR ve tar arşivlerini çıkarın; zip'in yanı sıra 7z ve tar.gz arşivleri oluşturun. Şifreli olanlar gibi bazı RAR arşivleri için bilgisayarınızda 7-Zip veya WinRAR gerekir;
+- **Klasör gibi açma**: içine bakmak, dosyaları açmak ve her şeyi çıkarmadan öğeleri kopyalamak veya dışarı sürüklemek için arşive çift tıklayın. Arşivin içeriği değiştirilemez;
+
+Arşivleri varsayılan programlarında açmak için `Ayarlar > Genel > Dosya görünümü > Arşivleri klasör gibi aç` ayarını kapatın.
+
+![open-archive](./public/changelog/assets/2.4.0/open-archive.webp)
+
+#### Toplu Yeniden Adlandırma
+
+Birkaç öğe seçin ve hepsini tek seferde yeniden adlandırmak için `F2` tuşuna basın.
+
+- **Kurallar**: bul ve değiştir (normal ifadelerle de), sayaç, tarih veya üst klasör içeren ad kalıpları, metin ekleme ve kaldırma ile büyük/küçük harf kurallarını birleştirin;
+- **Canlı önizleme**: hiçbir şey değişmeden önce tüm yeni adları görün; çakışmalar ve geçersiz adlar işaretlenir;
+- **Güvenli**: var olan dosyaların üzerine asla yazılmaz, öğeler adlarını birbiriyle değiştirebilir ve tüm işlem tek adımda geri alınır;
+
+![bulk-rename](./public/changelog/assets/2.4.0/bulk-rename.webp)
+
+#### Geri Alma ve Yineleme Geçmişi
+
+Geri alma artık bildirimdeki düğmeyle sınırlı değil.
+
+- **Geri alma**: son 100 dosya işleminde geriye gitmek için `Ctrl+Z` tuşlarına basın: kopyalama, oluşturma, yeniden adlandırma, taşıma ve çöp kutusuna taşıma;
+- **Yineleme**: bunları yeniden yapmak için `Ctrl+Y` veya `Ctrl+Shift+Z` tuşlarına basın;
+- **Değişen öğeler korunur**: geri alma, bu arada değişmiş öğelere dokunmaz;
+
+Geçmiş, uygulama kapatılana kadar saklanır. Değiştirilen öğeler geri getirilemez.
+
+#### Arama Filtreleri
+
+Sorguya filtre ekleyerek genel aramada ve hızlı aramada sonuçları daraltın.
+
+- **Türe göre**: `kind:image`, `kind:video`, `kind:audio`, `kind:document`, `kind:archive`, `kind:code`, `kind:app`, `kind:font`, `kind:folder`;
+- **Uzantıya göre**: `ext:pdf`;
+- **Hariç tutma**: öğeleri dışarıda bırakmak için eksi işareti ekleyin, örneğin `-ext:tmp`;
+- **Tam metin**: metni tam yazıldığı gibi aramak için tırnak içine alın;
+
+Yazarken öneriler görünür. Genel aramada eşleşen en yeni öğeleri görmek için filtreyi ad olmadan kullanın.
+
+![search-filters](./public/changelog/assets/2.4.0/search-filters.webp)
+
+#### Medya Ayrıntıları
+
+Görüntü, video ve ses dosyalarının ayrıntılarını açmadan görün.
+
+- **Bilgi paneli**: görüntü boyutu, süre, çekim tarihi, kamera, lens, pozlama, sanatçı, albüm, kodekler, bit hızı ve daha fazlası;
+- **Liste sütunları**: `Görüntü boyutu`, `Süre`, `Çekim tarihi`, `Kamera`, `Sanatçı`, `Albüm` ve `Bit hızı` sütunlarını ekleyin ve bunlara göre sıralayın;
+- **Toplam süre**: birlikte ne kadar sürdüklerini görmek için birkaç şarkı veya video seçin;
+
+![media-columns-menu](./public/changelog/assets/2.4.0/media-columns-menu.webp)
+
+![media-columns-music](./public/changelog/assets/2.4.0/media-columns-music.webp)
+
+#### RAW Fotoğraflar ve Daha Fazla Küçük Resim
+
+- **RAW fotoğraflar**: DNG, CR2, CR3, NEF, ARW, ORF, RAF, RW2 ve diğer RAW biçimleri artık küçük resimlerle gösterilir ve hızlı görünümde açılır; bunun için kameranın dosyaya kaydettiği önizleme kullanılır;
+- **Windows küçük resimleri**: HEIC, PSD, belgeler ve HEVC ya da FLV videolar gibi uygulamanın kendisinin gösteremediği dosyalar, Dosya Gezgini'ndeki küçük resimlerle gösterilir. Bazı biçimler için bir kodek veya başka bir uygulama gerekir;
+- **Kırpmadan**: isterseniz ızgara küçük resimlerinde ve bilgi panelinde görüntüyü veya videoyu kırpmak yerine bütün olarak gösterin;
+
+#### Hızlı Görünümde Görüntü Yakınlaştırma
+
+- **Yakınlaştırma**: fare tekerleğini veya `+` ve `-` tuşlarını kullanın; sığdırılmış boyut ile %100 arasında geçmek için çift tıklayın ya da `0` ve `1` tuşlarına basın;
+- **Kaydırma**: yakınlaştırılmış görüntüyü taşımak için sürükleyin;
+- **Bilgi çubuğu**: yeni bir çubuk dosya adını, görüntü boyutunu, dosya boyutunu ve konumu, yakınlaştırma ve tam ekran düğmeleriyle birlikte gösterir;
+- **Dosya şeridi**: küçük resim şeridi daha küçük ve `T` ile gizlenebilir;
+- **TIFF**: TIFF görüntüleri artık Windows ve Linux'ta açılır;
+
+![quick-view-zoom](./public/changelog/assets/2.4.0/quick-view-zoom.webp)
+
+#### Kullanımdaki Dosyaların Kilidini Açma
+
+Bir dosya veya klasörün yeniden adlandırılmasını, taşınmasını veya silinmesini neyin engellediğini öğrenin.
+
+- **İşlemleri görme**: öğeyi kullanan işlemleri listelemek için bağlam menüsünde `Kilidi aç` seçeneğini seçin;
+- **Öğeyi serbest bırakma**: bir işlemi sonlandırın veya Windows'ta yalnızca tanıtıcılarını kapatın;
+- **Hatadan açma**: bir öğe kullanımda olduğu için işlem başarısız olduğunda, bildirimde aynı pencereyi açan bir düğme bulunur;
+
+![unlock](./public/changelog/assets/2.4.0/unlock.webp)
+
+#### Sabitlenmiş Öğeler
+
+Bağlam menüsündeki `En üste sabitle` ile önemli dosya ve klasörleri üst klasörlerinin en başında tutun. Sık kullanılanlar ayarlardan otomatik olarak sabitlenebilir.
+
+#### Aç ve Kaydet Pencereleri
+
+Deneysel. Windows'ta diğer uygulamalar dosya açmanızı, kaydetmenizi veya klasör seçmenizi istediğinde Sigma File Manager'ı kullanın.
+
+- **Sekmeler ve yerler**: pencerede uygulamada açık olan klasörler sekme olarak, pencereyi açan uygulamanın son klasörleri, hızlı erişim ve sürücüler bulunur;
+- **Önizlemeler**: görüntü istekleri ızgara olarak açılır ve seçilen dosyaların önizlemesi gösterilir;
+- **Ad çakışmaları**: dosya adı zaten kullanılıyorsa pencere bunu hemen bildirir ve boş bir ad önerir;
+- **Windows penceresi**: istediğiniz an normal Windows penceresine geçebilirsiniz;
+
+`Ayarlar > Deneysel > Açma ve kaydetme pencereleri için Sigma File Manager'ı kullan` bölümünden etkinleştirin. Microsoft Store, taşınabilir ve ARM sürümlerinde kullanılamaz. Yönetici olarak çalışan uygulamalar ve 32 bit uygulamalar Windows penceresini kullanmaya devam eder.
+
+![save-dialog](./public/changelog/assets/2.4.0/save-dialog.webp)
+
+### Yeni Ayarlar
+
+- **Pencere kapatıldığında**: uygulamayı sistem tepsisinde çalışır durumda tutun veya kapatın;
+  `Ayarlar > Genel > Pencere kapatıldığında`
+- **Pencere açıldığında**: önceki sekmeleri geri yükleyin veya varsayılan bir sekmeyle başlayın;
+  `Ayarlar > Sekmeler > Pencere açıldığında`
+- **Kopyalama ve taşıma**: aynı sürücüdeki aktarımların sırayla çalışıp çalışmayacağını seçin ve hız sınırı belirleyin;
+  `Ayarlar > Genel > Kopyalama ve taşıma`
+- **Animasyonlar**: kısa veya uzun animasyonları seçin. Animasyonlar artık varsayılan olarak kapalıdır;
+  `Ayarlar > UI görünümü > Animasyonlar`
+- **Favorileri üste sabitle**: sık kullanılanları üst klasörlerinin en başında ayrı bir bölümde gösterin;
+  `Ayarlar > Genel > Dosya görünümü > Favorileri üste sabitle`
+- **Arşivleri klasör gibi aç**: arşivlerin içine navigatörde bakın veya onları varsayılan programlarında açın;
+  `Ayarlar > Genel > Dosya görünümü > Arşivleri klasör gibi aç`
+- **Izgara küçük resimlerini sığdırma**: küçük resimleri kartı dolduracak şekilde kırpın veya görüntünün tamamını gösterin;
+  `Ayarlar > Genel > Dosya görünümü > Izgara küçük resimlerini sığdırma`
+- **Görüntü ve video sığdırma**: bilgi paneli önizlemesi için aynı seçim;
+  `Ayarlar > UI görünümü > Bilgi paneli > Görüntü ve video sığdırma`
+- **Kullanıcı klasörlerini izle**: diğer uygulamalar kullanıcı klasörlerinizdeki dosyaları değiştirdiğinde arama dizinini güncelleyin;
+  `Ayarlar > Arama > Genel arama > Kullanıcı klasörlerini izle`
+- **Güncellemeleri otomatik olarak indir**: güncellemeler artık varsayılan olarak arka planda indirilir ve yükleyici hazır olduğunda uygulama haber verir;
+  `Ayarlar > Hakkında > Uygulama güncellemeleri > Güncellemeleri otomatik olarak indir`
+- **Atlanan kabuk uzantıları**: Windows'ta diğer uygulamaların hangi bağlam menüsü uzantılarının yanıt vermediği için atlandığını görün ve onları yeniden kullanın;
+  `Ayarlar > Genel > Atlanan kabuk uzantıları`
+
+### Yeni Kısayollar
+
+- **Son dosya işlemini geri al** (`Ctrl+Z`);
+- **Geri alınan son dosya işlemini yinele** (`Ctrl+Y` / `Ctrl+Shift+Z`);
+- **Çöp kutusunu aç** (`Alt+6`);
+- **Rafı aç / kapat** (`Alt+7`);
+- **Seçili öğeleri rafa ekle** (`Ctrl+D`): raftan kaldırmak için yeniden basın;
+
+### Yeni Diller
+
+- **Macarca** (`Magyar`): @berrybeten-hash tarafından yapılan çeviriye dayanır (`Ayarlar > Genel > Dil`);
+
+### Performans
+
+- **Açılış**: pencere daha erken görünür ve arka plan işleri uygulama hazır olana kadar bekler;
+- **Arama dizini oluşturma**: dizin yeniden oluşturulmak yerine yerinde güncellenir; tam taramalar birkaç kat daha hızlıdır ve daha düşük öncelik kullanır;
+- **Kopyalama ve taşıma**: çok sayıda küçük dosya aynı anda birkaçı birden kopyalanır;
+- **Çöp kutusuna taşıma ve silme**: büyük seçimler çok daha hızlı işlenir;
+- **Klasörlerde gezinme**: büyük klasörlerde seçme, filtreleme ve gruplama daha hızlıdır. Fikirleri ve ölçümleri için @Quantum-Quasar'a teşekkürler;
+- **Fotoğraf küçük resimleri**: kamera fotoğraflarının küçük resimleri çok daha hızlı görünür;
+- **Klasör boyutları**: hesaplanan boyutlar yeniden başlatmadan sonra hatırlanır;
+
+### Kullanıcı Deneyimi İyileştirmeleri
+
+#### Dosya İşlemleri
+
+- **Başarısız öğeler**: bazı öğeler başarısız olduğunda diğerleri yine de işlenir ve başarısız olanların tümü nedeniyle birlikte listelenir;
+- **Yönetici olarak yeniden deneme**: Windows kopyalama veya taşıma sırasında erişimi reddettiğinde yalnızca reddedilen öğeleri yönetici olarak yeniden deneyin;
+- **Boş alan**: uygulama kopyalamadan önce boş alanı denetler;
+- **Uyku**: uzun aktarımlar sırasında bilgisayar uyanık kalır;
+- **Kalıcı silme**: her dosya için ilerlemeyi gösterir ve büyük bir klasörün ortasında iptal edilebilir;
+- **Geri Dönüşüm Kutusu sınırları**: Windows'ta Geri Dönüşüm Kutusu'na gidemeyen öğeler silmeden önce bulunur ve uygulama nedenini açıklar;
+- **Onay**: sabitlenmiş öğeleri veya sık kullanılanları silmeden önce artık onay istenir;
+- **Birden çok dosya açma**: seçilen dosyalar birlikte açılır, böylece medya oynatıcılar hepsini alır;
+
+#### Genel Arama
+
+- **Daha iyi eşleşmeler**: dosyalar, Çince ve Japonca adlar dahil, adın herhangi bir bölümüyle bulunur ve en yakın adlar önce listelenir;
+- **Güncel sonuçlar**: uygulamadaki dosya işlemleri dizini hemen günceller;
+- **Klavye**: sonuç seçmek için ok tuşlarını, açmak için `Enter` tuşunu kullanın;
+- **Ağ ve WSL sürücüleri**: yalnızca siz seçtiğinizde taranır;
+
+#### Klasör Seçenekleri ve Bölünmüş Görünüm
+
+- **Klasör seçenekleri**: menünün yeni bir tasarımı var ve tamamen klavyeyle kullanılabilir;
+- **Bağlı bölmeler**: bölmeleri ayırıcıdaki düğmeyle, her sekme için ayrı ayrı bağlayın veya ayırın;
+- **Komut paleti**: düzen, gizli öğeler, bölünmüş görünüm, bağlı bölmeler ve paneller için yeni komutlar;
+
+#### Sürücüler ve Ağ Konumları
+
+- **Ağ konumları**: ağ paylaşımlarına bağlanmak artık güvenilir ve alfa aşamasından çıktı. SMB her sistemde, SSHFS ve NFS ise Linux ve macOS'ta desteklenir;
+- **Sunucu adı**: Windows'ta paylaşılan klasörlerini görmek için adres çubuğuna `\\server` gibi bir ad girin;
+- **Yeniden bağlanan sürücüler**: bağlantısı kesilmiş bir sürücüdeki klasörü açamayan sekme, sürücü geri geldiğinde klasörü yükler;
+- **Çıkarma**: açık bir klasör artık Windows'ta sürücünün çıkarılmasını engellemez;
+
+#### Windows Entegrasyonu
+
+- **OneDrive**: bir klasörde gezinmek artık dosyalarını indirmez ve yalnızca çevrimiçi dosyalar bulut simgesiyle işaretlenir;
+- **Fotoğraflar uygulaması**: uygulamadan bir resim açtığınızda Fotoğraflar ve benzeri görüntüleyiciler klasördeki sonraki resme geçebilir;
+- **Outlook**: ekler klasik Outlook'tan sürüklenebilir veya yapıştırılabilir;
+- **Bağlam menüsü**: başka bir uygulamanın yanıt vermeyen uzantısı artık menüyü dondurmaz;
+
+#### macOS
+
+- **Çöp kutusu**: çöp kutusuna taşınan dosyalar artık geri alma ile geri yüklenebilir;
+- **Birlikte aç**: dosyayı açabilen yüklü uygulamaları listeler;
+- **Birimler**: bağlanmamış birimler uygulamadan bağlanabilir;
+- **Kısayollar**: etiketler Command, Option ve Shift simgelerini gösterir;
+- **Güncellemeler**: uygulama uygun dmg dosyasını bulur ve indirir;
+
+#### Uzantılar
+
+- **Yükleme sırası**: birkaç uzantıyı aynı anda yükleyin; bekleyenler iptal edilebilir;
+- **İndirme boyutları**: kurulum penceresi, uzantının ihtiyaç duyduğu her aracın boyutunu gösterir;
+- **Kaldırma**: onay ister;
+
+#### Erişilebilirlik ve Sağdan Sola Yazılan Diller
+
+- **Ekran okuyucular**: dosya listesi ve ızgara; adları, konumu, seçimi, sıralamayı ve öğe durumunu bildirir;
+- **Klavye odağı**: `Tab` dosya listesinde her öğe yerine tek bir öğede durur;
+- **Sağdan sola düzen**: menüler, kaydırıcılar, paneller ve kaydırma alanları artık Farsça, İbranice ve Urducada doğru yerleştirilir;
+
+### Arayüz İyileştirmeleri
+
+- **Bildirimler**: simgeler, kapatma düğmeleri ve daha kısa yollar içeren yeni bir tasarım;
+- **Hakkında sayfası**: uygulama sürümü, güncellemeler, değişiklik günlüğü ve proje bağlantıları ayarlardaki yeni `Hakkında` sekmesindedir; hata raporları için kopyalamak üzere sürüme tıklayın;
+- **Arka planlar**: arka planlar birbirine yumuşakça geçer ve indirilemeyenler sunulmaz;
+- **Kullanıcı dizinleri**: gezinme paneli, kullanıcı dizinlerinizi ağacın en üstünde gösterir;
+
+### Güvenlik
+
+- **Güvenlik düzeltmeleri**: uzantılar ve arşivler için düzeltmeler (sorunları bildirdikleri için @EnisAksu ve @adityasunny06help-coder kullanıcılarına teşekkürler). Güncelleme herkese önerilir;
+
+### Hata Düzeltmeleri
+
+- **Değiştirme**: değiştirme başarısız olduğunda özgün dosyanın kaybolması düzeltildi;
+- **Sürücüler arası taşıma**: taşıma sırasında bir klasöre eklenen dosyaların klasörle birlikte silinmesi düzeltildi;
+- **Değişen dosyalar**: `Değiştir` seçildikten sonra değişen dosyaların üzerine yazılması düzeltildi;
+- **Aynı adlar**: aynı anda aynı adı alan iki kopyanın veya iki arşivin birbirinin üzerine yazabildiği nadir bir durum düzeltildi;
+- **Sık kullanılanlar ve etiketler**: bir sürücü bağlı değilken açılışta silinmeleri ve taşıma yalnızca kısmen tamamlandığında öğeleri izlememeleri düzeltildi;
+- **Bağlam menüsü (Windows)**: birden çok dosya seçiliyken yanlış komutun çalışması düzeltildi, örneğin virüs taraması yerine arşiv oluşturulması;
+- **Silme kısayolu**: bir menü veya açılır pencere açıkken `Delete` gibi kısayolların seçili dosyaları etkilemesi düzeltildi;
+- **Geri düğmesi**: sekmenin açıldığı klasöre geri dönülememesi düzeltildi;
+- **Adres çubuğu**: yapıştırılan yolların eski yola eklenmesi ve yapıştırmanın hemen ardından `Enter` tuşunun yok sayılması düzeltildi;
+- **Erişimi reddedilen klasörler**: bir klasör açılamadığında yolun, sekme başlığının ve bilgi panelinin önceki klasörü göstermesi düzeltildi;
+- **Yeniden adlandırma**: `CON` gibi Windows'a ayrılmış adlar artık reddedilir ve yeniden adlandırma daha fazla ağ sürücüsünde çalışır;
+- **Bölünmüş görünüm**: sekme değiştirildikten sonra ayırıcının yanlış yönde hareket etmesi ve bölmelerdeki seçim sorunları düzeltildi;
+- **Bildirimler**: bir iletişim kutusu, çekmece veya menü açıkken tıklanamayan düğmeler düzeltildi;
+- **Simge teması**: yeni bir kurulumun ilk yeniden başlatılmasından sonra renkli dosya simgelerinin sade simgelere dönüşmesi düzeltildi;
+- **İpuçları**: kenar çubuğundaki bir ipucunun dosya listesinin üzerinde kalıp tıklamaları engellemesi düzeltildi;
+- **Uzantılar**: hızlı görünüm veya yazdırma açıldığında süren bir yüklemenin kaldırılması düzeltildi;
+- **Güncellemeler**: atlanan güncelleme denetimleri düzeltildi;
+- **Güvenlik yazılımı uyarıları (Windows)**: arama dizini oluşturma ve klasör boyutları artık Windows'un kayıtlı parolaları sakladığı klasörleri açmaz;
+- **Varsayılan etiketler**: adlarının diğer dillerde İngilizce kalması düzeltildi;
+- **Çeviriler**: yanlış ve eksik çeviriler düzeltildi;
+
+---
+
 ## [2.3.0] - November 2026
 
 **Özet:** Klasör ağaçlı gezinme paneli, klasöre özel görünüm seçenekleri ve gruplama, dosya işlemlerini geri alma, Windows için taşınabilir ve imzalı sürümler, Linux için deneysel Chromium sürümü, yenilenen sekmeler, klasör kartları ve gösterge tablosu, daha hızlı klasör boyutu hesaplama, daha güvenli dosya işlemleri ve daha sıkı eklenti güvenliği.

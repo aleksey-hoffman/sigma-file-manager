@@ -1,5 +1,320 @@
 # Änderungsprotokoll
 
+## [2.4.0] - December 2026
+
+**Zusammenfassung:** Übertragungen, die sich pausieren und nach einer Unterbrechung fortsetzen lassen, Papierkorb und Dateiablage in der App, 7z-, RAR- und tar-Archive, die sich wie Ordner öffnen, Umbenennen vieler Elemente, Verlauf zum Rückgängigmachen, Suchfilter, Mediendetails, RAW-Fotos, Bildzoom in der Schnellansicht, eine Anzeige, was eine Datei blockiert, deutlich schnellerer Start und schnellere Suchindizierung sowie ein experimenteller Ersatz für die Öffnen- und Speichern-Dialoge unter Windows.
+
+- [Neue Funktionen](#neue-funktionen)
+  - [Übertragungen pausieren, einreihen und fortsetzen](#übertragungen-pausieren-einreihen-und-fortsetzen)
+  - [Papierkorb](#papierkorb)
+  - [Dateiablage](#dateiablage)
+  - [Archive](#archive)
+  - [Viele Elemente umbenennen](#viele-elemente-umbenennen)
+  - [Verlauf zum Rückgängigmachen und Wiederholen](#verlauf-zum-rückgängigmachen-und-wiederholen)
+  - [Suchfilter](#suchfilter)
+  - [Mediendetails](#mediendetails)
+  - [RAW-Fotos und mehr Miniaturen](#raw-fotos-und-mehr-miniaturen)
+  - [Bildzoom in der Schnellansicht](#bildzoom-in-der-schnellansicht)
+  - [Blockierte Dateien entsperren](#blockierte-dateien-entsperren)
+  - [Angeheftete Elemente](#angeheftete-elemente)
+  - [Öffnen- und Speichern-Dialoge](#öffnen--und-speichern-dialoge)
+- [Neue Einstellungen](#neue-einstellungen)
+- [Neue Tastenkürzel](#neue-tastenkürzel)
+- [Neue Sprachen](#neue-sprachen)
+- [Leistung](#leistung)
+- [UX-Verbesserungen](#ux-verbesserungen)
+  - [Dateivorgänge](#dateivorgänge)
+  - [Globale Suche](#globale-suche)
+  - [Ordneroptionen und geteilte Ansicht](#ordneroptionen-und-geteilte-ansicht)
+  - [Laufwerke und Netzwerkorte](#laufwerke-und-netzwerkorte)
+  - [Windows-Integration](#windows-integration)
+  - [macOS](#macos)
+  - [Erweiterungen](#erweiterungen)
+  - [Barrierefreiheit und Sprachen von rechts nach links](#barrierefreiheit-und-sprachen-von-rechts-nach-links)
+- [UI-Verbesserungen](#ui-verbesserungen)
+- [Sicherheit](#sicherheit)
+- [Fehlerbehebungen](#fehlerbehebungen)
+
+### Neue Funktionen
+
+#### Übertragungen pausieren, einreihen und fortsetzen
+
+Steuern Sie laufende Kopier- und Verschiebevorgänge im Statuscenter.
+
+- **Pausieren und fortsetzen**: einzelne oder alle Übertragungen anhalten und bei Bedarf fortsetzen;
+- **Warteschlange**: große Übertragungen auf demselben Laufwerk laufen nacheinander, statt sich gegenseitig auszubremsen; ändern Sie die Reihenfolge oder starten Sie eine sofort;
+- **Tempolimit**: begrenzt die Geschwindigkeit aller Übertragungen zusammen, auch während sie laufen;
+- **Nach einer Unterbrechung fortsetzen**: wenn die App oder der Computer mitten in einer Übertragung stoppt oder ein Laufwerk getrennt wird, machen Sie an derselben Stelle weiter oder verwerfen die unfertigen Dateien und behalten die fertigen;
+- **Fortschritt nach Größe**: Übertragungen zeigen die kopierte Datenmenge, die Geschwindigkeit und die Restzeit, sodass eine einzelne große Datei nicht mehr wie eingefroren wirkt;
+- **Sicher beenden**: beim Beenden über den Infobereich der Taskleiste während einer Übertragung fragt die App, ob sie sofort oder erst danach beendet werden soll;
+
+![transfers](./public/changelog/assets/2.4.0/transfers.webp)
+
+#### Papierkorb
+
+Öffnen Sie den Papierkorb über die Seitenleiste oder mit `Alt+6` als normalen Tab im Navigator.
+
+- **Wiederherstellen**: Elemente an ihren ursprünglichen Ort zurücklegen oder an einen anderen kopieren und verschieben;
+- **Aufräumen**: ausgewählte Elemente endgültig löschen oder mit `Papierkorb leeren` alles entfernen;
+- **Details**: sehen, wo und wann jedes Element gelöscht wurde;
+- **Immer aktuell**: die Liste und das Symbol in der Seitenleiste berücksichtigen Änderungen aus anderen Apps;
+
+Unter macOS ist für die Anzeige des Papierkorbs der Festplattenvollzugriff erforderlich.
+
+![recycle-bin](./public/changelog/assets/2.4.0/recycle-bin.webp)
+
+#### Dateiablage
+
+Sammeln Sie Dateien und Ordner von verschiedenen Orten auf der Ablage in der Seitenleiste und kopieren oder verschieben Sie sie dann gemeinsam.
+
+- **Hinzufügen**: Elemente aus dem Navigator oder aus anderen Apps auf die Ablage ziehen, `Ctrl+D` drücken oder im Kontextmenü `Zur Ablage hinzufügen` wählen;
+- **Verwenden**: Elemente einzeln oder zusammen herausziehen, in den geöffneten Ordner kopieren oder verschieben, teilen oder löschen;
+- **Geöffnet lassen**: heften Sie die Ablage an, damit sie beim Arbeiten offen bleibt; `Alt+7` öffnet und schließt sie;
+
+Die Elemente bleiben auch nach einem Neustart auf der Ablage.
+
+![shelf](./public/changelog/assets/2.4.0/shelf.webp)
+
+#### Archive
+
+- **Mehr Formate**: 7z-, RAR- und tar-Archive entpacken, auch mit gz, bz2, xz und zst; neben zip auch 7z und tar.gz erstellen. Manche RAR-Archive, etwa verschlüsselte, benötigen 7-Zip oder WinRAR auf dem Computer;
+- **Wie Ordner öffnen**: per Doppelklick in ein Archiv hineinsehen, Dateien öffnen und Elemente herauskopieren oder herausziehen, ohne alles zu entpacken. Der Inhalt eines Archivs lässt sich nicht ändern;
+
+Damit Archive stattdessen im Standardprogramm geöffnet werden, schalten Sie `Einstellungen > Allgemein > Dateiansicht > Archive wie Ordner öffnen` aus.
+
+![open-archive](./public/changelog/assets/2.4.0/open-archive.webp)
+
+#### Viele Elemente umbenennen
+
+Wählen Sie mehrere Elemente aus und drücken Sie `F2`, um sie alle auf einmal umzubenennen.
+
+- **Regeln**: kombinieren Sie Suchen und Ersetzen (auch mit regulären Ausdrücken), Namensmuster mit Zähler, Datum oder übergeordnetem Ordner, Einfügen und Entfernen von Text sowie Groß- und Kleinschreibung;
+- **Live-Vorschau**: alle neuen Namen sind vorab zu sehen, Konflikte und ungültige Namen werden markiert;
+- **Sicher**: vorhandene Dateien werden nie überschrieben, Elemente können ihre Namen tauschen, und das gesamte Umbenennen ist ein einziger Schritt beim Rückgängigmachen;
+
+![bulk-rename](./public/changelog/assets/2.4.0/bulk-rename.webp)
+
+#### Verlauf zum Rückgängigmachen und Wiederholen
+
+Das Rückgängigmachen ist nicht mehr auf die Schaltfläche in der Benachrichtigung beschränkt.
+
+- **Rückgängig**: mit `Ctrl+Z` gehen Sie durch die letzten 100 Dateivorgänge zurück: Kopieren, Erstellen, Umbenennen, Verschieben und Verschieben in den Papierkorb;
+- **Wiederholen**: mit `Ctrl+Y` oder `Ctrl+Shift+Z` führen Sie sie erneut aus;
+- **Geänderte Elemente bleiben erhalten**: Elemente, die sich inzwischen geändert haben, bleiben unberührt;
+
+Der Verlauf bleibt bis zum Beenden der App erhalten. Ersetzte Elemente lassen sich nicht zurückholen.
+
+#### Suchfilter
+
+Grenzen Sie die Ergebnisse der globalen Suche und der Schnellsuche mit Filtern in der Suchanfrage ein.
+
+- **Nach Art**: `kind:image`, `kind:video`, `kind:audio`, `kind:document`, `kind:archive`, `kind:code`, `kind:app`, `kind:font`, `kind:folder`;
+- **Nach Erweiterung**: `ext:pdf`;
+- **Ausschließen**: ein Minus davor lässt Elemente weg, zum Beispiel `-ext:tmp`;
+- **Genauer Text**: Text in Anführungszeichen wird genau so gesucht, wie er eingegeben wurde;
+
+Beim Tippen erscheinen Vorschläge. In der globalen Suche zeigt ein Filter ohne Namen die neuesten passenden Elemente.
+
+![search-filters](./public/changelog/assets/2.4.0/search-filters.webp)
+
+#### Mediendetails
+
+Sehen Sie Details zu Bildern, Videos und Audiodateien, ohne sie zu öffnen.
+
+- **Infobereich**: Abmessungen, Dauer, Aufnahmedatum, Kamera, Objektiv, Belichtung, Interpret, Album, Codecs, Bitrate und mehr;
+- **Listenspalten**: fügen Sie die Spalten `Abmessungen`, `Dauer`, `Aufnahmedatum`, `Kamera`, `Interpret`, `Album` und `Bitrate` hinzu und sortieren Sie danach;
+- **Gesamtdauer**: wählen Sie mehrere Lieder oder Videos aus, um ihre gesamte Dauer zu sehen;
+
+![media-columns-menu](./public/changelog/assets/2.4.0/media-columns-menu.webp)
+
+![media-columns-music](./public/changelog/assets/2.4.0/media-columns-music.webp)
+
+#### RAW-Fotos und mehr Miniaturen
+
+- **RAW-Fotos**: DNG, CR2, CR3, NEF, ARW, ORF, RAF, RW2 und weitere RAW-Formate haben jetzt Miniaturen und öffnen sich in der Schnellansicht; dafür wird die Vorschau verwendet, die die Kamera in der Datei speichert;
+- **Windows-Miniaturen**: Dateien, die die App nicht selbst anzeigen kann, etwa HEIC, PSD, Dokumente und HEVC- oder FLV-Videos, zeigen dieselben Miniaturen wie der Datei-Explorer. Manche Formate benötigen einen Codec oder eine andere App;
+- **Ohne Zuschnitt**: auf Wunsch zeigen Raster-Miniaturen und Infobereich das ganze Bild oder Video, statt es zuzuschneiden;
+
+#### Bildzoom in der Schnellansicht
+
+- **Zoom**: mit dem Mausrad oder mit `+` und `-`; ein Doppelklick wechselt zwischen eingepasster Größe und 100%, ebenso `0` und `1`;
+- **Verschieben**: ziehen Sie ein vergrößertes Bild, um es zu bewegen;
+- **Infoleiste**: eine neue Leiste zeigt Dateiname, Abmessungen, Größe und Position sowie Schaltflächen für Zoom und Vollbild;
+- **Dateistreifen**: der Miniaturenstreifen ist kleiner und lässt sich mit `T` ausblenden;
+- **TIFF**: TIFF-Bilder öffnen sich jetzt unter Windows und Linux;
+
+![quick-view-zoom](./public/changelog/assets/2.4.0/quick-view-zoom.webp)
+
+#### Blockierte Dateien entsperren
+
+Finden Sie heraus, was das Umbenennen, Verschieben oder Löschen einer Datei oder eines Ordners verhindert.
+
+- **Prozesse anzeigen**: `Entsperren` im Kontextmenü listet die Prozesse auf, die das Element verwenden;
+- **Element freigeben**: beenden Sie einen Prozess oder schließen Sie unter Windows nur seine Handles;
+- **Direkt aus der Fehlermeldung**: schlägt ein Vorgang fehl, weil ein Element verwendet wird, öffnet eine Schaltfläche in der Benachrichtigung dasselbe Fenster;
+
+![unlock](./public/changelog/assets/2.4.0/unlock.webp)
+
+#### Angeheftete Elemente
+
+Halten Sie wichtige Dateien und Ordner mit `Oben anheften` im Kontextmenü oben in ihrem übergeordneten Ordner. Favoriten lassen sich in den Einstellungen automatisch anheften.
+
+#### Öffnen- und Speichern-Dialoge
+
+Experimentell. Unter Windows können Sie Sigma File Manager verwenden, wenn andere Apps eine Datei öffnen, eine Datei speichern oder einen Ordner auswählen lassen.
+
+- **Tabs und Orte**: der Dialog zeigt die in der App geöffneten Ordner als Tabs, die zuletzt verwendeten Ordner der aufrufenden App, den Schnellzugriff und die Laufwerke;
+- **Vorschau**: bei Bildern öffnet sich der Dialog als Raster, und ausgewählte Dateien zeigen eine Vorschau;
+- **Namenskonflikte**: ist der Dateiname schon vergeben, weist der Dialog sofort darauf hin und bietet einen freien an;
+- **Windows-Dialog**: Sie können jederzeit zum normalen Windows-Dialog wechseln;
+
+Aktivieren Sie die Funktion unter `Einstellungen > Experimentell > Sigma File Manager für Öffnen- und Speichern-Dialoge verwenden`. Sie ist in den Versionen für Microsoft Store und ARM sowie in der portablen Version nicht verfügbar. Als Administrator ausgeführte Apps und 32-Bit-Apps behalten den Windows-Dialog.
+
+![save-dialog](./public/changelog/assets/2.4.0/save-dialog.webp)
+
+### Neue Einstellungen
+
+- **Wenn das Fenster geschlossen wird**: die App im Infobereich der Taskleiste weiterlaufen lassen oder beenden;
+  `Einstellungen > Allgemein > Wenn das Fenster geschlossen wird`
+- **Wenn das Fenster geöffnet wird**: vorherige Tabs wiederherstellen oder mit einem Standard-Tab beginnen;
+  `Einstellungen > Registerkarten > Wenn das Fenster geöffnet wird`
+- **Kopieren und Verschieben**: festlegen, ob Übertragungen auf demselben Laufwerk nacheinander laufen, und ein Tempolimit setzen;
+  `Einstellungen > Allgemein > Kopieren und Verschieben`
+- **Animationen**: kurze oder lange Animationen wählen. Animationen sind jetzt standardmäßig ausgeschaltet;
+  `Einstellungen > Darstellung > Animationen`
+- **Favoriten oben anheften**: Favoriten in einem eigenen Abschnitt oben in ihrem übergeordneten Ordner anzeigen;
+  `Einstellungen > Allgemein > Dateiansicht > Favoriten oben anheften`
+- **Archive wie Ordner öffnen**: Archive im Navigator ansehen oder im Standardprogramm öffnen;
+  `Einstellungen > Allgemein > Dateiansicht > Archive wie Ordner öffnen`
+- **Einpassung der Raster-Miniaturen**: Miniaturen passend zur Karte zuschneiden oder das ganze Bild zeigen;
+  `Einstellungen > Allgemein > Dateiansicht > Einpassung der Raster-Miniaturen`
+- **Einpassung von Bildern und Videos**: dieselbe Auswahl für die Vorschau im Infobereich;
+  `Einstellungen > Darstellung > Infobereich > Einpassung von Bildern und Videos`
+- **Benutzerordner überwachen**: den Suchindex aktualisieren, wenn andere Apps Dateien in Ihren Benutzerordnern ändern;
+  `Einstellungen > Suche > Globale Suche > Benutzerordner überwachen`
+- **Updates automatisch herunterladen**: Updates werden jetzt standardmäßig im Hintergrund heruntergeladen, und die App meldet, wenn das Installationsprogramm bereit ist;
+  `Einstellungen > Über > App-Updates > Updates automatisch herunterladen`
+- **Übersprungene Shell-Erweiterungen**: unter Windows sehen, welche Kontextmenü-Erweiterungen anderer Apps übersprungen wurden, weil sie nicht mehr reagierten, und sie wieder verwenden;
+  `Einstellungen > Allgemein > Übersprungene Shell-Erweiterungen`
+
+### Neue Tastenkürzel
+
+- **Letzten Dateivorgang rückgängig machen** (`Ctrl+Z`);
+- **Zuletzt rückgängig gemachten Dateivorgang wiederholen** (`Ctrl+Y` / `Ctrl+Shift+Z`);
+- **Papierkorb öffnen** (`Alt+6`);
+- **Ablage öffnen / schließen** (`Alt+7`);
+- **Ausgewählte Elemente zur Ablage hinzufügen** (`Ctrl+D`): erneut drücken, um sie von der Ablage zu nehmen;
+
+### Neue Sprachen
+
+- **Ungarisch** (`Magyar`): auf Grundlage der Übersetzung von @berrybeten-hash (`Einstellungen > Allgemein > Sprache`);
+
+### Leistung
+
+- **Start**: das Fenster erscheint früher, und Hintergrundaufgaben warten, bis die App bereit ist;
+- **Suchindizierung**: der Index wird aktualisiert statt neu aufgebaut; vollständige Scans sind um ein Mehrfaches schneller und laufen mit niedrigerer Priorität;
+- **Kopieren und Verschieben**: viele kleine Dateien werden zu mehreren gleichzeitig kopiert;
+- **Papierkorb und Löschen**: große Auswahlen werden deutlich schneller verarbeitet;
+- **Ordner durchsuchen**: Auswählen, Filtern und Gruppieren sind in großen Ordnern schneller. Danke an @Quantum-Quasar für die Ideen und Messungen;
+- **Foto-Miniaturen**: Miniaturen von Kamerafotos erscheinen deutlich schneller;
+- **Ordnergrößen**: berechnete Größen bleiben nach einem Neustart erhalten;
+
+### UX-Verbesserungen
+
+#### Dateivorgänge
+
+- **Fehlgeschlagene Elemente**: wenn einzelne Elemente fehlschlagen, werden die übrigen trotzdem verarbeitet und alle fehlgeschlagenen mit dem Grund aufgelistet;
+- **Als Administrator wiederholen**: verweigert Windows beim Kopieren oder Verschieben den Zugriff, lassen sich nur die betroffenen Elemente als Administrator wiederholen;
+- **Freier Speicherplatz**: die App prüft vor dem Kopieren den freien Speicherplatz;
+- **Energiesparmodus**: der Computer bleibt bei langen Übertragungen wach;
+- **Endgültiges Löschen**: zeigt den Fortschritt pro Datei und lässt sich auch mitten in einem großen Ordner abbrechen;
+- **Grenzen des Papierkorbs**: unter Windows werden Elemente, die nicht in den Papierkorb verschoben werden können, vor dem Löschen erkannt, und die App nennt den Grund;
+- **Bestätigung**: vor dem Löschen angehefteter Elemente oder Favoriten wird jetzt nachgefragt;
+- **Mehrere Dateien öffnen**: ausgewählte Dateien werden zusammen geöffnet, sodass Mediaplayer alle erhalten;
+
+#### Globale Suche
+
+- **Bessere Treffer**: Dateien werden über jeden Teil des Namens gefunden, auch bei chinesischen und japanischen Namen, und die ähnlichsten Namen stehen oben;
+- **Aktuelle Ergebnisse**: Dateivorgänge in der App aktualisieren den Index sofort;
+- **Tastatur**: wählen Sie ein Ergebnis mit den Pfeiltasten und öffnen Sie es mit `Enter`;
+- **Netz- und WSL-Laufwerke**: sie werden nur durchsucht, wenn Sie sie auswählen;
+
+#### Ordneroptionen und geteilte Ansicht
+
+- **Ordneroptionen**: das Menü ist neu gestaltet und vollständig mit der Tastatur bedienbar;
+- **Verknüpfte Bereiche**: verknüpfen oder trennen Sie die Bereiche mit der Schaltfläche auf der Trennlinie, für jeden Tab einzeln;
+- **Befehlspalette**: neue Befehle für Layout, ausgeblendete Elemente, geteilte Ansicht, verknüpfte Bereiche und Seitenbereiche;
+
+#### Laufwerke und Netzwerkorte
+
+- **Netzwerkorte**: das Verbinden mit Netzwerkfreigaben ist jetzt zuverlässig und kein Alpha-Test mehr. SMB wird auf allen Systemen unterstützt, SSHFS und NFS unter Linux und macOS;
+- **Servername**: geben Sie unter Windows einen Namen wie `\\server` in die Adressleiste ein, um die freigegebenen Ordner zu sehen;
+- **Wieder verbundene Laufwerke**: ein Tab, der einen Ordner auf einem getrennten Laufwerk nicht öffnen konnte, lädt ihn, sobald das Laufwerk wieder da ist;
+- **Auswerfen**: ein geöffneter Ordner verhindert unter Windows nicht mehr das Auswerfen eines Laufwerks;
+
+#### Windows-Integration
+
+- **OneDrive**: beim Öffnen eines Ordners werden seine Dateien nicht mehr heruntergeladen, und nur online verfügbare Dateien tragen ein Wolkensymbol;
+- **Fotos-App**: wenn Sie ein Bild aus der App öffnen, können Fotos und ähnliche Betrachter zum nächsten Bild im Ordner wechseln;
+- **Outlook**: Anhänge lassen sich aus dem klassischen Outlook ziehen oder einfügen;
+- **Kontextmenü**: eine nicht mehr reagierende Erweiterung einer anderen App friert das Menü nicht mehr ein;
+
+#### macOS
+
+- **Papierkorb**: in den Papierkorb verschobene Dateien lassen sich jetzt durch Rückgängigmachen wiederherstellen;
+- **Öffnen mit**: listet die installierten Apps auf, die die Datei öffnen können;
+- **Volumes**: nicht eingebundene Volumes lassen sich aus der App einbinden;
+- **Tastenkürzel**: die Beschriftungen zeigen die Symbole für Command, Option und Umschalttaste;
+- **Updates**: die App findet und lädt die passende dmg-Datei;
+
+#### Erweiterungen
+
+- **Installationswarteschlange**: installieren Sie mehrere Erweiterungen auf einmal; wartende lassen sich abbrechen;
+- **Downloadgrößen**: das Einrichtungsfenster zeigt die Größe jedes Programms, das eine Erweiterung benötigt;
+- **Deinstallieren**: fragt nach einer Bestätigung;
+
+#### Barrierefreiheit und Sprachen von rechts nach links
+
+- **Screenreader**: in Dateiliste und Raster werden Namen, Position, Auswahl, Sortierung und Zustand der Elemente angesagt;
+- **Tastaturfokus**: `Tab` hält in der Dateiliste nur noch bei einem Element statt bei jedem;
+- **Layout von rechts nach links**: Menüs, Schieberegler, Bereiche und Bildlaufbereiche sind in Persisch, Hebräisch und Urdu jetzt richtig angeordnet;
+
+### UI-Verbesserungen
+
+- **Benachrichtigungen**: neue Gestaltung mit Symbolen, Schließen-Schaltflächen und kürzeren Pfaden;
+- **Info-Seite**: App-Version, Updates, Änderungsprotokoll und Projektlinks stehen auf der neuen Seite `Über` in den Einstellungen; ein Klick auf die Version kopiert sie für Fehlerberichte;
+- **Hintergründe**: Hintergründe blenden sanft ineinander über, und nicht herunterladbare werden nicht angeboten;
+- **Benutzerverzeichnisse**: der Navigationsbereich zeigt Ihre Benutzerverzeichnisse oben im Baum;
+
+### Sicherheit
+
+- **Sicherheitskorrekturen**: Korrekturen für Erweiterungen und Archive (danke an @EnisAksu und @adityasunny06help-coder für das Melden der Probleme). Das Update wird allen empfohlen;
+
+### Fehlerbehebungen
+
+- **Ersetzen**: behoben, dass die ursprüngliche Datei verloren ging, wenn das Ersetzen fehlschlug;
+- **Verschieben zwischen Laufwerken**: behoben, dass während des Verschiebens zu einem Ordner hinzugefügte Dateien mit ihm gelöscht wurden;
+- **Geänderte Dateien**: behoben, dass Dateien ersetzt wurden, die sich nach der Wahl von `Ersetzen` geändert hatten;
+- **Gleiche Namen**: ein seltener Fall ist behoben, in dem zwei Kopien oder zwei Archive, die im selben Moment denselben Namen erhielten, einander überschreiben konnten;
+- **Favoriten und Tags**: behoben, dass sie beim Start mit getrenntem Laufwerk gelöscht wurden und Elementen nicht folgten, wenn das Verschieben nur teilweise gelang;
+- **Kontextmenü (Windows)**: behoben, dass bei mehreren ausgewählten Dateien der falsche Befehl ausgeführt wurde, zum Beispiel ein Archiv statt eines Virenscans;
+- **Löschtaste**: behoben, dass Tasten wie `Delete` auf ausgewählte Dateien wirkten, während ein Menü oder Popover geöffnet war;
+- **Zurück-Schaltfläche**: behoben, dass man nicht zu dem Ordner zurückkehren konnte, in dem ein Tab geöffnet wurde;
+- **Adressleiste**: behoben, dass eingefügte Pfade an den alten Pfad angehängt wurden und `Enter` direkt nach dem Einfügen ignoriert wurde;
+- **Gesperrte Ordner**: behoben, dass Pfad, Tab-Titel und Infobereich den vorherigen Ordner zeigten, wenn sich ein Ordner nicht öffnen ließ;
+- **Umbenennen**: von Windows reservierte Namen wie `CON` werden jetzt abgelehnt, und das Umbenennen funktioniert auf mehr Netzlaufwerken;
+- **Geteilte Ansicht**: behoben, dass sich die Trennlinie nach einem Tabwechsel in die falsche Richtung bewegte, sowie Probleme mit der Auswahl in den Bereichen;
+- **Benachrichtigungen**: behoben, dass sich Schaltflächen nicht anklicken ließen, während ein Dialog, eine Seitenleiste oder ein Menü geöffnet war;
+- **Symboldesign**: behoben, dass farbige Dateisymbole nach dem ersten Neustart einer neuen Installation durch einfache ersetzt wurden;
+- **Tooltips**: behoben, dass ein Tooltip der Seitenleiste über der Dateiliste stehen blieb und Klicks blockierte;
+- **Erweiterungen**: behoben, dass eine laufende Installation beim Öffnen von Schnellansicht oder Druckansicht entfernt wurde;
+- **Updates**: ausgelassene Update-Prüfungen behoben;
+- **Warnungen von Sicherheitssoftware (Windows)**: Suchindizierung und Ordnergrößen öffnen die Ordner nicht mehr, in denen Windows gespeicherte Passwörter aufbewahrt;
+- **Standard-Tags**: behoben, dass ihre Namen in anderen Sprachen englisch blieben;
+- **Übersetzungen**: falsche und fehlende Übersetzungen behoben;
+
+---
+
 ## [2.3.0] - November 2026
 
 **Zusammenfassung:** Navigationsbereich mit Ordnerbaum, eigene Ansichtsoptionen und Gruppierung pro Ordner, Rückgängigmachen von Dateivorgängen, portable und signierte Windows-Builds, ein experimenteller Chromium-Build für Linux, neu gestaltete Tabs, Ordnerkarten und Dashboard-Seite, schnellere Ordnergrößen, sicherere Dateivorgänge und strengere Sicherheit für Erweiterungen.

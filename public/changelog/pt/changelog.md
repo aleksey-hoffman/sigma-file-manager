@@ -1,5 +1,320 @@
 # Registro de alterações
 
+## [2.4.0] - December 2026
+
+**Resumo:** Transferências que podem ser pausadas e continuadas após uma interrupção, lixeira e prateleira de arquivos dentro do aplicativo, arquivos 7z, RAR e tar que abrem como pastas, renomeação em lote, histórico de desfazer, filtros de pesquisa, detalhes de mídia, fotos RAW, zoom de imagens na visualização rápida, uma ferramenta que mostra o que mantém um arquivo em uso, inicialização e indexação da pesquisa muito mais rápidas e um substituto experimental para as janelas de abrir e salvar no Windows.
+
+- [Novos recursos](#novos-recursos)
+  - [Pausar, enfileirar e continuar transferências](#pausar-enfileirar-e-continuar-transferências)
+  - [Lixeira](#lixeira)
+  - [Prateleira de arquivos](#prateleira-de-arquivos)
+  - [Arquivos compactados](#arquivos-compactados)
+  - [Renomeação em lote](#renomeação-em-lote)
+  - [Histórico de desfazer e refazer](#histórico-de-desfazer-e-refazer)
+  - [Filtros de pesquisa](#filtros-de-pesquisa)
+  - [Detalhes de mídia](#detalhes-de-mídia)
+  - [Fotos RAW e mais miniaturas](#fotos-raw-e-mais-miniaturas)
+  - [Zoom de imagens na visualização rápida](#zoom-de-imagens-na-visualização-rápida)
+  - [Desbloquear arquivos em uso](#desbloquear-arquivos-em-uso)
+  - [Itens fixados](#itens-fixados)
+  - [Janelas de abrir e salvar](#janelas-de-abrir-e-salvar)
+- [Novas configurações](#novas-configurações)
+- [Novos atalhos](#novos-atalhos)
+- [Novos idiomas](#novos-idiomas)
+- [Desempenho](#desempenho)
+- [Melhorias de UX](#melhorias-de-ux)
+  - [Operações de arquivos](#operações-de-arquivos)
+  - [Pesquisa global](#pesquisa-global)
+  - [Opções de pasta e visualização dividida](#opções-de-pasta-e-visualização-dividida)
+  - [Unidades e locais de rede](#unidades-e-locais-de-rede)
+  - [Integração com o Windows](#integração-com-o-windows)
+  - [macOS](#macos)
+  - [Extensões](#extensões)
+  - [Acessibilidade e idiomas da direita para a esquerda](#acessibilidade-e-idiomas-da-direita-para-a-esquerda)
+- [Melhorias na interface](#melhorias-na-interface)
+- [Segurança](#segurança)
+- [Correções de bugs](#correções-de-bugs)
+
+### Novos recursos
+
+#### Pausar, enfileirar e continuar transferências
+
+Controle cópias e movimentações em andamento pela central de status.
+
+- **Pausar e retomar**: pause uma transferência ou todas e retome quando precisar;
+- **Fila**: transferências grandes na mesma unidade são feitas uma após a outra em vez de atrasarem umas às outras; mude a ordem ou inicie uma imediatamente;
+- **Limite de velocidade**: limite a velocidade de todas as transferências juntas, mesmo durante a execução;
+- **Continuar após uma interrupção**: se o aplicativo ou o computador parar no meio de uma transferência, ou se uma unidade for desconectada, continue de onde parou ou descarte os arquivos incompletos e mantenha os concluídos;
+- **Progresso por tamanho**: as transferências mostram a quantidade de dados copiados, a velocidade e o tempo restante, então um único arquivo grande não parece mais travado;
+- **Sair com segurança**: ao sair pela bandeja do sistema durante uma transferência, o aplicativo pergunta se deve sair agora ou quando ela terminar;
+
+![transfers](./public/changelog/assets/2.4.0/transfers.webp)
+
+#### Lixeira
+
+Abra a lixeira pela barra lateral ou com `Alt+6`, como uma aba normal do explorador.
+
+- **Restaurar**: devolva os itens ao local original, ou copie e mova para outro lugar;
+- **Limpar**: exclua definitivamente os itens selecionados ou remova tudo com `Esvaziar lixeira`;
+- **Detalhes**: veja de onde e quando cada item foi excluído;
+- **Sempre atualizada**: a lista e o ícone da barra lateral acompanham as mudanças feitas em outros aplicativos;
+
+No macOS, ver a lixeira exige acesso total ao disco.
+
+![recycle-bin](./public/changelog/assets/2.4.0/recycle-bin.webp)
+
+#### Prateleira de arquivos
+
+Reúna arquivos e pastas de lugares diferentes na prateleira da barra lateral e depois copie ou mova tudo junto.
+
+- **Adicionar itens**: arraste-os para a prateleira a partir do explorador ou de outros aplicativos, pressione `Ctrl+D` ou use `Adicionar à prateleira` no menu de contexto;
+- **Usar os itens**: arraste para fora um por um ou todos juntos, copie ou mova para a pasta aberta, compartilhe ou exclua;
+- **Manter aberta**: fixe o painel da prateleira para que fique aberto enquanto você navega; pressione `Alt+7` para abrir ou fechar;
+
+A prateleira mantém os itens após reiniciar.
+
+![shelf](./public/changelog/assets/2.4.0/shelf.webp)
+
+#### Arquivos compactados
+
+- **Mais formatos**: extraia arquivos 7z, RAR e tar, incluindo gz, bz2, xz e zst; crie arquivos 7z e tar.gz além de zip. Alguns arquivos RAR, como os criptografados, precisam do 7-Zip ou do WinRAR no computador;
+- **Abrir como pastas**: clique duas vezes em um arquivo compactado para ver o que há dentro, abrir arquivos e copiar ou arrastar itens sem extrair tudo. O conteúdo não pode ser alterado;
+
+Para abri-los no programa padrão, desative `Configurações > Geral > Visualização de arquivos > Abrir arquivos compactados como pastas`.
+
+![open-archive](./public/changelog/assets/2.4.0/open-archive.webp)
+
+#### Renomeação em lote
+
+Selecione vários itens e pressione `F2` para renomear todos de uma vez.
+
+- **Regras**: combine localizar e substituir (com expressões regulares), modelos de nome com contador, data ou pasta superior, inserção e remoção de texto e maiúsculas/minúsculas;
+- **Prévia ao vivo**: veja todos os novos nomes antes de qualquer mudança, com conflitos e nomes inválidos indicados;
+- **Segura**: arquivos existentes nunca são sobrescritos, itens podem trocar de nome entre si e toda a renomeação é desfeita em uma única etapa;
+
+![bulk-rename](./public/changelog/assets/2.4.0/bulk-rename.webp)
+
+#### Histórico de desfazer e refazer
+
+Desfazer não se limita mais ao botão da notificação.
+
+- **Desfazer**: pressione `Ctrl+Z` para voltar pelas últimas 100 operações de arquivos: copiar, criar, renomear, mover e mover para a lixeira;
+- **Refazer**: pressione `Ctrl+Y` ou `Ctrl+Shift+Z` para fazê-las novamente;
+- **Itens alterados são mantidos**: desfazer não mexe em itens que mudaram nesse meio-tempo;
+
+O histórico é mantido até o aplicativo ser fechado. Itens substituídos não podem ser recuperados.
+
+#### Filtros de pesquisa
+
+Refine os resultados da pesquisa global e da pesquisa rápida adicionando filtros à consulta.
+
+- **Por tipo**: `kind:image`, `kind:video`, `kind:audio`, `kind:document`, `kind:archive`, `kind:code`, `kind:app`, `kind:font`, `kind:folder`;
+- **Por extensão**: `ext:pdf`;
+- **Excluir**: adicione um sinal de menos para deixar itens de fora, por exemplo `-ext:tmp`;
+- **Texto exato**: coloque o texto entre aspas para pesquisá-lo exatamente como digitado;
+
+Sugestões aparecem enquanto você digita. Na pesquisa global, use um filtro sem nome para ver os itens correspondentes mais recentes.
+
+![search-filters](./public/changelog/assets/2.4.0/search-filters.webp)
+
+#### Detalhes de mídia
+
+Veja os detalhes de imagens, vídeos e arquivos de áudio sem abri-los.
+
+- **Painel de informações**: dimensões, duração, data da captura, câmera, lente, exposição, artista, álbum, codecs, taxa de bits e mais;
+- **Colunas da lista**: adicione as colunas `Dimensões`, `Duração`, `Data da captura`, `Câmera`, `Artista`, `Álbum` e `Taxa de bits` e ordene por elas;
+- **Duração total**: selecione várias músicas ou vídeos para ver quanto duram juntos;
+
+![media-columns-menu](./public/changelog/assets/2.4.0/media-columns-menu.webp)
+
+![media-columns-music](./public/changelog/assets/2.4.0/media-columns-music.webp)
+
+#### Fotos RAW e mais miniaturas
+
+- **Fotos RAW**: DNG, CR2, CR3, NEF, ARW, ORF, RAF, RW2 e outros formatos RAW agora têm miniaturas e abrem na visualização rápida, usando a prévia que a câmera salva no arquivo;
+- **Miniaturas do Windows**: arquivos que o aplicativo não consegue visualizar sozinho, como HEIC, PSD, documentos e vídeos HEVC ou FLV, mostram as mesmas miniaturas do Explorador de Arquivos. Alguns formatos precisam de um codec ou de outro aplicativo;
+- **Sem cortes**: se quiser, mostre a imagem ou o vídeo inteiro nas miniaturas da grade e no painel de informações em vez de cortá-los;
+
+#### Zoom de imagens na visualização rápida
+
+- **Zoom**: use a roda do mouse ou `+` e `-`; clique duas vezes para alternar entre o tamanho ajustado e 100%, ou pressione `0` e `1`;
+- **Mover**: arraste uma imagem ampliada para movê-la;
+- **Barra de informações**: uma nova barra mostra o nome do arquivo, as dimensões, o tamanho e a posição, com botões de zoom e tela cheia;
+- **Faixa de arquivos**: a faixa de miniaturas está menor e pode ser ocultada com `T`;
+- **TIFF**: imagens TIFF agora abrem no Windows e no Linux;
+
+![quick-view-zoom](./public/changelog/assets/2.4.0/quick-view-zoom.webp)
+
+#### Desbloquear arquivos em uso
+
+Descubra o que impede um arquivo ou uma pasta de ser renomeado, movido ou excluído.
+
+- **Ver os processos**: escolha `Desbloquear` no menu de contexto para listar os processos que usam o item;
+- **Liberar o item**: encerre um processo ou, no Windows, feche apenas os identificadores dele;
+- **A partir de um erro**: quando uma operação falha porque um item está em uso, a notificação tem um botão que abre a mesma janela;
+
+![unlock](./public/changelog/assets/2.4.0/unlock.webp)
+
+#### Itens fixados
+
+Mantenha arquivos e pastas importantes no topo da pasta em que estão com `Fixar no topo` no menu de contexto. Os favoritos podem ser fixados automaticamente nas configurações.
+
+#### Janelas de abrir e salvar
+
+Experimental. No Windows, use o Sigma File Manager quando outros aplicativos pedirem para abrir um arquivo, salvar um arquivo ou selecionar uma pasta.
+
+- **Abas e locais**: a janela mostra como abas as pastas que você tem abertas no aplicativo, as pastas recentes do aplicativo que a chamou, o acesso rápido e as unidades;
+- **Prévias**: pedidos de imagens abrem em grade, e os arquivos selecionados mostram uma prévia;
+- **Conflitos de nomes**: quando o nome do arquivo já existe, a janela avisa na hora e oferece um nome livre;
+- **Janela do Windows**: você pode mudar para a janela normal do Windows a qualquer momento;
+
+Ative em `Configurações > Experimental > Usar o Sigma File Manager nas janelas de abrir e salvar`. Não está disponível nas versões da Microsoft Store, portátil e ARM. Aplicativos executados como administrador e aplicativos de 32 bits continuam com a janela do Windows.
+
+![save-dialog](./public/changelog/assets/2.4.0/save-dialog.webp)
+
+### Novas configurações
+
+- **Quando a janela for fechada**: mantenha o aplicativo em execução na bandeja do sistema ou feche-o;
+  `Configurações > Geral > Quando a janela for fechada`
+- **Quando a janela for aberta**: restaure as abas anteriores ou comece com uma aba padrão;
+  `Configurações > Guias > Quando a janela for aberta`
+- **Copiar e mover**: escolha se as transferências na mesma unidade se revezam e defina um limite de velocidade;
+  `Configurações > Geral > Copiar e mover`
+- **Animações**: escolha animações curtas ou longas. As animações agora vêm desativadas por padrão;
+  `Configurações > Aparência da IU > Animações`
+- **Fixar favoritos no topo**: mostre os favoritos em uma seção separada no topo da pasta em que estão;
+  `Configurações > Geral > Visualização de arquivos > Fixar favoritos no topo`
+- **Abrir arquivos compactados como pastas**: veja dentro dos arquivos compactados no explorador ou abra-os no programa padrão;
+  `Configurações > Geral > Visualização de arquivos > Abrir arquivos compactados como pastas`
+- **Ajuste das miniaturas na grade**: corte as miniaturas para preencher o cartão ou mostre a imagem inteira;
+  `Configurações > Geral > Visualização de arquivos > Ajuste das miniaturas na grade`
+- **Ajuste de imagens e vídeos**: a mesma opção para a prévia do painel de informações;
+  `Configurações > Aparência da IU > Painel de informações > Ajuste de imagens e vídeos`
+- **Monitorar pastas do usuário**: atualize o índice de pesquisa quando outros aplicativos alterarem arquivos nas suas pastas de usuário;
+  `Configurações > Pesquisa > Pesquisa global > Monitorar pastas do usuário`
+- **Baixar atualizações automaticamente**: as atualizações agora são baixadas em segundo plano por padrão, e o aplicativo avisa quando o instalador está pronto;
+  `Configurações > Sobre > Atualizações do aplicativo > Baixar atualizações automaticamente`
+- **Extensões de shell ignoradas**: no Windows, veja quais extensões do menu de contexto de outros aplicativos foram ignoradas porque pararam de responder e volte a usá-las;
+  `Configurações > Geral > Extensões de shell ignoradas`
+
+### Novos atalhos
+
+- **Desfazer a última operação de arquivo** (`Ctrl+Z`);
+- **Refazer a última operação de arquivo desfeita** (`Ctrl+Y` / `Ctrl+Shift+Z`);
+- **Abrir a lixeira** (`Alt+6`);
+- **Abrir / fechar prateleira** (`Alt+7`);
+- **Adicionar os itens selecionados à prateleira** (`Ctrl+D`): pressione novamente para removê-los da prateleira;
+
+### Novos idiomas
+
+- **Húngaro** (`Magyar`): baseado na tradução de @berrybeten-hash (`Configurações > Geral > Idioma`);
+
+### Desempenho
+
+- **Inicialização**: a janela aparece mais cedo, e o trabalho em segundo plano espera o aplicativo ficar pronto;
+- **Indexação da pesquisa**: o índice é atualizado em vez de reconstruído, e as varreduras completas são várias vezes mais rápidas e usam prioridade menor;
+- **Copiar e mover**: muitos arquivos pequenos são copiados vários por vez;
+- **Lixeira e exclusão**: seleções grandes são processadas muito mais rápido;
+- **Navegação em pastas**: selecionar, filtrar e agrupar está mais rápido em pastas grandes. Obrigado a @Quantum-Quasar pelas ideias e medições;
+- **Miniaturas de fotos**: miniaturas de fotos de câmera aparecem muito mais rápido;
+- **Tamanho das pastas**: os tamanhos calculados são lembrados após reiniciar;
+
+### Melhorias de UX
+
+#### Operações de arquivos
+
+- **Itens com falha**: quando alguns itens falham, os outros são processados mesmo assim, e todos os que falharam são listados com o motivo;
+- **Tentar novamente como administrador**: quando o Windows nega acesso durante uma cópia ou movimentação, tente novamente como administrador apenas os itens negados;
+- **Espaço livre**: o aplicativo verifica o espaço livre antes de copiar;
+- **Suspensão**: o computador fica ativo durante transferências longas;
+- **Exclusão definitiva**: mostra o progresso de cada arquivo e pode ser cancelada no meio de uma pasta grande;
+- **Limites da Lixeira**: no Windows, itens que não podem ir para a Lixeira são encontrados antes da exclusão, e o aplicativo explica o motivo;
+- **Confirmação**: excluir itens fixados ou favoritos agora pede confirmação;
+- **Abrir vários arquivos**: os arquivos selecionados são abertos juntos, então os reprodutores de mídia recebem todos eles;
+
+#### Pesquisa global
+
+- **Resultados melhores**: os arquivos são encontrados por qualquer parte do nome, incluindo nomes em chinês e japonês, e os nomes mais próximos aparecem primeiro;
+- **Resultados atualizados**: as operações de arquivos no aplicativo atualizam o índice imediatamente;
+- **Teclado**: use as setas para selecionar um resultado e `Enter` para abri-lo;
+- **Unidades de rede e WSL**: são verificadas somente quando você as seleciona;
+
+#### Opções de pasta e visualização dividida
+
+- **Opções de pasta**: o menu tem um novo design e pode ser usado totalmente pelo teclado;
+- **Painéis vinculados**: vincule ou desvincule os painéis com o botão no divisor, separadamente em cada aba;
+- **Paleta de comandos**: novos comandos para layout, itens ocultos, visualização dividida, painéis vinculados e painéis laterais;
+
+#### Unidades e locais de rede
+
+- **Locais de rede**: a conexão com compartilhamentos de rede agora é confiável e saiu da fase alfa. SMB funciona em todos os sistemas; SSHFS e NFS, no Linux e no macOS;
+- **Nome do servidor**: no Windows, digite um nome como `\\server` na barra de endereço para ver as pastas compartilhadas;
+- **Unidades reconectadas**: uma aba que não conseguiu abrir uma pasta em uma unidade desconectada a carrega quando a unidade volta;
+- **Ejetar**: uma pasta aberta não impede mais a ejeção de uma unidade no Windows;
+
+#### Integração com o Windows
+
+- **OneDrive**: navegar em uma pasta não baixa mais os arquivos dela, e os arquivos somente online são marcados com um ícone de nuvem;
+- **Aplicativo Fotos**: quando você abre uma imagem pelo aplicativo, o Fotos e visualizadores parecidos podem passar para a próxima da pasta;
+- **Outlook**: anexos podem ser arrastados ou colados do Outlook clássico;
+- **Menu de contexto**: uma extensão de outro aplicativo que para de responder não trava mais o menu;
+
+#### macOS
+
+- **Lixeira**: arquivos movidos para a lixeira agora podem ser restaurados ao desfazer;
+- **Abrir com**: lista os aplicativos instalados que podem abrir o arquivo;
+- **Volumes**: volumes não montados podem ser montados pelo aplicativo;
+- **Atalhos**: os rótulos mostram os símbolos de Command, Option e Shift;
+- **Atualizações**: o aplicativo encontra e baixa o dmg correto;
+
+#### Extensões
+
+- **Fila de instalação**: instale várias extensões de uma vez; as que estão esperando podem ser canceladas;
+- **Tamanho dos downloads**: a janela de configuração mostra o tamanho de cada ferramenta de que uma extensão precisa;
+- **Desinstalar**: pede confirmação;
+
+#### Acessibilidade e idiomas da direita para a esquerda
+
+- **Leitores de tela**: a lista e a grade de arquivos anunciam nomes, posição, seleção, ordenação e estado dos itens;
+- **Foco do teclado**: `Tab` para em um único item da lista de arquivos em vez de em todos;
+- **Layout da direita para a esquerda**: menus, controles deslizantes, painéis e áreas de rolagem agora aparecem corretamente em persa, hebraico e urdu;
+
+### Melhorias na interface
+
+- **Notificações**: um novo design com ícones, botões de fechar e caminhos mais curtos;
+- **Página Sobre**: a versão, as atualizações, o registro de alterações e os links do projeto estão na nova guia `Sobre` das configurações; clique na versão para copiá-la em relatórios de bugs;
+- **Planos de fundo**: os planos de fundo mudam com uma transição suave, e os que não podem ser baixados não são oferecidos;
+- **Diretórios de usuário**: o painel de navegação mostra seus diretórios de usuário no topo da árvore;
+
+### Segurança
+
+- **Correções de segurança**: correções para extensões e arquivos compactados (agradecemos a @EnisAksu e @adityasunny06help-coder por relatarem os problemas). A atualização é recomendada para todos;
+
+### Correções de bugs
+
+- **Substituir**: corrigida a perda do arquivo original quando a substituição falhava;
+- **Mover entre unidades**: corrigida a exclusão de arquivos adicionados a uma pasta enquanto ela era movida;
+- **Arquivos alterados**: corrigida a substituição de arquivos que mudaram depois da escolha de `Substituir`;
+- **Nomes iguais**: corrigido um caso raro em que duas cópias ou dois arquivos compactados que recebiam o mesmo nome ao mesmo tempo podiam sobrescrever um ao outro;
+- **Favoritos e tags**: corrigido o apagamento deles ao iniciar com uma unidade desconectada, e a perda do vínculo com os itens quando uma movimentação terminava só em parte;
+- **Menu de contexto (Windows)**: corrigida a execução do comando errado com vários arquivos selecionados, por exemplo a criação de um arquivo compactado em vez de uma verificação de vírus;
+- **Atalho de exclusão**: corrigidos atalhos como `Delete` agindo sobre os arquivos selecionados com um menu ou popover aberto;
+- **Botão Voltar**: corrigida a impossibilidade de voltar à pasta em que uma aba foi aberta;
+- **Barra de endereço**: corrigidos caminhos colados que eram somados ao caminho antigo e `Enter` ignorado logo após colar;
+- **Pastas negadas**: corrigidos o caminho, o título da aba e o painel de informações que mostravam a pasta anterior quando uma pasta não podia ser aberta;
+- **Renomear**: nomes reservados pelo Windows, como `CON`, agora são recusados, e a renomeação funciona em mais unidades de rede;
+- **Visualização dividida**: corrigido o divisor que se movia na direção errada após trocar de aba, e problemas de seleção nos painéis;
+- **Notificações**: corrigidos os botões que não podiam ser clicados com um diálogo, uma gaveta ou um menu aberto;
+- **Tema de ícones**: corrigidos os ícones coloridos de arquivos que ficavam simples após a primeira reinicialização de uma nova instalação;
+- **Dicas**: corrigida uma dica da barra lateral que ficava sobre a lista de arquivos e bloqueava os cliques;
+- **Extensões**: corrigida a remoção de uma instalação em andamento ao abrir a visualização rápida ou a impressão;
+- **Atualizações**: corrigidas verificações de atualização perdidas;
+- **Avisos de softwares de segurança (Windows)**: a indexação da pesquisa e o tamanho das pastas não abrem mais as pastas em que o Windows guarda senhas salvas;
+- **Tags padrão**: corrigidos os nomes que continuavam em inglês em outros idiomas;
+- **Traduções**: corrigidas traduções incorretas e ausentes;
+
+---
+
 ## [2.3.0] - November 2026
 
 **Resumo:** Painel de navegação com árvore de pastas, opções de exibição e agrupamento por pasta, desfazer operações de arquivos, versões portátil e assinada para Windows, uma versão experimental com Chromium para Linux, novo design das abas, dos cartões de pastas e do painel inicial, cálculo mais rápido do tamanho das pastas, operações de arquivos mais seguras e maior segurança das extensões.

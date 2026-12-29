@@ -1,5 +1,320 @@
 # Registro delle modifiche
 
+## [2.4.0] - December 2026
+
+**Riepilogo:** Trasferimenti che si possono mettere in pausa e riprendere dopo un'interruzione, cestino e ripiano dei file dentro l'app, archivi 7z, RAR e tar che si aprono come cartelle, rinomina in blocco, cronologia di annullamento, filtri di ricerca, dettagli multimediali, foto RAW, zoom delle immagini nell'anteprima rapida, uno strumento che mostra cosa tiene in uso un file, avvio e indicizzazione della ricerca molto più veloci e un sostituto sperimentale delle finestre Apri e Salva su Windows.
+
+- [Nuove funzionalità](#nuove-funzionalità)
+  - [Pausa, coda e ripresa dei trasferimenti](#pausa-coda-e-ripresa-dei-trasferimenti)
+  - [Cestino](#cestino)
+  - [Ripiano dei file](#ripiano-dei-file)
+  - [Archivi](#archivi)
+  - [Rinomina in blocco](#rinomina-in-blocco)
+  - [Cronologia di annullamento e ripetizione](#cronologia-di-annullamento-e-ripetizione)
+  - [Filtri di ricerca](#filtri-di-ricerca)
+  - [Dettagli multimediali](#dettagli-multimediali)
+  - [Foto RAW e altre miniature](#foto-raw-e-altre-miniature)
+  - [Zoom delle immagini nell'anteprima rapida](#zoom-delle-immagini-nellanteprima-rapida)
+  - [Sbloccare i file in uso](#sbloccare-i-file-in-uso)
+  - [Elementi fissati](#elementi-fissati)
+  - [Finestre Apri e Salva](#finestre-apri-e-salva)
+- [Nuove impostazioni](#nuove-impostazioni)
+- [Nuove scorciatoie](#nuove-scorciatoie)
+- [Nuove lingue](#nuove-lingue)
+- [Prestazioni](#prestazioni)
+- [Miglioramenti UX](#miglioramenti-ux)
+  - [Operazioni sui file](#operazioni-sui-file)
+  - [Ricerca globale](#ricerca-globale)
+  - [Opzioni delle cartelle e vista divisa](#opzioni-delle-cartelle-e-vista-divisa)
+  - [Unità e posizioni di rete](#unità-e-posizioni-di-rete)
+  - [Integrazione con Windows](#integrazione-con-windows)
+  - [macOS](#macos)
+  - [Estensioni](#estensioni)
+  - [Accessibilità e lingue da destra a sinistra](#accessibilità-e-lingue-da-destra-a-sinistra)
+- [Miglioramenti dell'interfaccia](#miglioramenti-dellinterfaccia)
+- [Sicurezza](#sicurezza)
+- [Correzioni di bug](#correzioni-di-bug)
+
+### Nuove funzionalità
+
+#### Pausa, coda e ripresa dei trasferimenti
+
+Controlla copie e spostamenti in corso dal centro stato.
+
+- **Pausa e ripresa**: metti in pausa un trasferimento o tutti e riprendili quando vuoi;
+- **Coda**: i trasferimenti grandi sulla stessa unità vengono eseguiti uno dopo l'altro invece di rallentarsi a vicenda; cambia l'ordine o avviane uno subito;
+- **Limite di velocità**: limita la velocità di tutti i trasferimenti insieme, anche mentre sono in corso;
+- **Ripresa dopo un'interruzione**: se l'app o il computer si ferma a metà di un trasferimento, o un'unità viene scollegata, riprendi da dove si era fermato oppure elimina i file incompleti e tieni quelli completati;
+- **Avanzamento per dimensione**: i trasferimenti mostrano la quantità di dati copiati, la velocità e il tempo rimanente, quindi un singolo file grande non sembra più bloccato;
+- **Uscita sicura**: uscendo dall'area di notifica durante un trasferimento, l'app chiede se uscire subito o al termine;
+
+![transfers](./public/changelog/assets/2.4.0/transfers.webp)
+
+#### Cestino
+
+Apri il cestino dalla barra laterale o con `Alt+6` come una normale scheda del navigatore.
+
+- **Ripristino**: rimetti gli elementi nella posizione originale, oppure copiali e spostali altrove;
+- **Pulizia**: elimina definitivamente gli elementi selezionati o rimuovi tutto con `Svuota cestino`;
+- **Dettagli**: vedi da dove e quando è stato eliminato ogni elemento;
+- **Sempre aggiornato**: l'elenco e l'icona nella barra laterale seguono le modifiche fatte in altre app;
+
+Su macOS, per vedere il cestino serve l'accesso completo al disco.
+
+![recycle-bin](./public/changelog/assets/2.4.0/recycle-bin.webp)
+
+#### Ripiano dei file
+
+Raccogli file e cartelle da posizioni diverse sul ripiano nella barra laterale, poi copiali o spostali insieme.
+
+- **Aggiungere elementi**: trascinali sul ripiano dal navigatore o da altre app, premi `Ctrl+D` o usa `Aggiungi al ripiano` nel menu contestuale;
+- **Usarli**: trascina fuori gli elementi uno alla volta o insieme, copiali o spostali nella cartella aperta, condividili o eliminali;
+- **Tenerlo aperto**: fissa il pannello del ripiano perché resti aperto mentre navighi; premi `Alt+7` per aprirlo o chiuderlo;
+
+Il ripiano conserva i suoi elementi dopo un riavvio.
+
+![shelf](./public/changelog/assets/2.4.0/shelf.webp)
+
+#### Archivi
+
+- **Più formati**: estrai archivi 7z, RAR e tar, compresi gz, bz2, xz e zst; crea archivi 7z e tar.gz oltre a zip. Alcuni archivi RAR, come quelli cifrati, richiedono 7-Zip o WinRAR sul computer;
+- **Aprire come cartelle**: fai doppio clic su un archivio per guardarci dentro, aprire i file e copiare o trascinare fuori gli elementi senza estrarre tutto. Il contenuto di un archivio non può essere modificato;
+
+Per aprire gli archivi nel programma predefinito, disattiva `Impostazioni > Generale > Vista file > Apri gli archivi come cartelle`.
+
+![open-archive](./public/changelog/assets/2.4.0/open-archive.webp)
+
+#### Rinomina in blocco
+
+Seleziona più elementi e premi `F2` per rinominarli tutti insieme.
+
+- **Regole**: combina trova e sostituisci (anche con espressioni regolari), modelli di nome con contatore, data o cartella superiore, inserimento e rimozione di testo e maiuscole/minuscole;
+- **Anteprima dal vivo**: vedi tutti i nuovi nomi prima di qualsiasi modifica, con conflitti e nomi non validi segnalati;
+- **Sicura**: i file esistenti non vengono mai sovrascritti, gli elementi possono scambiarsi i nomi e l'intera rinomina si annulla in un solo passaggio;
+
+![bulk-rename](./public/changelog/assets/2.4.0/bulk-rename.webp)
+
+#### Cronologia di annullamento e ripetizione
+
+L'annullamento non è più limitato al pulsante nella notifica.
+
+- **Annulla**: premi `Ctrl+Z` per tornare indietro tra le ultime 100 operazioni sui file: copia, creazione, rinomina, spostamento e spostamento nel cestino;
+- **Ripeti**: premi `Ctrl+Y` o `Ctrl+Shift+Z` per eseguirle di nuovo;
+- **Gli elementi modificati restano**: l'annullamento non tocca gli elementi cambiati nel frattempo;
+
+La cronologia resta fino alla chiusura dell'app. Gli elementi sostituiti non possono essere recuperati.
+
+#### Filtri di ricerca
+
+Restringi i risultati della ricerca globale e della ricerca rapida aggiungendo filtri alla richiesta.
+
+- **Per tipo**: `kind:image`, `kind:video`, `kind:audio`, `kind:document`, `kind:archive`, `kind:code`, `kind:app`, `kind:font`, `kind:folder`;
+- **Per estensione**: `ext:pdf`;
+- **Escludere**: aggiungi un segno meno per tralasciare degli elementi, ad esempio `-ext:tmp`;
+- **Testo esatto**: metti il testo tra virgolette per cercarlo esattamente come scritto;
+
+I suggerimenti compaiono mentre scrivi. Nella ricerca globale, usa un filtro senza nome per vedere gli elementi corrispondenti più recenti.
+
+![search-filters](./public/changelog/assets/2.4.0/search-filters.webp)
+
+#### Dettagli multimediali
+
+Consulta i dettagli di immagini, video e file audio senza aprirli.
+
+- **Pannello informativo**: dimensioni, durata, data di scatto, fotocamera, obiettivo, esposizione, artista, album, codec, velocità in bit e altro;
+- **Colonne dell'elenco**: aggiungi le colonne `Dimensioni`, `Durata`, `Data di scatto`, `Fotocamera`, `Artista`, `Album` e `Velocità in bit` e ordina in base a esse;
+- **Durata totale**: seleziona più brani o video per vedere quanto durano insieme;
+
+![media-columns-menu](./public/changelog/assets/2.4.0/media-columns-menu.webp)
+
+![media-columns-music](./public/changelog/assets/2.4.0/media-columns-music.webp)
+
+#### Foto RAW e altre miniature
+
+- **Foto RAW**: DNG, CR2, CR3, NEF, ARW, ORF, RAF, RW2 e altri formati RAW ora hanno le miniature e si aprono nell'anteprima rapida, usando l'anteprima che la fotocamera salva nel file;
+- **Miniature di Windows**: i file che l'app non può mostrare da sola, come HEIC, PSD, documenti e video HEVC o FLV, hanno le stesse miniature di Esplora file. Alcuni formati richiedono un codec o un'altra app;
+- **Senza ritaglio**: se vuoi, mostra l'immagine o il video per intero nelle miniature della griglia e nel pannello informativo invece di ritagliarli;
+
+#### Zoom delle immagini nell'anteprima rapida
+
+- **Zoom**: usa la rotellina del mouse o `+` e `-`; fai doppio clic per passare dalla dimensione adattata al 100%, oppure premi `0` e `1`;
+- **Spostamento**: trascina un'immagine ingrandita per spostarla;
+- **Barra informativa**: una nuova barra mostra nome del file, dimensioni, peso e posizione, con i pulsanti per lo zoom e lo schermo intero;
+- **Striscia dei file**: la striscia delle miniature è più piccola e si può nascondere con `T`;
+- **TIFF**: le immagini TIFF ora si aprono su Windows e Linux;
+
+![quick-view-zoom](./public/changelog/assets/2.4.0/quick-view-zoom.webp)
+
+#### Sbloccare i file in uso
+
+Scopri cosa impedisce di rinominare, spostare o eliminare un file o una cartella.
+
+- **Vedere i processi**: scegli `Sblocca` nel menu contestuale per elencare i processi che usano l'elemento;
+- **Liberare l'elemento**: termina un processo oppure, su Windows, chiudi solo i suoi handle;
+- **Da un errore**: quando un'operazione non riesce perché un elemento è in uso, la notifica ha un pulsante che apre la stessa finestra;
+
+![unlock](./public/changelog/assets/2.4.0/unlock.webp)
+
+#### Elementi fissati
+
+Tieni file e cartelle importanti in cima alla loro cartella con `Fissa in alto` nel menu contestuale. I preferiti possono essere fissati automaticamente dalle impostazioni.
+
+#### Finestre Apri e Salva
+
+Sperimentale. Su Windows, usa Sigma File Manager quando altre app chiedono di aprire un file, salvarlo o selezionare una cartella.
+
+- **Schede e posizioni**: la finestra mostra come schede le cartelle aperte nell'app, le cartelle recenti dell'app che l'ha aperta, l'accesso rapido e le unità;
+- **Anteprime**: per le immagini si apre in griglia, e i file selezionati mostrano un'anteprima;
+- **Conflitti di nomi**: quando il nome del file è già usato, la finestra lo segnala subito e ne propone uno libero;
+- **Finestra di Windows**: puoi passare alla normale finestra di Windows in qualsiasi momento;
+
+Attivala in `Impostazioni > Sperimentale > Usa Sigma File Manager per le finestre Apri e Salva`. Non è disponibile nelle versioni Microsoft Store, portatile e ARM. Le app eseguite come amministratore e quelle a 32 bit mantengono la finestra di Windows.
+
+![save-dialog](./public/changelog/assets/2.4.0/save-dialog.webp)
+
+### Nuove impostazioni
+
+- **Quando la finestra viene chiusa**: lascia l'app attiva nell'area di notifica o chiudila;
+  `Impostazioni > Generale > Quando la finestra viene chiusa`
+- **Quando la finestra viene aperta**: ripristina le schede precedenti o inizia con una scheda predefinita;
+  `Impostazioni > Schede > Quando la finestra viene aperta`
+- **Copia e spostamento**: scegli se i trasferimenti sulla stessa unità procedono a turno e imposta un limite di velocità;
+  `Impostazioni > Generale > Copia e spostamento`
+- **Animazioni**: scegli animazioni brevi o lunghe. Ora le animazioni sono disattivate per impostazione predefinita;
+  `Impostazioni > Aspetto UI > Animazioni`
+- **Fissa i preferiti in alto**: mostra i preferiti in una sezione separata in cima alla loro cartella;
+  `Impostazioni > Generale > Vista file > Fissa i preferiti in alto`
+- **Apri gli archivi come cartelle**: guarda dentro gli archivi nel navigatore o aprili nel programma predefinito;
+  `Impostazioni > Generale > Vista file > Apri gli archivi come cartelle`
+- **Adattamento delle miniature nella griglia**: ritaglia le miniature per riempire la scheda o mostra l'immagine intera;
+  `Impostazioni > Generale > Vista file > Adattamento delle miniature nella griglia`
+- **Adattamento di immagini e video**: la stessa scelta per l'anteprima nel pannello informativo;
+  `Impostazioni > Aspetto UI > Pannello informativo > Adattamento di immagini e video`
+- **Monitora le cartelle utente**: aggiorna l'indice di ricerca quando altre app modificano i file nelle tue cartelle utente;
+  `Impostazioni > Ricerca > Ricerca globale > Monitora le cartelle utente`
+- **Scarica automaticamente gli aggiornamenti**: ora gli aggiornamenti vengono scaricati in background per impostazione predefinita, e l'app avvisa quando il programma di installazione è pronto;
+  `Impostazioni > Informazioni > Aggiornamenti dell'app > Scarica automaticamente gli aggiornamenti`
+- **Estensioni della shell escluse**: su Windows, vedi quali estensioni del menu contestuale di altre app sono state escluse perché non rispondevano più, e usale di nuovo;
+  `Impostazioni > Generale > Estensioni della shell escluse`
+
+### Nuove scorciatoie
+
+- **Annulla l'ultima operazione sui file** (`Ctrl+Z`);
+- **Ripeti l'ultima operazione sui file annullata** (`Ctrl+Y` / `Ctrl+Shift+Z`);
+- **Apri il cestino** (`Alt+6`);
+- **Apri / chiudi ripiano** (`Alt+7`);
+- **Aggiungi gli elementi selezionati al ripiano** (`Ctrl+D`): premi di nuovo per rimuoverli dal ripiano;
+
+### Nuove lingue
+
+- **Ungherese** (`Magyar`): basato sulla traduzione di @berrybeten-hash (`Impostazioni > Generale > Lingua`);
+
+### Prestazioni
+
+- **Avvio**: la finestra appare prima, e le attività in background aspettano che l'app sia pronta;
+- **Indicizzazione della ricerca**: l'indice viene aggiornato invece di essere ricostruito, e le scansioni complete sono diverse volte più veloci e hanno una priorità più bassa;
+- **Copia e spostamento**: i file piccoli vengono copiati più alla volta;
+- **Cestino ed eliminazione**: le selezioni grandi vengono elaborate molto più velocemente;
+- **Esplorazione delle cartelle**: selezione, filtri e raggruppamento sono più veloci nelle cartelle grandi. Grazie a @Quantum-Quasar per le idee e le misurazioni;
+- **Miniature delle foto**: le miniature delle foto della fotocamera appaiono molto più velocemente;
+- **Dimensioni delle cartelle**: le dimensioni calcolate vengono ricordate dopo un riavvio;
+
+### Miglioramenti UX
+
+#### Operazioni sui file
+
+- **Elementi non riusciti**: quando alcuni elementi non riescono, gli altri vengono comunque elaborati e quelli non riusciti sono elencati con il motivo;
+- **Riprova come amministratore**: quando Windows nega l'accesso durante una copia o uno spostamento, riprova come amministratore solo per gli elementi negati;
+- **Spazio libero**: l'app controlla lo spazio libero prima di copiare;
+- **Sospensione**: il computer resta attivo durante i trasferimenti lunghi;
+- **Eliminazione definitiva**: mostra l'avanzamento per ogni file e può essere annullata a metà di una cartella grande;
+- **Limiti del Cestino**: su Windows, gli elementi che non possono andare nel Cestino vengono individuati prima dell'eliminazione, e l'app spiega il motivo;
+- **Conferma**: l'eliminazione di elementi fissati o preferiti ora chiede conferma;
+- **Apertura di più file**: i file selezionati vengono aperti insieme, così i lettori multimediali li ricevono tutti;
+
+#### Ricerca globale
+
+- **Risultati migliori**: i file vengono trovati con qualsiasi parte del nome, compresi i nomi cinesi e giapponesi, e i nomi più simili sono elencati per primi;
+- **Risultati aggiornati**: le operazioni sui file nell'app aggiornano subito l'indice;
+- **Tastiera**: usa i tasti freccia per scegliere un risultato e `Enter` per aprirlo;
+- **Unità di rete e WSL**: vengono analizzate solo se le selezioni;
+
+#### Opzioni delle cartelle e vista divisa
+
+- **Opzioni delle cartelle**: il menu ha un nuovo aspetto e si usa interamente da tastiera;
+- **Riquadri collegati**: collega o scollega i riquadri con il pulsante sul divisore, separatamente per ogni scheda;
+- **Palette dei comandi**: nuovi comandi per layout, elementi nascosti, vista divisa, riquadri collegati e pannelli;
+
+#### Unità e posizioni di rete
+
+- **Posizioni di rete**: la connessione alle condivisioni di rete ora è affidabile e non è più in alfa. SMB è supportato su ogni sistema, SSHFS e NFS su Linux e macOS;
+- **Nome del server**: su Windows, inserisci un nome come `\\server` nella barra degli indirizzi per vederne le cartelle condivise;
+- **Unità ricollegate**: una scheda che non è riuscita ad aprire una cartella su un'unità scollegata la carica quando l'unità torna disponibile;
+- **Espulsione**: una cartella aperta non impedisce più di espellere un'unità su Windows;
+
+#### Integrazione con Windows
+
+- **OneDrive**: esplorare una cartella non scarica più i suoi file, e i file solo online hanno un'icona a forma di nuvola;
+- **App Foto**: quando apri un'immagine dall'app, Foto e visualizzatori simili possono passare alla successiva nella cartella;
+- **Outlook**: gli allegati possono essere trascinati o incollati da Outlook classico;
+- **Menu contestuale**: un'estensione di un'altra app che smette di rispondere non blocca più il menu;
+
+#### macOS
+
+- **Cestino**: i file spostati nel cestino ora si possono ripristinare con l'annullamento;
+- **Apri con**: elenca le app installate che possono aprire il file;
+- **Volumi**: i volumi non montati possono essere montati dall'app;
+- **Scorciatoie**: le etichette mostrano i simboli di Command, Option e Shift;
+- **Aggiornamenti**: l'app trova e scarica il dmg adatto;
+
+#### Estensioni
+
+- **Coda di installazione**: installa più estensioni insieme; quelle in attesa si possono annullare;
+- **Dimensioni dei download**: la finestra di configurazione mostra la dimensione di ogni strumento richiesto da un'estensione;
+- **Disinstallazione**: chiede conferma;
+
+#### Accessibilità e lingue da destra a sinistra
+
+- **Lettori di schermo**: l'elenco e la griglia dei file annunciano nomi, posizione, selezione, ordinamento e stato degli elementi;
+- **Focus della tastiera**: `Tab` si ferma su un solo elemento dell'elenco dei file invece che su tutti;
+- **Layout da destra a sinistra**: menu, cursori, pannelli e aree di scorrimento ora sono disposti correttamente in persiano, ebraico e urdu;
+
+### Miglioramenti dell'interfaccia
+
+- **Notifiche**: un nuovo aspetto con icone, pulsanti di chiusura e percorsi più brevi;
+- **Pagina informativa**: versione dell'app, aggiornamenti, novità e link del progetto sono nella nuova scheda `Informazioni` delle impostazioni; fai clic sulla versione per copiarla nelle segnalazioni di bug;
+- **Sfondi**: gli sfondi si alternano con una dissolvenza, e quelli che non si possono scaricare non vengono proposti;
+- **Cartelle utente**: il pannello di navigazione mostra le tue cartelle utente in cima all'albero;
+
+### Sicurezza
+
+- **Correzioni di sicurezza**: correzioni per estensioni e archivi (grazie a @EnisAksu e @adityasunny06help-coder per aver segnalato i problemi). L'aggiornamento è consigliato a tutti;
+
+### Correzioni di bug
+
+- **Sostituzione**: corretta la perdita del file originale quando la sostituzione non riesce;
+- **Spostamento tra unità**: corretta l'eliminazione dei file aggiunti a una cartella durante il suo spostamento;
+- **File modificati**: corretta la sostituzione di file cambiati dopo aver scelto `Sostituisci`;
+- **Nomi uguali**: corretto un caso raro in cui due copie o due archivi che ricevevano lo stesso nome nello stesso momento potevano sovrascriversi;
+- **Preferiti e tag**: corretta la loro cancellazione all'avvio con un'unità scollegata, e la perdita del legame con gli elementi quando uno spostamento terminava solo in parte;
+- **Menu contestuale (Windows)**: corretta l'esecuzione del comando sbagliato con più file selezionati, ad esempio la creazione di un archivio invece di una scansione antivirus;
+- **Scorciatoia di eliminazione**: corrette le scorciatoie come `Delete` che agivano sui file selezionati con un menu o un popover aperto;
+- **Pulsante Indietro**: corretta l'impossibilità di tornare alla cartella in cui era stata aperta una scheda;
+- **Barra degli indirizzi**: corretti i percorsi incollati che si aggiungevano al vecchio percorso e `Enter` ignorato subito dopo aver incollato;
+- **Cartelle negate**: corretti percorso, titolo della scheda e pannello informativo che mostravano la cartella precedente quando una cartella non poteva essere aperta;
+- **Rinomina**: i nomi riservati da Windows, come `CON`, ora vengono rifiutati, e la rinomina funziona su più unità di rete;
+- **Vista divisa**: corretto il divisore che si muoveva nella direzione sbagliata dopo un cambio di scheda, e problemi di selezione nei riquadri;
+- **Notifiche**: corretti i pulsanti che non si potevano premere con una finestra di dialogo, un pannello laterale o un menu aperto;
+- **Tema delle icone**: corrette le icone colorate dei file che diventavano semplici dopo il primo riavvio di una nuova installazione;
+- **Suggerimenti**: corretto un suggerimento della barra laterale che restava sopra l'elenco dei file e bloccava i clic;
+- **Estensioni**: corretta la rimozione di un'installazione in corso all'apertura dell'anteprima rapida o della stampa;
+- **Aggiornamenti**: corretti i controlli degli aggiornamenti saltati;
+- **Avvisi dei software di sicurezza (Windows)**: l'indicizzazione della ricerca e le dimensioni delle cartelle non aprono più le cartelle in cui Windows conserva le password salvate;
+- **Tag predefiniti**: corretti i nomi che restavano in inglese nelle altre lingue;
+- **Traduzioni**: corrette traduzioni errate e mancanti;
+
+---
+
 ## [2.3.0] - November 2026
 
 **Riepilogo:** Pannello di navigazione con albero delle cartelle, opzioni di visualizzazione e raggruppamento per cartella, annullamento delle operazioni sui file, versioni portatile e firmata per Windows, una versione sperimentale con Chromium per Linux, nuovo design di schede, riquadri delle cartelle e dashboard, calcolo più rapido delle dimensioni delle cartelle, operazioni sui file più sicure e maggiore sicurezza delle estensioni.

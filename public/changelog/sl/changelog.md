@@ -1,5 +1,289 @@
 # Dnevnik sprememb
 
+## [2.4.0] - December 2026
+
+**Povzetek:** Prenosi, ki jih je mogoče začasno ustaviti in po prekinitvi nadaljevati, koš in polica za datoteke v aplikaciji, arhivi 7z, RAR in tar, ki se odprejo kot mape, množično preimenovanje, zgodovina razveljavitev, iskalni filtri, podrobnosti medijskih datotek, fotografije RAW, povečava slik v hitrem pregledu, orodje, ki pokaže, kaj uporablja datoteko, veliko hitrejši zagon in iskalno indeksiranje ter poskusna zamenjava oken za odpiranje in shranjevanje v sistemu Windows.
+
+### Nove funkcije
+
+#### Ustavitev, čakalna vrsta in nadaljevanje prenosov
+
+Upravljajte kopiranje in premikanje med izvajanjem v centru stanja.
+
+- **Ustavitev in nadaljevanje**: začasno ustavite en prenos ali vse in jih nadaljujte, ko želite;
+- **Čakalna vrsta**: veliki prenosi na istem pogonu se izvajajo drug za drugim, namesto da bi se upočasnjevali; spremenite njihov vrstni red ali katerega začnite takoj;
+- **Omejitev hitrosti**: omejite skupno hitrost vseh prenosov, tudi med izvajanjem;
+- **Nadaljevanje po prekinitvi**: če se aplikacija ali računalnik ustavi sredi prenosa ali se pogon odklopi, nadaljujte tam, kjer se je ustavilo, ali zavrzite nedokončane datoteke in obdržite dokončane;
+- **Napredek po velikosti**: prenosi prikazujejo količino kopiranih podatkov, hitrost in preostali čas, zato posamezna velika datoteka ni več videti zataknjena;
+- **Varen izhod**: ob izhodu iz sistemske vrstice med prenosom aplikacija vpraša, ali naj se zapre takoj ali po koncu prenosa;
+
+![transfers](./public/changelog/assets/2.4.0/transfers.webp)
+
+#### Koš
+
+Odprite koš iz stranske vrstice ali s tipkama `Alt+6` kot običajen zavihek navigatorja.
+
+- **Obnovitev**: vrnite predmete na prvotno mesto ali jih kopirajte in premaknite drugam;
+- **Čiščenje**: trajno izbrišite izbrane predmete ali odstranite vse z ukazom `Izprazni koš`;
+- **Podrobnosti**: oglejte si, od kod in kdaj je bil posamezen predmet izbrisan;
+- **Sprotno posodabljanje**: seznam in ikona v stranski vrstici upoštevata spremembe iz drugih aplikacij;
+
+V sistemu macOS je za ogled koša potreben popoln dostop do diska.
+
+![recycle-bin](./public/changelog/assets/2.4.0/recycle-bin.webp)
+
+#### Polica za datoteke
+
+Na polici v stranski vrstici zberite datoteke in mape z različnih mest, nato pa jih skupaj kopirajte ali premaknite.
+
+- **Dodajanje**: povlecite predmete na polico iz navigatorja ali drugih aplikacij, pritisnite `Ctrl+D` ali uporabite `Dodaj na polico` v kontekstnem meniju;
+- **Uporaba**: povlecite predmete s police posamično ali skupaj, kopirajte ali premaknite jih v odprto mapo, delite jih ali izbrišite;
+- **Odprta polica**: pripnite ploščo police, da ostane odprta med brskanjem; z `Alt+7` jo odprete ali zaprete;
+
+Predmeti ostanejo na polici tudi po ponovnem zagonu.
+
+![shelf](./public/changelog/assets/2.4.0/shelf.webp)
+
+#### Arhivi
+
+- **Več oblik**: razpakirajte arhive 7z, RAR in tar, vključno z gz, bz2, xz in zst; poleg zip ustvarite tudi arhive 7z in tar.gz. Nekateri arhivi RAR, na primer šifrirani, potrebujejo 7-Zip ali WinRAR v računalniku;
+- **Odpiranje kot mape**: dvokliknite arhiv, da pogledate vanj, odprete datoteke in kopirate ali povlečete predmete, ne da bi razpakirali vse. Vsebine arhiva ni mogoče spreminjati;
+
+Če želite arhive odpirati v privzetem programu, izklopite `Nastavitve > Splošno > Pogled datotek > Odpiraj arhive kot mape`.
+
+![open-archive](./public/changelog/assets/2.4.0/open-archive.webp)
+
+#### Množično preimenovanje
+
+Izberite več predmetov in pritisnite `F2`, da jih preimenujete vse hkrati.
+
+- **Pravila**: združite iskanje in zamenjavo (tudi z regularnimi izrazi), vzorce imen s števcem, datumom ali nadrejeno mapo, vstavljanje in odstranjevanje besedila ter velikost črk;
+- **Predogled v živo**: vsa nova imena vidite pred spremembo, spori in neveljavna imena pa so označeni;
+- **Varno**: obstoječe datoteke se nikoli ne prepišejo, predmeti si lahko zamenjajo imena, celotno preimenovanje pa se razveljavi v enem koraku;
+
+![bulk-rename](./public/changelog/assets/2.4.0/bulk-rename.webp)
+
+#### Zgodovina razveljavitev in uveljavitev
+
+Razveljavitev ni več omejena na gumb v obvestilu.
+
+- **Razveljavitev**: pritisnite `Ctrl+Z` za vrnitev skozi zadnjih 100 operacij z datotekami: kopiranje, ustvarjanje, preimenovanje, premikanje in premik v koš;
+- **Ponovna uveljavitev**: pritisnite `Ctrl+Y` ali `Ctrl+Shift+Z`, da jih znova izvedete;
+- **Spremenjeni predmeti ostanejo**: razveljavitev ne posega v predmete, ki so se medtem spremenili;
+
+Zgodovina se hrani do zaprtja aplikacije. Zamenjanih predmetov ni mogoče povrniti.
+
+#### Iskalni filtri
+
+Zožite rezultate globalnega in hitrega iskanja z dodajanjem filtrov v poizvedbo.
+
+- **Po vrsti**: `kind:image`, `kind:video`, `kind:audio`, `kind:document`, `kind:archive`, `kind:code`, `kind:app`, `kind:font`, `kind:folder`;
+- **Po končnici**: `ext:pdf`;
+- **Izključitev**: dodajte minus, da predmete izpustite, na primer `-ext:tmp`;
+- **Natančno besedilo**: besedilo v narekovajih se išče natanko tako, kot je vpisano;
+
+Med tipkanjem se prikazujejo predlogi. V globalnem iskanju uporabite filter brez imena, da vidite najnovejše ustrezne predmete.
+
+![search-filters](./public/changelog/assets/2.4.0/search-filters.webp)
+
+#### Podrobnosti medijskih datotek
+
+Oglejte si podrobnosti slik, videov in zvočnih datotek, ne da bi jih odprli.
+
+- **Info panel**: mere, trajanje, datum posnetka, fotoaparat, objektiv, osvetlitev, izvajalec, album, kodeki, bitna hitrost in drugo;
+- **Stolpci seznama**: dodajte stolpce `Mere`, `Trajanje`, `Datum posnetka`, `Fotoaparat`, `Izvajalec`, `Album` in `Bitna hitrost` ter razvrščajte po njih;
+- **Skupno trajanje**: izberite več skladb ali videov, da vidite, koliko trajajo skupaj;
+
+![media-columns-menu](./public/changelog/assets/2.4.0/media-columns-menu.webp)
+
+![media-columns-music](./public/changelog/assets/2.4.0/media-columns-music.webp)
+
+#### Fotografije RAW in več sličic
+
+- **Fotografije RAW**: DNG, CR2, CR3, NEF, ARW, ORF, RAF, RW2 in druge oblike RAW imajo zdaj sličice in se odprejo v hitrem pregledu; uporabi se predogled, ki ga fotoaparat shrani v datoteko;
+- **Sličice sistema Windows**: datoteke, ki jih aplikacija ne more prikazati sama, na primer HEIC, PSD, dokumenti in videi HEVC ali FLV, imajo enake sličice kot v Raziskovalcu. Nekatere oblike potrebujejo kodek ali drugo aplikacijo;
+- **Brez obrezovanja**: po želji sličice v mreži in info panel prikažejo celotno sliko ali video brez obrezovanja;
+
+#### Povečava slik v hitrem pregledu
+
+- **Povečava**: uporabite kolesce miške ali `+` in `-`; dvoklik preklopi med prilagojeno velikostjo in 100%, enako tudi `0` in `1`;
+- **Premikanje**: povlecite povečano sliko, da jo premaknete;
+- **Informacijska vrstica**: nova vrstica prikazuje ime datoteke, mere, velikost in položaj ter gumbe za povečavo in celozaslonski način;
+- **Trak datotek**: trak s sličicami je manjši in ga lahko skrijete s tipko `T`;
+- **TIFF**: slike TIFF se zdaj odprejo v sistemih Windows in Linux;
+
+![quick-view-zoom](./public/changelog/assets/2.4.0/quick-view-zoom.webp)
+
+#### Odklepanje datotek v uporabi
+
+Ugotovite, kaj preprečuje preimenovanje, premik ali izbris datoteke ali mape.
+
+- **Pregled procesov**: v kontekstnem meniju izberite `Odkleni`, da vidite procese, ki uporabljajo predmet;
+- **Sprostitev predmeta**: končajte proces ali v sistemu Windows zaprite samo njegove ročaje;
+- **Iz sporočila o napaki**: ko operacija ne uspe, ker je predmet v uporabi, ima obvestilo gumb, ki odpre isto okno;
+
+![unlock](./public/changelog/assets/2.4.0/unlock.webp)
+
+#### Pripeti predmeti
+
+Pomembne datoteke in mape obdržite na vrhu njihove nadrejene mape z ukazom `Pripni na vrh` v kontekstnem meniju. V nastavitvah lahko vklopite samodejno pripenjanje priljubljenih.
+
+#### Okna za odpiranje in shranjevanje
+
+Poskusno. V sistemu Windows lahko uporabite Sigma File Manager, ko druge aplikacije zahtevajo odpiranje ali shranjevanje datoteke ali izbiro mape.
+
+- **Zavihki in mesta**: okno prikazuje mape, odprte v aplikaciji, kot zavihke, nedavne mape aplikacije, ki je okno odprla, hitri dostop in pogone;
+- **Predogledi**: pri slikah se okno odpre kot mreža, izbrane datoteke pa prikažejo predogled;
+- **Spori imen**: če je ime datoteke že zasedeno, okno to takoj sporoči in ponudi prosto ime;
+- **Okno sistema Windows**: kadar koli lahko preklopite na običajno okno sistema Windows;
+
+Vklopite jih v `Nastavitve > Eksperimentalno > Uporabi Sigma File Manager za okna za odpiranje in shranjevanje`. Niso na voljo v različicah za Microsoft Store in ARM ter v prenosni različici. Aplikacije, zagnane kot skrbnik, in 32-bitne aplikacije ohranijo okno sistema Windows.
+
+![save-dialog](./public/changelog/assets/2.4.0/save-dialog.webp)
+
+### Nove nastavitve
+
+- **Ko je okno zaprto**: aplikacija naj ostane v sistemski vrstici ali pa se zapre;
+  `Nastavitve > Splošno > Ko je okno zaprto`
+- **Ko je okno odprto**: obnovite prejšnje zavihke ali začnite s privzetim zavihkom;
+  `Nastavitve > Zavihki > Ko je okno odprto`
+- **Kopiranje in premikanje**: izberite, ali se prenosi na istem pogonu izvajajo zaporedno, in nastavite omejitev hitrosti;
+  `Nastavitve > Splošno > Kopiranje in premikanje`
+- **Animacije**: izberite kratke ali dolge animacije. Animacije so zdaj privzeto izklopljene;
+  `Nastavitve > Videz UI > Animacije`
+- **Pripni priljubljene na vrh**: prikažite priljubljene v ločenem razdelku na vrhu njihove nadrejene mape;
+  `Nastavitve > Splošno > Pogled datotek > Pripni priljubljene na vrh`
+- **Odpiraj arhive kot mape**: poglejte v arhive v navigatorju ali jih odprite v privzetem programu;
+  `Nastavitve > Splošno > Pogled datotek > Odpiraj arhive kot mape`
+- **Prilagoditev sličic v mreži**: obrežite sličice na velikost kartice ali pokažite celotno sliko;
+  `Nastavitve > Splošno > Pogled datotek > Prilagoditev sličic v mreži`
+- **Prilagoditev slik in videov**: enaka izbira za predogled v info panelu;
+  `Nastavitve > Videz UI > Info panel > Prilagoditev slik in videov`
+- **Spremljaj uporabniške mape**: posodobite iskalni indeks, ko druge aplikacije spremenijo datoteke v vaših uporabniških mapah;
+  `Nastavitve > Iskanje > Globalno iskanje > Spremljaj uporabniške mape`
+- **Samodejno prenesi posodobitve**: posodobitve se zdaj privzeto prenašajo v ozadju, aplikacija pa sporoči, ko je namestitveni program pripravljen;
+  `Nastavitve > O programu > Posodobitve aplikacije > Samodejno prenesi posodobitve`
+- **Preskočene razširitve lupine**: v sistemu Windows si oglejte, katere razširitve kontekstnega menija drugih aplikacij so bile preskočene, ker se niso več odzivale, in jih znova uporabite;
+  `Nastavitve > Splošno > Preskočene razširitve lupine`
+
+### Nove bližnjice
+
+- **Razveljavi zadnjo operacijo z datotekami** (`Ctrl+Z`);
+- **Znova uveljavi zadnjo razveljavljeno operacijo z datotekami** (`Ctrl+Y` / `Ctrl+Shift+Z`);
+- **Odpri koš** (`Alt+6`);
+- **Odpri / zapri polico** (`Alt+7`);
+- **Dodaj izbrane predmete na polico** (`Ctrl+D`): pritisnite znova, da jih odstranite s police;
+
+### Novi jeziki
+
+- **Madžarščina** (`Magyar`): na podlagi prevoda, ki ga je prispeval @berrybeten-hash (`Nastavitve > Splošno > Jezik`);
+
+### Zmogljivost
+
+- **Zagon**: okno se prikaže prej, delo v ozadju pa počaka, da je aplikacija pripravljena;
+- **Iskalno indeksiranje**: indeks se posodablja, namesto da bi se gradil znova, polni pregledi pa so nekajkrat hitrejši in imajo nižjo prednost;
+- **Kopiranje in premikanje**: številne majhne datoteke se kopirajo po več hkrati;
+- **Premik v koš in brisanje**: veliki izbori se obdelajo veliko hitreje;
+- **Brskanje po mapah**: izbiranje, filtriranje in združevanje so v velikih mapah hitrejši. Hvala @Quantum-Quasar za zamisli in meritve;
+- **Sličice fotografij**: sličice posnetkov s fotoaparata se prikažejo veliko hitreje;
+- **Velikosti map**: izračunane velikosti se ohranijo po ponovnem zagonu;
+
+### Izboljšave uporabniške izkušnje
+
+#### Operacije z datotekami
+
+- **Neuspeli predmeti**: če nekateri predmeti ne uspejo, se drugi vseeno obdelajo, vsi neuspeli pa so navedeni z razlogom;
+- **Ponovni poskus kot skrbnik**: ko Windows med kopiranjem ali premikanjem zavrne dostop, lahko kot skrbnik poskusite znova samo zavrnjene predmete;
+- **Prosti prostor**: aplikacija pred kopiranjem preveri prosti prostor;
+- **Spanje**: računalnik med dolgimi prenosi ostane buden;
+- **Trajno brisanje**: prikazuje napredek po datotekah in ga lahko prekličete sredi velike mape;
+- **Omejitve koša**: v sistemu Windows se predmeti, ki ne morejo v koš, najdejo pred brisanjem, aplikacija pa pojasni razlog;
+- **Potrditev**: pred brisanjem pripetih ali priljubljenih predmetov je zdaj potrebna potrditev;
+- **Odpiranje več datotek**: izbrane datoteke se odprejo skupaj, zato predvajalniki dobijo vse;
+
+#### Globalno iskanje
+
+- **Boljši zadetki**: datoteke se najdejo po katerem koli delu imena, tudi pri kitajskih in japonskih imenih, najbližja imena pa so navedena prva;
+- **Sveži rezultati**: operacije z datotekami v aplikaciji takoj posodobijo indeks;
+- **Tipkovnica**: s puščičnimi tipkami izberite rezultat in ga odprite s tipko `Enter`;
+- **Omrežni pogoni in pogoni WSL**: pregledajo se samo, če jih izberete;
+
+#### Možnosti map in razdeljen pogled
+
+- **Možnosti map**: meni ima novo podobo in ga je mogoče v celoti upravljati s tipkovnico;
+- **Povezana podokna**: povežite ali ločite podokni z gumbom na ločilu, posebej za vsak zavihek;
+- **Ukazna paleta**: novi ukazi za postavitev, skrite predmete, razdeljen pogled, povezana podokna in panele;
+
+#### Pogoni in omrežna mesta
+
+- **Omrežna mesta**: povezovanje z omrežnimi mapami je zdaj zanesljivo in ni več v fazi alfa. SMB je podprt v vseh sistemih, SSHFS in NFS pa v sistemih Linux in macOS;
+- **Ime strežnika**: v sistemu Windows v naslovno vrstico vpišite ime, na primer `\\server`, da vidite njegove mape v skupni rabi;
+- **Znova priključeni pogoni**: zavihek, ki ni mogel odpreti mape na odklopljenem pogonu, jo naloži, ko je pogon spet na voljo;
+- **Izmet**: odprta mapa v sistemu Windows ne preprečuje več izmeta pogona;
+
+#### Integracija s sistemom Windows
+
+- **OneDrive**: brskanje po mapi ne prenaša več njenih datotek, datoteke, ki so samo v spletu, pa so označene z ikono oblaka;
+- **Aplikacija Fotografije**: ko sliko odprete iz aplikacije, lahko Fotografije in podobni pregledovalniki preidejo na naslednjo v mapi;
+- **Outlook**: priloge lahko povlečete ali prilepite iz klasičnega Outlooka;
+- **Kontekstni meni**: razširitev druge aplikacije, ki se neha odzivati, ne zamrzne več menija;
+
+#### macOS
+
+- **Koš**: datoteke, premaknjene v koš, je zdaj mogoče obnoviti z razveljavitvijo;
+- **Odpri z**: prikaže nameščene aplikacije, ki lahko odprejo datoteko;
+- **Nosilci**: nepriklopljene nosilce lahko priklopite iz aplikacije;
+- **Bližnjice**: oznake prikazujejo simbole tipk Command, Option in Shift;
+- **Posodobitve**: aplikacija najde in prenese ustrezno datoteko dmg;
+
+#### Razširitve
+
+- **Čakalna vrsta namestitev**: namestite več razširitev hkrati; tiste, ki čakajo, lahko prekličete;
+- **Velikosti prenosov**: okno za nastavitev prikazuje velikost vsakega orodja, ki ga razširitev potrebuje;
+- **Odstranitev**: zahteva potrditev;
+
+#### Dostopnost in jeziki, ki se pišejo od desne proti levi
+
+- **Bralniki zaslona**: seznam in mreža datotek sporočata imena, položaj, izbor, razvrščanje in stanje predmetov;
+- **Fokus tipkovnice**: `Tab` se na seznamu datotek ustavi pri enem predmetu namesto pri vsakem;
+- **Postavitev od desne proti levi**: meniji, drsniki, paneli in drsna območja so zdaj pravilno razporejeni v perzijščini, hebrejščini in urdujščini;
+
+### Izboljšave uporabniškega vmesnika
+
+- **Obvestila**: nova podoba z ikonami, gumbi za zapiranje in krajšimi potmi;
+- **Stran o programu**: različica aplikacije, posodobitve, dnevnik sprememb in povezave projekta so na novem zavihku `O programu` v nastavitvah; kliknite različico, da jo kopirate za prijavo napake;
+- **Ozadja**: ozadja mehko prehajajo drugo v drugo, tista, ki jih ni mogoče prenesti, pa se ne ponudijo;
+- **Uporabniške mape**: navigacijski panel prikazuje vaše uporabniške mape na vrhu drevesa;
+
+### Varnost
+
+- **Varnostni popravki**: popravki za razširitve in arhive (hvala @EnisAksu in @adityasunny06help-coder za prijavo težav). Posodobitev priporočamo vsem;
+
+### Popravki napak
+
+- **Zamenjava**: odpravljena izguba izvirne datoteke, kadar zamenjava ne uspe;
+- **Premik med pogoni**: odpravljeno, da so se datoteke, dodane v mapo med premikanjem, izbrisale skupaj z njo;
+- **Spremenjene datoteke**: odpravljena zamenjava datotek, ki so se spremenile po izbiri `Zamenjaj`;
+- **Enaka imena**: odpravljen redek primer, ko sta se dve kopiji ali dva arhiva, ki sta hkrati dobila enako ime, lahko prepisala;
+- **Priljubljene in oznake**: odpravljeno, da so se izbrisale ob zagonu z odklopljenim pogonom in da niso sledile predmetom, kadar se je premik končal le delno;
+- **Kontekstni meni (Windows)**: odpravljen zagon napačnega ukaza pri več izbranih datotekah, na primer ustvarjanje arhiva namesto protivirusnega pregleda;
+- **Bližnjica za brisanje**: odpravljeno, da so bližnjice, kot je `Delete`, vplivale na izbrane datoteke, medtem ko je bil odprt meni ali pojavno okno;
+- **Gumb Nazaj**: odpravljeno, da se ni bilo mogoče vrniti v mapo, v kateri je bil zavihek odprt;
+- **Naslovna vrstica**: odpravljeno, da so se prilepljene poti dodale stari poti in da je bila tipka `Enter` takoj po lepljenju prezrta;
+- **Zavrnjene mape**: odpravljeno, da so pot, naslov zavihka in info panel prikazovali prejšnjo mapo, kadar mape ni bilo mogoče odpreti;
+- **Preimenovanje**: imena, ki jih rezervira Windows, na primer `CON`, so zdaj zavrnjena, preimenovanje pa deluje na več omrežnih pogonih;
+- **Razdeljen pogled**: odpravljeno premikanje ločila v napačno smer po menjavi zavihka in težave z izbiro v podoknih;
+- **Obvestila**: odpravljeno, da gumbov ni bilo mogoče klikniti, medtem ko je bilo odprto pogovorno okno, predal ali meni;
+- **Tema ikon**: odpravljeno, da so se barvne ikone datotek po prvem ponovnem zagonu nove namestitve spremenile v navadne;
+- **Opisi orodij**: odpravljeno, da je opis v stranski vrstici ostal nad seznamom datotek in preprečeval klike;
+- **Razširitve**: odpravljeno, da se je namestitev v teku odstranila ob odprtju hitrega pregleda ali tiskanja;
+- **Posodobitve**: odpravljena izpuščena preverjanja posodobitev;
+- **Opozorila varnostne programske opreme (Windows)**: iskalno indeksiranje in velikosti map ne odpirajo več map, v katerih Windows hrani shranjena gesla;
+- **Privzete oznake**: odpravljeno, da so njihova imena v drugih jezikih ostala v angleščini;
+- **Prevodi**: popravljeni napačni in manjkajoči prevodi;
+
+---
+
 ## [2.3.0] - November 2026
 
 **Povzetek:** Navigacijski panel z drevesom map, možnosti pogleda in združevanje za vsako mapo posebej, razveljavitev operacij z datotekami, prenosna in podpisana različica za Windows, poskusna različica s Chromiumom za Linux, prenovljeni zavihki, kartice map in nadzorna plošča, hitrejši izračun velikosti map, varnejše operacije z datotekami in strožja varnost razširitev.
