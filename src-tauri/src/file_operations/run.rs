@@ -273,7 +273,7 @@ mod tests {
             || {
                 let file = tracker.start_file(std::path::Path::new("huge.bin"), 100 << 20);
                 for step in 1..=4 {
-                    std::thread::sleep(Duration::from_millis(250));
+                    std::thread::sleep(Duration::from_millis(225));
                     file.set_copied(step * (10 << 20));
                 }
             },
