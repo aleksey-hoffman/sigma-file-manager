@@ -386,11 +386,12 @@ fn output_format(destination: &Path) -> ArchiveFormat {
     }
 }
 
+/// Returns the path of the archive. It gets another name if there is something at `destination`.
 pub fn create_archive_from_sources(
     source_paths: &[PathBuf],
     destination: &Path,
     sink: Option<&ProgressSink>,
-) -> Result<(), String> {
+) -> Result<PathBuf, String> {
     if source_paths.is_empty() {
         return Err("No sources to compress".to_string());
     }
@@ -444,10 +445,9 @@ pub fn create_archive_from_sources(
         name: Default::default(),
     };
 
-    let destination_created = Cell::new(false);
+    let (outfile, dest_path) =
+        create_archive_file(&dest_path).map_err(|error| error.to_string())?;
     let result = (|| -> Result<(), String> {
-        let outfile = File::create(&dest_path).map_err(|error| error.to_string())?;
-        destination_created.set(true);
         let mut writer = ArchiveWriter::new(outfile, output_format(&dest_path))?;
 
         for (disk_path, entry_path) in entries {
@@ -462,7 +462,7 @@ pub fn create_archive_from_sources(
         writer.finish()
     })();
 
-    if result.is_err() && destination_created.get() {
+    if result.is_err() {
         let _ = fs::remove_file(&dest_path);
     }
 
@@ -470,7 +470,21 @@ pub fn create_archive_from_sources(
     if let (Err(_), Some(progress_sink)) = (&result, sink) {
         progress_sink.check_cancelled()?;
     }
-    result
+    result.map(|()| dest_path)
+}
+
+/// Another job can take the name while the files are counted, so the next free one is used then.
+fn create_archive_file(base: &Path) -> std::io::Result<(File, PathBuf)> {
+    const MAX_ATTEMPTS: usize = 20;
+
+    for _ in 0..MAX_ATTEMPTS {
+        let path = unique_archive_destination(base);
+        match File::options().write(true).create_new(true).open(&path) {
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+            result => return result.map(|file| (file, path)),
+        }
+    }
+    Err(std::io::ErrorKind::AlreadyExists.into())
 }
 
 pub fn unique_archive_destination(base: &Path) -> PathBuf {
@@ -540,6 +554,39 @@ mod tests {
             entry.read_to_string(&mut content).unwrap();
             assert_eq!(entry.is_symlink(), expected_link, "{name}");
             assert_eq!(content, expected_content, "{name}");
+        }
+    }
+
+    #[test]
+    fn archives_that_are_made_together_never_take_each_others_name() {
+        for _ in 0..20 {
+            let temp = tempfile::tempdir().unwrap();
+            let zip_path = temp.path().join("project.zip");
+            let start = std::sync::Barrier::new(4);
+
+            std::thread::scope(|scope| {
+                for index in 0..4 {
+                    let source = temp.path().join(format!("{index}.txt"));
+                    fs::write(&source, index.to_string()).unwrap();
+                    let (start, zip_path) = (&start, &zip_path);
+                    scope.spawn(move || {
+                        start.wait();
+                        let path = create_archive_from_sources(&[source], zip_path, None).unwrap();
+                        let mut archive =
+                            zip::ZipArchive::new(fs::File::open(path).unwrap()).unwrap();
+                        assert!(archive.by_name(&format!("{index}.txt")).is_ok());
+                    });
+                }
+            });
+
+            let archives = fs::read_dir(temp.path())
+                .unwrap()
+                .filter(|entry| {
+                    let path = entry.as_ref().unwrap().path();
+                    path.extension().is_some_and(|extension| extension == "zip")
+                })
+                .count();
+            assert_eq!(archives, 4);
         }
     }
 
