@@ -53,12 +53,16 @@ const forwardedProps = useForwardProps(props);
 }
 
 .sigma-ui-context-menu-sub-trigger--inset {
-  padding-left: 2rem;
+  padding-inline-start: 2rem;
 }
 
 .sigma-ui-context-menu-sub-trigger__icon {
   width: 1rem;
   height: 1rem;
-  margin-left: auto;
+  margin-inline-start: auto;
+}
+
+.sigma-ui-context-menu-sub-trigger__icon:dir(rtl) {
+  transform: scaleX(-1);
 }
 </style>

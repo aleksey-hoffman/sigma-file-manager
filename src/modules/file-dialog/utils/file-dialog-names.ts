@@ -3,7 +3,7 @@
 // Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 import { determineFileType } from '@/stores/runtime/quick-view';
-import normalizePath, { getPathLeafName, joinPath } from '@/utils/normalize-path';
+import normalizePath, { getPathLeafName, joinPath, resolveDotSegments } from '@/utils/normalize-path';
 import type { FileTypeFilter } from '../types';
 
 function wildcardMatches(pattern: string, name: string): boolean {
@@ -143,14 +143,14 @@ export function resolveTypedPath(directoryPath: string, typedName: string): stri
   const directoryDrive = /^[A-Za-z]:(?=\/|$)/.exec(normalizePath(directoryPath))?.[0];
 
   if (directoryDrive && normalizedName.startsWith('/') && !normalizedName.startsWith('//')) {
-    return `${directoryDrive}${normalizedName}`;
+    return resolveDotSegments(`${directoryDrive}${normalizedName}`);
   }
 
   if (isAbsoluteTypedPath(normalizedName)) {
-    return normalizedName;
+    return resolveDotSegments(normalizedName);
   }
 
-  return joinPath(directoryPath, normalizedName);
+  return resolveDotSegments(joinPath(directoryPath, normalizedName));
 }
 
 export function namesFieldText(paths: string[]): string {

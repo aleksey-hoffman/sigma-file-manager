@@ -575,7 +575,7 @@
     },
     "optionsDialog": {
       "passwordTitle": "Password archivio richiesta",
-      "passwordDescription": "Questo archivio è crittografato. Inserisci la password per estrarne il contenuto.",
+      "passwordDescription": "Questo archivio è crittografato. Inserisci la password per accedere al contenuto.",
       "encodingTitle": "Codifica nomi file",
       "encodingDescription": "Alcuni nomi file in questo archivio usano una codifica diversa da UTF-8. Seleziona la codifica corretta.",
       "passwordLabel": "Password",
@@ -865,7 +865,7 @@
     "copyInterrupted": "La copia è stata interrotta",
     "moveInterrupted": "Lo spostamento è stato interrotto",
     "several": "Diversi trasferimenti sono stati interrotti",
-    "description": "Puoi continuare da dove si è fermato.",
+    "description": "Puoi continuare dallo stesso punto.",
     "continue": "Continua",
     "discard": "Scarta",
     "discardHint": "Rimuove i file incompleti e conserva quelli completati",

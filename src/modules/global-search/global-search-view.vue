@@ -133,9 +133,11 @@ function formatRelativeTime(timestamp: number): string {
   return new Date(timestamp).toLocaleDateString();
 }
 
-const lastScanRelative = computed(() => {
+const lastScanLabel = computed(() => {
   if (!globalSearchStore.lastScanTime) return null;
-  return formatRelativeTime(globalSearchStore.lastScanTime);
+
+  const label = t('globalSearch.searchStats.indexed', { time: formatRelativeTime(globalSearchStore.lastScanTime) });
+  return label.charAt(0).toLowerCase() + label.slice(1);
 });
 
 type GroupedResults = {
@@ -634,7 +636,7 @@ onMounted(() => {
             </span>
             <span class="global-search-view__empty-description">
               {{ t('globalSearch.searchStats.itemsIndexed', { count: globalSearchStore.indexedItemCount.toLocaleString() }, globalSearchStore.indexedItemCount) }}
-              ({{ t('globalSearch.searchStats.searchingLevelsDeep', scanDepth) }}<template v-if="lastScanRelative">, {{ t('globalSearch.searchStats.indexed', { time: lastScanRelative }).toLowerCase() }}</template>)
+              ({{ t('globalSearch.searchStats.searchingLevelsDeep', scanDepth) }}<template v-if="lastScanLabel">, {{ lastScanLabel }}</template>)
             </span>
             <div class="global-search-view__examples">
               <span class="global-search-view__empty-description">{{ t('searchFilters.examples.title') }}</span>

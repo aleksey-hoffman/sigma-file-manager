@@ -61,12 +61,12 @@ const forwarded = useForwardPropsEmits(props, emits);
 
 .sigma-ui-dropdown-menu-radio-item__indicator {
   position: absolute;
-  left: 0.5rem;
   display: flex;
   width: 0.875rem;
   height: 0.875rem;
   align-items: center;
   justify-content: center;
+  inset-inline-start: 0.5rem;
 }
 
 .sigma-ui-dropdown-menu-radio-item__icon {

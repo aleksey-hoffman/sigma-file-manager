@@ -24,6 +24,13 @@ defineProps<{
 }>();
 
 const { inlineEndSide } = useTextDirection();
+
+// Otherwise a dialog opened from the keyboard returns the focus here on close, and the tooltip opens and stays.
+function releasePointerFocus(event: MouseEvent) {
+  if (event.detail > 0 && event.currentTarget instanceof HTMLElement) {
+    event.currentTarget.blur();
+  }
+}
 </script>
 
 <template>
@@ -34,6 +41,7 @@ const { inlineEndSide } = useTextDirection();
         class="nav-sidebar-item"
         size="icon"
         :is-active="isActive"
+        @click="releasePointerFocus"
       >
         <component
           :is="icon"

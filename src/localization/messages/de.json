@@ -575,7 +575,7 @@
     },
     "optionsDialog": {
       "passwordTitle": "Archivpasswort erforderlich",
-      "passwordDescription": "Dieses Archiv ist verschlüsselt. Geben Sie das Passwort ein, um den Inhalt zu entpacken.",
+      "passwordDescription": "Dieses Archiv ist verschlüsselt. Geben Sie das Passwort ein, um auf den Inhalt zuzugreifen.",
       "encodingTitle": "Dateinamen-Kodierung",
       "encodingDescription": "Einige Dateinamen in diesem Archiv verwenden eine Nicht-UTF-8-Kodierung. Wählen Sie die richtige Kodierung aus.",
       "passwordLabel": "Passwort",

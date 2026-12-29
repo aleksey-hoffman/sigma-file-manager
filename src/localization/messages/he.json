@@ -575,7 +575,7 @@
     },
     "optionsDialog": {
       "passwordTitle": "נדרשת סיסמה לארכיון",
-      "passwordDescription": "ארכיון זה מוצפן. הזן את הסיסמה כדי לחלץ את התוכן שלו.",
+      "passwordDescription": "ארכיון זה מוצפן. הזן את הסיסמה כדי לגשת לתוכן שלו.",
       "encodingTitle": "קידוד שמות קבצים",
       "encodingDescription": "חלק משמות הקבצים בארכיון זה משתמשים בקידוד שאינו UTF-8. בחר את הקידוד הנכון כדי להציג אותם כראוי.",
       "passwordLabel": "סיסמה",

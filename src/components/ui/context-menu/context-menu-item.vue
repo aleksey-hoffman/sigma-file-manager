@@ -38,7 +38,7 @@ const forwardedProps = useForwardProps(props);
 }
 
 .sigma-ui-context-menu-item--inset {
-  padding-left: 2rem;
+  padding-inline-start: 2rem;
 }
 
 .sigma-ui-context-menu-item:focus {

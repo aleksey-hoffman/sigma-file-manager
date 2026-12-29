@@ -68,6 +68,7 @@
   --background-3: 220 14% 98%;
   --window-toolbar: 220 14% 96%;
   --icon: 220 9% 38%;
+  --active-pane-glow: 198 65% 45%;
 
   /* SIGMA-UI */
   --background: 0 0% 100%;
@@ -101,6 +102,7 @@
   --background-3: 225 12% 13%;
   --window-toolbar: 220 11% 19%;
   --icon: 0 0% 62%;
+  --active-pane-glow: var(--primary);
 
   /* SIGMA-UI */
   --background: 225 10% 16%;

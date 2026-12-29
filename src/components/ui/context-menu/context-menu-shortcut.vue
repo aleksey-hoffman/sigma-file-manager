@@ -18,10 +18,10 @@ Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
 
 <style>
 .sigma-ui-context-menu-shortcut {
-  margin-left: auto;
   color: hsl(var(--muted-foreground));
   font-size: 0.75rem;
   letter-spacing: 0.05em;
+  margin-inline-start: auto;
   opacity: 0.7;
 }
 </style>
