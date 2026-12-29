@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use super::security::{
-    is_private_ip_address, validate_remote_url, verify_integrity_sha256_digest,
+    is_local_hostname, is_private_ip_address, validate_remote_url, verify_integrity_sha256_digest,
     BLOCKED_TARGET_MESSAGE,
 };
 use super::types::{FetchUrlResult, MAX_TEXT_FETCH_BYTES};
@@ -70,6 +70,41 @@ fn ensure_public_socket_addrs(addrs: &[std::net::SocketAddr]) -> Result<(), Bloc
     Ok(())
 }
 
+fn ensure_declared_host_addrs(
+    host: &str,
+    addrs: &[std::net::SocketAddr],
+) -> Result<(), BlockedTargetError> {
+    if is_local_hostname(host) {
+        return Ok(());
+    }
+
+    ensure_public_socket_addrs(addrs)
+}
+
+fn resolve_checked_host(
+    name: reqwest::dns::Name,
+    ensure_allowed: fn(&str, &[std::net::SocketAddr]) -> Result<(), BlockedTargetError>,
+) -> reqwest::dns::Resolving {
+    let host = name.as_str().to_string();
+
+    Box::pin(async move {
+        let lookup = tokio::time::timeout(
+            Duration::from_secs(DNS_RESOLVE_TIMEOUT_SECS),
+            tokio::net::lookup_host((host.as_str(), 0)),
+        )
+        .await
+        .map_err(|_| -> Box<dyn std::error::Error + Send + Sync> {
+            format!("Timed out resolving host '{}'", host).into()
+        })??;
+
+        let addrs: Vec<std::net::SocketAddr> = lookup.collect();
+        ensure_allowed(&host, &addrs)?;
+
+        let resolved: reqwest::dns::Addrs = Box::new(addrs.into_iter());
+        Ok(resolved)
+    })
+}
+
 /// Resolves hostnames for remote download clients and refuses to hand any
 /// address to the connector unless every resolved address is public. Since
 /// the check runs inside the resolver, the address that gets connected to is
@@ -83,24 +118,22 @@ struct PublicOnlyResolver;
 
 impl reqwest::dns::Resolve for PublicOnlyResolver {
     fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
-        let host = name.as_str().to_string();
+        resolve_checked_host(name, |_, addrs| ensure_public_socket_addrs(addrs))
+    }
+}
 
-        Box::pin(async move {
-            let lookup = tokio::time::timeout(
-                Duration::from_secs(DNS_RESOLVE_TIMEOUT_SECS),
-                tokio::net::lookup_host((host.as_str(), 0)),
-            )
-            .await
-            .map_err(|_| -> Box<dyn std::error::Error + Send + Sync> {
-                format!("Timed out resolving host '{}'", host).into()
-            })??;
+/// Resolver for hosts that an extension declares in its manifest. Local names
+/// are a supported declaration, so they may resolve to local addresses. Every
+/// other name must resolve to public addresses only.
+///
+/// This does not check which hosts were declared: the caller must match the
+/// first URL and every redirect target against the allowlist.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct DeclaredHostResolver;
 
-            let addrs: Vec<std::net::SocketAddr> = lookup.collect();
-            ensure_public_socket_addrs(&addrs)?;
-
-            let resolved: reqwest::dns::Addrs = Box::new(addrs.into_iter());
-            Ok(resolved)
-        })
+impl reqwest::dns::Resolve for DeclaredHostResolver {
+    fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+        resolve_checked_host(name, ensure_declared_host_addrs)
     }
 }
 
@@ -139,7 +172,7 @@ pub fn build_remote_http_client() -> Result<reqwest::Client, String> {
     build_remote_http_client_with_resolver(PublicOnlyResolver)
 }
 
-fn is_blocked_target_error(error: &reqwest::Error) -> bool {
+pub fn is_blocked_target_error(error: &reqwest::Error) -> bool {
     let mut source = std::error::Error::source(error);
 
     while let Some(inner_error) = source {
@@ -1354,11 +1387,10 @@ mod tests {
 }
 
 #[cfg(test)]
-mod remote_client_tests {
-    use super::*;
-    use std::io::Read as _;
+pub(super) mod test_server {
+    use std::io::{Read, Write};
 
-    fn spawn_http_server(response: String) -> u16 {
+    pub fn spawn_http_server(response: String) -> u16 {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
         let port = listener.local_addr().unwrap().port();
         std::thread::spawn(move || {
@@ -1371,7 +1403,7 @@ mod remote_client_tests {
         port
     }
 
-    fn ok_response(body: &str) -> String {
+    pub fn ok_response(body: &str) -> String {
         format!(
             "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
             body.len(),
@@ -1379,12 +1411,18 @@ mod remote_client_tests {
         )
     }
 
-    fn redirect_response(location: &str) -> String {
+    pub fn redirect_response(location: &str) -> String {
         format!(
             "HTTP/1.1 302 Found\r\nLocation: {}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
             location
         )
     }
+}
+
+#[cfg(test)]
+mod remote_client_tests {
+    use super::test_server::{ok_response, redirect_response, spawn_http_server};
+    use super::*;
 
     /// Test resolver: "public.test" pretends to be a public host but points at
     /// a local test server; every other name goes through the real guard.
@@ -1416,6 +1454,33 @@ mod remote_client_tests {
         assert!(ensure_public_socket_addrs(&[public]).is_ok());
         assert!(ensure_public_socket_addrs(&[public, loopback]).is_err());
         assert!(ensure_public_socket_addrs(&[mapped]).is_err());
+    }
+
+    #[test]
+    fn only_local_names_may_resolve_to_local_addresses() {
+        let loopback: std::net::SocketAddr = "127.0.0.1:80".parse().unwrap();
+        let lan: std::net::SocketAddr = "192.168.1.5:80".parse().unwrap();
+
+        for host in ["localhost", "LOCALHOST.", "app.localhost", "nas.local"] {
+            assert!(
+                ensure_declared_host_addrs(host, &[loopback, lan]).is_ok(),
+                "{host} should be allowed"
+            );
+        }
+
+        for host in [
+            "example.com",
+            "localhost.example.com",
+            "notlocalhost",
+            "local",
+        ] {
+            for addr in [loopback, lan] {
+                assert!(
+                    ensure_declared_host_addrs(host, &[addr]).is_err(),
+                    "{host} should not resolve to {addr}"
+                );
+            }
+        }
     }
 
     #[tokio::test]
