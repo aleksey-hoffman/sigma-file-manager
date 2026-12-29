@@ -4,7 +4,7 @@
 
 //! Copies one file, link or folder to a path that is still free.
 
-#[cfg(target_os = "linux")]
+#[cfg(not(any(windows, target_os = "macos")))]
 use super::pace::SPEED_LIMITER;
 use super::parallel::for_each_item;
 use super::resume::Settled;
@@ -155,7 +155,7 @@ fn copy_file_by_path(source: &Path, dest: &Path, progress: &FileProgress<'_>) ->
 }
 
 /// Fails if the destination exists, and leaves nothing there if the copy does not finish.
-#[cfg(target_os = "linux")]
+#[cfg(not(any(windows, target_os = "macos")))]
 fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io::Result<()> {
     use std::io::Read;
 
@@ -198,12 +198,51 @@ fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io
 }
 
 /// Fails if the destination exists, and leaves nothing there if the copy does not finish.
+///
+/// `fs::copy` can't do this: when the file exists, it is overwritten.
 #[cfg(target_os = "macos")]
 fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io::Result<()> {
+    use std::os::fd::AsRawFd;
     use std::os::unix::ffi::OsStrExt;
 
-    /// A small file is over before a pause or a cancel could reach it.
-    const WATCHED_FILE_BYTES: u64 = 16 * 1024 * 1024;
+    if progress.is_cancelled() {
+        return Err(cancelled_io_error());
+    }
+
+    let source_file = fs::File::open(source)?;
+    let dest_text = std::ffi::CString::new(dest.as_os_str().as_bytes())?;
+    // Shares the blocks with the original where the file system can. It never replaces a file.
+    let is_cloned = unsafe {
+        libc::fclonefileat(
+            source_file.as_raw_fd(),
+            libc::AT_FDCWD,
+            dest_text.as_ptr(),
+            0,
+        )
+    } == 0;
+    if is_cloned {
+        return Ok(());
+    }
+    let error = io::Error::last_os_error();
+    if error.kind() == io::ErrorKind::AlreadyExists {
+        return Err(error);
+    }
+
+    copy_file_content(&source_file, dest, progress)
+}
+
+/// For another drive, or for a file system that can't share blocks.
+#[cfg(target_os = "macos")]
+fn copy_file_content(
+    source_file: &fs::File,
+    dest: &Path,
+    progress: &FileProgress<'_>,
+) -> io::Result<()> {
+    use std::os::fd::AsRawFd;
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+
+    /// Smaller files don't push much else out of the cache.
+    const UNCACHED_FILE_BYTES: u64 = 16 * 1024 * 1024;
 
     extern "C" fn on_progress(
         what: libc::c_int,
@@ -234,20 +273,17 @@ fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io
         }
     }
 
-    if progress.is_cancelled() {
-        return Err(cancelled_io_error());
-    }
-    if crate::utils::path_entry_exists(dest) {
-        return Err(io::ErrorKind::AlreadyExists.into());
-    }
-    if fs::metadata(source)?.len() < WATCHED_FILE_BYTES {
-        return fs::copy(source, dest).map(|_| ());
-    }
-
-    let path_text = |path: &Path| std::ffi::CString::new(path.as_os_str().as_bytes());
-    // The call below would copy a link instead of its target.
-    let (source_text, dest_text) = (path_text(&source.canonicalize()?)?, path_text(dest)?);
+    let metadata = source_file.metadata()?;
+    let dest_file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(metadata.permissions().mode())
+        .open(dest)?;
     let result = unsafe {
+        if metadata.len() >= UNCACHED_FILE_BYTES {
+            libc::fcntl(source_file.as_raw_fd(), libc::F_NOCACHE, 1);
+            libc::fcntl(dest_file.as_raw_fd(), libc::F_NOCACHE, 1);
+        }
         let state = libc::copyfile_state_alloc();
         libc::copyfile_state_set(
             state,
@@ -259,12 +295,11 @@ fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io
             libc::COPYFILE_STATE_STATUS_CTX as u32,
             std::ptr::from_ref(progress).cast(),
         );
-        // Shares the blocks with the original where the file system can.
-        let status = libc::copyfile(
-            source_text.as_ptr(),
-            dest_text.as_ptr(),
+        let status = libc::fcopyfile(
+            source_file.as_raw_fd(),
+            dest_file.as_raw_fd(),
             state,
-            libc::COPYFILE_CLONE,
+            libc::COPYFILE_METADATA | libc::COPYFILE_DATA,
         );
         let error = io::Error::last_os_error();
         libc::copyfile_state_free(state);
@@ -275,29 +310,15 @@ fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io
         }
     };
 
-    let Err(error) = result else {
-        return Ok(());
-    };
-    if error.kind() != io::ErrorKind::AlreadyExists {
+    result.map_err(|error| {
+        // The file is the one that was created above.
         let _ = fs::remove_file(dest);
-    }
-    Err(if progress.is_cancelled() {
-        cancelled_io_error()
-    } else {
-        error
+        if progress.is_cancelled() {
+            cancelled_io_error()
+        } else {
+            error
+        }
     })
-}
-
-/// Fails if the destination exists.
-#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
-fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io::Result<()> {
-    if progress.is_cancelled() {
-        return Err(cancelled_io_error());
-    }
-    if crate::utils::path_entry_exists(dest) {
-        return Err(io::ErrorKind::AlreadyExists.into());
-    }
-    fs::copy(source, dest).map(|_| ())
 }
 
 fn copy_file_resilient(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io::Result<()> {
@@ -740,6 +761,94 @@ mod tests {
         assert!(copy_leaf(&tracker, &source, &dest, None).is_err());
         assert_eq!(fs::read(&dest).unwrap(), b"newer");
         assert_eq!(tracker.copied_bytes(), contents.len() as u64);
+    }
+
+    #[test]
+    fn only_one_of_many_copies_gets_the_name() {
+        // The larger size is over the limit for files that are copied without the cache.
+        for size in [10, 17 * 1024 * 1024] {
+            for _ in 0..if size == 10 { 50 } else { 2 } {
+                let temp = tempfile::tempdir().unwrap();
+                let dest = temp.path().join("copy.bin");
+                let start = std::sync::Barrier::new(4);
+                let copied: Vec<Option<u8>> = std::thread::scope(|scope| {
+                    let copies: Vec<_> = (0..4u8)
+                        .map(|index| {
+                            let source = temp.path().join(index.to_string());
+                            fs::write(&source, vec![index; size]).unwrap();
+                            let (start, dest) = (&start, &dest);
+                            scope.spawn(move || {
+                                let tracker = TransferTracker::default();
+                                let progress = tracker.start_file(&source, size as u64);
+                                start.wait();
+                                match copy_file_once(&source, dest, &progress) {
+                                    Ok(()) => Some(index),
+                                    Err(error) => {
+                                        assert_eq!(error.kind(), io::ErrorKind::AlreadyExists);
+                                        None
+                                    }
+                                }
+                            })
+                        })
+                        .collect();
+                    copies
+                        .into_iter()
+                        .map(|copy| copy.join().unwrap())
+                        .collect()
+                });
+
+                let winners: Vec<u8> = copied.into_iter().flatten().collect();
+                assert_eq!(winners.len(), 1);
+                assert!(fs::read(&dest).unwrap() == vec![winners[0]; size]);
+            }
+        }
+    }
+
+    /// A copy to another drive, which can't share the blocks.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_file_that_is_not_cloned_is_whole_and_keeps_its_details() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("source.bin");
+        let dest = temp.path().join("copy.bin");
+        let old_time = SystemTime::UNIX_EPOCH + Duration::from_secs(1_500_000_000);
+        for size in [0, 10, 17 * 1024 * 1024] {
+            let content: Vec<u8> = (0..size).map(|index| (index % 251) as u8).collect();
+            fs::write(&source, &content).unwrap();
+            let tagged = std::process::Command::new("xattr")
+                .args(["-w", "com.example.note", "hello"])
+                .arg(&source)
+                .status()
+                .unwrap();
+            assert!(tagged.success());
+            let file = fs::File::options().write(true).open(&source).unwrap();
+            file.set_modified(old_time).unwrap();
+            fs::set_permissions(&source, fs::Permissions::from_mode(0o444)).unwrap();
+
+            let source_file = fs::File::open(&source).unwrap();
+            let tracker = TransferTracker::default();
+            let progress = tracker.start_file(&source, size);
+            copy_file_content(&source_file, &dest, &progress).unwrap();
+            assert_eq!(tracker.copied_bytes(), size);
+            let error = copy_file_content(&source_file, &dest, &progress).unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::AlreadyExists);
+
+            assert!(fs::read(&dest).unwrap() == content);
+            let metadata = fs::metadata(&dest).unwrap();
+            assert_eq!(metadata.modified().unwrap(), old_time);
+            assert_eq!(metadata.permissions().mode() & 0o777, 0o444);
+            let note = std::process::Command::new("xattr")
+                .args(["-p", "com.example.note"])
+                .arg(&dest)
+                .output()
+                .unwrap();
+            assert_eq!(note.stdout, b"hello\n");
+
+            fs::remove_file(&source).unwrap();
+            fs::remove_file(&dest).unwrap();
+        }
     }
 
     #[test]
