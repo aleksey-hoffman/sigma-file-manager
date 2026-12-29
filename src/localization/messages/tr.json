@@ -575,7 +575,7 @@
     },
     "optionsDialog": {
       "passwordTitle": "Arşiv parolası gerekli",
-      "passwordDescription": "Bu arşiv şifrelenmiş. İçeriği çıkarmak için parolayı girin.",
+      "passwordDescription": "Bu arşiv şifrelenmiş. İçeriğe erişmek için parolayı girin.",
       "encodingTitle": "Dosya adı kodlaması",
       "encodingDescription": "Bu arşivdeki bazı dosya adları UTF-8 olmayan bir kodlama kullanıyor. Doğru kodlamayı seçin.",
       "passwordLabel": "Parola",

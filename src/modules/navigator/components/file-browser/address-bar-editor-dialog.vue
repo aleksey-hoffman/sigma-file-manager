@@ -46,7 +46,7 @@ import { useDirSizesStore } from '@/stores/runtime/dir-sizes';
 import { matchesShortcut, useShortcutsStore } from '@/stores/runtime/shortcuts';
 import { resolveNavigableItemTarget } from '@/utils/resolve-navigable-item-target';
 import { expandLeadingTilde } from '@/utils/expand-leading-tilde';
-import normalizePath, { canonicalizePath, getPathDisplayName } from '@/utils/normalize-path';
+import normalizePath, { canonicalizePath, getPathDisplayName, resolveDotSegments } from '@/utils/normalize-path';
 import {
   resolveDirEntry,
   resolveDirectoryContents,
@@ -862,7 +862,7 @@ async function resolveTypedQueryEntry(typedQuery: string): Promise<DirEntry | nu
     return null;
   }
 
-  return resolveDirEntry(resolveAddressBarPathForBrowse(expandedQuery), PATH_LOOKUP_TIMEOUT_MS);
+  return resolveDirEntry(resolveAddressBarPathForBrowse(resolveDotSegments(expandedQuery)), PATH_LOOKUP_TIMEOUT_MS);
 }
 
 async function resolveEnterTargetEntry(): Promise<DirEntry | null> {

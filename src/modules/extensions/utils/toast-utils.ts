@@ -214,11 +214,19 @@ export function manifestContributesThemes(manifest: ExtensionManifest): boolean 
   return (manifest.contributes?.themes?.length ?? 0) > 0;
 }
 
+function getThemesInstalledToastId(extensionId: string): string {
+  return `ext-themes-installed-${extensionId}`;
+}
+
+export function dismissThemesInstalledToast(extensionId: string): void {
+  toast.dismiss(getThemesInstalledToastId(extensionId));
+}
+
 export function showThemesInstalledToast(extensionId: string, manifest: ExtensionManifest): void {
   if (!manifestContributesThemes(manifest)) return;
 
   const { t } = i18n.global;
-  const toastId = `ext-themes-installed-${extensionId}`;
+  const toastId = getThemesInstalledToastId(extensionId);
 
   toast.custom(markRaw(ToastStatic), {
     id: toastId,

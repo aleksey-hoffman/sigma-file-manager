@@ -575,7 +575,7 @@
     },
     "optionsDialog": {
       "passwordTitle": "Yêu cầu mật khẩu tệp nén",
-      "passwordDescription": "Tệp nén này đã được mã hóa. Nhập mật khẩu để giải nén nội dung.",
+      "passwordDescription": "Tệp nén này đã được mã hóa. Nhập mật khẩu để truy cập nội dung.",
       "encodingTitle": "Bảng mã tên tệp",
       "encodingDescription": "Một số tên tệp trong tệp nén này dùng bảng mã khác UTF-8. Hãy chọn bảng mã đúng.",
       "passwordLabel": "Mật khẩu",

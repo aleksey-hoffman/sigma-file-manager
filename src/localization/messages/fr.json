@@ -575,7 +575,7 @@
     },
     "optionsDialog": {
       "passwordTitle": "Mot de passe de l'archive requis",
-      "passwordDescription": "Cette archive est chiffrée. Saisissez le mot de passe pour en extraire le contenu.",
+      "passwordDescription": "Cette archive est chiffrée. Saisissez le mot de passe pour accéder à son contenu.",
       "encodingTitle": "Encodage des noms de fichiers",
       "encodingDescription": "Certains noms de fichiers de cette archive utilisent un encodage autre que UTF-8. Sélectionnez le bon encodage.",
       "passwordLabel": "Mot de passe",
@@ -865,7 +865,7 @@
     "copyInterrupted": "La copie a été interrompue",
     "moveInterrupted": "Le déplacement a été interrompu",
     "several": "Plusieurs transferts ont été interrompus",
-    "description": "Vous pouvez continuer là où il s'est arrêté.",
+    "description": "Vous pouvez reprendre au même endroit.",
     "continue": "Continuer",
     "discard": "Abandonner",
     "discardHint": "Supprime les fichiers inachevés et garde ceux qui sont terminés",

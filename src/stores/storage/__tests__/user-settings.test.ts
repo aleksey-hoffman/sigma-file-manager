@@ -205,6 +205,19 @@ describe('user settings theme sync', () => {
     });
   });
 
+  it('saves the schema version on a new install so that later starts do not migrate it', async () => {
+    const userSettingsStore = useUserSettingsStore();
+
+    await userSettingsStore.init({
+      ...createUserSettingsBootstrap('dark'),
+      status: 'missing',
+      data: null,
+      schemaVersion: null,
+    });
+
+    expect(lazyStoreSetMock).toHaveBeenCalledWith('__schemaVersion', USER_SETTINGS_SCHEMA_VERSION);
+  });
+
   it('broadcasts theme changes to secondary windows', async () => {
     const userSettingsStore = useUserSettingsStore();
 

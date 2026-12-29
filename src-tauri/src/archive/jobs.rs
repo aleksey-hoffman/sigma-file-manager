@@ -310,8 +310,7 @@ fn run_archive_job_blocking(
             let destination = unique_archive_destination(&destination);
             let result = create_archive_from_sources(&sources, &destination, Some(sink));
             crate::global_search::queue_parent_folder_sync([&destination]);
-            result?;
-            Ok(Some(normalize_path(&destination.to_string_lossy())))
+            result.map(|archive| Some(normalize_path(&archive.to_string_lossy())))
         }
         ArchiveJobRequest::ExtractEntries {
             entry_paths,

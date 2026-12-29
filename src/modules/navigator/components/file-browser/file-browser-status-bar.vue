@@ -536,13 +536,13 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
   background:
     linear-gradient(
       90deg,
-      hsl(var(--primary) / 30%) 0%,
-      hsl(var(--primary) / 14%) 36px,
-      hsl(var(--primary) / 5%) 72px,
+      hsl(var(--active-pane-glow) / 30%) 0%,
+      hsl(var(--active-pane-glow) / 14%) 36px,
+      hsl(var(--active-pane-glow) / 5%) 72px,
       transparent 112px
     ),
     hsl(var(--background-2));
-  box-shadow: inset 0 0 28px hsl(var(--primary) / 16%);
+  box-shadow: inset 0 0 28px hsl(var(--active-pane-glow) / 16%);
 }
 
 .file-browser-status-bar__active-pane-indicator {
@@ -554,15 +554,15 @@ async function handleExtensionAction(registration: ContextMenuItemRegistration) 
     circle at center,
     hsl(0deg 0% 100%) 0%,
     hsl(0deg 0% 100% / 85%) 18%,
-    hsl(var(--primary)) 55%,
-    hsl(var(--primary)) 100%
+    hsl(var(--active-pane-glow)) 55%,
+    hsl(var(--active-pane-glow)) 100%
   );
   box-shadow:
     0 0 2px hsl(0deg 0% 100% / 95%),
-    0 0 4px hsl(var(--primary)),
-    0 0 8px hsl(var(--primary)),
-    0 0 14px 3px hsl(var(--primary) / 95%),
-    0 0 24px 8px hsl(var(--primary) / 75%);
+    0 0 4px hsl(var(--active-pane-glow)),
+    0 0 8px hsl(var(--active-pane-glow)),
+    0 0 14px 3px hsl(var(--active-pane-glow) / 95%),
+    0 0 24px 8px hsl(var(--active-pane-glow) / 75%);
   filter: blur(1px);
 }
 

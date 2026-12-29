@@ -220,6 +220,10 @@ function handleViewportScroll(event: Event) {
   padding-inline-end: var(--file-browser-scrollbar-gutter);
 }
 
+.file-browser__content-scroll:has(> .sigma-ui-scroll-area-scrollbar[data-orientation="horizontal"]) .file-browser__content-inner {
+  padding-block-end: 1.25rem;
+}
+
 :deep(.file-browser-list-view .sigma-ui-scroll-area-scrollbar) {
   z-index: 5;
 }

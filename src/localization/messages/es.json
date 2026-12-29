@@ -575,7 +575,7 @@
     },
     "optionsDialog": {
       "passwordTitle": "Se requiere contraseña del archivo",
-      "passwordDescription": "Este archivo está cifrado. Introduce la contraseña para extraer su contenido.",
+      "passwordDescription": "Este archivo está cifrado. Introduce la contraseña para acceder a su contenido.",
       "encodingTitle": "Codificación de nombres de archivo",
       "encodingDescription": "Algunos nombres de archivo de este archivo usan una codificación distinta de UTF-8. Selecciona la codificación correcta.",
       "passwordLabel": "Contraseña",
@@ -865,7 +865,7 @@
     "copyInterrupted": "La copia se interrumpió",
     "moveInterrupted": "El movimiento se interrumpió",
     "several": "Se interrumpieron varias transferencias",
-    "description": "Puedes continuar donde se detuvo.",
+    "description": "Puedes continuar desde el mismo punto.",
     "continue": "Continuar",
     "discard": "Descartar",
     "discardHint": "Elimina los archivos sin terminar y conserva los terminados",

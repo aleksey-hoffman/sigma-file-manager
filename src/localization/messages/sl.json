@@ -575,7 +575,7 @@
     },
     "optionsDialog": {
       "passwordTitle": "Potrebno je geslo arhiva",
-      "passwordDescription": "Ta arhiv je šifriran. Vnesite geslo za razširitev vsebine.",
+      "passwordDescription": "Ta arhiv je šifriran. Vnesite geslo za dostop do vsebine.",
       "encodingTitle": "Kodiranje imen datotek",
       "encodingDescription": "Nekatera imena datotek v tem arhivu uporabljajo kodiranje, ki ni UTF-8. Izberite pravilno kodiranje.",
       "passwordLabel": "Geslo",
