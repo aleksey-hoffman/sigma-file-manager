@@ -11,19 +11,19 @@ import { useStatusCenterStore } from '@/stores/runtime/status-center';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 import { useWorkspacesStore } from '@/stores/storage/workspaces';
 
+export async function quitAfterFileOperations() {
+  const statusCenterStore = useStatusCenterStore();
+  await until(() => statusCenterStore.isChangingFiles).toBe(false);
+  await useWorkspacesStore().saveWorkspaces();
+  await invoke('quit_after_main_window_closed');
+}
+
 /** The backend hides the main window when it is closed; the rest of the close behavior is here. */
 export function useMainWindowClose(router: Pick<Router, 'push'>) {
-  const statusCenterStore = useStatusCenterStore();
   const userSettingsStore = useUserSettingsStore();
   const workspacesStore = useWorkspacesStore();
   let closeRequestedUnlisten: UnlistenFn | null = null;
   let tabsReset: Promise<void> = Promise.resolve();
-
-  async function quitAfterFileOperations() {
-    await until(() => statusCenterStore.isChangingFiles).toBe(false);
-    await workspacesStore.saveWorkspaces();
-    await invoke('quit_after_main_window_closed');
-  }
 
   async function resetTabs() {
     await workspacesStore.startWithDefaultTab();

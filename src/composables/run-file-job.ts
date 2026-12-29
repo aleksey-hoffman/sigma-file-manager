@@ -34,6 +34,7 @@ export async function runFileJob<Outcome extends FileJobOutcome>(
       path: '',
       message: i18n.global.t('statusCenter.preparing'),
       sourceDisplayName: title,
+      isPausable: true,
     });
   }, STATUS_DELAY_MS);
 

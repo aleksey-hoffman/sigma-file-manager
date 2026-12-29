@@ -838,6 +838,49 @@
     "replaceShareDialogDescription": "Files are already being shared over the network. The current share will be stopped and replaced with the new one.",
     "replaceShareDialogConfirm": "Replace"
   },
+  "transferQueue": {
+    "paused": "Paused",
+    "waiting": "Waiting",
+    "waitingForDrive": "Waiting for another transfer on the same drive",
+    "needsAnswer": "Waiting for your answer",
+    "pause": "Pause",
+    "resume": "Resume",
+    "pauseAll": "Pause all",
+    "resumeAll": "Resume all",
+    "startNow": "Start now",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "speedLimit": "Speed limit",
+    "megabytesPerSecond": "MB/s",
+    "settings": {
+      "title": "Copying and moving",
+      "takeTurns": "Run transfers on the same drive one after another",
+      "takeTurnsDescription": "Together they would be slower. Transfers on other drives and small ones don't wait.",
+      "speedLimitDescription": "Applies to all copies and moves together, and can be changed while they run.",
+      "searchTags": "copy, move, transfer, queue, wait, speed, limit, throttle, bandwidth, same time"
+    }
+  },
+  "interruptedTransfers": {
+    "title": "Interrupted",
+    "copyInterrupted": "Copying was interrupted",
+    "moveInterrupted": "Moving was interrupted",
+    "several": "Several transfers were interrupted",
+    "description": "You can continue where it stopped.",
+    "continue": "Continue",
+    "discard": "Discard",
+    "discardHint": "Removes unfinished files and keeps the finished ones",
+    "show": "Show",
+    "notAvailable": "{path} is not available. Connect its drive to continue.",
+    "checkAgain": "Check again",
+    "notStarted": "Not started yet",
+    "inUse": "Another instance of the app is already working on it.",
+    "quit": {
+      "title": "Files are still being processed",
+      "description": "If you quit now, copying and moving can continue the next time you start the app. Other file operations stop where they are.",
+      "whenFinished": "Quit when finished",
+      "now": "Quit now"
+    }
+  },
   "statusCenter": {
     "title": "Status center",
     "clearCompleted": "Clear completed",
@@ -1198,7 +1241,7 @@
         },
         "descriptions": {
           "keepRunning": "The app stays in the system tray and opens faster next time.",
-          "quitApp": "File operations that are still running finish first."
+          "quitApp": "File operations that are still running finish first. Paused ones can continue next time."
         }
       },
       "decreaseZoomLevel": "Decrease zoom level",

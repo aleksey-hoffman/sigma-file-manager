@@ -838,6 +838,49 @@
     "replaceShareDialogDescription": "Datoteke se že delijo po omrežju. Trenutno deljenje bo ustavljeno in zamenjano z novim.",
     "replaceShareDialogConfirm": "Zamenjaj"
   },
+  "transferQueue": {
+    "paused": "Zaustavljeno",
+    "waiting": "Čaka",
+    "waitingForDrive": "Čaka na drug prenos na istem pogonu",
+    "needsAnswer": "Čaka na vaš odgovor",
+    "pause": "Začasno ustavi",
+    "resume": "Nadaljuj",
+    "pauseAll": "Začasno ustavi vse",
+    "resumeAll": "Nadaljuj vse",
+    "startNow": "Začni zdaj",
+    "moveUp": "Premakni gor",
+    "moveDown": "Premakni dol",
+    "speedLimit": "Omejitev hitrosti",
+    "megabytesPerSecond": "MB/s",
+    "settings": {
+      "title": "Kopiranje in premikanje",
+      "takeTurns": "Prenose na istem pogonu izvajaj enega za drugim",
+      "takeTurnsDescription": "Skupaj bi bili počasnejši. Prenosi na drugih pogonih in majhni prenosi ne čakajo.",
+      "speedLimitDescription": "Velja za vsa kopiranja in premikanja skupaj in jo je mogoče spremeniti tudi med izvajanjem.",
+      "searchTags": "kopiraj, premakni, prenos, čakalna vrsta, čakanje, hitrost, omejitev, pasovna širina, hkrati"
+    }
+  },
+  "interruptedTransfers": {
+    "title": "Prekinjeno",
+    "copyInterrupted": "Kopiranje je bilo prekinjeno",
+    "moveInterrupted": "Premikanje je bilo prekinjeno",
+    "several": "Več prenosov je bilo prekinjenih",
+    "description": "Nadaljujete lahko tam, kjer se je ustavilo.",
+    "continue": "Nadaljuj",
+    "discard": "Zavrzi",
+    "discardHint": "Odstrani nedokončane datoteke in obdrži dokončane",
+    "show": "Pokaži",
+    "notAvailable": "{path} ni na voljo. Za nadaljevanje priključite njen pogon.",
+    "checkAgain": "Preveri znova",
+    "notStarted": "Še ni začeto",
+    "inUse": "Na tem že dela drug primerek aplikacije.",
+    "quit": {
+      "title": "Datoteke se še obdelujejo",
+      "description": "Če zdaj zaprete aplikacijo, je mogoče kopiranje in premikanje nadaljevati ob naslednjem zagonu. Druga dejanja z datotekami se ustavijo tam, kjer so.",
+      "whenFinished": "Zapri, ko bo končano",
+      "now": "Zapri zdaj"
+    }
+  },
   "statusCenter": {
     "title": "Center stanja",
     "clearCompleted": "Počisti dokončane",
@@ -1198,7 +1241,7 @@
         },
         "descriptions": {
           "keepRunning": "Aplikacija ostane v sistemskem pladnju in se naslednjič odpre hitreje.",
-          "quitApp": "Najprej se dokončajo datotečna opravila, ki še potekajo."
+          "quitApp": "Dejanja z datotekami, ki se izvajajo, se najprej dokončajo. Zaustavljena je mogoče nadaljevati naslednjič."
         }
       },
       "decreaseZoomLevel": "Zmanjšaj stopnjo povečave",

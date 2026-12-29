@@ -4,12 +4,18 @@
 
 //! Copies one file, link or folder to a path that is still free.
 
+#[cfg(target_os = "linux")]
+use super::pace::SPEED_LIMITER;
 use super::parallel::for_each_item;
+use super::resume::Settled;
 use super::tracker::{FileProgress, NewItem, TransferError, TransferTracker};
-use super::{check_copy_destination, entry_kind, EntryKind, CANCELLED_MESSAGE};
+use super::transfer::Stamp;
+use super::{
+    check_copy_destination, entry_kind, unique_sibling_path, EntryKind, CANCELLED_MESSAGE,
+};
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 fn copy_symlink(source: &Path, dest: &Path) -> io::Result<()> {
     #[cfg(windows)]
@@ -69,7 +75,7 @@ fn symlink_create_failed_use_file_copy_instead(error: &io::Error) -> bool {
     }
 }
 
-fn cancelled_io_error() -> io::Error {
+pub(super) fn cancelled_io_error() -> io::Error {
     io::Error::other(CANCELLED_MESSAGE)
 }
 
@@ -114,8 +120,13 @@ fn copy_file_by_path(source: &Path, dest: &Path, progress: &FileProgress<'_>) ->
             return PROGRESS_CANCEL;
         }
 
-        progress.set_copied(total_bytes_transferred.max(0) as u64);
-        PROGRESS_CONTINUE
+        progress.advance_to(total_bytes_transferred.max(0) as u64);
+
+        if progress.is_cancelled() {
+            PROGRESS_CANCEL
+        } else {
+            PROGRESS_CONTINUE
+        }
     }
 
     let source_wide = crate::utils::windows_api_path(source);
@@ -148,8 +159,6 @@ fn copy_file_by_path(source: &Path, dest: &Path, progress: &FileProgress<'_>) ->
 fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io::Result<()> {
     use std::io::Read;
 
-    const CHUNK_BYTES: u64 = 16 * 1024 * 1024;
-
     let mut source_file = fs::File::open(source)?;
     let metadata = source_file.metadata()?;
     let mut dest_file = fs::OpenOptions::new()
@@ -164,12 +173,13 @@ fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io
                 return Err(cancelled_io_error());
             }
 
-            let chunk_bytes = io::copy(&mut (&mut source_file).take(CHUNK_BYTES), &mut dest_file)?;
+            let step = SPEED_LIMITER.step_bytes();
+            let chunk_bytes = io::copy(&mut (&mut source_file).take(step), &mut dest_file)?;
             if chunk_bytes == 0 {
                 break;
             }
             copied_bytes += chunk_bytes;
-            progress.set_copied(copied_bytes);
+            progress.advance_to(copied_bytes);
         }
 
         // Some mounted file systems keep neither, and the content is still copied.
@@ -187,14 +197,42 @@ fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io
     result
 }
 
-/// Fails if the destination exists. The system copies the whole file in one call here, so the
-/// progress comes from the size of the growing copy.
-#[cfg(not(any(windows, target_os = "linux")))]
+/// Fails if the destination exists, and leaves nothing there if the copy does not finish.
+#[cfg(target_os = "macos")]
 fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io::Result<()> {
-    use std::sync::atomic::{AtomicBool, Ordering};
-    use std::time::Duration;
+    use std::os::unix::ffi::OsStrExt;
 
-    const WATCHED_FILE_BYTES: u64 = 64 * 1024 * 1024;
+    /// A small file is over before a pause or a cancel could reach it.
+    const WATCHED_FILE_BYTES: u64 = 16 * 1024 * 1024;
+
+    extern "C" fn on_progress(
+        what: libc::c_int,
+        stage: libc::c_int,
+        state: libc::copyfile_state_t,
+        _source: *const libc::c_char,
+        _dest: *const libc::c_char,
+        data: *mut libc::c_void,
+    ) -> libc::c_int {
+        let progress = unsafe { &*(data as *const FileProgress<'_>) };
+
+        if what == libc::COPYFILE_COPY_DATA && stage == libc::COPYFILE_PROGRESS {
+            let mut copied: libc::off_t = 0;
+            unsafe {
+                libc::copyfile_state_get(
+                    state,
+                    libc::COPYFILE_STATE_COPIED as u32,
+                    std::ptr::from_mut(&mut copied).cast(),
+                )
+            };
+            progress.advance_to(copied.max(0) as u64);
+        }
+
+        if progress.is_cancelled() {
+            libc::COPYFILE_QUIT
+        } else {
+            libc::COPYFILE_CONTINUE
+        }
+    }
 
     if progress.is_cancelled() {
         return Err(cancelled_io_error());
@@ -206,22 +244,60 @@ fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io
         return fs::copy(source, dest).map(|_| ());
     }
 
-    let is_copied = AtomicBool::new(false);
+    let path_text = |path: &Path| std::ffi::CString::new(path.as_os_str().as_bytes());
+    // The call below would copy a link instead of its target.
+    let (source_text, dest_text) = (path_text(&source.canonicalize()?)?, path_text(dest)?);
+    let result = unsafe {
+        let state = libc::copyfile_state_alloc();
+        libc::copyfile_state_set(
+            state,
+            libc::COPYFILE_STATE_STATUS_CB as u32,
+            on_progress as *const () as *const libc::c_void,
+        );
+        libc::copyfile_state_set(
+            state,
+            libc::COPYFILE_STATE_STATUS_CTX as u32,
+            std::ptr::from_ref(progress).cast(),
+        );
+        // Shares the blocks with the original where the file system can.
+        let status = libc::copyfile(
+            source_text.as_ptr(),
+            dest_text.as_ptr(),
+            state,
+            libc::COPYFILE_CLONE,
+        );
+        let error = io::Error::last_os_error();
+        libc::copyfile_state_free(state);
+        if status == 0 {
+            Ok(())
+        } else {
+            Err(error)
+        }
+    };
 
-    std::thread::scope(|scope| {
-        let watcher = scope.spawn(|| {
-            while !is_copied.load(Ordering::Relaxed) {
-                std::thread::park_timeout(Duration::from_millis(200));
-                if let Ok(metadata) = fs::symlink_metadata(dest) {
-                    progress.set_copied(metadata.len());
-                }
-            }
-        });
-        let result = fs::copy(source, dest);
-        is_copied.store(true, Ordering::Relaxed);
-        watcher.thread().unpark();
-        result.map(|_| ())
+    let Err(error) = result else {
+        return Ok(());
+    };
+    if error.kind() != io::ErrorKind::AlreadyExists {
+        let _ = fs::remove_file(dest);
+    }
+    Err(if progress.is_cancelled() {
+        cancelled_io_error()
+    } else {
+        error
     })
+}
+
+/// Fails if the destination exists.
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
+fn copy_file_once(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io::Result<()> {
+    if progress.is_cancelled() {
+        return Err(cancelled_io_error());
+    }
+    if crate::utils::path_entry_exists(dest) {
+        return Err(io::ErrorKind::AlreadyExists.into());
+    }
+    fs::copy(source, dest).map(|_| ())
 }
 
 fn copy_file_resilient(source: &Path, dest: &Path, progress: &FileProgress<'_>) -> io::Result<()> {
@@ -254,11 +330,14 @@ fn copy_file(
     tracker: &TransferTracker,
     source: &Path,
     dest: &Path,
-    size: u64,
-) -> Result<(), TransferError> {
+    metadata: &fs::Metadata,
+) -> Result<Option<Stamp>, TransferError> {
+    let size = metadata.len();
     let _turn = tracker.workers.wait_for_turn(size);
+    tracker.wait_while_paused();
     tracker.check_cancel()?;
     let progress = tracker.start_file(source, size);
+    let id = tracker.note_start(dest);
     copy_file_resilient(source, dest, &progress).map_err(|error| {
         // An error about the source would otherwise be reported with the name of the copy.
         let failed_path = if fs::File::open(source).is_err() {
@@ -268,20 +347,36 @@ fn copy_file(
         };
         TransferError::from_io(failed_path, &error)
     })?;
+    let stamp = Stamp::read(dest).ok();
+    tracker.note_done(id, Stamp::version_of(metadata), stamp.as_ref());
     progress.finish();
-    Ok(())
+    Ok(stamp)
 }
 
 /// Reading a pipe or a device would never end.
-fn is_special_file(file_type: fs::FileType) -> bool {
+fn is_special_file(source: &Path, metadata: &fs::Metadata) -> bool {
     #[cfg(unix)]
     {
-        !file_type.is_file()
+        let _ = source;
+        !metadata.is_file() && !metadata.file_type().is_symlink()
     }
     #[cfg(not(unix))]
     {
-        let _ = file_type;
+        let _ = (source, metadata);
         false
+    }
+}
+
+pub(super) struct CopiedLeaf {
+    /// Differs from the wanted path when a resumed transfer finds something else there.
+    pub path: PathBuf,
+    pub stamp: Option<Stamp>,
+}
+
+pub(super) fn same_link(source: &Path, dest: &Path) -> bool {
+    match (fs::read_link(source), fs::read_link(dest)) {
+        (Ok(source_target), Ok(dest_target)) => source_target == dest_target,
+        _ => false,
     }
 }
 
@@ -291,41 +386,58 @@ pub(super) fn copy_leaf(
     source: &Path,
     dest: &Path,
     new_item: Option<&NewItem>,
-) -> Result<(), TransferError> {
+) -> Result<CopiedLeaf, TransferError> {
     tracker.check_cancel()?;
     let metadata =
         fs::symlink_metadata(source).map_err(|error| TransferError::from_io(source, &error))?;
-    let add_written = || {
+    let written = |path: &Path, stamp: Option<Stamp>| {
         if let Some(new_item) = new_item {
-            new_item.add_written(dest);
+            new_item.add_written(path, stamp.as_ref());
+        }
+        CopiedLeaf {
+            path: path.to_owned(),
+            stamp,
         }
     };
+    let settled = if tracker.is_resumed() && !is_special_file(source, &metadata) {
+        tracker.settle_file(source, dest)?
+    } else {
+        Settled::Free(dest.to_owned())
+    };
+    let path = match settled {
+        Settled::Done(path) => return Ok(written(&path, Stamp::read(&path).ok())),
+        Settled::Free(path) => path,
+    };
+    if path != dest {
+        tracker.note_item(source, &path);
+    }
+    let dest = path.as_path();
 
     if !metadata.file_type().is_symlink() {
-        if is_special_file(metadata.file_type()) {
+        if is_special_file(source, &metadata) {
             return Err(format!("{}: Not a regular file", source.display()).into());
         }
-        copy_file(tracker, source, dest, metadata.len())?;
-        add_written();
-        return Ok(());
+        return Ok(written(dest, copy_file(tracker, source, dest, &metadata)?));
     }
 
     match copy_symlink(source, dest) {
         Ok(()) => {
             tracker.set_current_item(source);
             tracker.finish_item();
-            add_written();
-            Ok(())
+            Ok(written(dest, Stamp::read(dest).ok()))
         }
         Err(error) if symlink_create_failed_use_file_copy_instead(&error) => {
             if source.is_dir() {
                 check_copy_destination(source, dest)?;
-                copy_dir(tracker, source, dest, new_item)
+                copy_dir(tracker, source, dest, new_item)?;
+                Ok(CopiedLeaf {
+                    path: dest.to_owned(),
+                    stamp: Stamp::read(dest).ok(),
+                })
             } else {
-                let size = fs::metadata(source).map_or(0, |target| target.len());
-                copy_file(tracker, source, dest, size)?;
-                add_written();
-                Ok(())
+                let target =
+                    fs::metadata(source).map_err(|error| TransferError::from_io(source, &error))?;
+                Ok(written(dest, copy_file(tracker, source, dest, &target)?))
             }
         }
         Err(error) => Err(TransferError::from_io(dest, &error)),
@@ -340,10 +452,33 @@ pub(super) fn copy_dir(
     new_item: Option<&NewItem>,
 ) -> Result<(), TransferError> {
     tracker.check_cancel()?;
-    create_dir_like(source, dest)?;
-    if let Some(new_item) = new_item {
-        new_item.add_written(dest);
+    let is_new = !(tracker.is_resumed() && reuse_dir(dest));
+    if is_new {
+        create_dir_like(source, dest)?;
     }
+    let stamp = new_item.and_then(|_| Stamp::read(dest).ok());
+    let result = copy_dir_entries(tracker, source, dest, new_item);
+    if is_new && remove_if_cancelled(&result, dest) {
+        return result;
+    }
+    if let Some(new_item) = new_item {
+        new_item.add_written(dest, stamp.as_ref());
+    }
+    result
+}
+
+/// A folder without anything in it is no use after a cancel. Returns whether it's gone.
+pub(super) fn remove_if_cancelled<T>(result: &Result<T, TransferError>, folder: &Path) -> bool {
+    // This fails when something is in the folder.
+    matches!(result, Err(TransferError::Cancelled)) && fs::remove_dir(folder).is_ok()
+}
+
+fn copy_dir_entries(
+    tracker: &TransferTracker,
+    source: &Path,
+    dest: &Path,
+    new_item: Option<&NewItem>,
+) -> Result<(), TransferError> {
     let entries = read_dir_entries(source)?;
 
     if entries.is_empty() {
@@ -354,9 +489,10 @@ pub(super) fn copy_dir(
         let source_path = entry.path();
         let dest_path = dest.join(entry.file_name());
         let result = if entry_kind(&source_path) == EntryKind::Dir {
-            copy_dir(tracker, &source_path, &dest_path, new_item)
+            free_dir_path(tracker, &source_path, dest_path.clone())
+                .and_then(|target| copy_dir(tracker, &source_path, &target, new_item))
         } else {
-            copy_leaf(tracker, &source_path, &dest_path, new_item)
+            copy_leaf(tracker, &source_path, &dest_path, new_item).map(|_| ())
         };
 
         // A cancel is not a failure, and it ends the other items too.
@@ -368,6 +504,40 @@ pub(super) fn copy_dir(
 
     finish_dir(source, dest);
     Ok(())
+}
+
+/// A resumed transfer goes on in a folder that it created before.
+pub(super) fn reuse_dir(dest: &Path) -> bool {
+    if entry_kind(dest) != EntryKind::Dir {
+        return false;
+    }
+    // A finished folder has the mode of the source, which can forbid to write into it.
+    #[cfg(unix)]
+    if let Ok(metadata) = fs::metadata(dest) {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = metadata.permissions().mode();
+        if mode & 0o700 != 0o700 {
+            let _ = fs::set_permissions(dest, fs::Permissions::from_mode(mode | 0o700));
+        }
+    }
+    true
+}
+
+/// Somebody can have put a file where a resumed transfer wants its folder.
+pub(super) fn free_dir_path(
+    tracker: &TransferTracker,
+    source: &Path,
+    dest: PathBuf,
+) -> Result<PathBuf, TransferError> {
+    let dest = tracker
+        .resumed_item(source)
+        .map_or(dest, |item| item.target.clone());
+    if !tracker.is_resumed() || entry_kind(&dest) != EntryKind::Leaf {
+        return Ok(dest);
+    }
+    let free_path = unique_sibling_path(&dest)?;
+    tracker.note_item(source, &free_path);
+    Ok(free_path)
 }
 
 pub(super) fn read_dir_entries(directory: &Path) -> Result<Vec<fs::DirEntry>, TransferError> {
@@ -396,6 +566,70 @@ pub(super) fn create_dir_like(source: &Path, dest: &Path) -> Result<(), Transfer
     };
 
     created.map_err(|error| TransferError::from_io(dest, &error))
+}
+
+/// Gives a file what `copy_file_once` gives it besides its content.
+pub(super) fn copy_file_details(
+    source: &Path,
+    dest: &Path,
+    dest_file: &fs::File,
+) -> io::Result<()> {
+    let metadata = fs::metadata(source)?;
+
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let path_text = |path: &Path| std::ffi::CString::new(path.as_os_str().as_bytes());
+        let (source_text, dest_text) = (path_text(source)?, path_text(dest)?);
+        unsafe {
+            libc::copyfile(
+                source_text.as_ptr(),
+                dest_text.as_ptr(),
+                std::ptr::null_mut(),
+                libc::COPYFILE_METADATA,
+            )
+        };
+    }
+    // Some mounted file systems keep neither, and the content is still copied.
+    #[cfg(unix)]
+    {
+        let _ = dest;
+        let _ = dest_file.set_permissions(metadata.permissions());
+    }
+    if let Ok(modified) = metadata.modified() {
+        let _ = dest_file.set_modified(modified);
+    }
+    #[cfg(windows)]
+    copy_attributes(&metadata, dest);
+    Ok(())
+}
+
+#[cfg(windows)]
+fn copy_attributes(metadata: &fs::Metadata, dest: &Path) {
+    use std::os::windows::fs::MetadataExt;
+    use windows::core::PCWSTR;
+    use windows::Win32::Storage::FileSystem::{
+        SetFileAttributesW, FILE_ATTRIBUTE_ARCHIVE, FILE_ATTRIBUTE_HIDDEN,
+        FILE_ATTRIBUTE_NOT_CONTENT_INDEXED, FILE_ATTRIBUTE_READONLY, FILE_ATTRIBUTE_SYSTEM,
+        FILE_FLAGS_AND_ATTRIBUTES,
+    };
+
+    let copied_attributes = FILE_ATTRIBUTE_ARCHIVE
+        | FILE_ATTRIBUTE_HIDDEN
+        | FILE_ATTRIBUTE_NOT_CONTENT_INDEXED
+        | FILE_ATTRIBUTE_READONLY
+        | FILE_ATTRIBUTE_SYSTEM;
+    let attributes = metadata.file_attributes() & copied_attributes.0;
+
+    if attributes != 0 {
+        let dest_wide = crate::utils::windows_api_path(dest);
+        let _ = unsafe {
+            SetFileAttributesW(
+                PCWSTR(dest_wide.as_ptr()),
+                FILE_FLAGS_AND_ATTRIBUTES(attributes),
+            )
+        };
+    }
 }
 
 /// Gives a copied folder the attributes and the modified time of the source. This comes after the

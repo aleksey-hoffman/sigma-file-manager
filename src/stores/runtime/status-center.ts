@@ -19,6 +19,7 @@ export type OperationType
 export type OperationStatus
   = | 'pending'
     | 'in-progress'
+    | 'paused'
     | 'cancelling'
     | 'completed'
     | 'cancelled'
@@ -40,13 +41,18 @@ export interface Operation {
   remainingSeconds?: number;
   failedItems?: FailedItems;
   sourceDisplayName?: string;
+  /** Set for operations that can be paused. */
+  isPausable?: boolean;
+  /** The place among the transfers that wait for their turn. */
+  queuePosition?: number;
   startedAt: number;
   completedAt?: number;
 }
 
-function isActiveOperationStatus(status: OperationStatus): boolean {
+export function isActiveOperationStatus(status: OperationStatus): boolean {
   return (
     status === 'in-progress'
+    || status === 'paused'
     || status === 'pending'
     || status === 'cancelling'
   );
@@ -86,7 +92,10 @@ export const useStatusCenterStore = defineStore('status-center', () => {
   const activeOperations = computed(() =>
     operationsList.value
       .filter(operation => isActiveOperationStatus(operation.status))
-      .sort((operationA, operationB) => operationB.startedAt - operationA.startedAt),
+      .sort((operationA, operationB) =>
+        (operationA.queuePosition ?? -1) - (operationB.queuePosition ?? -1)
+        || operationB.startedAt - operationA.startedAt,
+      ),
   );
 
   const completedOperations = computed(() =>
@@ -99,11 +108,19 @@ export const useStatusCenterStore = defineStore('status-center', () => {
       ),
   );
 
+  const queuedOperations = computed(() =>
+    activeOperations.value.filter(operation => operation.queuePosition !== undefined),
+  );
+  const pausableOperations = computed(() =>
+    activeOperations.value.filter(operation => operation.isPausable && operation.status !== 'cancelling'),
+  );
+
   const activeCount = computed(() => activeOperations.value.length);
   const completedCount = computed(() => completedOperations.value.length);
   const hasActiveOperations = computed(() => activeCount.value > 0);
+  /** A paused transfer can go on after the next start, so nothing has to wait for it. */
   const isChangingFiles = computed(() =>
-    activeOperations.value.some(operation => operation.type !== 'dir-size'),
+    activeOperations.value.some(operation => operation.type !== 'dir-size' && operation.status !== 'paused'),
   );
 
   function addOperation(operation: Omit<Operation, 'startedAt'>): Operation {
@@ -208,6 +225,8 @@ export const useStatusCenterStore = defineStore('status-center', () => {
     operationsList,
     activeOperations,
     completedOperations,
+    queuedOperations,
+    pausableOperations,
     activeCount,
     completedCount,
     hasActiveOperations,

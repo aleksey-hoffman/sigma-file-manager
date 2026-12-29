@@ -9,7 +9,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { BulkRenameDialog } from '@/modules/bulk-rename';
 import { FileUnlockDialog } from '@/modules/file-unlock';
 import { ArchivePasswordDialog } from '@/modules/archives';
-import { FailedItemsDialog, MissingSpaceDialog } from '@/modules/status-center';
+import { FailedItemsDialog, MissingSpaceDialog, TransferReviewDialog } from '@/modules/status-center';
 import { RecycleBinDeleteDialog } from '@/modules/recycle-bin';
 import { useUserSettingsStore } from '@/stores/storage/user-settings';
 
@@ -28,6 +28,7 @@ const userSettingsStore = useUserSettingsStore();
       <FileUnlockDialog />
       <FailedItemsDialog />
       <MissingSpaceDialog />
+      <TransferReviewDialog />
       <ArchivePasswordDialog />
       <RecycleBinDeleteDialog />
     </TooltipProvider>

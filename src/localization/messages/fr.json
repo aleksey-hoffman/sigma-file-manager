@@ -838,6 +838,49 @@
     "replaceShareDialogDescription": "Des fichiers sont déjà partagés sur le réseau. Le partage actuel sera arrêté et remplacé par le nouveau.",
     "replaceShareDialogConfirm": "Remplacer"
   },
+  "transferQueue": {
+    "paused": "En pause",
+    "waiting": "En attente",
+    "waitingForDrive": "En attente d'un autre transfert sur le même disque",
+    "needsAnswer": "En attente de votre réponse",
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
+    "pauseAll": "Tout mettre en pause",
+    "resumeAll": "Tout reprendre",
+    "startNow": "Démarrer maintenant",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "speedLimit": "Limite de vitesse",
+    "megabytesPerSecond": "Mo/s",
+    "settings": {
+      "title": "Copie et déplacement",
+      "takeTurns": "Effectuer l'un après l'autre les transferts d'un même disque",
+      "takeTurnsDescription": "Ensemble, ils seraient plus lents. Les transferts sur d'autres disques et les petits transferts n'attendent pas.",
+      "speedLimitDescription": "S'applique à l'ensemble des copies et déplacements et peut aussi être modifiée pendant leur exécution.",
+      "searchTags": "copier, déplacer, transfert, file d'attente, attente, vitesse, limite, bande passante, simultané"
+    }
+  },
+  "interruptedTransfers": {
+    "title": "Interrompus",
+    "copyInterrupted": "La copie a été interrompue",
+    "moveInterrupted": "Le déplacement a été interrompu",
+    "several": "Plusieurs transferts ont été interrompus",
+    "description": "Vous pouvez continuer là où il s'est arrêté.",
+    "continue": "Continuer",
+    "discard": "Abandonner",
+    "discardHint": "Supprime les fichiers inachevés et garde ceux qui sont terminés",
+    "show": "Afficher",
+    "notAvailable": "{path} n'est pas disponible. Connectez son disque pour continuer.",
+    "checkAgain": "Vérifier à nouveau",
+    "notStarted": "Pas encore commencé",
+    "inUse": "Une autre instance de l'application s'en occupe déjà.",
+    "quit": {
+      "title": "Des fichiers sont encore en cours de traitement",
+      "description": "Si vous quittez maintenant, les copies et les déplacements pourront continuer au prochain démarrage. Les autres opérations s'arrêtent là où elles en sont.",
+      "whenFinished": "Quitter une fois terminé",
+      "now": "Quitter maintenant"
+    }
+  },
   "statusCenter": {
     "title": "Centre d'état",
     "clearCompleted": "Effacer les terminées",
@@ -1198,7 +1241,7 @@
         },
         "descriptions": {
           "keepRunning": "L'application reste dans la zone de notification et s'ouvre plus vite la prochaine fois.",
-          "quitApp": "Les opérations sur les fichiers en cours se terminent d'abord."
+          "quitApp": "Les opérations en cours se terminent d'abord. Celles en pause peuvent continuer la prochaine fois."
         }
       },
       "decreaseZoomLevel": "Diminuer le niveau de zoom",

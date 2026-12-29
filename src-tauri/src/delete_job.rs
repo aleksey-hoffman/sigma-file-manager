@@ -50,6 +50,12 @@ pub struct DeleteJobFinishedPayload {
 static DELETE_JOBS: LazyLock<Mutex<HashMap<String, Arc<AtomicBool>>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
 
+pub(crate) fn has_running_jobs() -> bool {
+    DELETE_JOBS
+        .lock()
+        .is_ok_and(|running_jobs| !running_jobs.is_empty())
+}
+
 struct DeleteProgress {
     percent: u32,
     detail: String,

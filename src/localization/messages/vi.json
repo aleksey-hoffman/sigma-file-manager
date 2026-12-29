@@ -838,6 +838,49 @@
     "replaceShareDialogDescription": "Đang có tệp được chia sẻ qua mạng. Chia sẻ hiện tại sẽ bị dừng và thay bằng chia sẻ mới.",
     "replaceShareDialogConfirm": "Thay thế"
   },
+  "transferQueue": {
+    "paused": "Đã tạm dừng",
+    "waiting": "Đang chờ",
+    "waitingForDrive": "Đang chờ một lượt truyền khác trên cùng ổ đĩa",
+    "needsAnswer": "Đang chờ câu trả lời của bạn",
+    "pause": "Tạm dừng",
+    "resume": "Tiếp tục",
+    "pauseAll": "Tạm dừng tất cả",
+    "resumeAll": "Tiếp tục tất cả",
+    "startNow": "Bắt đầu ngay",
+    "moveUp": "Di chuyển lên",
+    "moveDown": "Di chuyển xuống",
+    "speedLimit": "Giới hạn tốc độ",
+    "megabytesPerSecond": "MB/giây",
+    "settings": {
+      "title": "Sao chép và di chuyển",
+      "takeTurns": "Chạy lần lượt các lượt truyền trên cùng ổ đĩa",
+      "takeTurnsDescription": "Chạy cùng lúc sẽ chậm hơn. Các lượt truyền trên ổ đĩa khác và các lượt truyền nhỏ không phải chờ.",
+      "speedLimitDescription": "Áp dụng chung cho mọi lượt sao chép và di chuyển, có thể thay đổi cả khi đang chạy.",
+      "searchTags": "sao chép, di chuyển, truyền, hàng đợi, chờ, tốc độ, giới hạn, băng thông, cùng lúc"
+    }
+  },
+  "interruptedTransfers": {
+    "title": "Bị gián đoạn",
+    "copyInterrupted": "Việc sao chép bị gián đoạn",
+    "moveInterrupted": "Việc di chuyển bị gián đoạn",
+    "several": "Nhiều lượt truyền bị gián đoạn",
+    "description": "Bạn có thể tiếp tục từ chỗ đã dừng.",
+    "continue": "Tiếp tục",
+    "discard": "Bỏ qua",
+    "discardHint": "Xóa các tệp chưa hoàn tất và giữ lại các tệp đã xong",
+    "show": "Hiển thị",
+    "notAvailable": "{path} không khả dụng. Hãy kết nối ổ đĩa để tiếp tục.",
+    "checkAgain": "Kiểm tra lại",
+    "notStarted": "Chưa bắt đầu",
+    "inUse": "Một phiên bản khác của ứng dụng đang xử lý lượt truyền này.",
+    "quit": {
+      "title": "Vẫn còn tệp đang được xử lý",
+      "description": "Nếu thoát bây giờ, việc sao chép và di chuyển có thể tiếp tục vào lần khởi động ứng dụng tiếp theo. Các thao tác tệp khác sẽ dừng tại chỗ.",
+      "whenFinished": "Thoát khi hoàn tất",
+      "now": "Thoát ngay"
+    }
+  },
   "statusCenter": {
     "title": "Trung tâm trạng thái",
     "clearCompleted": "Dọn các tác vụ đã hoàn thành",
@@ -1198,7 +1241,7 @@
         },
         "descriptions": {
           "keepRunning": "Ứng dụng vẫn ở khay hệ thống và mở nhanh hơn vào lần sau.",
-          "quitApp": "Các thao tác tệp đang chạy sẽ hoàn tất trước."
+          "quitApp": "Các thao tác tệp đang chạy sẽ hoàn tất trước. Các thao tác đã tạm dừng có thể tiếp tục vào lần sau."
         }
       },
       "decreaseZoomLevel": "Giảm mức thu phóng",

@@ -130,4 +130,20 @@ describe('useMainWindowClose', () => {
     expect(saveWorkspacesMock.mock.invocationCallOrder[0]!)
       .toBeLessThan(invokeMock.mock.invocationCallOrder[0]!);
   });
+
+  it('does not wait for a paused transfer, which can go on after the next start', async () => {
+    userSettingsMock.windowCloseBehavior = 'quitApp';
+    useStatusCenterStore().addOperation({
+      id: 'copy-job',
+      type: 'copy',
+      status: 'paused',
+      label: 'Copy',
+      path: 'C:/Source',
+    });
+
+    await closeMainWindow();
+    await flushPromises();
+
+    expect(invokeMock).toHaveBeenCalledWith('quit_after_main_window_closed');
+  });
 });

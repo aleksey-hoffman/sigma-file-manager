@@ -838,6 +838,49 @@
     "replaceShareDialogDescription": "文件已在网络上共享。当前共享将被停止并替换为新的共享。",
     "replaceShareDialogConfirm": "替换"
   },
+  "transferQueue": {
+    "paused": "已暂停",
+    "waiting": "等待中",
+    "waitingForDrive": "正在等待同一驱动器上的另一个传输",
+    "needsAnswer": "正在等待你的答复",
+    "pause": "暂停",
+    "resume": "继续",
+    "pauseAll": "全部暂停",
+    "resumeAll": "全部继续",
+    "startNow": "立即开始",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "speedLimit": "速度限制",
+    "megabytesPerSecond": "MB/秒",
+    "settings": {
+      "title": "复制和移动",
+      "takeTurns": "使用同一驱动器的传输依次进行",
+      "takeTurnsDescription": "它们一起进行会更慢。使用不同驱动器的传输以及小型传输不会等待。",
+      "speedLimitDescription": "适用于所有复制和移动的总速度，也可以在传输过程中更改。",
+      "searchTags": "复制, 移动, 传输, 队列, 等待, 速度, 限制, 带宽, 限速, 同时"
+    }
+  },
+  "interruptedTransfers": {
+    "title": "已中断",
+    "copyInterrupted": "复制被中断",
+    "moveInterrupted": "移动被中断",
+    "several": "多个传输被中断",
+    "description": "可以从中断处继续。",
+    "continue": "继续",
+    "discard": "放弃",
+    "discardHint": "删除未完成的文件，保留已完成的文件",
+    "show": "显示",
+    "notAvailable": "{path} 不可用。请连接其驱动器后继续。",
+    "checkAgain": "重新检查",
+    "notStarted": "尚未开始",
+    "inUse": "另一个应用实例正在处理此传输。",
+    "quit": {
+      "title": "仍有文件正在处理",
+      "description": "如果现在退出，复制和移动可以在下次启动应用时继续。其他文件操作会在当前位置停止。",
+      "whenFinished": "完成后退出",
+      "now": "立即退出"
+    }
+  },
   "statusCenter": {
     "title": "状态中心",
     "clearCompleted": "清除已完成",
@@ -1198,7 +1241,7 @@
         },
         "descriptions": {
           "keepRunning": "应用保留在系统托盘中，下次打开更快。",
-          "quitApp": "会先完成仍在进行的文件操作。"
+          "quitApp": "正在运行的文件操作会先完成，已暂停的可以在下次继续。"
         }
       },
       "decreaseZoomLevel": "降低缩放级别",

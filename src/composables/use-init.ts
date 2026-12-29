@@ -27,6 +27,7 @@ import { useExtensionsStore } from '@/stores/runtime/extensions';
 import { useArchiveJobsStore } from '@/stores/runtime/archive-jobs';
 import { useDeleteJobsStore } from '@/stores/runtime/delete-jobs';
 import { useCopyMoveJobsStore } from '@/stores/runtime/copy-move-jobs';
+import { useInterruptedTransfersStore } from '@/stores/runtime/interrupted-transfers';
 import { useQuickViewStore } from '@/stores/runtime/quick-view';
 import { useShelfStore } from '@/stores/runtime/shelf';
 import { useNavigatorIconsStore } from '@/stores/runtime/navigator-icons';
@@ -105,6 +106,7 @@ export function useInit() {
   const archiveJobsStore = useArchiveJobsStore();
   const deleteJobsStore = useDeleteJobsStore();
   const copyMoveJobsStore = useCopyMoveJobsStore();
+  const interruptedTransfersStore = useInterruptedTransfersStore();
   const quickViewStore = useQuickViewStore();
   const shelfStore = useShelfStore();
   const navigatorIconsStore = useNavigatorIconsStore();
@@ -547,7 +549,7 @@ export function useInit() {
     );
     runInBackgroundWithTrace(
       'background:copyMoveJobs.ensureEventListeners',
-      () => copyMoveJobsStore.ensureEventListeners(),
+      () => isMainWindow ? copyMoveJobsStore.showRunningJobs() : copyMoveJobsStore.ensureEventListeners(),
       'Failed to initialize copy and move jobs:',
     );
     runInBackgroundWithTrace(
@@ -557,6 +559,12 @@ export function useInit() {
     );
 
     if (isMainWindow) {
+      copyMoveJobsStore.followSettings();
+      runInBackgroundWithTrace(
+        'background:interruptedTransfers.init',
+        () => interruptedTransfersStore.init(),
+        'Failed to look for interrupted transfers:',
+      );
       runInBackgroundWithTrace(
         'background:auxiliaryWindows.prelaunchConfigured',
         () => prelaunchConfiguredAuxiliaryWindows(),

@@ -638,6 +638,59 @@ mod tests {
     }
 
     #[test]
+    fn a_cancelled_copy_leaves_no_empty_folder_and_can_be_undone() {
+        for delay_us in [0, 200, 1000, 4000, 10_000] {
+            let folders = folders();
+            let album = folders.source.join("sfm undo album");
+            for folder in 0..40 {
+                let folder = album.join(folder.to_string()).join("inner");
+                fs::create_dir_all(&folder).unwrap();
+                for file in 0..5 {
+                    fs::write(folder.join(file.to_string()), b"photo").unwrap();
+                }
+            }
+            let copied = folders.target.join("sfm undo album");
+            let cancel = std::sync::Arc::new(AtomicBool::new(false));
+            let tracker = TransferTracker::new(cancel.clone());
+
+            std::thread::scope(|scope| {
+                scope.spawn(|| {
+                    let started = std::time::Instant::now();
+                    while !copied.exists() && started.elapsed().as_secs() < 10 {
+                        std::hint::spin_loop();
+                    }
+                    std::thread::sleep(std::time::Duration::from_micros(delay_us));
+                    cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+                });
+                copy_items_impl(
+                    vec![text(&album)],
+                    text(&folders.target),
+                    None,
+                    None,
+                    &tracker,
+                );
+            });
+
+            let empty_folders: Vec<_> = walkdir::WalkDir::new(&folders.target)
+                .min_depth(1)
+                .into_iter()
+                .map(Result::unwrap)
+                .filter(|entry| {
+                    entry.file_type().is_dir() && super::super::is_dir_empty(entry.path())
+                })
+                .map(|entry| entry.into_path())
+                .collect();
+            assert_eq!(empty_folders, Vec::<PathBuf>::new());
+
+            let undone = UndoRecord::Remove(tracker.take_created_items())
+                .keep()
+                .map(undo);
+            assert!(undone.is_none_or(|undone| undone.failures.is_empty()));
+            assert!(!copied.exists());
+        }
+    }
+
+    #[test]
     fn a_copy_that_changed_is_kept() {
         let folders = folders();
         let album = folders.source.join("album");

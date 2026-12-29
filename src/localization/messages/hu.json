@@ -838,6 +838,49 @@
     "replaceShareDialogDescription": "A fájlok már meg vannak osztva a hálózaton. A jelenlegi megosztás leáll, és az új lép a helyébe.",
     "replaceShareDialogConfirm": "Csere"
   },
+  "transferQueue": {
+    "paused": "Szüneteltetve",
+    "waiting": "Várakozik",
+    "waitingForDrive": "Másik átvitelre vár ugyanazon a meghajtón",
+    "needsAnswer": "Az Ön válaszára vár",
+    "pause": "Szüneteltetés",
+    "resume": "Folytatás",
+    "pauseAll": "Összes szüneteltetése",
+    "resumeAll": "Összes folytatása",
+    "startNow": "Indítás most",
+    "moveUp": "Mozgatás felfelé",
+    "moveDown": "Mozgatás lefelé",
+    "speedLimit": "Sebességkorlát",
+    "megabytesPerSecond": "MB/s",
+    "settings": {
+      "title": "Másolás és áthelyezés",
+      "takeTurns": "Az azonos meghajtót használó átvitelek egymás után fussanak",
+      "takeTurnsDescription": "Együtt lassabbak lennének. A más meghajtókon futó és a kis átvitelek nem várakoznak.",
+      "speedLimitDescription": "Az összes másolásra és áthelyezésre együtt vonatkozik, és futás közben is módosítható.",
+      "searchTags": "másolás, áthelyezés, átvitel, várólista, sor, várakozás, sebesség, korlát, sávszélesség, egyszerre"
+    }
+  },
+  "interruptedTransfers": {
+    "title": "Megszakadt",
+    "copyInterrupted": "A másolás megszakadt",
+    "moveInterrupted": "Az áthelyezés megszakadt",
+    "several": "Több átvitel megszakadt",
+    "description": "Folytathatja onnan, ahol megállt.",
+    "continue": "Folytatás",
+    "discard": "Elvetés",
+    "discardHint": "Eltávolítja a befejezetlen fájlokat, és megtartja a készeket",
+    "show": "Megjelenítés",
+    "notAvailable": "A(z) {path} nem érhető el. A folytatáshoz csatlakoztassa a meghajtóját.",
+    "checkAgain": "Újbóli ellenőrzés",
+    "notStarted": "Még nem indult el",
+    "inUse": "Az alkalmazás egy másik példánya már dolgozik rajta.",
+    "quit": {
+      "title": "A fájlok feldolgozása még folyamatban van",
+      "description": "Ha most kilép, a másolás és az áthelyezés az alkalmazás következő indításakor folytatható. A többi fájlművelet ott áll meg, ahol tart.",
+      "whenFinished": "Kilépés, ha kész",
+      "now": "Kilépés most"
+    }
+  },
   "statusCenter": {
     "title": "Állapotközpont",
     "clearCompleted": "Befejezettek törlése",
@@ -1198,7 +1241,7 @@
         },
         "descriptions": {
           "keepRunning": "Az alkalmazás a rendszertálcán marad, és legközelebb gyorsabban nyílik meg.",
-          "quitApp": "A még futó fájlműveletek előbb befejeződnek."
+          "quitApp": "A futó fájlműveletek előbb befejeződnek. A szüneteltetettek legközelebb folytathatók."
         }
       },
       "decreaseZoomLevel": "Nagyítási szint csökkentése",

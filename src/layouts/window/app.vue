@@ -12,7 +12,7 @@ import { ChangelogDialog } from '@/modules/changelog';
 import { BulkRenameDialog } from '@/modules/bulk-rename';
 import { FileUnlockDialog } from '@/modules/file-unlock';
 import { ArchivePasswordDialog } from '@/modules/archives';
-import { FailedItemsDialog, MissingSpaceDialog } from '@/modules/status-center';
+import { FailedItemsDialog, MissingSpaceDialog, QuitDialog, TransferReviewDialog } from '@/modules/status-center';
 import { RecycleBinDeleteDialog } from '@/modules/recycle-bin';
 import { PageIframeLayout } from '@/layouts';
 import FileBrowserDragOverlay from '@/modules/navigator/components/file-browser/file-browser-drag-overlay.vue';
@@ -80,6 +80,8 @@ const { activeEmbedPageId, visitedEmbedPages } = useEmbedPages();
       <FileUnlockDialog />
       <FailedItemsDialog />
       <MissingSpaceDialog />
+      <TransferReviewDialog />
+      <QuitDialog />
       <ArchivePasswordDialog />
       <RecycleBinDeleteDialog />
       <FileBrowserDragOverlay />

@@ -13,6 +13,8 @@ use std::sync::mpsc::{channel, Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(200);
+/// How often the journal notes how far the transfer is.
+const BEAT_INTERVAL: Duration = Duration::from_secs(2);
 /// How long a transfer waits for the count, so that most of them check the space before they
 /// write anything. A bigger one starts, and the check follows when the count is done.
 const SCAN_WAIT: Duration = Duration::from_millis(300);
@@ -27,6 +29,7 @@ pub struct TransferProgress {
     pub percent: Option<u32>,
     pub current_item: String,
     pub is_removing_sources: bool,
+    pub is_paused: bool,
     pub processed_count: u64,
     pub total_count: Option<u64>,
     pub processed_bytes: u64,
@@ -110,19 +113,20 @@ fn read_progress(tracker: &TransferTracker, estimator: &RateEstimator) -> Transf
     let bytes = within(tracker.copied_bytes(), totals.map(|totals| totals.bytes));
     let items = within(tracker.finished_items(), totals.map(|totals| totals.items));
     let is_removing_sources = tracker.is_removing_sources();
+    let is_paused = tracker.is_paused();
+    let has_speed = !is_removing_sources && !is_paused;
 
     TransferProgress {
         percent: totals.map(|totals| percent_done(bytes, items, totals)),
         current_item: tracker.current_item(),
         is_removing_sources,
+        is_paused,
         processed_count: items,
         total_count: totals.map(|totals| totals.items),
         processed_bytes: bytes,
         total_bytes: totals.map(|totals| totals.bytes),
-        bytes_per_second: estimator
-            .bytes_per_second()
-            .filter(|_| !is_removing_sources),
-        remaining_seconds: totals.filter(|_| !is_removing_sources).and_then(|totals| {
+        bytes_per_second: estimator.bytes_per_second().filter(|_| has_speed),
+        remaining_seconds: totals.filter(|_| has_speed).and_then(|totals| {
             let remaining = work_units(totals.bytes, totals.items) - work_units(bytes, items);
             estimator.remaining_seconds(remaining)
         }),
@@ -138,15 +142,22 @@ fn report_until_done(
     let mut estimator = RateEstimator::default();
     let mut last_sample = Instant::now();
     let mut last_progress = None;
+    let mut keep_awake = Some(KeepAwake::hold());
+    let mut last_beat = last_sample;
 
     while done.recv_timeout(PROGRESS_INTERVAL) == Err(RecvTimeoutError::Timeout) {
         let now = Instant::now();
-        estimator.add(
-            tracker.copied_bytes(),
-            tracker.finished_items(),
-            now - last_sample,
-        );
+        if tracker.is_paused() {
+            keep_awake = None;
+        } else {
+            keep_awake.get_or_insert_with(KeepAwake::hold);
+            estimator.add(tracker.new_bytes(), tracker.new_items(), now - last_sample);
+        }
         last_sample = now;
+        if now - last_beat >= BEAT_INTERVAL {
+            tracker.beat();
+            last_beat = now;
+        }
         let progress = read_progress(tracker, &estimator);
 
         if last_progress.as_ref() != Some(&progress) {
@@ -172,7 +183,6 @@ pub(crate) fn run_transfer<T>(
         }
     }
 
-    let _keep_awake = KeepAwake::hold();
     let is_over = AtomicBool::new(false);
 
     std::thread::scope(|scope| {
@@ -275,6 +285,43 @@ mod tests {
         assert_eq!(last.current_item, "huge.bin");
         assert!((20..=40).contains(&last.percent.unwrap()));
         assert!(last.bytes_per_second.is_some());
+    }
+
+    #[test]
+    fn a_pause_is_left_out_of_the_speed() {
+        let control = crate::file_operations::TransferControl::default();
+        let tracker = TransferTracker::new(control.clone());
+        let reports = Mutex::new(Vec::new());
+        let size = 100 << 20;
+        tracker.set_totals(TransferTotals {
+            bytes: size,
+            items: 1,
+        });
+
+        run_transfer(
+            &tracker,
+            None,
+            |progress| reports.lock().unwrap().push(progress),
+            || {
+                let file = tracker.start_file(std::path::Path::new("huge.bin"), size);
+                file.set_copied(size / 4);
+                std::thread::sleep(Duration::from_millis(500));
+                control.pause.set_paused(true);
+                std::thread::scope(|scope| {
+                    scope.spawn(|| file.advance_to(size / 2));
+                    std::thread::sleep(Duration::from_millis(1500));
+                    control.pause.set_paused(false);
+                });
+                std::thread::sleep(Duration::from_millis(500));
+            },
+        );
+
+        let reports = reports.into_inner().unwrap();
+        let paused = reports.iter().find(|report| report.is_paused).unwrap();
+        assert_eq!(paused.bytes_per_second, None);
+        let last = reports.last().unwrap();
+        assert!(!last.is_paused);
+        assert!(last.bytes_per_second.unwrap() > size / 4, "{last:?}");
     }
 
     #[test]

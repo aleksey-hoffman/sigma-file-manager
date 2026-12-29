@@ -30,6 +30,7 @@ mod global_search;
 mod guarded_path;
 mod image_thumbnails;
 mod input_simulation;
+mod interrupted_transfers;
 mod keep_awake;
 mod lan_share;
 mod link_operations;
@@ -52,6 +53,7 @@ mod system_clipboard;
 mod system_icons;
 mod system_tray;
 mod terminal;
+mod transfer_queue;
 #[cfg(windows)]
 mod url_drop;
 mod user_storage_files_config;
@@ -439,6 +441,8 @@ pub fn run() {
             webview_compositing::webview_compositing_disabled,
             system_tray::reload_webview,
             system_tray::quit_after_main_window_closed,
+            system_tray::quit_now,
+            system_tray::keep_running,
             system_tray::update_tray_shortcut,
             dir_reader::list_server_shares,
             dir_reader::read_dir,
@@ -490,6 +494,13 @@ pub fn run() {
             archive::session::unlock_archive,
             archive::session::copy_archive_entries_to_temp,
             archive::encoding::check_archive,
+            transfer_queue::configure_transfers,
+            transfer_queue::list_copy_move_jobs,
+            interrupted_transfers::list_interrupted_transfers,
+            interrupted_transfers::discard_interrupted_transfer,
+            transfer_queue::set_copy_move_jobs_paused,
+            transfer_queue::move_queued_copy_move_job,
+            transfer_queue::start_queued_copy_move_job,
             copy_move_job::start_copy_move_job,
             copy_move_job::undo_file_operation,
             copy_move_job::read_rename_targets,

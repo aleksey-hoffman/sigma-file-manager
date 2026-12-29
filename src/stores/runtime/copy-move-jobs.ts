@@ -4,7 +4,7 @@
 
 import { defineStore } from 'pinia';
 import { CopyIcon, FolderInputIcon, SkipForwardIcon } from '@lucide/vue';
-import { markRaw, shallowRef } from 'vue';
+import { markRaw, shallowRef, watch } from 'vue';
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { toast, ToastStatic } from '@/components/ui/toaster';
@@ -24,17 +24,25 @@ import {
   summarizeMovedPaths,
 } from '@/utils/operation-toast';
 import type {
+  ConflictItem,
   ConflictResolution,
   FileOperationResult,
   PathResolutionEntry,
 } from '@/stores/runtime/clipboard';
+import { recordTransferResult } from '@/composables/record-transfer-result';
+import { useUserSettingsStore } from '@/stores/storage/user-settings';
+import { useInterruptedTransfersStore } from '@/stores/runtime/interrupted-transfers';
+import { useTransferReviewStore } from '@/stores/runtime/transfer-review';
 import { useStatusCenterStore, type Operation } from './status-center';
+
+const BYTES_PER_MEGABYTE = 1024 * 1024;
 
 interface CopyMoveJobProgressPayload {
   jobId: string;
   percent: number | null;
   currentItem: string;
   isRemovingSources: boolean;
+  isPaused: boolean;
   processedCount: number;
   totalCount: number | null;
   processedBytes: number;
@@ -58,9 +66,64 @@ interface CopyMoveJobFinishedPayload {
     /** Nothing was written yet, so the job can run again without the check. */
     canIgnore: boolean;
   } | null;
+  /** Came up while the job waited for its turn. Nothing was written yet. */
+  newConflicts?: ConflictItem[];
+  /** A drive is gone, and the transfer can go on when it is back. */
+  isInterrupted?: boolean;
   undo?: UndoRecord | null;
   /** Set when administrator rights could help with some of the failures. */
   administratorRetryId?: number | null;
+}
+
+interface CopyMoveQueuePayload {
+  version: number;
+  jobs: {
+    jobId: string;
+    state: JobState;
+  }[];
+}
+
+/** A held job was paused before its turn. */
+type JobState = 'waiting' | 'held' | 'running' | 'paused';
+
+interface ActiveJob {
+  jobId: string;
+  state: JobState;
+  kind: 'copy' | 'move' | 'rename' | 'undo';
+  sourcePaths: string[];
+  destinationPath: string;
+}
+
+export interface JobRequest {
+  kind: 'copy' | 'move';
+  sourcePaths: string[];
+  destinationPath: string;
+  conflictResolution: ConflictResolution | null;
+  perPathResolutions: PathResolutionEntry[] | null;
+  ignoreFreeSpace?: boolean;
+  /** The job already had its turn and only stopped for a question. */
+  isAnswered?: boolean;
+  /** Goes on with the interrupted transfer that has this id. */
+  resumeId?: string | null;
+}
+
+interface JobHandlers {
+  request?: JobRequest;
+  resolve: (result: FileOperationResult) => void;
+  reject: (error: unknown) => void;
+  follower?: MoveFollower;
+  involvedPaths: string[];
+}
+
+function isWaitingState(state: JobState) {
+  return state === 'waiting' || state === 'held';
+}
+
+function getInvolvedPaths(sourcePaths: string[], destinationPath: string) {
+  return [
+    ...sourcePaths,
+    ...sourcePaths.map(sourcePath => joinPath(destinationPath, basenameFromPath(sourcePath))),
+  ];
 }
 
 /** What was done before the job failed or was cancelled. */
@@ -79,6 +142,8 @@ export interface StartCopyMoveJobOptions {
   label: string;
   displayPath: string;
   follower?: MoveFollower;
+  resumeId?: string | null;
+  ignoreFreeSpace?: boolean;
 }
 
 function finishedPayloadToResult(payload: CopyMoveJobFinishedPayload): FileOperationResult {
@@ -136,15 +201,43 @@ function toastCopyMoveSuccess(
 
 export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
   const eventUnlisteners = shallowRef<UnlistenFn[]>([]);
-  const completionHandlers = new Map<
-    string,
-    {
-      resolve: (result: FileOperationResult) => void;
-      follower: StartCopyMoveJobOptions['follower'];
-      involvedPaths: string[];
-      start: (ignoreFreeSpace: boolean) => void;
+  const completionHandlers = new Map<string, JobHandlers>();
+  let queueVersion = 0;
+
+  function applyQueue({ version, jobs }: CopyMoveQueuePayload) {
+    // Events can overtake each other.
+    if (version <= queueVersion) {
+      return;
     }
-  >();
+
+    queueVersion = version;
+    const waitingIds = jobs.filter(job => isWaitingState(job.state)).map(job => job.jobId);
+
+    for (const job of jobs) {
+      applyJobState(job.jobId, job.state, waitingIds.indexOf(job.jobId));
+    }
+  }
+
+  function applyJobState(jobId: string, state: JobState, waitingIndex: number) {
+    const statusCenterStore = useStatusCenterStore();
+    const operation = statusCenterStore.getOperation(jobId);
+
+    if (!operation || operation.status === 'cancelling') {
+      return;
+    }
+
+    const hasJustStarted = operation.queuePosition !== undefined && !isWaitingState(state);
+    statusCenterStore.updateOperation(jobId, {
+      status: state === 'waiting' ? 'pending' : state === 'running' ? 'in-progress' : 'paused',
+      queuePosition: waitingIndex >= 0 ? waitingIndex : undefined,
+      ...(waitingIndex >= 0 && { message: state === 'waiting' ? i18n.global.t('transferQueue.waitingForDrive') : '' }),
+      ...(hasJustStarted && { message: i18n.global.t('statusCenter.preparing') }),
+      ...(state !== 'running' && {
+        bytesPerSecond: undefined,
+        remainingSeconds: undefined,
+      }),
+    });
+  }
 
   async function ensureEventListeners() {
     if (eventUnlisteners.value.length > 0) {
@@ -164,7 +257,7 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
         }
 
         statusCenterStore.updateOperation(payload.jobId, {
-          status: 'in-progress',
+          status: payload.isPaused ? 'paused' : 'in-progress',
           progress: payload.percent ?? undefined,
           message: payload.isRemovingSources
             ? i18n.global.t('statusCenter.removingOriginals')
@@ -185,20 +278,26 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
         const payload = event.payload;
         const handlers = completionHandlers.get(payload.jobId);
 
-        if (handlers && payload.missingSpace?.canIgnore) {
+        statusCenterStore.updateOperation(payload.jobId, { queuePosition: undefined });
+
+        if (handlers?.request && payload.newConflicts?.length) {
+          void reviewNewConflicts(payload, handlers, handlers.request);
+          return;
+        }
+
+        if (handlers?.request && payload.missingSpace?.canIgnore) {
           statusCenterStore.updateOperation(payload.jobId, {
             status: 'pending',
             message: i18n.global.t('missingSpace.title'),
           });
-          void useMissingSpaceStore().ask(payload.missingSpace).then((shouldContinue) => {
-            if (shouldContinue && statusCenterStore.getOperation(payload.jobId)?.status === 'pending') {
-              handlers.start(true);
-              return;
-            }
-
-            completionHandlers.delete(payload.jobId);
-            statusCenterStore.completeOperation(payload.jobId, 'cancelled');
-            handlers.resolve(finishedPayloadToResult(payload));
+          const { request } = handlers;
+          void useMissingSpaceStore().ask(payload.jobId, payload.missingSpace).then((shouldContinue) => {
+            continueAfterQuestion(payload, handlers, shouldContinue
+              ? {
+                  ...request,
+                  ignoreFreeSpace: true,
+                }
+              : null);
           });
           return;
         }
@@ -271,18 +370,146 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
           const failureText = payload.missingSpace
             ? `${i18n.global.t('missingSpace.title')}: ${describeMissingSpace(payload.missingSpace)}`
             : describeFailedItems(failedItems, payload.error);
+          const errorText = [failureText || fallbackTitle, summary].filter(Boolean).join(' · ');
           reportFailure(payload.jobId, {
-            title: fallbackTitle,
-            error: [failureText || fallbackTitle, summary].filter(Boolean).join(' · '),
+            title: payload.isInterrupted
+              ? i18n.global.t(isMove
+                  ? 'interruptedTransfers.moveInterrupted'
+                  : 'interruptedTransfers.copyInterrupted')
+              : fallbackTitle,
+            error: errorText,
             paths: handlers.involvedPaths,
             failedItems,
           });
+
+          if (payload.isInterrupted) {
+            // It is listed with the other transfers that can go on.
+            statusCenterStore.removeOperation(payload.jobId);
+            void useInterruptedTransfersStore().refresh();
+          }
+
           handlers.resolve(finishedPayloadToResult(payload));
         }
       },
     );
 
-    eventUnlisteners.value = [progressUnlisten, finishedUnlisten];
+    const queueUnlisten = await listen<CopyMoveQueuePayload>(
+      'copy-move-queue-changed',
+      event => applyQueue(event.payload),
+    );
+
+    eventUnlisteners.value = [progressUnlisten, finishedUnlisten, queueUnlisten];
+  }
+
+  /** Runs the job again with the answer, unless it was cancelled while the question was open. */
+  function continueAfterQuestion(
+    payload: CopyMoveJobFinishedPayload,
+    handlers: JobHandlers,
+    request: JobRequest | null,
+  ) {
+    const statusCenterStore = useStatusCenterStore();
+
+    if (request && statusCenterStore.getOperation(payload.jobId)?.status === 'pending') {
+      statusCenterStore.updateOperation(payload.jobId, {
+        status: 'in-progress',
+        message: i18n.global.t('statusCenter.preparing'),
+      });
+      startRequest(payload.jobId, handlers, {
+        ...request,
+        isAnswered: true,
+      });
+      return;
+    }
+
+    completionHandlers.delete(payload.jobId);
+    statusCenterStore.completeOperation(payload.jobId, 'cancelled');
+    handlers.resolve({
+      ...finishedPayloadToResult(payload),
+      cancelled: true,
+    });
+  }
+
+  async function reviewNewConflicts(
+    payload: CopyMoveJobFinishedPayload,
+    handlers: JobHandlers,
+    request: JobRequest,
+  ) {
+    const conflicts = payload.newConflicts ?? [];
+    useStatusCenterStore().updateOperation(payload.jobId, {
+      status: 'pending',
+      message: i18n.global.t('transferQueue.needsAnswer'),
+    });
+    const answer = await useTransferReviewStore().ask({
+      jobId: payload.jobId,
+      operationType: request.kind,
+      conflicts,
+    });
+    const reviewedPaths = new Set(conflicts.map(conflict => conflict.destination_path));
+    const earlierAnswers = request.perPathResolutions?.filter(
+      entry => !reviewedPaths.has(entry.destination_path),
+    ) ?? [];
+
+    continueAfterQuestion(payload, handlers, answer && {
+      ...request,
+      conflictResolution: null,
+      perPathResolutions: [...earlierAnswers, ...answer.perPathResolutions],
+    });
+  }
+
+  function startRequest(jobId: string, handlers: JobHandlers, request: JobRequest) {
+    const statusCenterStore = useStatusCenterStore();
+    handlers.request = request;
+
+    invoke<string | null>('start_copy_move_job', {
+      request: {
+        ...request,
+        jobId,
+      },
+    }).then((sourceName) => {
+      if (sourceName && request.sourcePaths.length === 1) {
+        statusCenterStore.updateOperation(jobId, { sourceDisplayName: sourceName });
+      }
+    }).catch((error: unknown) => {
+      completionHandlers.delete(jobId);
+      statusCenterStore.removeOperation(jobId);
+      handlers.reject(error);
+    });
+  }
+
+  /** The window was loaded again while transfers were running. */
+  async function showRunningJobs() {
+    await ensureEventListeners();
+    const statusCenterStore = useStatusCenterStore();
+    const jobs = await invoke<ActiveJob[]>('list_copy_move_jobs');
+    const waitingIds = jobs.filter(job => isWaitingState(job.state)).map(job => job.jobId);
+
+    for (const job of jobs) {
+      if (statusCenterStore.getOperation(job.jobId)) {
+        continue;
+      }
+
+      const { kind, sourcePaths, destinationPath } = job;
+      const isTransfer = kind === 'copy' || kind === 'move';
+      statusCenterStore.addOperation({
+        id: job.jobId,
+        type: kind,
+        status: 'in-progress',
+        label: i18n.global.t(`statusCenter.operationTypeShort.${kind}`),
+        path: basenameFromPath(destinationPath),
+        message: i18n.global.t('statusCenter.preparing'),
+        sourceDisplayName: isTransfer ? sourceDisplayNameFromPaths(sourcePaths) : undefined,
+        isPausable: true,
+      });
+      applyJobState(job.jobId, job.state, waitingIds.indexOf(job.jobId));
+
+      if (isTransfer) {
+        completionHandlers.set(job.jobId, {
+          resolve: result => void recordTransferResult(sourcePaths, destinationPath, kind === 'move', result),
+          reject: () => {},
+          involvedPaths: getInvolvedPaths(sourcePaths, destinationPath),
+        });
+      }
+    }
   }
 
   async function startJob(
@@ -298,15 +525,13 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
     const jobId = uniqueId();
 
     return new Promise((resolve, reject) => {
-      completionHandlers.set(jobId, {
+      const handlers: JobHandlers = {
         resolve,
-        start,
+        reject,
         follower: options.follower,
-        involvedPaths: [
-          ...sourcePaths,
-          ...sourcePaths.map(sourcePath => joinPath(destinationPath, basenameFromPath(sourcePath))),
-        ],
-      });
+        involvedPaths: getInvolvedPaths(sourcePaths, destinationPath),
+      };
+      completionHandlers.set(jobId, handlers);
       statusCenterStore.addOperation({
         id: jobId,
         type: kind,
@@ -315,37 +540,31 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
         path: options.displayPath,
         message: i18n.global.t('statusCenter.preparing'),
         sourceDisplayName: sourceDisplayNameFromPaths(sourcePaths),
+        isPausable: true,
       });
-      start(false);
-
-      function start(ignoreFreeSpace: boolean) {
-        invoke<string | null>('start_copy_move_job', {
-          request: {
-            kind,
-            sourcePaths,
-            destinationPath,
-            conflictResolution,
-            perPathResolutions: perPathResolutions
-              ? perPathResolutions.map(entry => ({
-                  destination_path: entry.destination_path,
-                  destination_version: entry.destination_version,
-                  resolution: entry.resolution,
-                }))
-              : null,
-            jobId,
-            ignoreFreeSpace,
-          },
-        }).then((sourceName) => {
-          if (sourceName && sourcePaths.length === 1) {
-            statusCenterStore.updateOperation(jobId, { sourceDisplayName: sourceName });
-          }
-        }).catch((error: unknown) => {
-          completionHandlers.delete(jobId);
-          statusCenterStore.removeOperation(jobId);
-          reject(error);
-        });
-      }
+      startRequest(jobId, handlers, {
+        kind,
+        sourcePaths,
+        destinationPath,
+        conflictResolution,
+        perPathResolutions: perPathResolutions ?? null,
+        ignoreFreeSpace: options.ignoreFreeSpace,
+        resumeId: options.resumeId,
+      });
     });
+  }
+
+  /** Goes on with a transfer that an earlier run of the app did not finish. */
+  async function continueJob(request: JobRequest) {
+    const { kind, sourcePaths, destinationPath, conflictResolution, perPathResolutions } = request;
+    const result = await startJob(kind, sourcePaths, destinationPath, conflictResolution, perPathResolutions ?? undefined, {
+      label: i18n.global.t(`statusCenter.operationTypeShort.${kind}`),
+      displayPath: basenameFromPath(destinationPath),
+      resumeId: request.resumeId,
+      ignoreFreeSpace: request.ignoreFreeSpace,
+    });
+    await recordTransferResult(sourcePaths, destinationPath, kind === 'move', result);
+    return result;
   }
 
   function reportFailure(jobId: string, failure: Parameters<typeof showOperationErrorToast>[0]) {
@@ -455,12 +674,56 @@ export const useCopyMoveJobsStore = defineStore('copy-move-jobs', () => {
   }
 
   async function cancelJob(jobId: string) {
-    await invoke<boolean>('cancel_copy_move_job', { jobId });
+    const isRunning = await invoke<boolean>('cancel_copy_move_job', { jobId });
+
+    if (!isRunning) {
+      useMissingSpaceStore().withdraw(jobId);
+      useTransferReviewStore().withdraw(jobId);
+    }
+  }
+
+  async function setJobsPaused(jobIds: string[], isPaused: boolean) {
+    await invoke('set_copy_move_jobs_paused', {
+      jobIds,
+      isPaused,
+    });
+  }
+
+  async function moveQueuedJob(jobId: string, isUp: boolean) {
+    await invoke('move_queued_copy_move_job', {
+      jobId,
+      isUp,
+    });
+  }
+
+  async function startQueuedJob(jobId: string) {
+    await invoke('start_queued_copy_move_job', { jobId });
+  }
+
+  /** Passes the settings on, now and whenever they change. */
+  function followSettings() {
+    const userSettingsStore = useUserSettingsStore();
+
+    watch(() => userSettingsStore.userSettings.transfers, ({ isQueueEnabled, isSpeedLimited, speedLimit }) => {
+      void invoke('configure_transfers', {
+        isQueueEnabled,
+        speedLimitBytesPerSecond: isSpeedLimited ? Math.round(speedLimit * BYTES_PER_MEGABYTE) : 0,
+      });
+    }, {
+      deep: true,
+      immediate: true,
+    });
   }
 
   return {
     ensureEventListeners,
+    showRunningJobs,
+    followSettings,
     startJob,
+    continueJob,
     cancelJob,
+    setJobsPaused,
+    moveQueuedJob,
+    startQueuedJob,
   };
 });

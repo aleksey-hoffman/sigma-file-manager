@@ -89,11 +89,13 @@ impl TransferScan {
             .then(|| disk_space::available_bytes(&self.destination))
             .flatten()
             .map(|available| available.saturating_add(self.freed_bytes(is_over)));
+        let present_bytes = available_bytes.map_or(0, |_| tracker.present_bytes());
         let missing_space = |sums: &ScanSums| {
+            let required_bytes = sums.required_bytes.saturating_sub(present_bytes);
             available_bytes
-                .filter(|available| sums.required_bytes > *available)
+                .filter(|available| required_bytes > *available)
                 .map(|available_bytes| NotEnoughSpace {
-                    required_bytes: sums.required_bytes,
+                    required_bytes,
                     available_bytes,
                 })
         };
@@ -103,6 +105,7 @@ impl TransferScan {
             let target = self.target_of(source);
 
             if self.taken_name == Some(ConflictResolution::Skip)
+                && !tracker.is_resumed()
                 && target.as_deref().is_some_and(path_entry_exists)
             {
                 continue;
@@ -132,6 +135,7 @@ impl TransferScan {
                         sums.required_bytes += bytes;
                     }
 
+                    tracker.wait_while_paused();
                     if is_over.load(Ordering::Relaxed) || tracker.is_cancelled() {
                         return false;
                     }

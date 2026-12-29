@@ -838,6 +838,49 @@
     "replaceShareDialogDescription": "Ağ üzerinden zaten dosyalar paylaşılıyor. Mevcut paylaşım durdurulup yenisiyle değiştirilecek.",
     "replaceShareDialogConfirm": "Değiştir"
   },
+  "transferQueue": {
+    "paused": "Duraklatıldı",
+    "waiting": "Bekliyor",
+    "waitingForDrive": "Aynı sürücüdeki başka bir aktarımı bekliyor",
+    "needsAnswer": "Yanıtınızı bekliyor",
+    "pause": "Duraklat",
+    "resume": "Devam et",
+    "pauseAll": "Tümünü duraklat",
+    "resumeAll": "Tümünü sürdür",
+    "startNow": "Şimdi başlat",
+    "moveUp": "Yukarı taşı",
+    "moveDown": "Aşağı taşı",
+    "speedLimit": "Hız sınırı",
+    "megabytesPerSecond": "MB/sn",
+    "settings": {
+      "title": "Kopyalama ve taşıma",
+      "takeTurns": "Aynı sürücüyü kullanan aktarımları sırayla çalıştır",
+      "takeTurnsDescription": "Birlikte daha yavaş olurlar. Başka sürücülerdeki aktarımlar ve küçük aktarımlar beklemez.",
+      "speedLimitDescription": "Tüm kopyalama ve taşımalar için toplamda geçerlidir ve işlem sırasında da değiştirilebilir.",
+      "searchTags": "kopyala, taşı, aktarım, kuyruk, sıra, bekle, hız, sınır, bant genişliği, aynı anda"
+    }
+  },
+  "interruptedTransfers": {
+    "title": "Kesintiye uğrayanlar",
+    "copyInterrupted": "Kopyalama kesintiye uğradı",
+    "moveInterrupted": "Taşıma kesintiye uğradı",
+    "several": "Birden çok aktarım kesintiye uğradı",
+    "description": "Kaldığı yerden devam edebilirsiniz.",
+    "continue": "Devam et",
+    "discard": "Vazgeç",
+    "discardHint": "Yarım kalan dosyaları kaldırır, tamamlananları tutar",
+    "show": "Göster",
+    "notAvailable": "{path} kullanılamıyor. Devam etmek için sürücüsünü bağlayın.",
+    "checkAgain": "Yeniden denetle",
+    "notStarted": "Henüz başlamadı",
+    "inUse": "Uygulamanın başka bir örneği zaten bunun üzerinde çalışıyor.",
+    "quit": {
+      "title": "Dosyalar hâlâ işleniyor",
+      "description": "Şimdi çıkarsanız kopyalama ve taşıma, uygulamanın bir sonraki açılışında sürdürülebilir. Diğer dosya işlemleri oldukları yerde durur.",
+      "whenFinished": "Bitince çık",
+      "now": "Şimdi çık"
+    }
+  },
   "statusCenter": {
     "title": "Durum merkezi",
     "clearCompleted": "Tamamlananları temizle",
@@ -1198,7 +1241,7 @@
         },
         "descriptions": {
           "keepRunning": "Uygulama sistem tepsisinde kalır ve bir sonraki sefer daha hızlı açılır.",
-          "quitApp": "Devam eden dosya işlemleri önce tamamlanır."
+          "quitApp": "Çalışan dosya işlemleri önce tamamlanır. Duraklatılanlar bir sonraki sefere sürdürülebilir."
         }
       },
       "decreaseZoomLevel": "Yakınlaştırma seviyesini azalt",

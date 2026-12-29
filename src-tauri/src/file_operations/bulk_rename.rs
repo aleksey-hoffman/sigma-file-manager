@@ -474,6 +474,7 @@ impl FolderRename<'_> {
             // Two items never want the same name, so a line can only come back to its start.
             let is_circle = line.len() > 1 && next == Some(start);
             if is_circle {
+                self.tracker.wait_while_paused();
                 if self.tracker.is_cancelled() {
                     log.remaining.extend(line.into_iter().cloned());
                 } else {
@@ -482,6 +483,7 @@ impl FolderRename<'_> {
                 continue;
             }
             for step in line.into_iter().rev() {
+                self.tracker.wait_while_paused();
                 if self.tracker.is_cancelled() {
                     log.remaining.push(step.clone());
                 } else {

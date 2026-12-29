@@ -838,6 +838,49 @@
     "replaceShareDialogDescription": "Ya se están compartiendo archivos en la red. El recurso compartido actual se detendrá y será reemplazado por uno nuevo.",
     "replaceShareDialogConfirm": "Reemplazar"
   },
+  "transferQueue": {
+    "paused": "En pausa",
+    "waiting": "En espera",
+    "waitingForDrive": "Esperando a otra transferencia de la misma unidad",
+    "needsAnswer": "Esperando tu respuesta",
+    "pause": "Pausar",
+    "resume": "Reanudar",
+    "pauseAll": "Pausar todo",
+    "resumeAll": "Reanudar todo",
+    "startNow": "Iniciar ahora",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "speedLimit": "Límite de velocidad",
+    "megabytesPerSecond": "MB/s",
+    "settings": {
+      "title": "Copiar y mover",
+      "takeTurns": "Ejecutar una tras otra las transferencias de la misma unidad",
+      "takeTurnsDescription": "Juntas serían más lentas. Las transferencias en otras unidades y las pequeñas no esperan.",
+      "speedLimitDescription": "Se aplica a todas las copias y movimientos en conjunto y también se puede cambiar mientras se ejecutan.",
+      "searchTags": "copiar, mover, transferencia, cola, espera, velocidad, límite, ancho de banda, simultáneo"
+    }
+  },
+  "interruptedTransfers": {
+    "title": "Interrumpidas",
+    "copyInterrupted": "La copia se interrumpió",
+    "moveInterrupted": "El movimiento se interrumpió",
+    "several": "Se interrumpieron varias transferencias",
+    "description": "Puedes continuar donde se detuvo.",
+    "continue": "Continuar",
+    "discard": "Descartar",
+    "discardHint": "Elimina los archivos sin terminar y conserva los terminados",
+    "show": "Mostrar",
+    "notAvailable": "{path} no está disponible. Conecta su unidad para continuar.",
+    "checkAgain": "Comprobar de nuevo",
+    "notStarted": "Aún no iniciada",
+    "inUse": "Otra instancia de la aplicación ya está trabajando en ella.",
+    "quit": {
+      "title": "Todavía se están procesando archivos",
+      "description": "Si sales ahora, las copias y los movimientos podrán continuar la próxima vez que inicies la aplicación. Las demás operaciones se detienen donde estén.",
+      "whenFinished": "Salir al terminar",
+      "now": "Salir ahora"
+    }
+  },
   "statusCenter": {
     "title": "Centro de estado",
     "clearCompleted": "Quitar completadas",
@@ -1198,7 +1241,7 @@
         },
         "descriptions": {
           "keepRunning": "La aplicación permanece en la bandeja del sistema y se abre más rápido la próxima vez.",
-          "quitApp": "Primero terminan las operaciones de archivos en curso."
+          "quitApp": "Las operaciones en curso terminan primero. Las que están en pausa pueden continuar la próxima vez."
         }
       },
       "decreaseZoomLevel": "Disminuir el nivel de zoom",
