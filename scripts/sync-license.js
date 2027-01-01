@@ -30,7 +30,7 @@ async function initAppendLicense() {
         },
         directoryFilter: (entry) => {
           // Exclude specific directories but allow recursion into others
-          const shouldExclude = ['target', 'node_modules', 'dist', '.git', 'resources'].includes(entry.basename);
+          const shouldExclude = ['target', 'node_modules', 'dist', '.git', 'resources', 'patches'].includes(entry.basename);
           return !shouldExclude;
         },
         type: 'files',

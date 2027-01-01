@@ -3113,6 +3113,10 @@ case "$1" in
 esac
 
 _sanity_check
+
+# Sigma File Manager: scripts/cef-download.mjs adds empty stand-ins for libraries
+# that newer CEF builds link into libcef.so, because the bundler fails without them
+find "$APPDIR"/bin -maxdepth 1 \( -name 'libEGL.so' -o -name 'libGLESv2.so' \) -size 0 -delete
 _get_desktop
 _get_icon
 _set_main_bin
