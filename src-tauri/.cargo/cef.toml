@@ -5,7 +5,8 @@ tauri-codegen = { git = "https://github.com/readest/tauri", rev = "d6ef6e4c75522
 tauri-macros = { git = "https://github.com/readest/tauri", rev = "d6ef6e4c755228713e7358a27794a89cfd30969f" }
 tauri-plugin = { git = "https://github.com/readest/tauri", rev = "d6ef6e4c755228713e7358a27794a89cfd30969f" }
 tauri-runtime = { git = "https://github.com/readest/tauri", rev = "d6ef6e4c755228713e7358a27794a89cfd30969f" }
-tauri-runtime-cef = { git = "https://github.com/readest/tauri", rev = "d6ef6e4c755228713e7358a27794a89cfd30969f" }
+# The version from the revision above, changed to use CEF 156. Remove once Tauri moves off CEF 151.
+tauri-runtime-cef = { path = "patches/tauri-runtime-cef" }
 tauri-utils = { git = "https://github.com/readest/tauri", rev = "d6ef6e4c755228713e7358a27794a89cfd30969f" }
 
 tauri-plugin-autostart = { git = "https://github.com/tauri-apps/plugins-workspace", rev = "835adce473e8f059f6ba84660dd07bcb19fb9030" }
