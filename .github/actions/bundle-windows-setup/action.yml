@@ -1,0 +1,42 @@
+name: Bundle signed Windows app into the installer
+description: Pack an already signed app executable into the NSIS installer without changing it. Needs npm dependencies and Rust.
+inputs:
+  signed-executable:
+    description: Path of the signed app executable
+    required: true
+  installer:
+    description: Path to write the unsigned installer to
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Build installer
+      shell: bash
+      env:
+        SIGNED_EXECUTABLE: ${{ inputs.signed-executable }}
+        INSTALLER: ${{ inputs.installer }}
+      run: |
+        rm -rf src-tauri/target/release/bundle/nsis
+        mkdir -p src-tauri/target/release "$(dirname "$INSTALLER")"
+        cp "$SIGNED_EXECUTABLE" src-tauri/target/release/sigma-file-manager.exe
+        # Binary patching rewrites the executable, which would break its signature.
+        npm run tauri -- bundle --bundles nsis --no-binary-patching
+        shopt -s nullglob
+        bundles=(src-tauri/target/release/bundle/nsis/*.exe)
+        if (( ${#bundles[@]} != 1 )); then
+          echo "::error::Expected exactly one installer, found ${#bundles[@]}"
+          exit 1
+        fi
+        cp "${bundles[0]}" "$INSTALLER"
+
+    - name: Check that the installer holds the signed executable
+      shell: bash
+      env:
+        SIGNED_EXECUTABLE: ${{ inputs.signed-executable }}
+        INSTALLER: ${{ inputs.installer }}
+      run: |
+        7z e -y -oinstaller-check "$INSTALLER" sigma-file-manager.exe > /dev/null
+        if ! cmp "$SIGNED_EXECUTABLE" installer-check/sigma-file-manager.exe; then
+          echo "::error::The executable in the installer differs from the signed one"
+          exit 1
+        fi

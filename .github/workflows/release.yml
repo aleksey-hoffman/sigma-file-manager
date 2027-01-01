@@ -200,7 +200,7 @@ jobs:
       - name: Sync Cargo version with package.json
         run: npm run sync-version
 
-      - name: Build Tauri bundles
+      - name: Build Tauri app
         env:
           NO_STRIP: ${{ matrix.platform == 'linux' && 'true' || '' }}
           PLATFORM: ${{ matrix.platform }}
@@ -209,65 +209,45 @@ jobs:
           if [[ "$PLATFORM" == "linux" ]]; then
             npm run tauri:build:linux
           else
-            npm run tauri:build
+            npm run tauri:build -- --no-bundle
           fi
 
-      - name: Upload Tauri bundles
+      - name: Upload Linux bundles
+        if: matrix.platform == 'linux'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.prepare.outputs.tag }}
           VERSION: ${{ needs.prepare.outputs.version }}
-          PLATFORM: ${{ matrix.platform }}
         shell: bash
         run: |
           mkdir -p staged
           shopt -s nullglob
-
-          if [[ "$PLATFORM" == "windows" ]]; then
-            bundles=(src-tauri/target/release/bundle/nsis/*.exe)
-          else
-            bundles=(
-              src-tauri/target/release/bundle/appimage/*.AppImage
-              src-tauri/target/release/bundle/deb/*.deb
-            )
-          fi
+          bundles=(
+            src-tauri/target/release/bundle/appimage/*.AppImage
+            src-tauri/target/release/bundle/deb/*.deb
+          )
 
           if (( ${#bundles[@]} == 0 )); then
-            echo "::error::No Tauri bundles found for $PLATFORM"
+            echo "::error::No Tauri bundles found"
             exit 1
           fi
 
           for bundle in "${bundles[@]}"; do
-            case "$bundle" in
-              *.AppImage)
-                staged_asset="staged/Sigma-File-Manager-${VERSION}-linux.AppImage"
-                ;;
-              *.deb)
-                staged_asset="staged/Sigma-File-Manager-${VERSION}-linux.deb"
-                ;;
-              *.exe)
-                staged_asset="staged/Sigma-File-Manager-${VERSION}-windows-setup.exe"
-                ;;
-              *)
-                extension="${bundle##*.}"
-                staged_asset="staged/Sigma-File-Manager-${VERSION}-${PLATFORM}.${extension}"
-                ;;
-            esac
-
+            staged_asset="staged/Sigma-File-Manager-${VERSION}-linux.${bundle##*.}"
             cp "$bundle" "$staged_asset"
-            # Windows installers are uploaded only after SignPath signing (sign-windows job).
-            if [[ "$PLATFORM" != "windows" ]]; then
-              gh release upload "$TAG" "$staged_asset" --clobber
-            fi
+            gh release upload "$TAG" "$staged_asset" --clobber
           done
 
-      - name: Upload unsigned Windows installer artifact
+      # The installer is built in the sign-windows job, from the signed executable.
+      - name: Stage Windows app executable
         if: matrix.platform == 'windows'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: unsigned-windows-setup
-          path: staged/Sigma-File-Manager-${{ needs.prepare.outputs.version }}-windows-setup.exe
-          if-no-files-found: error
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        shell: bash
+        run: |
+          mkdir -p staged-windows
+          cp src-tauri/target/release/sigma-file-manager.exe \
+            "staged-windows/Sigma-File-Manager-${VERSION}-windows-app.exe"
 
       - name: Build Windows portable executable
         if: matrix.platform == 'windows'
@@ -279,16 +259,15 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
         shell: bash
         run: |
-          mkdir -p staged-portable
           cp src-tauri/target/release/sigma-file-manager.exe \
-            "staged-portable/Sigma-File-Manager-${VERSION}-windows-portable.exe"
+            "staged-windows/Sigma-File-Manager-${VERSION}-windows-portable.exe"
 
-      - name: Upload unsigned Windows portable artifact
+      - name: Upload unsigned Windows executables artifact
         if: matrix.platform == 'windows'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: unsigned-windows-portable
-          path: staged-portable/Sigma-File-Manager-${{ needs.prepare.outputs.version }}-windows-portable.exe
+          name: unsigned-windows-executables
+          path: staged-windows/*.exe
           if-no-files-found: error
 
       - name: Upload Linux binary
@@ -336,93 +315,118 @@ jobs:
           fi
           gh release upload "$TAG" "$flatpak_bundle" --clobber
 
-  sign-windows:
-    name: Sign Windows installer (SignPath)
+  sign-windows-executables:
+    name: Sign Windows executables (SignPath)
     needs: [prepare, build]
     if: github.repository == 'aleksey-hoffman/sigma-file-manager'
     runs-on: windows-2025
     timeout-minutes: 360
     permissions:
-      contents: write
+      contents: read
       actions: read
 
     steps:
-      - name: Require SignPath secrets
-        shell: pwsh
-        env:
-          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
-          SIGNPATH_ORGANIZATION_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-        run: |
-          if (-not $env:SIGNPATH_API_TOKEN) { throw "Missing repository secret SIGNPATH_API_TOKEN." }
-          if (-not $env:SIGNPATH_ORGANIZATION_ID) { throw "Missing repository secret SIGNPATH_ORGANIZATION_ID." }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
 
-      - name: Resolve unsigned installer artifact id
-        id: artifact
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPOSITORY: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-        run: |
-          artifact_id="$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID/artifacts?name=unsigned-windows-setup" \
-            --jq '[.artifacts[] | select(.expired == false)] | sort_by(.created_at) | last | .id // empty')"
-          if [[ -z "$artifact_id" ]]; then
-            echo "::error::Artifact 'unsigned-windows-setup' not found in run $RUN_ID"
-            exit 1
-          fi
-          echo "id=$artifact_id" >> "$GITHUB_OUTPUT"
-
-      - name: Submit SignPath signing request
-        id: signpath
-        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+      - name: Sign app and portable executables
+        uses: ./.github/actions/sign-windows-files
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: sigma-file-manager
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: ${{ vars.SIGNPATH_PORTABLE_ARTIFACT_CONFIGURATION_SLUG }}
+          artifact-name: unsigned-windows-executables
+          files: |
+            Sigma-File-Manager-${{ needs.prepare.outputs.version }}-windows-app.exe
+            Sigma-File-Manager-${{ needs.prepare.outputs.version }}-windows-portable.exe
+          output-directory: signed
+
+      - name: Upload signed executables artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-windows-executables
+          path: signed/*.exe
+          if-no-files-found: error
+
+  sign-windows:
+    name: Build and sign Windows installer (SignPath)
+    needs: [prepare, sign-windows-executables]
+    runs-on: windows-2025
+    timeout-minutes: 360
+    permissions:
+      contents: write
+      actions: read
+    env:
+      INSTALLER: Sigma-File-Manager-${{ needs.prepare.outputs.version }}-windows-setup.exe
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
+
+      - name: Setup Volta
+        uses: volta-cli/action@615a78f6c83e116339c53b94f3f82b4d6c0b7d18 # v5.0.0
+        with:
+          volta-version: "2.0.2"
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: stable
+
+      - name: Resolve npm cache directory
+        id: npm-cache-dir
+        shell: bash
+        run: echo "dir=$(npm config get cache)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache npm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.npm-cache-dir.outputs.dir }}
+          key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Download signed executables
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-windows-executables
+          path: signed-executables
+
+      - name: Build installer from the signed app executable
+        uses: ./.github/actions/bundle-windows-setup
+        with:
+          signed-executable: signed-executables/Sigma-File-Manager-${{ needs.prepare.outputs.version }}-windows-app.exe
+          installer: unsigned/${{ env.INSTALLER }}
+
+      - name: Upload unsigned installer artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-windows-setup
+          path: unsigned/${{ env.INSTALLER }}
+          if-no-files-found: error
+
+      - name: Sign installer
+        uses: ./.github/actions/sign-windows-files
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
           signing-policy-slug: release-signing
           artifact-configuration-slug: windows-signed-setup
-          github-artifact-id: ${{ steps.artifact.outputs.id }}
-          wait-for-completion: true
-          wait-for-completion-timeout-in-seconds: 20700
-          output-artifact-directory: ${{ github.workspace }}/signed
-
-      - name: Show SignPath request
-        shell: bash
-        env:
-          SIGNING_REQUEST_URL: ${{ steps.signpath.outputs.signing-request-web-url }}
-        run: echo "SignPath request URL - $SIGNING_REQUEST_URL"
-
-      - name: Verify signed installer
-        id: verify
-        shell: pwsh
-        env:
-          INSTALLER: Sigma-File-Manager-${{ needs.prepare.outputs.version }}-windows-setup.exe
-        run: |
-          $signedDir = Join-Path $env:GITHUB_WORKSPACE "signed"
-          $signedPath = Join-Path $signedDir $env:INSTALLER
-          if (-not (Test-Path $signedPath)) {
-            $candidates = @(Get-ChildItem $signedDir -Recurse -Filter "*.exe")
-            if ($candidates.Count -ne 1) {
-              Get-ChildItem $signedDir -Recurse | Format-Table FullName, Length
-              throw "Expected exactly one signed installer, found $($candidates.Count)."
-            }
-            Copy-Item $candidates[0].FullName $signedPath -Force
-          }
-
-          $signature = Get-AuthenticodeSignature -FilePath $signedPath
-          Write-Host "Signer: $($signature.SignerCertificate.Subject)"
-          Write-Host "Status: $($signature.Status)"
-          Write-Host "StatusMessage: $($signature.StatusMessage)"
-          if (-not $signature.SignerCertificate -or $signature.Status -ne 'Valid') {
-            throw "Installer is not validly Authenticode-signed. Status=$($signature.Status)"
-          }
-          "path=signed/$env:INSTALLER" >> $env:GITHUB_OUTPUT
+          artifact-name: unsigned-windows-setup
+          files: ${{ env.INSTALLER }}
+          output-directory: signed
 
       - name: Upload signed installer artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signed-windows-setup
-          path: ${{ steps.verify.outputs.path }}
+          path: signed/${{ env.INSTALLER }}
           if-no-files-found: error
 
       - name: Upload signed installer to GitHub release
@@ -430,108 +434,34 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.prepare.outputs.tag }}
-          SIGNED_PATH: ${{ steps.verify.outputs.path }}
-          GH_REPO: ${{ github.repository }}
-        run: gh release upload "$TAG" "$SIGNED_PATH" --clobber
+        run: gh release upload "$TAG" "signed/$INSTALLER" --clobber
 
   windows-portable:
     name: Package Windows portable
-    needs: [prepare, build]
+    needs: [prepare, build, sign-windows-executables]
+    # Forks skip signing and publish the portable archive as unsigned.
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.sign-windows-executables.result == 'success' || needs.sign-windows-executables.result == 'skipped') }}
     runs-on: windows-2025
-    timeout-minutes: 360
+    timeout-minutes: 30
     permissions:
       contents: write
-      actions: read
     env:
       SIGN_PORTABLE: ${{ github.repository == 'aleksey-hoffman/sigma-file-manager' }}
       PORTABLE_EXE: Sigma-File-Manager-${{ needs.prepare.outputs.version }}-windows-portable.exe
       PORTABLE_ZIP: ${{ github.repository == 'aleksey-hoffman/sigma-file-manager' && format('Sigma-File-Manager-{0}-windows-portable.zip', needs.prepare.outputs.version) || format('Sigma-File-Manager-{0}-windows-portable-unsigned.zip', needs.prepare.outputs.version) }}
 
     steps:
-      - name: Download unsigned portable executable
-        if: env.SIGN_PORTABLE != 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: unsigned-windows-portable
-          path: portable
-
       - name: Warn about unsigned portable archive
         if: env.SIGN_PORTABLE != 'true'
         shell: bash
         run: |
           echo "::warning::Publishing unsigned Windows portable archive ($PORTABLE_ZIP)."
 
-      - name: Require SignPath secrets
-        if: env.SIGN_PORTABLE == 'true'
-        shell: pwsh
-        env:
-          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
-          SIGNPATH_ORGANIZATION_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          SIGNPATH_PORTABLE_ARTIFACT_CONFIGURATION_SLUG: ${{ vars.SIGNPATH_PORTABLE_ARTIFACT_CONFIGURATION_SLUG }}
-        run: |
-          if (-not $env:SIGNPATH_PORTABLE_ARTIFACT_CONFIGURATION_SLUG) { throw "Missing repository variable SIGNPATH_PORTABLE_ARTIFACT_CONFIGURATION_SLUG." }
-          if (-not $env:SIGNPATH_API_TOKEN) { throw "Missing repository secret SIGNPATH_API_TOKEN." }
-          if (-not $env:SIGNPATH_ORGANIZATION_ID) { throw "Missing repository secret SIGNPATH_ORGANIZATION_ID." }
-
-      - name: Resolve unsigned portable artifact id
-        if: env.SIGN_PORTABLE == 'true'
-        id: artifact
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPOSITORY: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-        run: |
-          artifact_id="$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID/artifacts?name=unsigned-windows-portable" \
-            --jq '[.artifacts[] | select(.expired == false)] | sort_by(.created_at) | last | .id // empty')"
-          if [[ -z "$artifact_id" ]]; then
-            echo "::error::Artifact 'unsigned-windows-portable' not found in run $RUN_ID"
-            exit 1
-          fi
-          echo "id=$artifact_id" >> "$GITHUB_OUTPUT"
-
-      - name: Submit SignPath signing request
-        if: env.SIGN_PORTABLE == 'true'
-        id: signpath
-        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+      - name: Download portable executable
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: sigma-file-manager
-          signing-policy-slug: release-signing
-          artifact-configuration-slug: ${{ vars.SIGNPATH_PORTABLE_ARTIFACT_CONFIGURATION_SLUG }}
-          github-artifact-id: ${{ steps.artifact.outputs.id }}
-          wait-for-completion: true
-          wait-for-completion-timeout-in-seconds: 20700
-          output-artifact-directory: ${{ github.workspace }}/portable
-
-      - name: Show SignPath request
-        if: env.SIGN_PORTABLE == 'true'
-        shell: bash
-        env:
-          SIGNING_REQUEST_URL: ${{ steps.signpath.outputs.signing-request-web-url }}
-        run: echo "SignPath request URL - $SIGNING_REQUEST_URL"
-
-      - name: Verify signed portable executable
-        if: env.SIGN_PORTABLE == 'true'
-        shell: pwsh
-        run: |
-          $signedDir = Join-Path $env:GITHUB_WORKSPACE "portable"
-          $signedPath = Join-Path $signedDir $env:PORTABLE_EXE
-          if (-not (Test-Path $signedPath)) {
-            $candidates = @(Get-ChildItem $signedDir -Recurse -Filter "*.exe")
-            if ($candidates.Count -ne 1) {
-              Get-ChildItem $signedDir -Recurse | Format-Table FullName, Length
-              throw "Expected exactly one signed portable executable, found $($candidates.Count)."
-            }
-            Copy-Item $candidates[0].FullName $signedPath -Force
-          }
-          $signature = Get-AuthenticodeSignature -FilePath $signedPath
-          Write-Host "Signer: $($signature.SignerCertificate.Subject)"
-          Write-Host "Status: $($signature.Status)"
-          if (-not $signature.SignerCertificate -or $signature.Status -ne 'Valid') {
-            throw "Portable executable is not validly Authenticode-signed. Status=$($signature.Status)"
-          }
+          name: ${{ env.SIGN_PORTABLE == 'true' && 'signed-windows-executables' || 'unsigned-windows-executables' }}
+          path: portable
 
       - name: Create portable zip
         shell: pwsh

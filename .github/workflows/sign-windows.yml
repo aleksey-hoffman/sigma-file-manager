@@ -54,19 +54,6 @@ jobs:
       SCCACHE_GHA_ENABLED: "true"
 
     steps:
-      - name: Require SignPath secrets
-        shell: pwsh
-        env:
-          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
-          SIGNPATH_ORGANIZATION_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-        run: |
-          if (-not $env:SIGNPATH_API_TOKEN) {
-            throw "Missing repository secret SIGNPATH_API_TOKEN."
-          }
-          if (-not $env:SIGNPATH_ORGANIZATION_ID) {
-            throw "Missing repository secret SIGNPATH_ORGANIZATION_ID."
-          }
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.inputs.ref }}
@@ -90,7 +77,8 @@ jobs:
           fi
           version="$(node -p "require('./package.json').version")"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "installer=Sigma-File-Manager-${version}-windows-${TARGET}.exe" >> "$GITHUB_OUTPUT"
+          echo "app=Sigma-File-Manager-${version}-windows-app.exe" >> "$GITHUB_OUTPUT"
+          echo "signed_file=Sigma-File-Manager-${version}-windows-${TARGET}.exe" >> "$GITHUB_OUTPUT"
           echo "artifact_configuration_slug=$resolved_slug" >> "$GITHUB_OUTPUT"
 
       - name: Setup Volta
@@ -135,103 +123,74 @@ jobs:
       - name: Sync Cargo version with package.json
         run: npm run sync-version
 
-      - name: Build Tauri Windows bundles
+      - name: Build Tauri Windows app
         shell: bash
         env:
           TARGET: ${{ github.event.inputs.target }}
+          APP: ${{ steps.version.outputs.app }}
+          SIGNED_FILE: ${{ steps.version.outputs.signed_file }}
         run: |
+          mkdir -p unsigned
           if [[ "$TARGET" == "portable" ]]; then
             npm run tauri:build:portable
+            cp src-tauri/target/release/sigma-file-manager.exe "unsigned/$SIGNED_FILE"
           else
-            npm run tauri:build
+            npm run tauri:build -- --no-bundle
+            cp src-tauri/target/release/sigma-file-manager.exe "unsigned/$APP"
           fi
 
-      - name: Stage unsigned installer
-        id: stage
-        shell: bash
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-          INSTALLER: ${{ steps.version.outputs.installer }}
-          TARGET: ${{ github.event.inputs.target }}
-        run: |
-          shopt -s nullglob
-          if [[ "$TARGET" == "portable" ]]; then
-            bundles=()
-            if [[ -f src-tauri/target/release/sigma-file-manager.exe ]]; then
-              bundles=(src-tauri/target/release/sigma-file-manager.exe)
-            fi
-          else
-            bundles=(src-tauri/target/release/bundle/nsis/*.exe)
-          fi
-          if (( ${#bundles[@]} == 0 )); then
-            echo "::error::No Windows $TARGET executable found"
-            exit 1
-          fi
-          mkdir -p unsigned signed
-          cp "${bundles[0]}" "unsigned/${INSTALLER}"
-          echo "unsigned_path=unsigned/${INSTALLER}" >> "$GITHUB_OUTPUT"
-
-      - name: Upload unsigned installer artifact
-        id: upload-unsigned
+      - name: Upload unsigned app artifact
+        if: github.event.inputs.target == 'setup'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: unsigned-windows-${{ github.event.inputs.target }}
-          path: unsigned/${{ steps.version.outputs.installer }}
+          name: unsigned-windows-app
+          path: unsigned/${{ steps.version.outputs.app }}
           if-no-files-found: error
 
-      - name: Submit SignPath signing request
-        id: signpath
-        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+      - name: Sign app executable
+        if: github.event.inputs.target == 'setup'
+        uses: ./.github/actions/sign-windows-files
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: sigma-file-manager
+          signing-policy-slug: ${{ github.event.inputs.signing_policy_slug }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_PORTABLE_ARTIFACT_CONFIGURATION_SLUG }}
+          artifact-name: unsigned-windows-app
+          files: ${{ steps.version.outputs.app }}
+          output-directory: signed-app
+          require-trusted-certificate: ${{ github.event.inputs.signing_policy_slug == 'release-signing' }}
+
+      - name: Build installer from the signed app executable
+        if: github.event.inputs.target == 'setup'
+        uses: ./.github/actions/bundle-windows-setup
+        with:
+          signed-executable: signed-app/${{ steps.version.outputs.app }}
+          installer: unsigned/${{ steps.version.outputs.signed_file }}
+
+      - name: Upload unsigned ${{ github.event.inputs.target }} artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-windows-${{ github.event.inputs.target }}
+          path: unsigned/${{ steps.version.outputs.signed_file }}
+          if-no-files-found: error
+
+      - name: Sign ${{ github.event.inputs.target }}
+        uses: ./.github/actions/sign-windows-files
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
           signing-policy-slug: ${{ github.event.inputs.signing_policy_slug }}
           artifact-configuration-slug: ${{ steps.version.outputs.artifact_configuration_slug }}
-          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
-          wait-for-completion: true
-          wait-for-completion-timeout-in-seconds: 20700
-          output-artifact-directory: ${{ github.workspace }}/signed
-
-      - name: Show SignPath request
-        shell: bash
-        run: |
-          echo "SignPath request: ${{ steps.signpath.outputs.signing-request-web-url }}"
-
-      - name: Verify signed installer
-        shell: pwsh
-        env:
-          INSTALLER: ${{ steps.version.outputs.installer }}
-        run: |
-          $signedPath = Join-Path $env:GITHUB_WORKSPACE "signed/$env:INSTALLER"
-          if (-not (Test-Path $signedPath)) {
-            $candidates = Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE "signed") -Recurse -Filter "*.exe"
-            if ($candidates.Count -eq 1) {
-              $signedPath = $candidates[0].FullName
-              $destination = Join-Path $env:GITHUB_WORKSPACE "signed/$env:INSTALLER"
-              New-Item -ItemType Directory -Force -Path (Split-Path $destination) | Out-Null
-              Copy-Item $signedPath $destination -Force
-              $signedPath = $destination
-            } else {
-              Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE "signed") -Recurse | Format-Table FullName, Length
-              throw "Signed installer not found at expected path."
-            }
-          }
-
-          $signature = Get-AuthenticodeSignature -FilePath $signedPath
-          if (-not $signature.SignerCertificate) {
-            throw "Signed installer has no Authenticode signature. Status=$($signature.Status) Message=$($signature.StatusMessage)"
-          }
-
-          Write-Host "Signer: $($signature.SignerCertificate.Subject)"
-          Write-Host "Status: $($signature.Status)"
-          Write-Host "StatusMessage: $($signature.StatusMessage)"
+          artifact-name: unsigned-windows-${{ github.event.inputs.target }}
+          files: ${{ steps.version.outputs.signed_file }}
+          output-directory: signed
+          require-trusted-certificate: ${{ github.event.inputs.signing_policy_slug == 'release-signing' }}
 
       - name: Upload signed installer artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signed-windows-${{ github.event.inputs.target }}
-          path: signed/${{ steps.version.outputs.installer }}
+          path: signed/${{ steps.version.outputs.signed_file }}
           if-no-files-found: error
 
       - name: Upload signed installer to GitHub release
@@ -239,7 +198,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.inputs.ref }}
-          INSTALLER: ${{ steps.version.outputs.installer }}
+          INSTALLER: ${{ steps.version.outputs.signed_file }}
         shell: bash
         run: |
           if [[ "$TAG" != v* ]]; then

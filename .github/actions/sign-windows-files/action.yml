@@ -1,0 +1,104 @@
+name: Sign Windows files
+description: Sign an uploaded workflow artifact with SignPath and check the signature of every file in it
+inputs:
+  api-token:
+    description: SignPath API token
+    required: true
+  organization-id:
+    description: SignPath organization ID
+    required: true
+  signing-policy-slug:
+    description: SignPath signing policy slug
+    required: true
+  artifact-configuration-slug:
+    description: SignPath artifact configuration slug
+    required: true
+  artifact-name:
+    description: Name of the artifact with the unsigned files, uploaded earlier in this workflow run
+    required: true
+  files:
+    description: Names of the files that must come back signed, one per line
+    required: true
+  output-directory:
+    description: Folder in the workspace for the signed files
+    required: true
+  require-trusted-certificate:
+    description: Whether to fail when Windows does not trust the certificate. Only test-signing should turn this off.
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - name: Require SignPath settings
+      shell: pwsh
+      env:
+        SIGNPATH_API_TOKEN: ${{ inputs.api-token }}
+        SIGNPATH_ORGANIZATION_ID: ${{ inputs.organization-id }}
+        ARTIFACT_CONFIGURATION_SLUG: ${{ inputs.artifact-configuration-slug }}
+      run: |
+        if (-not $env:SIGNPATH_API_TOKEN) { throw "Missing repository secret SIGNPATH_API_TOKEN." }
+        if (-not $env:SIGNPATH_ORGANIZATION_ID) { throw "Missing repository secret SIGNPATH_ORGANIZATION_ID." }
+        if (-not $env:ARTIFACT_CONFIGURATION_SLUG) { throw "Missing SignPath artifact configuration slug." }
+
+    - name: Resolve unsigned artifact id
+      id: artifact
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPOSITORY: ${{ github.repository }}
+        RUN_ID: ${{ github.run_id }}
+        ARTIFACT_NAME: ${{ inputs.artifact-name }}
+      run: |
+        artifact_id="$(gh api "repos/$REPOSITORY/actions/runs/$RUN_ID/artifacts?name=$ARTIFACT_NAME" \
+          --jq '[.artifacts[] | select(.expired == false)] | sort_by(.created_at) | last | .id // empty')"
+        if [[ -z "$artifact_id" ]]; then
+          echo "::error::Artifact '$ARTIFACT_NAME' not found in run $RUN_ID"
+          exit 1
+        fi
+        echo "id=$artifact_id" >> "$GITHUB_OUTPUT"
+
+    - name: Submit SignPath signing request
+      id: signpath
+      uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
+      with:
+        api-token: ${{ inputs.api-token }}
+        organization-id: ${{ inputs.organization-id }}
+        project-slug: sigma-file-manager
+        signing-policy-slug: ${{ inputs.signing-policy-slug }}
+        artifact-configuration-slug: ${{ inputs.artifact-configuration-slug }}
+        github-artifact-id: ${{ steps.artifact.outputs.id }}
+        wait-for-completion: true
+        wait-for-completion-timeout-in-seconds: 20700
+        output-artifact-directory: ${{ github.workspace }}/${{ inputs.output-directory }}
+
+    - name: Show SignPath request
+      shell: bash
+      env:
+        SIGNING_REQUEST_URL: ${{ steps.signpath.outputs.signing-request-web-url }}
+      run: echo "SignPath request URL - $SIGNING_REQUEST_URL"
+
+    - name: Verify signed files
+      shell: pwsh
+      env:
+        FILES: ${{ inputs.files }}
+        OUTPUT_DIRECTORY: ${{ inputs.output-directory }}
+        REQUIRE_TRUSTED_CERTIFICATE: ${{ inputs.require-trusted-certificate }}
+      run: |
+        $names = @($env:FILES -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        if ($names.Count -eq 0) { throw "No files to verify." }
+        foreach ($name in $names) {
+          $path = Join-Path $env:GITHUB_WORKSPACE "$env:OUTPUT_DIRECTORY/$name"
+          if (-not (Test-Path $path)) {
+            Get-ChildItem (Join-Path $env:GITHUB_WORKSPACE $env:OUTPUT_DIRECTORY) -Recurse | Format-Table FullName, Length
+            throw "Signed file not found: $name"
+          }
+          $signature = Get-AuthenticodeSignature -FilePath $path
+          Write-Host "$name"
+          Write-Host "  Signer: $($signature.SignerCertificate.Subject)"
+          Write-Host "  Status: $($signature.Status) - $($signature.StatusMessage)"
+          if (-not $signature.SignerCertificate -or $signature.Status -eq 'HashMismatch') {
+            throw "$name has no usable Authenticode signature. Status=$($signature.Status)"
+          }
+          if ($env:REQUIRE_TRUSTED_CERTIFICATE -ne 'false' -and $signature.Status -ne 'Valid') {
+            throw "$name is not validly Authenticode-signed. Status=$($signature.Status)"
+          }
+        }
