@@ -22,7 +22,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 use super::events::{self, AdvisedSink};
-use super::recorded::{ControlChange, Recorded};
+use super::recorded::{without_access_keys, ControlChange, Recorded};
 use super::{DialogCore, Pick};
 use crate::factory::DialogClass;
 use crate::log::log;
@@ -247,8 +247,8 @@ impl DialogCore {
             allow_multiple: self.class == DialogClass::Open
                 && options.contains(FOS_ALLOWMULTISELECT),
             title: recorded.title.clone(),
-            ok_label: recorded.ok_label.clone(),
-            file_name_label: recorded.file_name_label.clone(),
+            ok_label: without_access_keys(&recorded.ok_label),
+            file_name_label: without_access_keys(&recorded.file_name_label),
             folder: recorded.folder.as_ref().and_then(file_system_path),
             default_folder: recorded.default_folder.as_ref().and_then(file_system_path),
             file_name: recorded.file_name.clone(),
@@ -301,7 +301,7 @@ impl DialogCore {
         drop(probe);
 
         if !folder_label.trim().is_empty() && folder_label != file_label {
-            folder_label
+            without_access_keys(&folder_label)
         } else {
             String::new()
         }

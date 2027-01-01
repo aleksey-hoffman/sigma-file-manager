@@ -613,7 +613,7 @@ fn describe_entry(
         is_file,
         is_dir,
         is_symlink,
-        is_hidden: is_hidden_from_metadata(path, metadata_for_type),
+        is_hidden: is_hidden_from_metadata(path, symlink_metadata),
         is_online_only: is_online_only_from_metadata(metadata_for_type),
         link_type,
         link_target,
@@ -644,13 +644,9 @@ fn is_listable_entry(entry: &fs::DirEntry, include_hidden: bool) -> bool {
 
     #[cfg(windows)]
     {
-        entry.metadata().is_ok_and(|symlink_metadata| {
-            let followed_metadata = read_followed_metadata(&path, &symlink_metadata);
-            !is_hidden_from_metadata(
-                &path,
-                followed_metadata.as_ref().unwrap_or(&symlink_metadata),
-            )
-        })
+        entry
+            .metadata()
+            .is_ok_and(|symlink_metadata| !is_hidden_from_metadata(&path, &symlink_metadata))
     }
 
     #[cfg(not(windows))]
@@ -1146,6 +1142,40 @@ mod tests {
         assert_eq!((broken.name.as_str(), broken.is_dir), ("broken", false));
         assert_eq!(broken.link_type, Some(DirEntryLinkType::Junction));
         assert_eq!(broken.link_status, Some(DirEntryLinkStatus::Broken));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn hidden_junctions_to_visible_folders_are_hidden() {
+        let temp_dir = tempfile::tempdir().expect("create temp dir");
+        let listed_dir_path = temp_dir.path().join("listed");
+        let target_dir_path = temp_dir.path().join("target");
+        let junction_path = listed_dir_path.join("Application Data");
+        fs::create_dir(&listed_dir_path).expect("create listed dir");
+        fs::create_dir(&target_dir_path).expect("create target dir");
+
+        let junction_status = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(&junction_path)
+            .arg(&target_dir_path)
+            .status()
+            .expect("run mklink");
+        assert!(junction_status.success());
+        let attrib_status = std::process::Command::new("attrib")
+            .args(["+h", "+s", "/L"])
+            .arg(&junction_path)
+            .status()
+            .expect("run attrib");
+        assert!(attrib_status.success());
+
+        let contents =
+            read_dir(listed_dir_path.to_string_lossy().to_string(), None).expect("read dir");
+
+        assert!(contents.entries[0].is_dir);
+        assert!(contents.entries[0].is_hidden);
+        assert_eq!(count_listable_dir_entries(&listed_dir_path, false), Some(0));
+        assert!(crate::utils::is_hidden_path(&junction_path));
+        assert!(!crate::utils::is_hidden_path(&target_dir_path));
     }
 
     #[test]

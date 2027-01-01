@@ -104,6 +104,16 @@ pub fn remember_folder(app_executable: &str, folder: &str) {
     });
 }
 
+/// A side that is only shorter because the screen is small keeps its remembered length for
+/// larger screens.
+fn side_to_remember(current: f64, fitted: f64, remembered: f64) -> f64 {
+    if (current - fitted).abs() < 1.0 {
+        remembered
+    } else {
+        current
+    }
+}
+
 pub fn remember_window_size(window: &WebviewWindow) {
     let (Ok(size), Ok(scale_factor)) = (window.inner_size(), window.scale_factor()) else {
         return;
@@ -111,10 +121,12 @@ pub fn remember_window_size(window: &WebviewWindow) {
     if window.is_maximized().unwrap_or(false) {
         return;
     }
-    let logical = size.to_logical::<f64>(scale_factor);
+    let current = size.to_logical::<f64>(scale_factor);
+    let fitted = super::window::fitted_size(window);
+    let (width, height) = window_size();
     update_state(move |state| {
-        state.window_width = Some(logical.width);
-        state.window_height = Some(logical.height);
+        state.window_width = Some(side_to_remember(current.width, fitted.width, width));
+        state.window_height = Some(side_to_remember(current.height, fitted.height, height));
     });
 }
 
@@ -135,6 +147,12 @@ mod tests {
         let mut folders = vec!["C:/Work".to_string(), "D:/Photos".to_string()];
         add_recent_folder(&mut folders, "d:/photos".to_string());
         assert_eq!(folders, ["d:/photos", "C:/Work"]);
+    }
+
+    #[test]
+    fn a_small_screen_does_not_shrink_the_remembered_size() {
+        assert_eq!(side_to_remember(1024.0, 1024.0, 1080.0), 1080.0);
+        assert_eq!(side_to_remember(900.0, 1024.0, 1080.0), 900.0);
     }
 
     #[test]
