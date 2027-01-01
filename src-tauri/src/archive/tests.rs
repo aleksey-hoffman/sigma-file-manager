@@ -305,12 +305,57 @@ fn damaged_archives_fail_clearly_and_leave_nothing() {
             fs::write(&archive, damaged).unwrap();
             let destination = temp.path().join(format!("out-{kind}-{name}"));
             assert_eq!(
-                extract(&archive, &destination, None).unwrap_err(),
-                ARCHIVE_ERROR_CORRUPTED,
+                extract(&archive, &destination, None),
+                Err(ARCHIVE_ERROR_CORRUPTED.to_string()),
                 "{kind} {name}"
             );
             assert!(!destination.exists(), "{kind} {name}");
         }
+    }
+}
+
+/// What comes after the last file, a folder or a link, must not keep the checksum from being read.
+#[test]
+fn a_wrong_checksum_is_noticed_whatever_entry_is_last() {
+    let temp = TempDir::new().unwrap();
+    for last in ["file", "folder", "hard link"] {
+        let mut builder = tar::Builder::new(Vec::new());
+        append_tar_file(&mut builder, "story.txt", STORY.as_bytes());
+        let mut header = tar::Header::new_gnu();
+        header.set_size(0);
+        header.set_mode(0o755);
+        match last {
+            "folder" => {
+                header.set_entry_type(tar::EntryType::Directory);
+                builder
+                    .append_data(&mut header, "empty/", &b""[..])
+                    .unwrap();
+            }
+            "hard link" => {
+                header.set_entry_type(tar::EntryType::Link);
+                builder
+                    .append_link(&mut header, "same.txt", "story.txt")
+                    .unwrap();
+            }
+            _ => {}
+        }
+        let mut content = compress_with("gz", &builder.into_inner().unwrap());
+        let archive = temp.path().join(format!("{last}.tar.gz"));
+        fs::write(&archive, &content).unwrap();
+        extract(&archive, &temp.path().join(format!("good {last}")), None).unwrap();
+
+        // A gzip file ends with the checksum and the size of the content, four bytes each.
+        let checksum = content.len() - 8;
+        content[checksum] ^= 0x5A;
+        let damaged = temp.path().join(format!("damaged {last}.tar.gz"));
+        fs::write(&damaged, &content).unwrap();
+        let destination = temp.path().join(format!("out {last}"));
+        assert_eq!(
+            extract(&damaged, &destination, None),
+            Err(ARCHIVE_ERROR_CORRUPTED.to_string()),
+            "{last}"
+        );
+        assert!(!destination.exists(), "{last}");
     }
 }
 

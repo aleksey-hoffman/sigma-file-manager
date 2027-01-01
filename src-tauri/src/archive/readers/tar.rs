@@ -235,7 +235,10 @@ pub fn extract(
         return Ok(());
     };
 
-    let reads_to_end = last_wanted + 1 == listing.entries.len();
+    // Folders and hard links have no content, so they are never wanted, but they can come last.
+    let reads_to_end = listing.entries[last_wanted + 1..]
+        .iter()
+        .all(|entry| entry.is_dir || entry.content_index.is_some());
 
     with_entries(path, codec, reads_to_end, &mut |index, entry| {
         output.check_cancelled()?;
