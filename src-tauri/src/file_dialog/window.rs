@@ -7,7 +7,7 @@ use std::sync::{Mutex, PoisonError};
 
 use sfm_file_dialog_common::DialogRequest;
 use tauri::{
-    AppHandle, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindow,
+    AppHandle, LogicalSize, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder,
 };
 use windows::Win32::Foundation::{HWND, RECT};
@@ -59,30 +59,64 @@ fn owner_window(request: &DialogRequest) -> Option<HWND> {
     (request.owner_window != 0 && unsafe { IsWindow(owner) }.as_bool()).then_some(owner)
 }
 
-/// Centered on the app's window and kept inside the work area of its monitor.
-fn place_over(window: &WebviewWindow, owner: HWND) {
-    let mut owner_rect = RECT::default();
-    if unsafe { GetWindowRect(owner, &mut owner_rect) }.is_err() {
-        let _ = window.center();
-        return;
-    }
-    let monitor = unsafe { MonitorFromWindow(owner, MONITOR_DEFAULTTONEAREST) };
+fn work_area_around(handle: HWND) -> Option<RECT> {
+    let monitor = unsafe { MonitorFromWindow(handle, MONITOR_DEFAULTTONEAREST) };
     let mut monitor_info = MONITORINFO {
         cbSize: std::mem::size_of::<MONITORINFO>() as u32,
         ..Default::default()
     };
-    let work_area = if unsafe { GetMonitorInfoW(monitor, &mut monitor_info) }.as_bool() {
-        monitor_info.rcWork
-    } else {
-        owner_rect
+    unsafe { GetMonitorInfoW(monitor, &mut monitor_info) }
+        .as_bool()
+        .then_some(monitor_info.rcWork)
+}
+
+/// The remembered size, or less where the screen the window is on has no room for it.
+pub fn fitted_size(window: &WebviewWindow) -> LogicalSize<f64> {
+    let (width, height) = remembered::window_size();
+    let remembered_size = LogicalSize::new(width, height);
+    let (Ok(handle), Ok(inner_size), Ok(outer_size), Ok(scale_factor)) = (
+        native_handle(window),
+        window.inner_size(),
+        window.outer_size(),
+        window.scale_factor(),
+    ) else {
+        return remembered_size;
     };
+    let Some(work_area) = work_area_around(handle) else {
+        return remembered_size;
+    };
+    let frame_width = outer_size.width.saturating_sub(inner_size.width) as i32;
+    let frame_height = outer_size.height.saturating_sub(inner_size.height) as i32;
+    let available = PhysicalSize::new(
+        work_area.right - work_area.left - frame_width,
+        work_area.bottom - work_area.top - frame_height,
+    )
+    .to_logical::<f64>(scale_factor);
+    LogicalSize::new(width.min(available.width), height.min(available.height))
+}
+
+/// Centered on the app's window, or on the screen when there is none, inside the work area.
+fn place_over(window: &WebviewWindow, anchor: HWND) {
+    let Some(work_area) = work_area_around(anchor) else {
+        let _ = window.set_size(fitted_size(window));
+        let _ = window.center();
+        return;
+    };
+    // The size depends on the scale of the monitor, so the window goes to that monitor first.
+    let _ = window.set_position(PhysicalPosition::new(work_area.left, work_area.top));
+    let _ = window.set_size(fitted_size(window));
     let Ok(size) = window.outer_size() else {
         return;
     };
+    let mut anchor_rect = RECT::default();
+    let is_own_window = native_handle(window).is_ok_and(|handle| handle == anchor);
+    if is_own_window || unsafe { GetWindowRect(anchor, &mut anchor_rect) }.is_err() {
+        anchor_rect = work_area;
+    }
     let width = size.width as i32;
     let height = size.height as i32;
-    let center_x = (owner_rect.left + owner_rect.right) / 2;
-    let center_y = (owner_rect.top + owner_rect.bottom) / 2;
+    let center_x = (anchor_rect.left + anchor_rect.right) / 2;
+    let center_y = (anchor_rect.top + anchor_rect.bottom) / 2;
     let x = (center_x - width / 2).clamp(
         work_area.left,
         (work_area.right - width).max(work_area.left),
@@ -105,8 +139,6 @@ pub fn present(window: &WebviewWindow, request: &DialogRequest) -> Result<(), St
         request.title.trim()
     };
     let _ = window.set_title(title);
-    let (width, height) = remembered::window_size();
-    let _ = window.set_size(LogicalSize::new(width, height));
 
     unsafe {
         SetWindowLongPtrW(
@@ -115,12 +147,7 @@ pub fn present(window: &WebviewWindow, request: &DialogRequest) -> Result<(), St
             owner.map_or(0, |owner| owner.0 as isize),
         );
     }
-    match owner {
-        Some(owner) => place_over(window, owner),
-        None => {
-            let _ = window.center();
-        }
-    }
+    place_over(window, owner.unwrap_or(handle));
     let _ = window.set_skip_taskbar(owner.is_some());
     window.show().map_err(|error| error.to_string())?;
     let _ = window.unminimize();

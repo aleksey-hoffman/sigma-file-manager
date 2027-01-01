@@ -63,6 +63,32 @@ pub enum ControlChange {
     Text { control: u32, text: String },
 }
 
+/// The label without the "&" marks of Windows' access keys, which the picker doesn't have: "&Save"
+/// gives "Save" and "保存(&S)" gives "保存". "&&" is a plain "&".
+pub fn without_access_keys(label: &str) -> String {
+    let mut text = String::with_capacity(label.len());
+    let mut rest = label;
+    while let Some(position) = rest.find('&') {
+        let (before, marked) = rest.split_at(position);
+        let mut after_mark = marked[1..].chars();
+        let key = after_mark.next();
+        let after_key = after_mark.as_str();
+        match (before.strip_suffix('('), key, after_key.strip_prefix(')')) {
+            (Some(before_key), Some(key), Some(after_bracket)) if key != '&' => {
+                text.push_str(before_key.trim_end());
+                rest = after_bracket;
+            }
+            _ => {
+                text.push_str(before);
+                text.extend(key);
+                rest = after_key;
+            }
+        }
+    }
+    text.push_str(rest);
+    text
+}
+
 fn is_set(state: CDCONTROLSTATEF, flag: CDCONTROLSTATEF) -> bool {
     (state & flag) == flag
 }
@@ -203,13 +229,17 @@ impl CustomControls {
                 Some(DialogControl {
                     id: control.id,
                     kind,
-                    label: control.label.clone(),
+                    label: without_access_keys(&control.label),
                     items: control
                         .items
                         .iter()
                         .map(|item| DialogControlItem {
                             id: item.id,
-                            label: item.label.clone(),
+                            label: if kind == DialogControlKind::RadioButtonList {
+                                without_access_keys(&item.label)
+                            } else {
+                                item.label.clone()
+                            },
                             enabled: is_set(item.state, CDCS_ENABLED),
                             visible: is_set(item.state, CDCS_VISIBLE),
                         })
@@ -317,6 +347,36 @@ mod tests {
             vec![(1, None), (2, Some(1)), (3, None), (4, None)]
         );
         assert_eq!(request[1].selected_item, Some(10));
+    }
+
+    #[test]
+    fn access_key_marks_are_removed_from_labels() {
+        for (label, expected) in [
+            ("&Encoding:", "Encoding:"),
+            ("Save &as", "Save as"),
+            ("Save && close", "Save & close"),
+            ("保存(&S)", "保存"),
+            ("File name (&N):", "File name:"),
+            ("Trailing &", "Trailing "),
+            ("Size (KB)", "Size (KB)"),
+        ] {
+            assert_eq!(without_access_keys(label), expected);
+        }
+    }
+
+    #[test]
+    fn a_combo_box_item_keeps_its_ampersand_as_in_windows_dialog() {
+        let mut controls = sample_controls();
+        controls.add_item(2, 12, "Black & white".to_string());
+        controls.add(
+            5,
+            ControlKind::Shown(DialogControlKind::RadioButtonList),
+            String::new(),
+        );
+        controls.add_item(5, 20, "&Landscape".to_string());
+        let request = controls.for_request();
+        assert_eq!(request[1].items[2].label, "Black & white");
+        assert_eq!(request[4].items[0].label, "Landscape");
     }
 
     #[test]

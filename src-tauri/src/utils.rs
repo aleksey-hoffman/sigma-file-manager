@@ -130,6 +130,8 @@ pub fn close_watched_folder(watcher: &mut notify::RecommendedWatcher, folder: &P
     let _ = watcher.configure(notify::Config::default());
 }
 
+/// For a link, pass the metadata of the link itself: Windows hides junctions such as
+/// "Application Data" but not the folders they lead to.
 pub fn is_hidden_from_metadata(path: &Path, metadata: &Metadata) -> bool {
     #[cfg(windows)]
     {
@@ -153,7 +155,7 @@ pub fn is_hidden_from_metadata(path: &Path, metadata: &Metadata) -> bool {
 pub fn is_hidden_path(path: &Path) -> bool {
     #[cfg(windows)]
     {
-        match std::fs::metadata(path) {
+        match std::fs::symlink_metadata(path) {
             Ok(metadata) => is_hidden_from_metadata(path, &metadata),
             Err(_) => false,
         }
