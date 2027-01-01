@@ -66,7 +66,7 @@ pub(crate) fn read_system_clipboard_files_sync() -> Result<SystemClipboardFiles,
     }
 }
 
-// The system file list carries no cut/copy flag here, and it holds resolved paths instead of the
+// A plain file list carries no cut/copy flag, and on macOS it holds resolved paths instead of the
 // links that were selected, so remember what the app itself put there.
 #[cfg(not(target_os = "windows"))]
 static LAST_SET_FILES: Mutex<Option<SystemClipboardFiles>> = Mutex::new(None);
@@ -106,10 +106,16 @@ fn unix_set_file_clipboard(paths: &[String], operation: &str) -> Result<(), Stri
     remember_set_files(None);
     let path_bufs: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
     let mut clipboard = arboard::Clipboard::new().map_err(|error| error.to_string())?;
+
+    #[cfg(target_os = "linux")]
+    super::linux::set_files(&mut clipboard, &path_bufs, operation == "move")?;
+
+    #[cfg(not(target_os = "linux"))]
     clipboard
         .set()
         .file_list(&path_bufs)
         .map_err(|error| error.to_string())?;
+
     remember_set_files(Some(SystemClipboardFiles {
         paths: paths.to_vec(),
         operation: operation.to_string(),
@@ -125,6 +131,19 @@ fn unix_read_file_clipboard() -> Result<SystemClipboardFiles, String> {
         Err(arboard::Error::ContentNotAvailable) => Vec::new(),
         Err(error) => return Err(error.to_string()),
     };
+
+    #[cfg(target_os = "linux")]
+    if !file_paths.is_empty() {
+        if let Some(is_move) = super::linux::read_is_move(&mut clipboard) {
+            return Ok(SystemClipboardFiles {
+                paths: file_paths
+                    .into_iter()
+                    .map(|path| path.to_string_lossy().into_owned())
+                    .collect(),
+                operation: if is_move { "move" } else { "copy" }.to_string(),
+            });
+        }
+    }
 
     if let Ok(last_set_files) = LAST_SET_FILES.lock() {
         if let Some(files) = last_set_files

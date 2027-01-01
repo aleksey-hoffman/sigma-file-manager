@@ -56,7 +56,7 @@ fn unix_read_clipboard_change_token() -> Result<String, String> {
     let files_hash = if files.paths.is_empty() {
         0
     } else {
-        fnv1a_hash(files.paths.join("\0").as_bytes())
+        fnv1a_hash(format!("{}\0{}", files.operation, files.paths.join("\0")).as_bytes())
     };
 
     let image_hash = image_info.as_ref().map_or(0, |info| {
