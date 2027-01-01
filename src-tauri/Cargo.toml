@@ -98,6 +98,9 @@ tempfile = "3"
 # Upstream: https://github.com/crabnebula-dev/drag-rs/issues/72
 [patch.crates-io]
 drag = { path = "./patches/drag" }
+# Adds reading and writing clipboard formats by name on Linux, where cut files are marked by a
+# separate format. Remove once arboard can do that itself.
+arboard = { path = "./patches/arboard" }
 tauri-runtime-cef = { path = "./patches/tauri-runtime-cef-stub" }
 
 [dev-dependencies]
