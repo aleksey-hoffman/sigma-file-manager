@@ -212,6 +212,18 @@ mod tests {
 
     const TICK: Duration = Duration::from_millis(200);
 
+    /// A busy computer can hold the reporting thread back, so a test can't count on a fixed time.
+    fn wait_for_report(
+        reports: &Mutex<Vec<TransferProgress>>,
+        is_expected: impl Fn(&TransferProgress) -> bool,
+    ) {
+        let started = Instant::now();
+        while !reports.lock().unwrap().last().is_some_and(&is_expected) {
+            assert!(started.elapsed() < Duration::from_secs(30), "no report");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
     #[test]
     fn a_short_pause_does_not_ruin_the_estimate() {
         let mut estimator = RateEstimator::default();
@@ -266,6 +278,7 @@ mod tests {
             items: 1,
         });
 
+        let started = Instant::now();
         run_transfer(
             &tracker,
             None,
@@ -273,17 +286,20 @@ mod tests {
             || {
                 let file = tracker.start_file(std::path::Path::new("huge.bin"), 100 << 20);
                 for step in 1..=4 {
-                    std::thread::sleep(Duration::from_millis(225));
                     file.set_copied(step * (10 << 20));
+                    wait_for_report(&reports, |report| {
+                        report.processed_bytes == step * (10 << 20)
+                    });
                 }
             },
         );
 
+        let most_reports = started.elapsed().as_millis() / PROGRESS_INTERVAL.as_millis();
         let reports = reports.into_inner().unwrap();
-        assert!((2..=6).contains(&reports.len()), "{}", reports.len());
+        assert!(reports.len() as u128 <= most_reports, "{}", reports.len());
         let last = reports.last().unwrap();
         assert_eq!(last.current_item, "huge.bin");
-        assert!((20..=40).contains(&last.percent.unwrap()));
+        assert_eq!(last.percent, Some(39));
         assert!(last.bytes_per_second.is_some());
     }
 
@@ -310,9 +326,11 @@ mod tests {
                 std::thread::scope(|scope| {
                     scope.spawn(|| file.advance_to(size / 2));
                     std::thread::sleep(Duration::from_millis(1500));
+                    wait_for_report(&reports, |report| report.is_paused);
                     control.pause.set_paused(false);
                 });
                 std::thread::sleep(Duration::from_millis(500));
+                wait_for_report(&reports, |report| !report.is_paused);
             },
         );
 
